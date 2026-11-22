@@ -1,0 +1,282 @@
+[
+  {
+    "id": "01",
+    "title": "Tổng quan điều hành",
+    "route": "/overview",
+    "file": "ui/SEO_01.png",
+    "sha256": "0c35fcff921914d6114e9b6d67751f0dabea44ddfc1093d41ccebab66f6ea3de"
+  },
+  {
+    "id": "02",
+    "title": "Danh mục website",
+    "route": "/projects",
+    "file": "ui/SEO_02.png",
+    "sha256": "4e347afcc5dc6e9b1a1d3eec3cda9aba1209e2d5e8b901d41a05d6239c5cdabd"
+  },
+  {
+    "id": "03",
+    "title": "Khởi tạo dự án SEO",
+    "route": "/projects/new",
+    "file": "ui/SEO_03.png",
+    "sha256": "0468fa6b0bf45221e6dee1dcc87cffa5f729a314fd03184200b0ee1847c71c9b"
+  },
+  {
+    "id": "04",
+    "title": "Kết nối và chất lượng dữ liệu",
+    "route": "/connections",
+    "file": "ui/SEO_04.png",
+    "sha256": "733477c0783ac381b9774385ae37799c36ac10670e1bc9181ba44ab615979f17"
+  },
+  {
+    "id": "05",
+    "title": "Bộ não doanh nghiệp và ngành",
+    "route": "/knowledge",
+    "file": "ui/SEO_05.png",
+    "sha256": "fabaab1b65b9bab7f2d8908fc3cac3487f8c5e55db978ae4580610f8106ca919"
+  },
+  {
+    "id": "06",
+    "title": "Nguồn, bằng chứng và claim",
+    "route": "/knowledge/claims",
+    "file": "ui/SEO_06.png",
+    "sha256": "d2e6b01d5ec33cc5980503544f4524545c06579154d3191ff2f594e7388dd2ce"
+  },
+  {
+    "id": "07",
+    "title": "KPI và năng lực triển khai",
+    "route": "/goals",
+    "file": "ui/SEO_07.png",
+    "sha256": "0bc50f2feef4f7c1fc7eaa5f008b2d6aee67e18a6cc5e0648c6842b62f4e038a"
+  },
+  {
+    "id": "08",
+    "title": "Kho từ khóa và nhu cầu",
+    "route": "/keywords",
+    "file": "ui/SEO_08.png",
+    "sha256": "3cb0d9b3e44968fd4375a7cca4681ef1d9d3c6e10872a1d864242fc074219889"
+  },
+  {
+    "id": "09",
+    "title": "Phân cụm và ý định tìm kiếm",
+    "route": "/keywords/clusters",
+    "file": "ui/SEO_09.png",
+    "sha256": "d4e1c0660d89d22718d6bb217291c23ccae2e2bfb8aa3ee501b23017fa24232f"
+  },
+  {
+    "id": "10",
+    "title": "Bản đồ chủ đề và thực thể",
+    "route": "/topics",
+    "file": "ui/SEO_10.png",
+    "sha256": "033b769c25b296bb24dd93b8877e619c29d4f5f2373289cee8c90442c664e06d"
+  },
+  {
+    "id": "11",
+    "title": "Đối thủ và SERP",
+    "route": "/research/serp",
+    "file": "ui/SEO_11.png",
+    "sha256": "84dd649285b93e159ec05460acaf25ecdeb6229b806dc0447478f4d9dce6b692"
+  },
+  {
+    "id": "12",
+    "title": "Khoảng trống và cơ hội SEO",
+    "route": "/opportunities",
+    "file": "ui/SEO_12.png",
+    "sha256": "1c5b4e71cc874e3008d615c00ac5ff2da42e78c401822d0ca9f0ad9e00c0e629"
+  },
+  {
+    "id": "13",
+    "title": "Lộ trình và backlog SEO",
+    "route": "/roadmap",
+    "file": "ui/SEO_13.png",
+    "sha256": "cca956c2cbdd90ce603c4cae87f5aaf002d0f6a7915a962b5e854c28add4f304"
+  },
+  {
+    "id": "14",
+    "title": "Brief nội dung chuyên sâu",
+    "route": "/briefs/:id",
+    "file": "ui/SEO_14.png",
+    "sha256": "7e9784aa589fc9bddd636cd80d0c122e0c8fc94b718eb2027ba86e7bcb73a895"
+  },
+  {
+    "id": "15",
+    "title": "Trình biên tập AI",
+    "route": "/content/:id/edit",
+    "file": "ui/SEO_15.png",
+    "sha256": "24a53bc55376d1c98041b46361fdd615cbbe86b12ce326efa448b09bd66f66f4"
+  },
+  {
+    "id": "16",
+    "title": "Kiểm duyệt và chất lượng bài",
+    "route": "/reviews/:id",
+    "file": "ui/SEO_16.png",
+    "sha256": "4bc50693b5598b1be1360a076a7b675367bdfaf1b89b32ee69084fa257029f22"
+  },
+  {
+    "id": "17",
+    "title": "Thư viện hình ảnh và media",
+    "route": "/assets",
+    "file": "ui/SEO_17.png",
+    "sha256": "1815ea11b609c1a02da1a313a2886e6d846d98c96f6c1157c4d3111b807a7ada"
+  },
+  {
+    "id": "18",
+    "title": "Lịch biên tập và xuất bản",
+    "route": "/calendar",
+    "file": "ui/SEO_18.png",
+    "sha256": "8796d76fbf6dcd5c0bbcd1788a02b745536b058f096e17eb2f62a98762610619"
+  },
+  {
+    "id": "19",
+    "title": "Xuất bản CMS và kiểm tra",
+    "route": "/publishing/:id",
+    "file": "ui/SEO_19.png",
+    "sha256": "3d133e714807d22891834e84a2d599250dc18ae2c5a8f5785fdcc3981df059ae"
+  },
+  {
+    "id": "20",
+    "title": "Kho nội dung và vòng đời URL",
+    "route": "/content",
+    "file": "ui/SEO_20.png",
+    "sha256": "2761ba110f6d5151212543bf6ef5835fa6ad2cae68a900c75066fabb4c2853b8"
+  },
+  {
+    "id": "21",
+    "title": "Phát hiện suy giảm và làm mới",
+    "route": "/refresh",
+    "file": "ui/SEO_21.png",
+    "sha256": "99328d05b0c523509362e15a4e8c02641f334844cf230586ae11dfebf33ea44a"
+  },
+  {
+    "id": "22",
+    "title": "Thu thập và kiểm toán kỹ thuật",
+    "route": "/technical/crawls",
+    "file": "ui/SEO_22.png",
+    "sha256": "b2da5ce215940810a39ab050fcdbc345c081a73677a14bf9a724111d18862321"
+  },
+  {
+    "id": "23",
+    "title": "Chẩn đoán URL chi tiết",
+    "route": "/technical/urls/:id",
+    "file": "ui/SEO_23.png",
+    "sha256": "10ebbf62ba500601eedc2e3d3fc39d334e14c81389ad297b194badf38d02fad5"
+  },
+  {
+    "id": "24",
+    "title": "Lập chỉ mục và sitemap",
+    "route": "/technical/indexing",
+    "file": "ui/SEO_24.png",
+    "sha256": "01fe64735446582ad5c517de3fea6bffa09bcab57aa54163433d56330d6b6fcf"
+  },
+  {
+    "id": "25",
+    "title": "Hiệu suất và Core Web Vitals",
+    "route": "/technical/performance",
+    "file": "ui/SEO_25.png",
+    "sha256": "4fe1860e17dd51c3209935df56907c0ef59933ce5f14cb2bbb45bb8dec6fe53c"
+  },
+  {
+    "id": "26",
+    "title": "Liên kết nội bộ và trang mồ côi",
+    "route": "/links/internal",
+    "file": "ui/SEO_26.png",
+    "sha256": "f654043d9a89a2d3a05072a6f76d5b86242b8c85faefd7fa83db2cf54d6bc9a2"
+  },
+  {
+    "id": "27",
+    "title": "Schema và dữ liệu có cấu trúc",
+    "route": "/technical/schema",
+    "file": "ui/SEO_27.png",
+    "sha256": "e97623f18e4098408efd0c04ba86f96bd96752ee26ed5bb066bba362e5a11719"
+  },
+  {
+    "id": "28",
+    "title": "Redirect và chuyển đổi website",
+    "route": "/technical/migrations",
+    "file": "ui/SEO_28.png",
+    "sha256": "7211f4c7289db79fc3dc71e184e2c220991320f0545124c66c92b35a39cec588"
+  },
+  {
+    "id": "29",
+    "title": "SEO đa ngôn ngữ và thị trường",
+    "route": "/international",
+    "file": "ui/SEO_29.png",
+    "sha256": "b79f76cb761176d26d897f138555550c375c49c02d9d3406e719f0ef73e1f3f8"
+  },
+  {
+    "id": "30",
+    "title": "SEO sản phẩm và trang mẫu",
+    "route": "/commerce",
+    "file": "ui/SEO_30.png",
+    "sha256": "d774e757b1a9e033ccbd56e71deb773fcbcb5deb082901cc34a53cab556e620c"
+  },
+  {
+    "id": "31",
+    "title": "SEO địa phương và chi nhánh",
+    "route": "/local",
+    "file": "ui/SEO_31.png",
+    "sha256": "60fe24e1d9f634128fe1422e1631f9961028465df42b06a6e9e34bfcec04a9d3"
+  },
+  {
+    "id": "32",
+    "title": "Backlink và quan hệ nội dung",
+    "route": "/authority",
+    "file": "ui/SEO_32.png",
+    "sha256": "980198bee960240f9d5b5b50edbad6e31faa1b9738c96b1c41ed91ed19ec52fa"
+  },
+  {
+    "id": "33",
+    "title": "Theo dõi thứ hạng và biến động",
+    "route": "/rankings",
+    "file": "ui/SEO_33.png",
+    "sha256": "1b74dd09813ef9d3ea88f77e7a81fb8f5b6683c5a754f8c4e4bca668239818ab"
+  },
+  {
+    "id": "34",
+    "title": "Hiện diện trên tìm kiếm AI",
+    "route": "/ai-visibility",
+    "file": "ui/SEO_34.png",
+    "sha256": "e57db0a0e607a3761d1a1c42ce39d275a2c788460b727dbf90352c4f74b16b32"
+  },
+  {
+    "id": "35",
+    "title": "Chuyển đổi và doanh thu SEO",
+    "route": "/revenue",
+    "file": "ui/SEO_35.png",
+    "sha256": "3963779dcbbcd5ebd4ca31c9c6144ea8377a9218433d511884f53254b6f1d7f1"
+  },
+  {
+    "id": "36",
+    "title": "Thử nghiệm và vòng lặp học",
+    "route": "/experiments",
+    "file": "ui/SEO_36.png",
+    "sha256": "9b8516556c62e0504bdd3560f682b34b93897afc442048a2176be342d12f8852"
+  },
+  {
+    "id": "37",
+    "title": "Trung tâm điều phối AI Agent",
+    "route": "/agents",
+    "file": "ui/SEO_37.png",
+    "sha256": "c6a1f062a2a718bb654b7c39c756d3f8dde2395d7efce3e14259726e5b37f560"
+  },
+  {
+    "id": "38",
+    "title": "Quyền tự động và giới hạn chi phí",
+    "route": "/policies",
+    "file": "ui/SEO_38.png",
+    "sha256": "64ae1784502eb90788bb93e13cbdfa25be0498f5d5e8a51191e76c031cbc4a64"
+  },
+  {
+    "id": "39",
+    "title": "Cảnh báo và vận hành hệ thống",
+    "route": "/operations",
+    "file": "ui/SEO_39.png",
+    "sha256": "8a5b127cfe7fd389918af38e66278018335153fde5c7368f0a6510c361d6ecbe"
+  },
+  {
+    "id": "40",
+    "title": "Trợ lý CEO và báo cáo di động",
+    "route": "/assistant",
+    "file": "ui/SEO_40.png",
+    "sha256": "cf4d3b368b6aba049450b3cac756be95884f840956753fae0ab869f5067aad82"
+  }
+]

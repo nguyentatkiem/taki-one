@@ -1,0 +1,47 @@
+{
+  "name": "TAKI SEO Enterprise Pro",
+  "colors": {
+    "primary": "#0176D3",
+    "navy": "#032D60",
+    "background": "#F4F7FB",
+    "surface": "#FFFFFF",
+    "text": "#20344E",
+    "muted": "#5E6D82",
+    "border": "#DDE5EF",
+    "cyan": "#00B8D9",
+    "purple": "#7B61FF",
+    "success": "#18794E",
+    "warning": "#A15C00",
+    "danger": "#BA2532"
+  },
+  "font": {
+    "family": "Inter, Noto Sans, Arial, sans-serif",
+    "body": 14,
+    "table": 14,
+    "h1": 28,
+    "kpi": 32
+  },
+  "layout": {
+    "header": 64,
+    "sidebar": 232,
+    "padding": 24,
+    "gap": 20,
+    "radius": 8
+  },
+  "breakpoints": {
+    "mobile": 390,
+    "compact": 1024,
+    "desktop": 1440
+  },
+  "spacing": [
+    4,
+    8,
+    12,
+    16,
+    20,
+    24,
+    32,
+    40,
+    48
+  ]
+}

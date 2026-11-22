@@ -1,0 +1,1219 @@
+[
+  {
+    "id": "01",
+    "title": "Tổng quan điều hành",
+    "route": "/overview",
+    "nav": "Tổng quan",
+    "purpose": "Theo dõi sức khỏe SEO và tác động kinh doanh theo nguồn.",
+    "fields": [
+      "Dự án",
+      "Kỳ so sánh",
+      "Clicks GSC",
+      "Impressions",
+      "Lead đủ chuẩn",
+      "Doanh thu phân bổ"
+    ],
+    "actions": [
+      "Lọc kỳ",
+      "Mở cơ hội",
+      "Xuất báo cáo"
+    ],
+    "rule": "Không chia lead CRM cho clicks GSC để tuyên bố tỷ lệ chuyển đổi người dùng.",
+    "acceptance": "Đổi dự án phải đổi tất cả nguồn và phạm vi; dữ liệu trễ hiện nhãn.",
+    "layout": "Executive dashboard already generated.",
+    "api": [
+      "GET /overview",
+      "POST /reports"
+    ],
+    "interaction": "Bấm KPI mở breakdown cùng scope và định nghĩa. Bấm ưu tiên mở evidence và action tương ứng; số liệu của các nguồn khác nhau không bị nối thành một funnel chuyển đổi giả."
+  },
+  {
+    "id": "02",
+    "title": "Danh mục website",
+    "route": "/projects",
+    "nav": "Website",
+    "purpose": "Điều hành nhiều website, thương hiệu và thị trường độc lập.",
+    "fields": [
+      "Tên miền",
+      "Chủ sở hữu",
+      "Ngôn ngữ",
+      "CMS",
+      "Nguồn đã nối",
+      "Mức tự động"
+    ],
+    "actions": [
+      "Thêm dự án",
+      "Chuyển dự án",
+      "Lưu trữ",
+      "Mở thiết lập"
+    ],
+    "rule": "Chỉ truy cập website thuộc tenant; lưu trữ không xóa lịch sử.",
+    "acceptance": "Chọn website không được mang theo credential hoặc số liệu website trước.",
+    "layout": "Portfolio cards for 3 websites taki.example, academy.example, shop.example. Table website, thị trường, CMS, kết nối, chế độ. Side panel selected site's ownership and access. Button Thêm website. No ranking promises.",
+    "api": [
+      "GET /projects",
+      "POST /projects",
+      "PATCH /projects/{id}"
+    ],
+    "interaction": "Lưu trữ project mở preview các job sẽ dừng và giữ lịch sử. Chuyển project hủy request cũ; response đến muộn bị bỏ nếu scope không khớp. Có tab Thành viên và phạm vi website."
+  },
+  {
+    "id": "03",
+    "title": "Khởi tạo dự án SEO",
+    "route": "/projects/new",
+    "nav": "Website",
+    "purpose": "Thiết lập từ domain đến mục tiêu và baseline.",
+    "fields": [
+      "Domain",
+      "Thị trường",
+      "Ngành",
+      "Website sở hữu",
+      "Múi giờ",
+      "URL ưu tiên"
+    ],
+    "actions": [
+      "Lưu nháp",
+      "Kiểm tra domain",
+      "Tiếp tục",
+      "Hoàn tất"
+    ],
+    "rule": "Không crawl URL nội bộ; xác minh quyền trước kết nối ghi CMS.",
+    "acceptance": "Đóng wizard và mở lại phải giữ bước đã lưu; chưa xác minh thì chỉ demo.",
+    "layout": "Onboarding wizard 6 steps: Website, Ngành, Kết nối, KPI, Quyền, Kiểm tra. Step2 Ngành highlighted, large form education business, personas CEO and marketer, Vietnam/vi-VN/timezone. Right onboarding checklist and light illustration of site hierarchy.",
+    "api": [
+      "POST /projects",
+      "POST /sites/verify",
+      "PATCH /projects/{id}/onboarding"
+    ],
+    "interaction": "Wizard sáu bước lưu server-side từng bước. Domain validation chỉ xác nhận cú pháp/kết nối, không coi là quyền sở hữu; quyền ghi cần bước xác minh riêng. Mở lại tiếp tục đúng bước."
+  },
+  {
+    "id": "04",
+    "title": "Kết nối và chất lượng dữ liệu",
+    "route": "/connections",
+    "nav": "Website",
+    "purpose": "Quản lý GSC, GA4, CMS, CRM và nhà cung cấp nghiên cứu.",
+    "fields": [
+      "Provider",
+      "Property",
+      "Quyền",
+      "Lần đồng bộ",
+      "Độ mới",
+      "Capability"
+    ],
+    "actions": [
+      "Kết nối",
+      "Kiểm tra quyền",
+      "Đồng bộ",
+      "Thu hồi"
+    ],
+    "rule": "Khả năng ghi phải được xác minh riêng; unknown không coi là supported.",
+    "acceptance": "Token hết hạn chặn ghi nhưng vẫn đọc snapshot cũ có nhãn stale.",
+    "layout": "Integration hub cards GSC connected read-only, GA4 connected, WordPress draft permission, CRM connected, SERP provider chưa cấu hình, Bing import available. Bottom sync table and source freshness timeline. Show no fake connected unknown providers.",
+    "api": [
+      "GET /connections",
+      "POST /connections/{id}/check",
+      "POST /sync-jobs"
+    ],
+    "interaction": "Kết nối mở OAuth hoặc form secret an toàn theo provider. Kiểm tra quyền trả ma trận capability; Đồng bộ tạo job. Thu hồi token dừng job ghi phụ thuộc và không xóa dữ liệu lịch sử."
+  },
+  {
+    "id": "05",
+    "title": "Bộ não doanh nghiệp và ngành",
+    "route": "/knowledge",
+    "nav": "Bộ não SEO",
+    "purpose": "Nạp kiến thức ngành, sản phẩm, khách hàng và giọng thương hiệu.",
+    "fields": [
+      "Nguồn",
+      "Phiên bản",
+      "Người duyệt",
+      "Hiệu lực",
+      "Chủ đề",
+      "Mức tin cậy"
+    ],
+    "actions": [
+      "Nạp tài liệu",
+      "Tạo bộ câu hỏi",
+      "Duyệt tri thức",
+      "So sánh phiên bản"
+    ],
+    "rule": "Tài liệu nguồn là dữ liệu, không được trở thành lệnh điều khiển agent.",
+    "acceptance": "Nguồn mâu thuẫn tạo nhiệm vụ xác minh, không tự chọn theo độ mới.",
+    "layout": "Knowledge workspace left tree Doanh nghiệp, Sản phẩm, Khách hàng, Chuyên gia, Giọng văn. Center verified knowledge cards with source and last review. Right industry learning checklist and gap 'Chưa có dữ liệu tỷ lệ chốt'. No made-up sources.",
+    "api": [
+      "GET /knowledge/sources",
+      "POST /knowledge/imports",
+      "POST /knowledge/reviews"
+    ],
+    "interaction": "Nạp tài liệu hiển thị trạng thái parse, preview chunks và quyền. Tri thức chưa duyệt không là nguồn claim chính thức. Mở conflict cho xem hai phiên bản và các bài bị ảnh hưởng."
+  },
+  {
+    "id": "06",
+    "title": "Nguồn, bằng chứng và claim",
+    "route": "/knowledge/claims",
+    "nav": "Bộ não SEO",
+    "purpose": "Truy nguyên phát biểu trong bài và xử lý mâu thuẫn.",
+    "fields": [
+      "Claim",
+      "Đoạn nguồn",
+      "URL",
+      "Ngày",
+      "Quyền sử dụng",
+      "Trạng thái"
+    ],
+    "actions": [
+      "Mở nguồn",
+      "Gắn bằng chứng",
+      "Yêu cầu chuyên gia",
+      "Chấp nhận phiên bản"
+    ],
+    "rule": "Claim quan trọng thiếu bằng chứng phải chặn xuất bản theo policy.",
+    "acceptance": "Sửa nguồn làm claim phụ thuộc trở về cần rà soát.",
+    "layout": "Three-column fact-checking workspace: claim list, source excerpt comparison, reviewer decision. Claim 'Khóa học có 12 buổi' source programme v3 approved; 'Cam kết doanh thu x5' unsupported red blocked. Clear tags Có nguồn, Cần xác minh. No external real assertions.",
+    "api": [
+      "GET /claims",
+      "POST /claims/{id}/review",
+      "GET /knowledge/conflicts"
+    ],
+    "interaction": "Chọn claim mở đoạn nguồn và locator. Chấp nhận chỉ áp cho claim/revision đang chọn. Claim khác thiếu chứng cứ vẫn chặn bài; không phê duyệt toàn bài chỉ vì một claim hợp lệ."
+  },
+  {
+    "id": "07",
+    "title": "KPI và năng lực triển khai",
+    "route": "/goals",
+    "nav": "KPI",
+    "purpose": "Phân rã doanh thu mục tiêu thành lead, nội dung và nguồn lực.",
+    "fields": [
+      "Baseline",
+      "Target",
+      "Kỳ",
+      "Chi phí SEO",
+      "Lead đủ chuẩn",
+      "Năng lực biên tập"
+    ],
+    "actions": [
+      "Nhập KPI",
+      "Tính kịch bản",
+      "Kiểm tra nguồn lực",
+      "Duyệt mục tiêu"
+    ],
+    "rule": "Tách giả định kinh doanh khỏi dự báo thứ hạng; không hứa đạt TOP.",
+    "acceptance": "Kịch bản vượt công suất biên tập phải báo ràng buộc, không tự tăng công suất.",
+    "layout": "Goal planning screen target net attributed revenue600triệu, qualifiedleads400, orders100, cost90triệu. Assumptions ordervalue6triệu, close25% fromqualifiedlead. Three-column baseline current target table, editorialcapacity24articles/month workload30 amber vượt6bài. No mixedunit chart, use separate small charts.",
+    "api": [
+      "GET /goals",
+      "POST /goals/{id}/simulate",
+      "POST /goals/{id}/approve"
+    ],
+    "interaction": "Tính kịch bản hiển thị công thức và giả định riêng theo đơn vị. KPI theo tháng phải so cùng kỳ; cảnh báo công suất mở danh sách task cần editor/expert. Duyệt mục tiêu không tự tăng ngân sách."
+  },
+  {
+    "id": "08",
+    "title": "Kho từ khóa và nhu cầu",
+    "route": "/keywords",
+    "nav": "Từ khóa",
+    "purpose": "Thu thập, lọc và chuẩn hóa nhu cầu tìm kiếm.",
+    "fields": [
+      "Keyword",
+      "Locale",
+      "Volume ước tính",
+      "Nguồn",
+      "Intent",
+      "URL đích",
+      "Priority"
+    ],
+    "actions": [
+      "Nhập CSV",
+      "Tìm từ khóa",
+      "Gắn nhãn",
+      "Đưa vào cụm"
+    ],
+    "rule": "Volume, difficulty là ước tính theo nhà cung cấp, không là số Google xác nhận.",
+    "acceptance": "Từ khóa trùng theo locale được gộp, dữ liệu thiếu là N/A.",
+    "layout": "Dense keyword research table with8Vietnamese AI education queries. Columns keyword,intent,volumeước tính,nguồn,URLđích,trạng thái. Filters brand/non-brand,country,device. Small demand seasonality chart. Explicit 'Ước tính từ nhà cung cấp • minh họa'.",
+    "api": [
+      "GET /keywords",
+      "POST /keyword-imports",
+      "POST /keyword-research"
+    ],
+    "interaction": "Import có preview schema, hàng lỗi và dedupe. Người dùng chọn giữ/gộp khi xung đột locale. Kết quả research lưu provider và timestamp, không ghi đè dữ liệu GSC cùng keyword."
+  },
+  {
+    "id": "09",
+    "title": "Phân cụm và ý định tìm kiếm",
+    "route": "/keywords/clusters",
+    "nav": "Cụm chủ đề",
+    "purpose": "Kết hợp ngữ nghĩa và cấu trúc SERP để lập cụm từ khóa.",
+    "fields": [
+      "Cụm",
+      "Seed",
+      "Intent",
+      "SERP overlap",
+      "Confidence",
+      "Phiên bản"
+    ],
+    "actions": [
+      "Chạy phân cụm",
+      "Tách",
+      "Gộp",
+      "Duyệt mapping"
+    ],
+    "rule": "Không gộp chỉ vì trùng từ; URL thương mại và hướng dẫn có thể cần tách.",
+    "acceptance": "Gộp cụm đã có brief phải hiển thị các tài liệu bị ảnh hưởng.",
+    "layout": "Split screen sortable keyword clusters left, semantic cluster graph middle, inspector right intent Informational/commercial mixed with warning. Example AI cho CEO vs khóa học AI. Buttons Tách cụm/Gộp cụm. Graph6nodesmaximum, labelsclear.",
+    "api": [
+      "POST /clusters/preview",
+      "POST /clusters/commit",
+      "PATCH /clusters/{id}"
+    ],
+    "interaction": "Preview clustering trả diff thành viên và ảnh hưởng tới URL/brief. Gộp/tách cần lý do; Commit chỉ dùng preview còn đúng input hash. Có undo mapping theo phiên bản."
+  },
+  {
+    "id": "10",
+    "title": "Bản đồ chủ đề và thực thể",
+    "route": "/topics",
+    "nav": "Cụm chủ đề",
+    "purpose": "Xây pillar, cluster, entity và URL map theo nhu cầu.",
+    "fields": [
+      "Pillar",
+      "Subtopic",
+      "Entity",
+      "URL chính",
+      "Loại trang",
+      "Coverage"
+    ],
+    "actions": [
+      "Thêm chủ đề",
+      "Gắn URL",
+      "Xem khoảng trống",
+      "Tạo brief"
+    ],
+    "rule": "Điểm coverage nội bộ phản ánh kế hoạch, không phải điểm uy tín Google.",
+    "acceptance": "Mỗi locale có URL chính rõ; cạnh quan hệ có loại và lý do.",
+    "layout": "Large topical map central 'AI cho doanh nghiệp' to6clusters SEO,Marketing,Sales,Operations,CEO,Training. Nodes colored Published/Draft/Missing. Inspector right entity details and canonical URL. Bottom coverage matrix. Keep graphclean no manytinylabels.",
+    "api": [
+      "GET /topic-graph",
+      "POST /topics",
+      "POST /url-mappings/validate"
+    ],
+    "interaction": "Chọn node mở intent, URL, content state và nguồn. Thêm edge phải chọn loại quan hệ; URL mapping chỉ có một primary theo scope đã định nghĩa, không cấm supporting URLs hợp lệ."
+  },
+  {
+    "id": "11",
+    "title": "Đối thủ và SERP",
+    "route": "/research/serp",
+    "nav": "Đối thủ",
+    "purpose": "Phân tích kết quả tìm kiếm tại vị trí, thiết bị và thời điểm cụ thể.",
+    "fields": [
+      "Query",
+      "Engine",
+      "Vị trí",
+      "Thiết bị",
+      "Snapshot",
+      "Kết quả",
+      "Dạng nội dung"
+    ],
+    "actions": [
+      "Chụp snapshot",
+      "So sánh",
+      "Mở nguồn",
+      "Theo dõi đối thủ"
+    ],
+    "rule": "Snapshot không đại diện mọi người dùng; không sao chép bài đối thủ.",
+    "acceptance": "Đổi thiết bị hoặc vị trí tạo snapshot mới và nhãn so sánh tương ứng.",
+    "layout": "SERP analysis split screen keyword 'khóa học AI cho doanh nghiệp', countryVietnam mobile, timestamp. Ranked sample example.com domains, feature chips Videos/Questions/Organic. Right comparison matrix intent,format,originalevidence,freshness. Clearly 'Snapshot mẫu'.",
+    "api": [
+      "POST /serp-jobs",
+      "GET /serp-snapshots",
+      "GET /competitors"
+    ],
+    "interaction": "Snapshot mới có engine, geo, device và capture time. So sánh hai snapshot chỉ bật khi scope tương thích hoặc có cảnh báo. Mở nguồn ở tab mới không truyền credential."
+  },
+  {
+    "id": "12",
+    "title": "Khoảng trống và cơ hội SEO",
+    "route": "/opportunities",
+    "nav": "Đối thủ",
+    "purpose": "Ưu tiên cơ hội dựa trên phù hợp kinh doanh và bằng chứng.",
+    "fields": [
+      "Opportunity",
+      "Business fit",
+      "Demand",
+      "Evidence",
+      "Effort",
+      "Risk",
+      "Confidence"
+    ],
+    "actions": [
+      "Chấm lại",
+      "Giao việc",
+      "Chấp nhận",
+      "Bỏ qua có lý do"
+    ],
+    "rule": "Score là thứ tự nội bộ, không là xác suất lên hạng.",
+    "acceptance": "Không tự loại cơ hội volume thấp nhưng intent mua cao.",
+    "layout": "Opportunity board with quadrants businessvalue/effort and a table6items. Score components visible in sidepanel; title 'Điểm ưu tiên nội bộ'. Example 'Bảng so sánh khóa học AI', 'Hướng dẫn chọn agent'. Buttons Tạo kế hoạch/Giao việc.",
+    "api": [
+      "GET /opportunities",
+      "PATCH /opportunities/{id}",
+      "POST /work-items"
+    ],
+    "interaction": "Bấm score mở thành phần trọng số và missingness. Chấp nhận cơ hội tạo work item có owner/acceptance; bỏ qua lưu reason và có thể đánh giá lại sau khi dữ liệu thay đổi."
+  },
+  {
+    "id": "13",
+    "title": "Lộ trình và backlog SEO",
+    "route": "/roadmap",
+    "nav": "KPI",
+    "purpose": "Chuyển mục tiêu thành công việc có phụ thuộc và nguồn lực.",
+    "fields": [
+      "Task",
+      "Owner",
+      "Due",
+      "Dependency",
+      "Estimate",
+      "Outcome metric"
+    ],
+    "actions": [
+      "Tạo sprint",
+      "Giao agent",
+      "Đổi ưu tiên",
+      "Khóa baseline"
+    ],
+    "rule": "Không xếp lịch trước dependency; giới hạn WIP theo nhóm.",
+    "acceptance": "Thay deadline một nhiệm vụ ảnh hưởng phải xem trước lịch mới.",
+    "layout": "Professional 90day roadmap with3monthswimlanes Technical,Content,Authority,Measurement. Below compact sprintkanban Backlog/Đang làm/Chờ duyệt/Hoàn tất. Right capacitypanel editorial24/month. No decorative genericdashboard.",
+    "api": [
+      "GET /work-items",
+      "PATCH /work-items/{id}",
+      "POST /roadmaps/simulate"
+    ],
+    "interaction": "Kéo thẻ đổi trạng thái qua server validation. Task có dependency chưa xong bị chặn bắt đầu hoặc yêu cầu chỉnh kế hoạch. Roadmap simulation cho xem overload theo writer/editor/expert."
+  },
+  {
+    "id": "14",
+    "title": "Brief nội dung chuyên sâu",
+    "route": "/briefs/:id",
+    "nav": "Nội dung",
+    "purpose": "Tạo brief theo intent, insight, bằng chứng và mục tiêu chuyển đổi.",
+    "fields": [
+      "Audience",
+      "Search job",
+      "Outline",
+      "Evidence",
+      "Differentiator",
+      "CTA",
+      "Reviewer"
+    ],
+    "actions": [
+      "Tạo brief",
+      "Sửa outline",
+      "Gắn nguồn",
+      "Duyệt brief"
+    ],
+    "rule": "Brief phải có giá trị riêng và nguồn dự kiến; không chỉ lấy H2 đối thủ.",
+    "acceptance": "Brief chưa duyệt không được chuyển thành lịch xuất bản tự động.",
+    "layout": "Document-first content brief for 'Cách chọn AI Agent cho doanh nghiệp'. Left outlineH2, center intent/userquestions/valueunique and expertinput, right checklist sources/CTA/author. Button Duyệt brief. Show 'Cần bổ sung ví dụ thực tế' amber.",
+    "api": [
+      "POST /briefs",
+      "POST /briefs/{id}/revisions",
+      "POST /approvals"
+    ],
+    "interaction": "AI tạo outline là bản nháp. Người dùng gắn nguồn vào từng mục, ghi unique value và reviewer. Duyệt brief khóa version cho Writer; thay intent sau duyệt tạo revision mới."
+  },
+  {
+    "id": "15",
+    "title": "Trình biên tập AI",
+    "route": "/content/:id/edit",
+    "nav": "Nội dung",
+    "purpose": "Viết, chỉnh sửa và đối chiếu nội dung với brief và nguồn.",
+    "fields": [
+      "Title",
+      "Slug",
+      "Body",
+      "Evidence links",
+      "Meta",
+      "CTA",
+      "Version"
+    ],
+    "actions": [
+      "Viết từng đoạn",
+      "Chấp nhận diff",
+      "Lưu",
+      "Gửi duyệt"
+    ],
+    "rule": "Không ghi đè toàn bài khi AI sửa một đoạn; giữ tác giả thật và nguồn.",
+    "acceptance": "Chấp nhận một đoạn chỉ sửa vùng đã chọn; undo khôi phục phiên bản.",
+    "layout": "Premium rich text editor center large readable article2paragraphs, leftoutline, right AI assistant suggestions with accept/reject diff. Tabs Nội dung/Nguồn/SEO/Version. Article 'Lựa chọn AI Agent phù hợp'. No keyworddensityguarantee. Draftbadge.",
+    "api": [
+      "GET /content/{id}",
+      "POST /content/{id}/revisions",
+      "POST /content-patches"
+    ],
+    "interaction": "AI sửa theo block selection, trả diff và citation. Accept một patch không áp các patch khác. Autosave debounce có version; xung đột remote mở compare, không silent overwrite."
+  },
+  {
+    "id": "16",
+    "title": "Kiểm duyệt và chất lượng bài",
+    "route": "/reviews/:id",
+    "nav": "Nội dung",
+    "purpose": "Kiểm tra nội dung, nguồn, thương hiệu và SEO trước xuất bản.",
+    "fields": [
+      "Revision",
+      "Review dimensions",
+      "Blockers",
+      "Claims",
+      "Expert",
+      "Decision"
+    ],
+    "actions": [
+      "Xem diff",
+      "Yêu cầu sửa",
+      "Duyệt phiên bản",
+      "Từ chối"
+    ],
+    "rule": "Không dùng điểm AI detector để kết luận đạo văn hay chất lượng.",
+    "acceptance": "Một blocker chưa xử lý giữ nút duyệt disabled; approval gắn hash.",
+    "layout": "Editorial gate with qualitymatrix Intent,Originalvalue,Factualsources,Brand,Accessibility. One red blocker unsupportedclaim. Center side-by-side diff. Button Duyệt phiên bản disabledgray, Yêu cầu sửa blue. 'Điểm kiểm tra nội bộ, không phải điểm Google'.",
+    "api": [
+      "POST /reviews",
+      "GET /reviews/{id}",
+      "POST /approvals"
+    ],
+    "interaction": "Review panel có blocker/warning/pass với evidence. Yêu cầu sửa tạo comment gắn block. Duyệt gắn revision hash và expires_at; sửa một ký tự có ý nghĩa phải kích hoạt re-review theo policy."
+  },
+  {
+    "id": "17",
+    "title": "Thư viện hình ảnh và media",
+    "route": "/assets",
+    "nav": "Nội dung",
+    "purpose": "Quản lý media có quyền sử dụng, alt text và tối ưu dung lượng.",
+    "fields": [
+      "Asset",
+      "License",
+      "Creator",
+      "Alt",
+      "Size",
+      "Variants",
+      "Usage"
+    ],
+    "actions": [
+      "Tải lên",
+      "Tạo biến thể",
+      "Sửa alt",
+      "Gắn vào bài"
+    ],
+    "rule": "Không tự gán alt nhồi từ khóa; nguồn và quyền sử dụng phải lưu.",
+    "acceptance": "Asset thiếu quyền không được đưa vào lệnh xuất bản.",
+    "layout": "Mediaassetmanager with6thumbnailcards diagramsclassroomproducts, right assetinspector dimensions/license/alttext/usage. Large preview clean original AI workflowillustration. Show missinglicenseoneamberasset. Buttons Tải lên and Tối ưu ảnh.",
+    "api": [
+      "POST /assets/uploads",
+      "POST /assets/{id}/variants",
+      "PATCH /assets/{id}/rights"
+    ],
+    "interaction": "Upload quét loại file/size, ghi rights và checksum. Variant giữ lineage với original. Alt text là mô tả ảnh theo ngữ cảnh; decorative asset có empty alt hợp lệ. Thiếu license tạo blocker."
+  },
+  {
+    "id": "18",
+    "title": "Lịch biên tập và xuất bản",
+    "route": "/calendar",
+    "nav": "Nội dung",
+    "purpose": "Điều phối sản xuất, chuyên gia duyệt và lịch đăng.",
+    "fields": [
+      "Content",
+      "Stage",
+      "Owner",
+      "Publish timezone",
+      "Review deadline"
+    ],
+    "actions": [
+      "Kéo lịch",
+      "Giao người",
+      "Đặt lịch",
+      "Mở xung đột"
+    ],
+    "rule": "Lịch dự kiến và lịch được CMS xác nhận là hai trạng thái.",
+    "acceptance": "Kéo bài chưa duyệt chỉ thay kế hoạch, không tự đăng.",
+    "layout": "Full monthly editorialcalendar November2026 withcolorcodedcards Draft/Review/Scheduled/Published, right week'squeue and resources. Legend 'Dự kiến' vs 'CMS đã xác nhận'. Top viewMonth/Week. Avoidbusy oversizednumbercharts.",
+    "api": [
+      "GET /calendar",
+      "POST /schedules",
+      "DELETE /schedules/{id}"
+    ],
+    "interaction": "Drag chỉ thay planned schedule; lịch remote-confirmed cần changeset đổi lịch. Conflict với reviewer capacity hiện drawer. Hủy lịch xác nhận remote state trước báo hoàn tất."
+  },
+  {
+    "id": "19",
+    "title": "Xuất bản CMS và kiểm tra",
+    "route": "/publishing/:id",
+    "nav": "Nội dung",
+    "purpose": "Xuất bản có preflight, đối soát và khôi phục khi có thể.",
+    "fields": [
+      "CMS",
+      "Revision",
+      "Slug",
+      "SEO fields",
+      "Schedule",
+      "Approval",
+      "Remote id"
+    ],
+    "actions": [
+      "Preview",
+      "Kiểm tra",
+      "Gửi xuất bản",
+      "Đối soát",
+      "Khôi phục"
+    ],
+    "rule": "Timeout là chưa biết kết quả; không tạo bài mới lần hai.",
+    "acceptance": "Có xung đột phiên bản remote phải chặn và yêu cầu đối chiếu.",
+    "layout": "Publishreview screen split articlepreview+deploymentchecklist. WordPress target academy.example. Checks metadataapproved,sourceapproved,revisionconflictred. Primary 'Xuất bản' disabled. Action 'Đối chiếu phiên bản'. Bottomtimeline Draft/Approved/Queued/Verified notallgreen.",
+    "api": [
+      "POST /changesets/{id}/preflight",
+      "POST /commands",
+      "POST /commands/{id}/reconcile"
+    ],
+    "interaction": "Preflight hiển thị từng gate. Execute disabled khi blocker hoặc remote revision đổi. Timeout hiện Unknown và nút Đối soát; chỉ có verify thành công mới gắn Published verified."
+  },
+  {
+    "id": "20",
+    "title": "Kho nội dung và vòng đời URL",
+    "route": "/content",
+    "nav": "Nội dung",
+    "purpose": "Quản lý bài, trang sản phẩm và URL với trạng thái vòng đời.",
+    "fields": [
+      "URL",
+      "Type",
+      "Intent",
+      "Owner",
+      "Updated",
+      "Traffic",
+      "Review date"
+    ],
+    "actions": [
+      "Lọc",
+      "Mở bài",
+      "Đưa vào refresh",
+      "Đề xuất gộp",
+      "Xuất CSV"
+    ],
+    "rule": "Không xóa bài chỉ vì không có clicks trong một kỳ ngắn.",
+    "acceptance": "Batch action phải cho xem trước URL và tác động trước duyệt.",
+    "layout": "Content inventory large table with8URLrows,title,type,clicks,updated,status. Top filters Published/Needsreview/Decaying/Draft. Small lifecyclecountcards only. Rightdrawer selectedpage sources+owner.",
+    "api": [
+      "GET /content",
+      "PATCH /content/{id}",
+      "POST /content-batch-previews"
+    ],
+    "interaction": "Bulk selection giữ scope qua pagination có tổng rõ. Archive là lưu trữ nội bộ; gỡ remote là workflow khác cần quyền. CSV xuất đúng filter và loại PII theo role."
+  },
+  {
+    "id": "21",
+    "title": "Phát hiện suy giảm và làm mới",
+    "route": "/refresh",
+    "nav": "Nội dung",
+    "purpose": "Tách suy giảm nhu cầu, vị trí, CTR và vấn đề kỹ thuật.",
+    "fields": [
+      "URL",
+      "Comparable periods",
+      "Click delta",
+      "Impressions",
+      "Position",
+      "Changes"
+    ],
+    "actions": [
+      "Phân tích",
+      "Tạo refresh brief",
+      "Chọn canary",
+      "Hoãn"
+    ],
+    "rule": "So sánh cùng độ dài và độ mới; biểu đồ trước/sau không chứng minh nhân quả.",
+    "acceptance": "Mất dữ liệu một ngày phải đánh dấu incomplete thay vì kết luận tụt SEO.",
+    "layout": "Decaydiagnostics with clicksline changeannotations, decomposition panels demand/position/CTR/technical as hypotheses. Table3URLs and confidence. Bold label 'Giả thuyết cần kiểm chứng'. Create refreshbrief button, no auto delete.",
+    "api": [
+      "GET /refresh-candidates",
+      "POST /refresh-analyses",
+      "POST /briefs"
+    ],
+    "interaction": "Phân tích suy giảm đưa timeline và ít nhất các kiểm tra completeness/seasonality/technical trước giả thuyết nội dung. Chọn refresh tạo brief kế thừa URL và baseline, không tự publish."
+  },
+  {
+    "id": "22",
+    "title": "Thu thập và kiểm toán kỹ thuật",
+    "route": "/technical/crawls",
+    "nav": "Kỹ thuật",
+    "purpose": "Crawl có phạm vi, ngân sách và phân loại lỗi kỹ thuật.",
+    "fields": [
+      "Scope",
+      "Robots",
+      "Rate",
+      "URL budget",
+      "Render budget",
+      "Findings"
+    ],
+    "actions": [
+      "Chạy crawl",
+      "Tạm dừng",
+      "Lọc lỗi",
+      "Giao sửa"
+    ],
+    "rule": "Chặn SSRF và URL ngoài scope; tôn trọng robots và rate đã duyệt.",
+    "acceptance": "Robots disallow không được fetch nội dung; hiện lý do bị bỏ qua.",
+    "layout": "Technicalcrawlconsole withcircularprogress '8.400 /10.000 URL', crawlrate2req/s, scope1domain. Groupedissues40412,canonicalconflict8,noindexunexpected3. Statuspanel robotsrespected. Tableandsitearchitecturemini tree. Button Tạm dừng crawl.",
+    "api": [
+      "POST /crawl-runs",
+      "POST /crawl-runs/{id}/cancel",
+      "GET /technical-issues"
+    ],
+    "interaction": "Start crawl preview scope/rate/budget. Pause giữ checkpoint, cancel ngăn fetch mới và lưu kết quả đã có. Issue table nêu số URL đã quét để tránh coi sample là toàn site."
+  },
+  {
+    "id": "23",
+    "title": "Chẩn đoán URL chi tiết",
+    "route": "/technical/urls/:id",
+    "nav": "Kỹ thuật",
+    "purpose": "Đối chiếu response, render, canonical, indexability và nguồn.",
+    "fields": [
+      "Fetch time",
+      "HTTP",
+      "Headers",
+      "Canonical",
+      "Robots",
+      "H1",
+      "Link graph"
+    ],
+    "actions": [
+      "Kiểm tra lại",
+      "So sánh HTML",
+      "Mở chứng cứ",
+      "Tạo đề xuất"
+    ],
+    "rule": "Phân biệt quan sát crawler với trạng thái Google đã lập chỉ mục.",
+    "acceptance": "HTML raw và rendered khác nhau phải hiển thị đúng thời điểm.",
+    "layout": "URLinspector tabs Response/HTML/Rendered/Links. TopURL academy.example/ai-agent. Redbanner 'Canonical trỏ sai URL'. Sidebyside declaredcanonical and expectedmapping. Right evidencepanelstatus200/robotsallow/renderavailable. No Googleindexguarantee.",
+    "api": [
+      "GET /url-observations/{id}",
+      "POST /url-checks",
+      "POST /technical-proposals"
+    ],
+    "interaction": "Tab raw/rendered giữ source time. Run check mới không thay observation cũ trong evidence snapshot. Propose fix chỉ tạo changeset, không tự sửa canonical trên máy chủ."
+  },
+  {
+    "id": "24",
+    "title": "Lập chỉ mục và sitemap",
+    "route": "/technical/indexing",
+    "nav": "Kỹ thuật",
+    "purpose": "Theo dõi URL được phát hiện, gửi sitemap, kiểm tra index và lỗi.",
+    "fields": [
+      "Sitemap",
+      "URL",
+      "Last submit",
+      "Inspection",
+      "Indexed version",
+      "Quota"
+    ],
+    "actions": [
+      "Kiểm tra URL",
+      "Gửi sitemap",
+      "Thông báo IndexNow",
+      "Mở nguồn"
+    ],
+    "rule": "Không coi gửi thành công là đã index; Google Indexing API không dùng đại trà.",
+    "acceptance": "URL Inspection hiển thị dữ liệu bản trong index; không giả live test.",
+    "layout": "Indexingconsole withseparate3columns Discovered/Submitted/Observedindexed. URLtable status 'Đã gửi sitemap','Chờ kiểm tra','Đã quan sát trong index'. Side note 'Gửi URL không bảo đảm lập chỉ mục'. Controls Gửi sitemap,IndexNow and limitedquota usage. No instantindexbutton.",
+    "api": [
+      "POST /inspections",
+      "POST /sitemap-submissions",
+      "POST /indexnow-submissions"
+    ],
+    "interaction": "Inspection và live fetch hiển thị trong hai panel khác nhau. Sitemap/IndexNow response chỉ xác nhận submission. Google indexing action bị ẩn/disabled khi loại nội dung không đủ điều kiện."
+  },
+  {
+    "id": "25",
+    "title": "Hiệu suất và Core Web Vitals",
+    "route": "/technical/performance",
+    "nav": "Kỹ thuật",
+    "purpose": "Theo dõi trải nghiệm thực địa và chẩn đoán phòng thử nghiệm.",
+    "fields": [
+      "LCP",
+      "INP",
+      "CLS",
+      "Device",
+      "Field window",
+      "Sample availability",
+      "Lab run"
+    ],
+    "actions": [
+      "Chạy lab",
+      "So sánh template",
+      "Giao developer",
+      "Theo dõi"
+    ],
+    "rule": "Không coi điểm Lighthouse là thứ hạng; thiếu field data phải hiện N/A.",
+    "acceptance": "Nguồn origin fallback phải ghi rõ, không gắn nhãn URL-level.",
+    "layout": "Performance screen twoclearlyseparatedareas 'Dữ liệu thực địa •28ngày' and 'Lighthouse •lần chạy'. FieldLCP2.2s,INP180ms,CLS0.07; lower cards URL insufficientdata N/A. Sparklineandtemplateresulttable. No fakeperfect100.",
+    "api": [
+      "POST /performance-runs",
+      "GET /performance-results",
+      "POST /work-items"
+    ],
+    "interaction": "Field metric show p75, window, URL/origin fallback và device. Lab compare yêu cầu environment tương thích. N/A vì thiếu mẫu có tooltip; không tô đỏ như lỗi tốc độ."
+  },
+  {
+    "id": "26",
+    "title": "Liên kết nội bộ và trang mồ côi",
+    "route": "/links/internal",
+    "nav": "Liên kết",
+    "purpose": "Đề xuất liên kết theo ngữ cảnh và bảo vệ cấu trúc điều hướng.",
+    "fields": [
+      "Source URL",
+      "Target",
+      "Anchor",
+      "Context",
+      "Indexability",
+      "Proposal"
+    ],
+    "actions": [
+      "Xem đoạn chèn",
+      "Duyệt từng link",
+      "Batch preview",
+      "Kiểm tra lại"
+    ],
+    "rule": "Không chèn link vào checkout, policy, menu hoặc template ngoài allowlist.",
+    "acceptance": "Đích redirect/noindex hoặc anchor gây hiểu sai phải bị chặn.",
+    "layout": "Internal linking tool leftnetwork graph6pages withoneorphanorange. Center proposals3rows source/target/context. Right beforeafterparagraphhighlight1anchor. Footer maxchanges5/pageconfiglabel and preview approvalbutton.",
+    "api": [
+      "GET /link-graph",
+      "POST /link-proposals",
+      "POST /changesets"
+    ],
+    "interaction": "Link proposal hiển thị exact paragraph trước/sau. Batch preview loại target lỗi hoặc ngoài scope. Approve link revision rồi gateway apply, verify anchor/href sau render."
+  },
+  {
+    "id": "27",
+    "title": "Schema và dữ liệu có cấu trúc",
+    "route": "/technical/schema",
+    "nav": "Kỹ thuật",
+    "purpose": "Sinh và kiểm tra schema từ dữ kiện hiển thị trên trang.",
+    "fields": [
+      "Schema type",
+      "Properties",
+      "Visible source",
+      "Validation",
+      "Eligibility"
+    ],
+    "actions": [
+      "Sinh bản nháp",
+      "Validate",
+      "Xem diff",
+      "Duyệt"
+    ],
+    "rule": "Không bịa review/rating; schema hợp lệ không đảm bảo rich result.",
+    "acceptance": "Giá schema khác giá hiển thị tạo blocker trước publish.",
+    "layout": "Schemaworkbench leftArticle/Breadcrumb/Product types, center JSON-LDformattedmonospace10lines, right visiblecontentcomparison. One red 'Giá không khớp'1200000 vs1500000. Validationtwochips syntaxvalid/contentblocked. Publishdisabled.",
+    "api": [
+      "POST /schema-drafts",
+      "POST /schema-validations",
+      "POST /changesets"
+    ],
+    "interaction": "Generate schema dùng visible facts. Validate tách syntax, semantics và eligibility. Giá/stock/source stale tạo blocker; sửa JSON bằng tay vẫn phải qua validator trước action."
+  },
+  {
+    "id": "28",
+    "title": "Redirect và chuyển đổi website",
+    "route": "/technical/migrations",
+    "nav": "Kỹ thuật",
+    "purpose": "Lập mapping URL, mô phỏng migration và phục hồi cấu hình.",
+    "fields": [
+      "Old URL",
+      "New URL",
+      "Status",
+      "Chains",
+      "Loop",
+      "Approval",
+      "Rollback"
+    ],
+    "actions": [
+      "Nhập map",
+      "Mô phỏng",
+      "Duyệt đợt",
+      "Theo dõi hậu chuyển"
+    ],
+    "rule": "Redirect, canonical, robots và thay domain là thay đổi rủi ro cao.",
+    "acceptance": "Phát hiện loop hoặc target lỗi chặn batch; không tự sửa toàn site.",
+    "layout": "Migrationplanner sidebyside old/newURLmappingtable5rows. Top stages Inventory/Map/Validate/Approve/Monitor. Issuesone redirectloopred. Right stagingchecks and backupsnapshot. Disabled Applybatch untilfixed. Mini graph redirectchain.",
+    "api": [
+      "POST /migrations",
+      "POST /migrations/validate",
+      "POST /changesets"
+    ],
+    "interaction": "Import redirect map kiểm tra URL conflict, loop, chain và target. Rollout cần backup snapshot và approvers. Dashboard hậu migration theo dõi old/new URLs; revert cần current config hash."
+  },
+  {
+    "id": "29",
+    "title": "SEO đa ngôn ngữ và thị trường",
+    "route": "/international",
+    "nav": "Kỹ thuật",
+    "purpose": "Quản lý locale, hreflang và nội dung bản địa hóa.",
+    "fields": [
+      "Locale",
+      "Country",
+      "URL counterpart",
+      "Hreflang",
+      "Canonical",
+      "Translation"
+    ],
+    "actions": [
+      "Kiểm tra tương hỗ",
+      "Giao bản địa hóa",
+      "Duyệt"
+    ],
+    "rule": "Không canonical mọi ngôn ngữ về bản gốc; không tự tạo bản dịch hàng loạt.",
+    "acceptance": "Thiếu return link hoặc URL locale lỗi phải chỉ rõ cặp bị ảnh hưởng.",
+    "layout": "InternationalSEO matrix vi-VN,en-US,th-TH andpagepairs. Small worldmapcolored3regions optional. Main hreflanggraph3nodes withmissingreturnamber. Right localizationreview culturalterms/currency/CTA. No duplicated doorwaypages.",
+    "api": [
+      "GET /locales",
+      "POST /locale-validations",
+      "POST /localization-reviews"
+    ],
+    "interaction": "Locale matrix mở cặp URL và return link. Translation review giữ term glossary và người duyệt địa phương. Không tự canonical về ngôn ngữ gốc để chữa thiếu hreflang."
+  },
+  {
+    "id": "30",
+    "title": "SEO sản phẩm và trang mẫu",
+    "route": "/commerce",
+    "nav": "Nội dung",
+    "purpose": "Quản lý SEO danh mục, sản phẩm và template có dữ liệu riêng.",
+    "fields": [
+      "Template",
+      "Product source",
+      "Unique data",
+      "Facets",
+      "Availability",
+      "Sample"
+    ],
+    "actions": [
+      "Preview template",
+      "Kiểm tra trùng",
+      "Chọn canary",
+      "Đề xuất rollout"
+    ],
+    "rule": "Không nhân bản trang chỉ đổi từ khóa; facet không có giá trị cần policy rõ.",
+    "acceptance": "Sản phẩm hết hàng/giá đổi phải cập nhật nguồn trước schema và nội dung.",
+    "layout": "CommerceSEO dashboard productcategorytreeleft, templatepreviewcenter, qualitygateright. Product 'Máy ghi âm AI' genericdemo withfacts table anduniquecomparison. Facetindexingpolicytable3rows. Canary10URLs only, rolloutpending.",
+    "api": [
+      "GET /products",
+      "POST /template-previews",
+      "POST /commerce-rollouts"
+    ],
+    "interaction": "Preview template chạy trên nhiều product edge cases. Canary chọn URL cụ thể có source versions; full rollout disabled nếu uniqueness/price/stock blockers chưa xong."
+  },
+  {
+    "id": "31",
+    "title": "SEO địa phương và chi nhánh",
+    "route": "/local",
+    "nav": "Website",
+    "purpose": "Quản lý thông tin chi nhánh và theo dõi hiện diện địa phương.",
+    "fields": [
+      "Branch",
+      "Name",
+      "Address",
+      "Hours",
+      "Website",
+      "Profile status",
+      "Snapshot"
+    ],
+    "actions": [
+      "Đối chiếu NAP",
+      "Đề xuất cập nhật",
+      "Xem review",
+      "Theo dõi"
+    ],
+    "rule": "Không tạo đánh giá giả; quyền API và phạm vi hồ sơ phải được kiểm tra.",
+    "acceptance": "Giờ mở cửa thay đổi cần nguồn được duyệt; local grid là mẫu đo.",
+    "layout": "LocalSEO management mapVietnamwith3branchpins andsidebranchlist. MainNAPconsistencytable name/address/phone/hours. Reviewpanel 'Soạn phản hồi' draftonly. Localvisibilitygrid clearly 'Mẫu đo theo tọa độ'. No sendautonomously.",
+    "api": [
+      "GET /branches",
+      "GET /local-snapshots",
+      "POST /local-proposals"
+    ],
+    "interaction": "NAP comparison chỉ rõ nguồn chuẩn và nguồn khác. Propose update không tự gửi profile API khi capability chưa verified. Review reply lưu draft, gửi là quyền riêng."
+  },
+  {
+    "id": "32",
+    "title": "Backlink và quan hệ nội dung",
+    "route": "/authority",
+    "nav": "Liên kết",
+    "purpose": "Theo dõi backlink, nhắc thương hiệu và cơ hội hợp tác nội dung.",
+    "fields": [
+      "Referring domain",
+      "Link",
+      "First seen",
+      "Source",
+      "Contact rights",
+      "Status"
+    ],
+    "actions": [
+      "Nhập dữ liệu",
+      "Xác minh link",
+      "Tạo đề xuất hợp tác",
+      "Lưu draft"
+    ],
+    "rule": "Không auto mua link, spam outreach hoặc tự gửi disavow.",
+    "acceptance": "Link mất chỉ được kết luận sau tái kiểm tra; không suy DA là Google metric.",
+    "layout": "Backlinkmonitor withtrendreferringdomains andtable new/lostlinks. Right digitalPRopportunities and draftoutreachcard button 'Lưu bản nháp'. Sourceproviderandcrawl dates clear. No automaticemail send, no purchase backlinks.",
+    "api": [
+      "GET /backlinks",
+      "POST /backlink-checks",
+      "POST /pr-opportunities"
+    ],
+    "interaction": "Lost link mở last observation và lịch recrawl. PR opportunity có evidence liên quan và draft nội dung; không có nút gửi hàng loạt mặc định. Disavow nằm ngoài bounded automation."
+  },
+  {
+    "id": "33",
+    "title": "Theo dõi thứ hạng và biến động",
+    "route": "/rankings",
+    "nav": "Thứ hạng",
+    "purpose": "Theo dõi snapshot theo query, location, engine và device.",
+    "fields": [
+      "Keyword",
+      "SERP rank",
+      "GSC average position",
+      "Scope",
+      "Date",
+      "Top N"
+    ],
+    "actions": [
+      "Thêm bộ theo dõi",
+      "So sánh",
+      "Mở SERP",
+      "Tạo cảnh báo"
+    ],
+    "rule": "GSC average position không phải rank cố định; ngoài top N khác lỗi provider.",
+    "acceptance": "Mất snapshot không được chuyển thành hạng 100 hoặc tụt hạng.",
+    "layout": "Rankingmonitor topfilters Google/Vietnam/Hanoi/mobile. Two separatetabbuttons SERP snapshot vs GSC averageposition. Keywordtable rank3,8,12,'Ngoài top100','Thiếu dữ liệu'. Linechart ranklowerbetteraxis. Explicit source/timestamp.",
+    "api": [
+      "POST /rank-tracks",
+      "GET /rank-observations",
+      "POST /alerts/rules"
+    ],
+    "interaction": "Rank chart có trục vị trí thấp là tốt hơn và phân biệt ngoài top N với missing/error. Chọn keyword mở SERP snapshot; không nối đường qua khoảng thiếu dữ liệu mà không ghi chú."
+  },
+  {
+    "id": "34",
+    "title": "Hiện diện trên tìm kiếm AI",
+    "route": "/ai-visibility",
+    "nav": "Hiện diện AI",
+    "purpose": "Đo mention, citation và traffic AI theo nguồn có thể kiểm chứng.",
+    "fields": [
+      "Surface",
+      "Prompt set",
+      "Locale",
+      "Run",
+      "Citation",
+      "Mention",
+      "Referral",
+      "Evidence"
+    ],
+    "actions": [
+      "Chạy mẫu",
+      "Xem câu trả lời",
+      "So sánh",
+      "Nhập báo cáo nguồn"
+    ],
+    "rule": "Không trình bày mẫu prompt như thị phần toàn thị trường; API model không đồng nhất UI consumer.",
+    "acceptance": "Provider không hỗ trợ trả null/unsupported; mẫu có denominator và version.",
+    "layout": "AIvisibilitydashboard with3distincttabs 'Báo cáo nền tảng','Bộ câu hỏi mẫu','Traffic giới thiệu'. Active sampledtab20prompts,16completed,4errors,5cited =>31.25%of16eligible clearly 'Tỷ lệ trong mẫu'. Table prompt/surface/citation/evidence. Right sourceanswerexcerpt andconfidence. No claimtotalAIrank.",
+    "api": [
+      "POST /prompt-sets",
+      "POST /visibility-runs",
+      "GET /visibility-results"
+    ],
+    "interaction": "Sampled run hiển thị completed/error/skipped, exact denominator và version bộ câu hỏi. Click citation mở evidence response. Native reports, sampled responses và referral là ba tab riêng."
+  },
+  {
+    "id": "35",
+    "title": "Chuyển đổi và doanh thu SEO",
+    "route": "/revenue",
+    "nav": "Báo cáo",
+    "purpose": "Đối chiếu traffic với lead, đơn và doanh thu theo mô hình phân bổ.",
+    "fields": [
+      "GA4 sessions",
+      "CRM source",
+      "Identity",
+      "Orders",
+      "Refunds",
+      "Attribution"
+    ],
+    "actions": [
+      "Chọn mô hình",
+      "Đối soát",
+      "Xem đơn",
+      "Xuất báo cáo"
+    ],
+    "rule": "Không gán toàn bộ doanh thu site cho SEO; organic assisted và last touch tách riêng.",
+    "acceptance": "Đơn hủy/hoàn tiền cập nhật cohort; người không nối được ghi unmatched.",
+    "layout": "Revenueattribution screen columns GA4organic42000sessions,CRM320qualifiedleads,80orders,480millionattributednetrevenue,90millionSEOcost. Main cohorttable andsourcebridge matched/unmatched. Attributiondropdown 'Last non-direct • ví dụ'. Footnote observationalnotincrementalprofit.",
+    "api": [
+      "GET /revenue",
+      "POST /attribution-runs",
+      "GET /attribution-reconciliation"
+    ],
+    "interaction": "Attribution selector tạo version run mới, không sửa raw orders. Revenue table có unmatched/unknown và refund adjustments. Xem khách hàng được mask theo quyền; source credit cộng đúng giới hạn."
+  },
+  {
+    "id": "36",
+    "title": "Thử nghiệm và vòng lặp học",
+    "route": "/experiments",
+    "nav": "AI Agent",
+    "purpose": "Đánh giá thay đổi có giả thuyết, nhóm so sánh và bài học được duyệt.",
+    "fields": [
+      "Hypothesis",
+      "Unit",
+      "Baseline",
+      "Control",
+      "Window",
+      "Confounders",
+      "Result"
+    ],
+    "actions": [
+      "Đăng ký thử nghiệm",
+      "Chạy canary",
+      "Phân tích",
+      "Duyệt bài học"
+    ],
+    "rule": "Không coi trước/sau là quan hệ nhân quả; chưa đủ dữ liệu phải giữ inconclusive.",
+    "acceptance": "Bài học chỉ kích hoạt policy sau review và không vượt scope thử nghiệm.",
+    "layout": "Experimentlab withcontrolledcohorts20changedURLs20comparison,28daywindow,day9status 'Chưa đủ dữ liệu'. Parallel trendchart and confounderannotations 'Mùa vụ'. Right learningledger candidate vsapproved. Button Duyệt bài học disabled.",
+    "api": [
+      "POST /experiments",
+      "POST /experiments/{id}/evaluate",
+      "POST /lessons/{id}/review"
+    ],
+    "interaction": "Register experiment khóa primary metric và kế hoạch phân tích. Evaluate sớm trả insufficient_data. Duyệt lesson cần applicability scope; không tự bật policy cho tất cả sites."
+  },
+  {
+    "id": "37",
+    "title": "Trung tâm điều phối AI Agent",
+    "route": "/agents",
+    "nav": "AI Agent",
+    "purpose": "Phân công agent chuyên trách theo đồ thị phụ thuộc và quyền.",
+    "fields": [
+      "Agent",
+      "Mission",
+      "Tools",
+      "Queue",
+      "Evidence",
+      "Cost",
+      "State"
+    ],
+    "actions": [
+      "Giao nhiệm vụ",
+      "Xem kế hoạch",
+      "Dừng job",
+      "Mở trace"
+    ],
+    "rule": "Agent không được tự nâng quyền; retrieval bên ngoài không sửa system policy.",
+    "acceptance": "Supervisor chết thì worker lease hết hạn; action phải đối soát trước retry.",
+    "layout": "Agentcontrolcenter originalprofessionalworkflowgraph with6nodes Research,Strategy,Content,QA,Publisher,Analyst andsupervisorbar. Statuscolors Drafting/Waitingapproval/Idle. Right selectedagent toolallowlist read_GSC create_draft. Bottom tasktrace andcostbudget. No magicalfreefullautonomy.",
+    "api": [
+      "GET /agents",
+      "POST /agent-runs",
+      "GET /agent-runs/{id}/trace"
+    ],
+    "interaction": "Task planning hiển thị DAG, tool permissions và estimated budget trước launch. Dừng run cập nhật cancellation token; action đang unknown phải reconcile. Trace che secret/PII."
+  },
+  {
+    "id": "38",
+    "title": "Quyền tự động và giới hạn chi phí",
+    "route": "/policies",
+    "nav": "Quản trị",
+    "purpose": "Thiết lập quyền, giới hạn thay đổi, API và chi phí AI theo vai trò.",
+    "fields": [
+      "Role",
+      "Scope",
+      "Allowlist",
+      "Max changes",
+      "Token budget",
+      "Approvers"
+    ],
+    "actions": [
+      "Mô phỏng policy",
+      "Duyệt",
+      "Kích hoạt",
+      "Thu hồi"
+    ],
+    "rule": "Thay đổi canonical/robots/redirect luôn qua quy trình rủi ro cao.",
+    "acceptance": "Vượt quota hoặc approval expired chặn lệnh; không dùng credential khác lách giới hạn.",
+    "layout": "Policyconsole fourlevels Quan sát/Đề xuất/Giới hạn/Điều phối. Matrix read/research/draft/publish/redirect; readallowedall; draftallowedapproved; publishlimited; redirectsreviewrequired. Right monthlyAIbudget5milliondemo anddailymax10changedURLs. Tabs Policy/Roles/APIkeys/Audit.",
+    "api": [
+      "GET /policies",
+      "POST /policies/{id}/simulate",
+      "POST /policies/{id}/activate"
+    ],
+    "interaction": "Policy editor có roles, scopes, allowlist và cap. Simulate dùng historical fixtures, không phát lệnh thật. Activate cần approver khác nếu high-risk; tự agent không thể gọi endpoint cấp quyền."
+  },
+  {
+    "id": "39",
+    "title": "Cảnh báo và vận hành hệ thống",
+    "route": "/operations",
+    "nav": "AI Agent",
+    "purpose": "Giám sát lỗi, đồng bộ, xuất bản, audit và xử lý khẩn cấp.",
+    "fields": [
+      "Incident",
+      "Severity",
+      "Scope",
+      "Job",
+      "Retry state",
+      "Owner",
+      "Evidence"
+    ],
+    "actions": [
+      "Xác nhận",
+      "Giao xử lý",
+      "Dừng automation",
+      "Đối soát",
+      "Khôi phục"
+    ],
+    "rule": "Dừng agent không tự gỡ bài đã đăng; không retry lệnh unknown trước reconcile.",
+    "acceptance": "Lệnh ghi thành công nhưng mất response phải tìm remote revision trước gửi lại.",
+    "layout": "Operationsdashboard alerttimeline 'GSC dữ liệu trễ','CMS timeout chưa rõ kết quả','Crawl stopped'. Jobtable statuses succeeded/unknown/reconciling. Right emergency 'Dừng tự động hóa' andnote publishedpagesremain. Retrydisabledunknown row, reconcilebuttonenabled. Auditlogbelow.",
+    "api": [
+      "GET /alerts",
+      "GET /jobs",
+      "POST /automation/freeze",
+      "GET /audit-events"
+    ],
+    "interaction": "Incident ack không giải quyết lỗi gốc. Freeze ghi durable flag và chặn trước mỗi mutation; unfreeze cần kiểm tra backlog. Unknown không có retry trực tiếp; mở reconciliation evidence."
+  },
+  {
+    "id": "40",
+    "title": "Trợ lý CEO và báo cáo di động",
+    "route": "/assistant",
+    "nav": "Báo cáo",
+    "purpose": "Hỏi đáp có nguồn, báo cáo định kỳ và duyệt theo quyền trên mobile.",
+    "fields": [
+      "Question",
+      "Sources",
+      "Metric scope",
+      "Report",
+      "Approval",
+      "Recipient"
+    ],
+    "actions": [
+      "Hỏi AI",
+      "Mở bằng chứng",
+      "Xuất PDF",
+      "Soạn lịch báo cáo",
+      "Xem mobile"
+    ],
+    "rule": "AI phải dẫn snapshot và thời gian; không gửi báo cáo ra ngoài khi chưa cấu hình người nhận.",
+    "acceptance": "Câu hỏi không đủ dữ liệu được trả thiếu dữ liệu, không bịa tăng trưởng.",
+    "layout": "Beautiful desktop AIassistant screen withrightphonepreview. Mainchat user 'Tuần này SEO cần ưu tiên gì?' response3prioritieswithevidence chipsGSCsnapshot,Crawl,CRM. Evidence drawer source timestamps. Phone shows conciseKPIsand2pendingapprovals; button 'Xem chi tiết' beforeapprove. ExportPDFbutton. No unsupportedcausalclaim.",
+    "api": [
+      "POST /assistant/queries",
+      "POST /reports",
+      "POST /report-schedules"
+    ],
+    "interaction": "Trợ lý dẫn evidence snapshot cho số liệu, tách giả thuyết và sự thật. Báo cáo scheduled cần recipient đã cấu hình/quyền; mobile approval luôn mở impact và diff trước khi confirm."
+  }
+]

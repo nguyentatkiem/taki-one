@@ -1,0 +1,37 @@
+{
+  "mode": "demo",
+  "period": {
+    "start": "2026-11-01",
+    "end": "2026-11-28",
+    "illustrative": true
+  },
+  "gsc": {
+    "clicks": 48000,
+    "impressions": 1200000,
+    "ctr": 0.04
+  },
+  "ga4": {
+    "organic_sessions": 42000
+  },
+  "crm": {
+    "leads": 400,
+    "qualified_leads": 320,
+    "orders": 80,
+    "attributed_net_revenue_minor": 480000000,
+    "currency": "VND",
+    "attribution_model": "demo_last_non_direct"
+  },
+  "seo_cost": {
+    "allocated_minor": 90000000,
+    "currency": "VND"
+  },
+  "ai_sample": {
+    "requested": 20,
+    "eligible": 16,
+    "errors": 4,
+    "cited_responses": 5,
+    "citation_rate": 0.3125
+  },
+  "identity_linkage": "partial; do not infer cross-source funnel rates",
+  "missing_value": null
+}

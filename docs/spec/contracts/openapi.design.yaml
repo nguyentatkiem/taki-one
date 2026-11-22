@@ -1,0 +1,5676 @@
+openapi: 3.1.0
+info:
+  title: TAKI SEO Agent OS internal API
+  version: 0.1.0-design
+  description: Design scaffold, not implemented service. Strict typed contracts provided
+    for high-risk flows; remaining DTOs must be completed and tested per screen specification.
+servers:
+- url: /api/v1
+security:
+- bearerAuth: []
+paths:
+  /overview:
+    get:
+      tags:
+      - Tổng quan
+      summary: Theo dõi sức khỏe SEO và tác động kinh doanh theo nguồn.
+      operationId: get_overview
+      x-screen-ids:
+      - '01'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+      parameters:
+      - name: project_id
+        in: query
+        schema:
+          type: string
+      - name: cursor
+        in: query
+        schema:
+          type: string
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+  /reports:
+    post:
+      tags:
+      - Tổng quan
+      summary: Theo dõi sức khỏe SEO và tác động kinh doanh theo nguồn.
+      operationId: post_reports
+      x-screen-ids:
+      - '01'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleDraftInput'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /projects:
+    get:
+      tags:
+      - Website
+      summary: Điều hành nhiều website, thương hiệu và thị trường độc lập.
+      operationId: get_projects
+      x-screen-ids:
+      - '02'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+      parameters:
+      - name: project_id
+        in: query
+        schema:
+          type: string
+      - name: cursor
+        in: query
+        schema:
+          type: string
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+    post:
+      tags:
+      - Website
+      summary: Điều hành nhiều website, thương hiệu và thị trường độc lập.
+      operationId: post_projects
+      x-screen-ids:
+      - '02'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleDraftInput'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /projects/{id}:
+    patch:
+      tags:
+      - Website
+      summary: Điều hành nhiều website, thương hiệu và thị trường độc lập.
+      operationId: patch_projects_id
+      x-screen-ids:
+      - '02'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleDraftInput'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /sites/verify:
+    post:
+      tags:
+      - Website
+      summary: Thiết lập từ domain đến mục tiêu và baseline.
+      operationId: post_sites_verify
+      x-screen-ids:
+      - '03'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleDraftInput'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /projects/{id}/onboarding:
+    patch:
+      tags:
+      - Website
+      summary: Thiết lập từ domain đến mục tiêu và baseline.
+      operationId: patch_projects_id_onboarding
+      x-screen-ids:
+      - '03'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleDraftInput'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /connections:
+    get:
+      tags:
+      - Website
+      summary: Quản lý GSC, GA4, CMS, CRM và nhà cung cấp nghiên cứu.
+      operationId: get_connections
+      x-screen-ids:
+      - '04'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+      parameters:
+      - name: project_id
+        in: query
+        schema:
+          type: string
+      - name: cursor
+        in: query
+        schema:
+          type: string
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+  /connections/{id}/check:
+    post:
+      tags:
+      - Website
+      summary: Quản lý GSC, GA4, CMS, CRM và nhà cung cấp nghiên cứu.
+      operationId: post_connections_id_check
+      x-screen-ids:
+      - '04'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleDraftInput'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /sync-jobs:
+    post:
+      tags:
+      - Website
+      summary: Quản lý GSC, GA4, CMS, CRM và nhà cung cấp nghiên cứu.
+      operationId: post_sync_jobs
+      x-screen-ids:
+      - '04'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleDraftInput'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /knowledge/sources:
+    get:
+      tags:
+      - Bộ não SEO
+      summary: Nạp kiến thức ngành, sản phẩm, khách hàng và giọng thương hiệu.
+      operationId: get_knowledge_sources
+      x-screen-ids:
+      - '05'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+      parameters:
+      - name: project_id
+        in: query
+        schema:
+          type: string
+      - name: cursor
+        in: query
+        schema:
+          type: string
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+  /knowledge/imports:
+    post:
+      tags:
+      - Bộ não SEO
+      summary: Nạp kiến thức ngành, sản phẩm, khách hàng và giọng thương hiệu.
+      operationId: post_knowledge_imports
+      x-screen-ids:
+      - '05'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleDraftInput'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /knowledge/reviews:
+    post:
+      tags:
+      - Bộ não SEO
+      summary: Nạp kiến thức ngành, sản phẩm, khách hàng và giọng thương hiệu.
+      operationId: post_knowledge_reviews
+      x-screen-ids:
+      - '05'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleDraftInput'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /claims:
+    get:
+      tags:
+      - Bộ não SEO
+      summary: Truy nguyên phát biểu trong bài và xử lý mâu thuẫn.
+      operationId: get_claims
+      x-screen-ids:
+      - '06'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+      parameters:
+      - name: project_id
+        in: query
+        schema:
+          type: string
+      - name: cursor
+        in: query
+        schema:
+          type: string
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+  /claims/{id}/review:
+    post:
+      tags:
+      - Bộ não SEO
+      summary: Truy nguyên phát biểu trong bài và xử lý mâu thuẫn.
+      operationId: post_claims_id_review
+      x-screen-ids:
+      - '06'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleDraftInput'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /knowledge/conflicts:
+    get:
+      tags:
+      - Bộ não SEO
+      summary: Truy nguyên phát biểu trong bài và xử lý mâu thuẫn.
+      operationId: get_knowledge_conflicts
+      x-screen-ids:
+      - '06'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+      parameters:
+      - name: project_id
+        in: query
+        schema:
+          type: string
+      - name: cursor
+        in: query
+        schema:
+          type: string
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+  /goals:
+    get:
+      tags:
+      - KPI
+      summary: Phân rã doanh thu mục tiêu thành lead, nội dung và nguồn lực.
+      operationId: get_goals
+      x-screen-ids:
+      - '07'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+      parameters:
+      - name: project_id
+        in: query
+        schema:
+          type: string
+      - name: cursor
+        in: query
+        schema:
+          type: string
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+  /goals/{id}/simulate:
+    post:
+      tags:
+      - KPI
+      summary: Phân rã doanh thu mục tiêu thành lead, nội dung và nguồn lực.
+      operationId: post_goals_id_simulate
+      x-screen-ids:
+      - '07'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleDraftInput'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /goals/{id}/approve:
+    post:
+      tags:
+      - KPI
+      summary: Phân rã doanh thu mục tiêu thành lead, nội dung và nguồn lực.
+      operationId: post_goals_id_approve
+      x-screen-ids:
+      - '07'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleDraftInput'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /keywords:
+    get:
+      tags:
+      - Từ khóa
+      summary: Thu thập, lọc và chuẩn hóa nhu cầu tìm kiếm.
+      operationId: get_keywords
+      x-screen-ids:
+      - 08
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+      parameters:
+      - name: project_id
+        in: query
+        schema:
+          type: string
+      - name: cursor
+        in: query
+        schema:
+          type: string
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+  /keyword-imports:
+    post:
+      tags:
+      - Từ khóa
+      summary: Thu thập, lọc và chuẩn hóa nhu cầu tìm kiếm.
+      operationId: post_keyword_imports
+      x-screen-ids:
+      - 08
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleDraftInput'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /keyword-research:
+    post:
+      tags:
+      - Từ khóa
+      summary: Thu thập, lọc và chuẩn hóa nhu cầu tìm kiếm.
+      operationId: post_keyword_research
+      x-screen-ids:
+      - 08
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleDraftInput'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /clusters/preview:
+    post:
+      tags:
+      - Cụm chủ đề
+      summary: Kết hợp ngữ nghĩa và cấu trúc SERP để lập cụm từ khóa.
+      operationId: post_clusters_preview
+      x-screen-ids:
+      - 09
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleDraftInput'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /clusters/commit:
+    post:
+      tags:
+      - Cụm chủ đề
+      summary: Kết hợp ngữ nghĩa và cấu trúc SERP để lập cụm từ khóa.
+      operationId: post_clusters_commit
+      x-screen-ids:
+      - 09
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleDraftInput'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /clusters/{id}:
+    patch:
+      tags:
+      - Cụm chủ đề
+      summary: Kết hợp ngữ nghĩa và cấu trúc SERP để lập cụm từ khóa.
+      operationId: patch_clusters_id
+      x-screen-ids:
+      - 09
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleDraftInput'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /topic-graph:
+    get:
+      tags:
+      - Cụm chủ đề
+      summary: Xây pillar, cluster, entity và URL map theo nhu cầu.
+      operationId: get_topic_graph
+      x-screen-ids:
+      - '10'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+      parameters:
+      - name: project_id
+        in: query
+        schema:
+          type: string
+      - name: cursor
+        in: query
+        schema:
+          type: string
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+  /topics:
+    post:
+      tags:
+      - Cụm chủ đề
+      summary: Xây pillar, cluster, entity và URL map theo nhu cầu.
+      operationId: post_topics
+      x-screen-ids:
+      - '10'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleDraftInput'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /url-mappings/validate:
+    post:
+      tags:
+      - Cụm chủ đề
+      summary: Xây pillar, cluster, entity và URL map theo nhu cầu.
+      operationId: post_url_mappings_validate
+      x-screen-ids:
+      - '10'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleDraftInput'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /serp-jobs:
+    post:
+      tags:
+      - Đối thủ
+      summary: Phân tích kết quả tìm kiếm tại vị trí, thiết bị và thời điểm cụ thể.
+      operationId: post_serp_jobs
+      x-screen-ids:
+      - '11'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleDraftInput'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /serp-snapshots:
+    get:
+      tags:
+      - Đối thủ
+      summary: Phân tích kết quả tìm kiếm tại vị trí, thiết bị và thời điểm cụ thể.
+      operationId: get_serp_snapshots
+      x-screen-ids:
+      - '11'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+      parameters:
+      - name: project_id
+        in: query
+        schema:
+          type: string
+      - name: cursor
+        in: query
+        schema:
+          type: string
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+  /competitors:
+    get:
+      tags:
+      - Đối thủ
+      summary: Phân tích kết quả tìm kiếm tại vị trí, thiết bị và thời điểm cụ thể.
+      operationId: get_competitors
+      x-screen-ids:
+      - '11'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+      parameters:
+      - name: project_id
+        in: query
+        schema:
+          type: string
+      - name: cursor
+        in: query
+        schema:
+          type: string
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+  /opportunities:
+    get:
+      tags:
+      - Đối thủ
+      summary: Ưu tiên cơ hội dựa trên phù hợp kinh doanh và bằng chứng.
+      operationId: get_opportunities
+      x-screen-ids:
+      - '12'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+      parameters:
+      - name: project_id
+        in: query
+        schema:
+          type: string
+      - name: cursor
+        in: query
+        schema:
+          type: string
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+  /opportunities/{id}:
+    patch:
+      tags:
+      - Đối thủ
+      summary: Ưu tiên cơ hội dựa trên phù hợp kinh doanh và bằng chứng.
+      operationId: patch_opportunities_id
+      x-screen-ids:
+      - '12'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleDraftInput'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /work-items:
+    post:
+      tags:
+      - Đối thủ
+      summary: Ưu tiên cơ hội dựa trên phù hợp kinh doanh và bằng chứng.
+      operationId: post_work_items
+      x-screen-ids:
+      - '12'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleDraftInput'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+    get:
+      tags:
+      - KPI
+      summary: Chuyển mục tiêu thành công việc có phụ thuộc và nguồn lực.
+      operationId: get_work_items
+      x-screen-ids:
+      - '13'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+      parameters:
+      - name: project_id
+        in: query
+        schema:
+          type: string
+      - name: cursor
+        in: query
+        schema:
+          type: string
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+  /work-items/{id}:
+    patch:
+      tags:
+      - KPI
+      summary: Chuyển mục tiêu thành công việc có phụ thuộc và nguồn lực.
+      operationId: patch_work_items_id
+      x-screen-ids:
+      - '13'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleDraftInput'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /roadmaps/simulate:
+    post:
+      tags:
+      - KPI
+      summary: Chuyển mục tiêu thành công việc có phụ thuộc và nguồn lực.
+      operationId: post_roadmaps_simulate
+      x-screen-ids:
+      - '13'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleDraftInput'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /briefs:
+    post:
+      tags:
+      - Nội dung
+      summary: Tạo brief theo intent, insight, bằng chứng và mục tiêu chuyển đổi.
+      operationId: post_briefs
+      x-screen-ids:
+      - '14'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BriefInput'
+      x-contract-status: typed-starting-contract
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /briefs/{id}/revisions:
+    post:
+      tags:
+      - Nội dung
+      summary: Tạo brief theo intent, insight, bằng chứng và mục tiêu chuyển đổi.
+      operationId: post_briefs_id_revisions
+      x-screen-ids:
+      - '14'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleDraftInput'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /approvals:
+    post:
+      tags:
+      - Nội dung
+      summary: Tạo brief theo intent, insight, bằng chứng và mục tiêu chuyển đổi.
+      operationId: post_approvals
+      x-screen-ids:
+      - '14'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApprovalInput'
+      x-contract-status: typed-starting-contract
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /content/{id}:
+    get:
+      tags:
+      - Nội dung
+      summary: Viết, chỉnh sửa và đối chiếu nội dung với brief và nguồn.
+      operationId: get_content_id
+      x-screen-ids:
+      - '15'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: project_id
+        in: query
+        schema:
+          type: string
+      - name: cursor
+        in: query
+        schema:
+          type: string
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+    patch:
+      tags:
+      - Nội dung
+      summary: Quản lý bài, trang sản phẩm và URL với trạng thái vòng đời.
+      operationId: patch_content_id
+      x-screen-ids:
+      - '20'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleDraftInput'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /content/{id}/revisions:
+    post:
+      tags:
+      - Nội dung
+      summary: Viết, chỉnh sửa và đối chiếu nội dung với brief và nguồn.
+      operationId: post_content_id_revisions
+      x-screen-ids:
+      - '15'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleDraftInput'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /content-patches:
+    post:
+      tags:
+      - Nội dung
+      summary: Viết, chỉnh sửa và đối chiếu nội dung với brief và nguồn.
+      operationId: post_content_patches
+      x-screen-ids:
+      - '15'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleDraftInput'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /reviews:
+    post:
+      tags:
+      - Nội dung
+      summary: Kiểm tra nội dung, nguồn, thương hiệu và SEO trước xuất bản.
+      operationId: post_reviews
+      x-screen-ids:
+      - '16'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleDraftInput'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /reviews/{id}:
+    get:
+      tags:
+      - Nội dung
+      summary: Kiểm tra nội dung, nguồn, thương hiệu và SEO trước xuất bản.
+      operationId: get_reviews_id
+      x-screen-ids:
+      - '16'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: project_id
+        in: query
+        schema:
+          type: string
+      - name: cursor
+        in: query
+        schema:
+          type: string
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+  /assets/uploads:
+    post:
+      tags:
+      - Nội dung
+      summary: Quản lý media có quyền sử dụng, alt text và tối ưu dung lượng.
+      operationId: post_assets_uploads
+      x-screen-ids:
+      - '17'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleDraftInput'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /assets/{id}/variants:
+    post:
+      tags:
+      - Nội dung
+      summary: Quản lý media có quyền sử dụng, alt text và tối ưu dung lượng.
+      operationId: post_assets_id_variants
+      x-screen-ids:
+      - '17'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleDraftInput'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /assets/{id}/rights:
+    patch:
+      tags:
+      - Nội dung
+      summary: Quản lý media có quyền sử dụng, alt text và tối ưu dung lượng.
+      operationId: patch_assets_id_rights
+      x-screen-ids:
+      - '17'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleDraftInput'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /calendar:
+    get:
+      tags:
+      - Nội dung
+      summary: Điều phối sản xuất, chuyên gia duyệt và lịch đăng.
+      operationId: get_calendar
+      x-screen-ids:
+      - '18'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+      parameters:
+      - name: project_id
+        in: query
+        schema:
+          type: string
+      - name: cursor
+        in: query
+        schema:
+          type: string
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+  /schedules:
+    post:
+      tags:
+      - Nội dung
+      summary: Điều phối sản xuất, chuyên gia duyệt và lịch đăng.
+      operationId: post_schedules
+      x-screen-ids:
+      - '18'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleDraftInput'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /schedules/{id}:
+    delete:
+      tags:
+      - Nội dung
+      summary: Điều phối sản xuất, chuyên gia duyệt và lịch đăng.
+      operationId: delete_schedules_id
+      x-screen-ids:
+      - '18'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /changesets/{id}/preflight:
+    post:
+      tags:
+      - Nội dung
+      summary: Xuất bản có preflight, đối soát và khôi phục khi có thể.
+      operationId: post_changesets_id_preflight
+      x-screen-ids:
+      - '19'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleDraftInput'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /commands:
+    post:
+      tags:
+      - Nội dung
+      summary: Xuất bản có preflight, đối soát và khôi phục khi có thể.
+      operationId: post_commands
+      x-screen-ids:
+      - '19'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangeInput'
+      x-contract-status: typed-starting-contract
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /commands/{id}/reconcile:
+    post:
+      tags:
+      - Nội dung
+      summary: Xuất bản có preflight, đối soát và khôi phục khi có thể.
+      operationId: post_commands_id_reconcile
+      x-screen-ids:
+      - '19'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleDraftInput'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /content:
+    get:
+      tags:
+      - Nội dung
+      summary: Quản lý bài, trang sản phẩm và URL với trạng thái vòng đời.
+      operationId: get_content
+      x-screen-ids:
+      - '20'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+      parameters:
+      - name: project_id
+        in: query
+        schema:
+          type: string
+      - name: cursor
+        in: query
+        schema:
+          type: string
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+  /content-batch-previews:
+    post:
+      tags:
+      - Nội dung
+      summary: Quản lý bài, trang sản phẩm và URL với trạng thái vòng đời.
+      operationId: post_content_batch_previews
+      x-screen-ids:
+      - '20'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleDraftInput'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /refresh-candidates:
+    get:
+      tags:
+      - Nội dung
+      summary: Tách suy giảm nhu cầu, vị trí, CTR và vấn đề kỹ thuật.
+      operationId: get_refresh_candidates
+      x-screen-ids:
+      - '21'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+      parameters:
+      - name: project_id
+        in: query
+        schema:
+          type: string
+      - name: cursor
+        in: query
+        schema:
+          type: string
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+  /refresh-analyses:
+    post:
+      tags:
+      - Nội dung
+      summary: Tách suy giảm nhu cầu, vị trí, CTR và vấn đề kỹ thuật.
+      operationId: post_refresh_analyses
+      x-screen-ids:
+      - '21'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleDraftInput'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /crawl-runs:
+    post:
+      tags:
+      - Kỹ thuật
+      summary: Crawl có phạm vi, ngân sách và phân loại lỗi kỹ thuật.
+      operationId: post_crawl_runs
+      x-screen-ids:
+      - '22'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrawlInput'
+      x-contract-status: typed-starting-contract
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /crawl-runs/{id}/cancel:
+    post:
+      tags:
+      - Kỹ thuật
+      summary: Crawl có phạm vi, ngân sách và phân loại lỗi kỹ thuật.
+      operationId: post_crawl_runs_id_cancel
+      x-screen-ids:
+      - '22'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleDraftInput'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /technical-issues:
+    get:
+      tags:
+      - Kỹ thuật
+      summary: Crawl có phạm vi, ngân sách và phân loại lỗi kỹ thuật.
+      operationId: get_technical_issues
+      x-screen-ids:
+      - '22'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+      parameters:
+      - name: project_id
+        in: query
+        schema:
+          type: string
+      - name: cursor
+        in: query
+        schema:
+          type: string
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+  /url-observations/{id}:
+    get:
+      tags:
+      - Kỹ thuật
+      summary: Đối chiếu response, render, canonical, indexability và nguồn.
+      operationId: get_url_observations_id
+      x-screen-ids:
+      - '23'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: project_id
+        in: query
+        schema:
+          type: string
+      - name: cursor
+        in: query
+        schema:
+          type: string
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+  /url-checks:
+    post:
+      tags:
+      - Kỹ thuật
+      summary: Đối chiếu response, render, canonical, indexability và nguồn.
+      operationId: post_url_checks
+      x-screen-ids:
+      - '23'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleDraftInput'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /technical-proposals:
+    post:
+      tags:
+      - Kỹ thuật
+      summary: Đối chiếu response, render, canonical, indexability và nguồn.
+      operationId: post_technical_proposals
+      x-screen-ids:
+      - '23'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleDraftInput'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /inspections:
+    post:
+      tags:
+      - Kỹ thuật
+      summary: Theo dõi URL được phát hiện, gửi sitemap, kiểm tra index và lỗi.
+      operationId: post_inspections
+      x-screen-ids:
+      - '24'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleDraftInput'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /sitemap-submissions:
+    post:
+      tags:
+      - Kỹ thuật
+      summary: Theo dõi URL được phát hiện, gửi sitemap, kiểm tra index và lỗi.
+      operationId: post_sitemap_submissions
+      x-screen-ids:
+      - '24'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleDraftInput'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /indexnow-submissions:
+    post:
+      tags:
+      - Kỹ thuật
+      summary: Theo dõi URL được phát hiện, gửi sitemap, kiểm tra index và lỗi.
+      operationId: post_indexnow_submissions
+      x-screen-ids:
+      - '24'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleDraftInput'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /performance-runs:
+    post:
+      tags:
+      - Kỹ thuật
+      summary: Theo dõi trải nghiệm thực địa và chẩn đoán phòng thử nghiệm.
+      operationId: post_performance_runs
+      x-screen-ids:
+      - '25'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleDraftInput'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /performance-results:
+    get:
+      tags:
+      - Kỹ thuật
+      summary: Theo dõi trải nghiệm thực địa và chẩn đoán phòng thử nghiệm.
+      operationId: get_performance_results
+      x-screen-ids:
+      - '25'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+      parameters:
+      - name: project_id
+        in: query
+        schema:
+          type: string
+      - name: cursor
+        in: query
+        schema:
+          type: string
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+  /link-graph:
+    get:
+      tags:
+      - Liên kết
+      summary: Đề xuất liên kết theo ngữ cảnh và bảo vệ cấu trúc điều hướng.
+      operationId: get_link_graph
+      x-screen-ids:
+      - '26'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+      parameters:
+      - name: project_id
+        in: query
+        schema:
+          type: string
+      - name: cursor
+        in: query
+        schema:
+          type: string
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+  /link-proposals:
+    post:
+      tags:
+      - Liên kết
+      summary: Đề xuất liên kết theo ngữ cảnh và bảo vệ cấu trúc điều hướng.
+      operationId: post_link_proposals
+      x-screen-ids:
+      - '26'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleDraftInput'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /changesets:
+    post:
+      tags:
+      - Liên kết
+      summary: Đề xuất liên kết theo ngữ cảnh và bảo vệ cấu trúc điều hướng.
+      operationId: post_changesets
+      x-screen-ids:
+      - '26'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangeInput'
+      x-contract-status: typed-starting-contract
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /schema-drafts:
+    post:
+      tags:
+      - Kỹ thuật
+      summary: Sinh và kiểm tra schema từ dữ kiện hiển thị trên trang.
+      operationId: post_schema_drafts
+      x-screen-ids:
+      - '27'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleDraftInput'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /schema-validations:
+    post:
+      tags:
+      - Kỹ thuật
+      summary: Sinh và kiểm tra schema từ dữ kiện hiển thị trên trang.
+      operationId: post_schema_validations
+      x-screen-ids:
+      - '27'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleDraftInput'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /migrations:
+    post:
+      tags:
+      - Kỹ thuật
+      summary: Lập mapping URL, mô phỏng migration và phục hồi cấu hình.
+      operationId: post_migrations
+      x-screen-ids:
+      - '28'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleDraftInput'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /migrations/validate:
+    post:
+      tags:
+      - Kỹ thuật
+      summary: Lập mapping URL, mô phỏng migration và phục hồi cấu hình.
+      operationId: post_migrations_validate
+      x-screen-ids:
+      - '28'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleDraftInput'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /locales:
+    get:
+      tags:
+      - Kỹ thuật
+      summary: Quản lý locale, hreflang và nội dung bản địa hóa.
+      operationId: get_locales
+      x-screen-ids:
+      - '29'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+      parameters:
+      - name: project_id
+        in: query
+        schema:
+          type: string
+      - name: cursor
+        in: query
+        schema:
+          type: string
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+  /locale-validations:
+    post:
+      tags:
+      - Kỹ thuật
+      summary: Quản lý locale, hreflang và nội dung bản địa hóa.
+      operationId: post_locale_validations
+      x-screen-ids:
+      - '29'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleDraftInput'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /localization-reviews:
+    post:
+      tags:
+      - Kỹ thuật
+      summary: Quản lý locale, hreflang và nội dung bản địa hóa.
+      operationId: post_localization_reviews
+      x-screen-ids:
+      - '29'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleDraftInput'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /products:
+    get:
+      tags:
+      - Nội dung
+      summary: Quản lý SEO danh mục, sản phẩm và template có dữ liệu riêng.
+      operationId: get_products
+      x-screen-ids:
+      - '30'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+      parameters:
+      - name: project_id
+        in: query
+        schema:
+          type: string
+      - name: cursor
+        in: query
+        schema:
+          type: string
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+  /template-previews:
+    post:
+      tags:
+      - Nội dung
+      summary: Quản lý SEO danh mục, sản phẩm và template có dữ liệu riêng.
+      operationId: post_template_previews
+      x-screen-ids:
+      - '30'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleDraftInput'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /commerce-rollouts:
+    post:
+      tags:
+      - Nội dung
+      summary: Quản lý SEO danh mục, sản phẩm và template có dữ liệu riêng.
+      operationId: post_commerce_rollouts
+      x-screen-ids:
+      - '30'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleDraftInput'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /branches:
+    get:
+      tags:
+      - Website
+      summary: Quản lý thông tin chi nhánh và theo dõi hiện diện địa phương.
+      operationId: get_branches
+      x-screen-ids:
+      - '31'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+      parameters:
+      - name: project_id
+        in: query
+        schema:
+          type: string
+      - name: cursor
+        in: query
+        schema:
+          type: string
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+  /local-snapshots:
+    get:
+      tags:
+      - Website
+      summary: Quản lý thông tin chi nhánh và theo dõi hiện diện địa phương.
+      operationId: get_local_snapshots
+      x-screen-ids:
+      - '31'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+      parameters:
+      - name: project_id
+        in: query
+        schema:
+          type: string
+      - name: cursor
+        in: query
+        schema:
+          type: string
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+  /local-proposals:
+    post:
+      tags:
+      - Website
+      summary: Quản lý thông tin chi nhánh và theo dõi hiện diện địa phương.
+      operationId: post_local_proposals
+      x-screen-ids:
+      - '31'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleDraftInput'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /backlinks:
+    get:
+      tags:
+      - Liên kết
+      summary: Theo dõi backlink, nhắc thương hiệu và cơ hội hợp tác nội dung.
+      operationId: get_backlinks
+      x-screen-ids:
+      - '32'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+      parameters:
+      - name: project_id
+        in: query
+        schema:
+          type: string
+      - name: cursor
+        in: query
+        schema:
+          type: string
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+  /backlink-checks:
+    post:
+      tags:
+      - Liên kết
+      summary: Theo dõi backlink, nhắc thương hiệu và cơ hội hợp tác nội dung.
+      operationId: post_backlink_checks
+      x-screen-ids:
+      - '32'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleDraftInput'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /pr-opportunities:
+    post:
+      tags:
+      - Liên kết
+      summary: Theo dõi backlink, nhắc thương hiệu và cơ hội hợp tác nội dung.
+      operationId: post_pr_opportunities
+      x-screen-ids:
+      - '32'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleDraftInput'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /rank-tracks:
+    post:
+      tags:
+      - Thứ hạng
+      summary: Theo dõi snapshot theo query, location, engine và device.
+      operationId: post_rank_tracks
+      x-screen-ids:
+      - '33'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleDraftInput'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /rank-observations:
+    get:
+      tags:
+      - Thứ hạng
+      summary: Theo dõi snapshot theo query, location, engine và device.
+      operationId: get_rank_observations
+      x-screen-ids:
+      - '33'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+      parameters:
+      - name: project_id
+        in: query
+        schema:
+          type: string
+      - name: cursor
+        in: query
+        schema:
+          type: string
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+  /alerts/rules:
+    post:
+      tags:
+      - Thứ hạng
+      summary: Theo dõi snapshot theo query, location, engine và device.
+      operationId: post_alerts_rules
+      x-screen-ids:
+      - '33'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleDraftInput'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /prompt-sets:
+    post:
+      tags:
+      - Hiện diện AI
+      summary: Đo mention, citation và traffic AI theo nguồn có thể kiểm chứng.
+      operationId: post_prompt_sets
+      x-screen-ids:
+      - '34'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleDraftInput'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /visibility-runs:
+    post:
+      tags:
+      - Hiện diện AI
+      summary: Đo mention, citation và traffic AI theo nguồn có thể kiểm chứng.
+      operationId: post_visibility_runs
+      x-screen-ids:
+      - '34'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VisibilityInput'
+      x-contract-status: typed-starting-contract
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /visibility-results:
+    get:
+      tags:
+      - Hiện diện AI
+      summary: Đo mention, citation và traffic AI theo nguồn có thể kiểm chứng.
+      operationId: get_visibility_results
+      x-screen-ids:
+      - '34'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+      parameters:
+      - name: project_id
+        in: query
+        schema:
+          type: string
+      - name: cursor
+        in: query
+        schema:
+          type: string
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+  /revenue:
+    get:
+      tags:
+      - Báo cáo
+      summary: Đối chiếu traffic với lead, đơn và doanh thu theo mô hình phân bổ.
+      operationId: get_revenue
+      x-screen-ids:
+      - '35'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+      parameters:
+      - name: project_id
+        in: query
+        schema:
+          type: string
+      - name: cursor
+        in: query
+        schema:
+          type: string
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+  /attribution-runs:
+    post:
+      tags:
+      - Báo cáo
+      summary: Đối chiếu traffic với lead, đơn và doanh thu theo mô hình phân bổ.
+      operationId: post_attribution_runs
+      x-screen-ids:
+      - '35'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleDraftInput'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /attribution-reconciliation:
+    get:
+      tags:
+      - Báo cáo
+      summary: Đối chiếu traffic với lead, đơn và doanh thu theo mô hình phân bổ.
+      operationId: get_attribution_reconciliation
+      x-screen-ids:
+      - '35'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+      parameters:
+      - name: project_id
+        in: query
+        schema:
+          type: string
+      - name: cursor
+        in: query
+        schema:
+          type: string
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+  /experiments:
+    post:
+      tags:
+      - AI Agent
+      summary: Đánh giá thay đổi có giả thuyết, nhóm so sánh và bài học được duyệt.
+      operationId: post_experiments
+      x-screen-ids:
+      - '36'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExperimentInput'
+      x-contract-status: typed-starting-contract
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /experiments/{id}/evaluate:
+    post:
+      tags:
+      - AI Agent
+      summary: Đánh giá thay đổi có giả thuyết, nhóm so sánh và bài học được duyệt.
+      operationId: post_experiments_id_evaluate
+      x-screen-ids:
+      - '36'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleDraftInput'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /lessons/{id}/review:
+    post:
+      tags:
+      - AI Agent
+      summary: Đánh giá thay đổi có giả thuyết, nhóm so sánh và bài học được duyệt.
+      operationId: post_lessons_id_review
+      x-screen-ids:
+      - '36'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleDraftInput'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /agents:
+    get:
+      tags:
+      - AI Agent
+      summary: Phân công agent chuyên trách theo đồ thị phụ thuộc và quyền.
+      operationId: get_agents
+      x-screen-ids:
+      - '37'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+      parameters:
+      - name: project_id
+        in: query
+        schema:
+          type: string
+      - name: cursor
+        in: query
+        schema:
+          type: string
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+  /agent-runs:
+    post:
+      tags:
+      - AI Agent
+      summary: Phân công agent chuyên trách theo đồ thị phụ thuộc và quyền.
+      operationId: post_agent_runs
+      x-screen-ids:
+      - '37'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleDraftInput'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /agent-runs/{id}/trace:
+    get:
+      tags:
+      - AI Agent
+      summary: Phân công agent chuyên trách theo đồ thị phụ thuộc và quyền.
+      operationId: get_agent_runs_id_trace
+      x-screen-ids:
+      - '37'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: project_id
+        in: query
+        schema:
+          type: string
+      - name: cursor
+        in: query
+        schema:
+          type: string
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+  /policies:
+    get:
+      tags:
+      - Quản trị
+      summary: Thiết lập quyền, giới hạn thay đổi, API và chi phí AI theo vai trò.
+      operationId: get_policies
+      x-screen-ids:
+      - '38'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+      parameters:
+      - name: project_id
+        in: query
+        schema:
+          type: string
+      - name: cursor
+        in: query
+        schema:
+          type: string
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+  /policies/{id}/simulate:
+    post:
+      tags:
+      - Quản trị
+      summary: Thiết lập quyền, giới hạn thay đổi, API và chi phí AI theo vai trò.
+      operationId: post_policies_id_simulate
+      x-screen-ids:
+      - '38'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleDraftInput'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /policies/{id}/activate:
+    post:
+      tags:
+      - Quản trị
+      summary: Thiết lập quyền, giới hạn thay đổi, API và chi phí AI theo vai trò.
+      operationId: post_policies_id_activate
+      x-screen-ids:
+      - '38'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleDraftInput'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /alerts:
+    get:
+      tags:
+      - AI Agent
+      summary: Giám sát lỗi, đồng bộ, xuất bản, audit và xử lý khẩn cấp.
+      operationId: get_alerts
+      x-screen-ids:
+      - '39'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+      parameters:
+      - name: project_id
+        in: query
+        schema:
+          type: string
+      - name: cursor
+        in: query
+        schema:
+          type: string
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+  /jobs:
+    get:
+      tags:
+      - AI Agent
+      summary: Giám sát lỗi, đồng bộ, xuất bản, audit và xử lý khẩn cấp.
+      operationId: get_jobs
+      x-screen-ids:
+      - '39'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+      parameters:
+      - name: project_id
+        in: query
+        schema:
+          type: string
+      - name: cursor
+        in: query
+        schema:
+          type: string
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+  /automation/freeze:
+    post:
+      tags:
+      - AI Agent
+      summary: Giám sát lỗi, đồng bộ, xuất bản, audit và xử lý khẩn cấp.
+      operationId: post_automation_freeze
+      x-screen-ids:
+      - '39'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleDraftInput'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /audit-events:
+    get:
+      tags:
+      - AI Agent
+      summary: Giám sát lỗi, đồng bộ, xuất bản, audit và xử lý khẩn cấp.
+      operationId: get_audit_events
+      x-screen-ids:
+      - '39'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+      parameters:
+      - name: project_id
+        in: query
+        schema:
+          type: string
+      - name: cursor
+        in: query
+        schema:
+          type: string
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+  /assistant/queries:
+    post:
+      tags:
+      - Báo cáo
+      summary: Hỏi đáp có nguồn, báo cáo định kỳ và duyệt theo quyền trên mobile.
+      operationId: post_assistant_queries
+      x-screen-ids:
+      - '40'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleDraftInput'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+  /report-schedules:
+    post:
+      tags:
+      - Báo cáo
+      summary: Hỏi đáp có nguồn, báo cáo định kỳ và duyệt theo quyền trên mobile.
+      operationId: post_report_schedules
+      x-screen-ids:
+      - '40'
+      x-tenant-enforced: true
+      responses:
+        '200':
+          description: Completed read or synchronous operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceEnvelope'
+        '403':
+          description: Scope forbidden
+        '409':
+          description: Version/idempotency/remote conflict
+        '422':
+          description: Validation/policy blocker
+        '429':
+          description: Quota exceeded
+        '202':
+          description: Accepted asynchronous job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleDraftInput'
+      x-contract-status: requires-module-dto
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  schemas:
+    EvidenceRef:
+      type: object
+      additionalProperties: false
+      properties:
+        snapshot_id:
+          type: string
+        locator:
+          type: string
+        source_version:
+          type: string
+      required:
+      - snapshot_id
+    Problem:
+      type: object
+      additionalProperties: false
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+        code:
+          type: string
+        detail:
+          type: string
+        trace_id:
+          type: string
+        retryable:
+          type: boolean
+        field_errors:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              field:
+                type: string
+              message:
+                type: string
+            required:
+            - field
+            - message
+      required:
+      - status
+      - code
+      - title
+      - trace_id
+    JobAccepted:
+      type: object
+      additionalProperties: false
+      properties:
+        job_id:
+          type: string
+        status_url:
+          type: string
+        state:
+          type: string
+          enum:
+          - queued
+          - running
+          - blocked
+        trace_id:
+          type: string
+      required:
+      - job_id
+      - status_url
+      - state
+      - trace_id
+    BriefInput:
+      type: object
+      additionalProperties: false
+      properties:
+        site_id:
+          type: string
+        locale:
+          type: string
+        audience:
+          type: string
+          minLength: 3
+        intent:
+          type: string
+          enum:
+          - informational
+          - commercial
+          - transactional
+          - navigational
+          - mixed
+        target_url:
+          type: string
+        unique_value:
+          type: string
+          minLength: 10
+        questions:
+          type: array
+          items:
+            type: string
+        evidence_refs:
+          type: array
+          items:
+            $ref: '#/components/schemas/EvidenceRef'
+        cta:
+          type: string
+        expected_version:
+          type: integer
+          minimum: 0
+      required:
+      - site_id
+      - locale
+      - audience
+      - intent
+      - unique_value
+      - questions
+    CrawlInput:
+      type: object
+      additionalProperties: false
+      properties:
+        site_id:
+          type: string
+        seeds:
+          type: array
+          items:
+            type: string
+            format: uri
+        allowed_hosts:
+          type: array
+          items:
+            type: string
+        excluded_paths:
+          type: array
+          items:
+            type: string
+        max_urls:
+          type: integer
+          minimum: 1
+          maximum: 1000000
+        requests_per_second:
+          type: number
+          exclusiveMinimum: 0
+          maximum: 10
+        render_budget:
+          type: integer
+          minimum: 0
+        respect_robots:
+          const: true
+        mode:
+          type: string
+          enum:
+          - dry_run
+          - execute
+      required:
+      - site_id
+      - seeds
+      - allowed_hosts
+      - max_urls
+      - requests_per_second
+      - respect_robots
+      - mode
+    ChangeInput:
+      type: object
+      additionalProperties: false
+      properties:
+        site_id:
+          type: string
+        operation:
+          type: string
+          enum:
+          - content.create
+          - content.update
+          - content.schedule
+          - links.patch
+          - schema.patch
+          - redirect.patch
+          - robots.patch
+          - canonical.patch
+        target_ids:
+          type: array
+          items:
+            type: string
+        content_revision_id:
+          type: string
+        base_remote_hash:
+          type: string
+        evidence_snapshot_ids:
+          type: array
+          items:
+            type: string
+        policy_version_id:
+          type: string
+        approval_ids:
+          type: array
+          items:
+            type: string
+        expected_version:
+          type: integer
+          minimum: 0
+        requested_mode:
+          type: string
+          enum:
+          - preview
+          - execute
+      required:
+      - site_id
+      - operation
+      - target_ids
+      - policy_version_id
+      - expected_version
+      - requested_mode
+    VisibilityInput:
+      type: object
+      additionalProperties: false
+      properties:
+        site_id:
+          type: string
+        prompt_set_id:
+          type: string
+        prompt_set_version:
+          type: integer
+          minimum: 1
+        surface:
+          type: string
+        collection_method:
+          type: string
+          enum:
+          - native_report
+          - licensed_provider
+          - model_api
+          - manual_observation
+        locale:
+          type: string
+        geography:
+          type: string
+        repetitions:
+          type: integer
+          minimum: 1
+          maximum: 20
+        budget_id:
+          type: string
+      required:
+      - site_id
+      - prompt_set_id
+      - prompt_set_version
+      - surface
+      - collection_method
+      - locale
+      - repetitions
+      - budget_id
+    ExperimentInput:
+      type: object
+      additionalProperties: false
+      properties:
+        site_id:
+          type: string
+        hypothesis:
+          type: string
+          minLength: 10
+        primary_metric:
+          type: string
+        unit_type:
+          type: string
+          enum:
+          - url
+          - template
+          - topic_cluster
+        treatment_ids:
+          type: array
+          items:
+            type: string
+        comparison_ids:
+          type: array
+          items:
+            type: string
+        baseline_snapshot_ids:
+          type: array
+          items:
+            type: string
+        observation_days:
+          type: integer
+          minimum: 1
+        analysis_plan:
+          type: string
+          minLength: 20
+        stopping_criteria:
+          type: string
+        guardrail_metrics:
+          type: array
+          items:
+            type: string
+      required:
+      - site_id
+      - hypothesis
+      - primary_metric
+      - unit_type
+      - treatment_ids
+      - baseline_snapshot_ids
+      - observation_days
+      - analysis_plan
+    PolicyInput:
+      type: object
+      additionalProperties: false
+      properties:
+        site_id:
+          type: string
+        name:
+          type: string
+        autonomy_level:
+          type: string
+          enum:
+          - observe
+          - recommend
+          - bounded
+          - coordinate
+        allow_operations:
+          type: array
+          items:
+            type: string
+        allowed_paths:
+          type: array
+          items:
+            type: string
+        blocked_paths:
+          type: array
+          items:
+            type: string
+        max_changed_urls_per_day:
+          type: integer
+          minimum: 0
+        monthly_ai_budget_minor:
+          type: integer
+          minimum: 0
+        currency:
+          type: string
+          pattern: ^[A-Z]{3}$
+        required_approver_roles:
+          type: array
+          items:
+            type: string
+        expected_version:
+          type: integer
+          minimum: 0
+      required:
+      - site_id
+      - name
+      - autonomy_level
+      - allow_operations
+      - allowed_paths
+      - blocked_paths
+      - max_changed_urls_per_day
+      - monthly_ai_budget_minor
+      - currency
+      - required_approver_roles
+      - expected_version
+    ApprovalInput:
+      type: object
+      additionalProperties: false
+      properties:
+        changeset_id:
+          type: string
+        decision:
+          type: string
+          enum:
+          - approve
+          - reject
+        expected_payload_hash:
+          type: string
+        comment:
+          type: string
+        expected_version:
+          type: integer
+          minimum: 0
+      required:
+      - changeset_id
+      - decision
+      - expected_payload_hash
+      - expected_version
+    AgentResult:
+      type: object
+      additionalProperties: false
+      properties:
+        status:
+          type: string
+          enum:
+          - completed
+          - blocked
+          - needs_review
+          - failed
+        summary:
+          type: string
+        evidence_refs:
+          type: array
+          items:
+            $ref: '#/components/schemas/EvidenceRef'
+        assumptions:
+          type: array
+          items:
+            type: string
+        missing_inputs:
+          type: array
+          items:
+            type: string
+        confidence_basis:
+          type: string
+        proposed_actions:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChangeInput'
+        stop_reason:
+          type: string
+      required:
+      - status
+      - summary
+      - evidence_refs
+      - assumptions
+      - missing_inputs
+      - confidence_basis
+      - proposed_actions
+    ResourceEnvelope:
+      type: object
+      description: Read envelope. Resource-specific response DTOs must be completed
+        during module implementation; this is not a production-complete API.
+      properties:
+        data:
+          type:
+          - object
+          - array
+          - 'null'
+        meta:
+          type: object
+          properties:
+            trace_id:
+              type: string
+            data_through:
+              type: string
+            freshness:
+              type: string
+              enum:
+              - fresh
+              - stale
+              - unknown
+            definition_version:
+              type: string
+    ModuleDraftInput:
+      type: object
+      description: 'Conceptual endpoint: define a strict module-specific request schema
+        before enabling this endpoint. Never execute arbitrary object payloads in
+        production.'
+      additionalProperties: true
