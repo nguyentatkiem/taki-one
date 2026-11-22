@@ -1,0 +1,15 @@
+{
+  "extends": "./tsconfig.base.json",
+  "include": [
+    "apps/api/src",
+    "apps/worker/src",
+    "packages/contracts/src",
+    "packages/domain/src",
+    "packages/adapters/src",
+    "packages/workflows/src",
+    "database",
+    "fixtures",
+    "tests",
+    "vitest.config.ts"
+  ]
+}

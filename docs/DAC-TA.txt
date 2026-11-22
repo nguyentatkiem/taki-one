@@ -1,0 +1,650 @@
+Đặc tả hệ thống điều hành video AI
+Giao diện dùng chung cho các agent video TikTok và Facebook
+Tài liệu bàn giao cho hệ thống vibe coding và đội phát triển Chủ dự án Nguyễn Tất Kiểm • TAKI Phiên bản đề xuất 1.0 • Ngày 16 tháng 11 năm 2026
+Mục tiêu của tài liệu
+Xây dựng một ứng dụng quản trị thống nhất từ radar đối thủ, lựa chọn cơ hội, tạo skill, cấu hình phong cách, điều phối agent, sản xuất video, duyệt đăng đến đo lường và học cải tiến. Khi bổ sung loại agent mới, hệ thống sử dụng lại giao diện và quy trình nền tảng thông qua cấu hình.
+Đây là đặc tả đề xuất dựa trên yêu cầu đã trao đổi, đủ làm đầu vào triển khai và nghiệm thu. Kiến trúc kỹ thuật, chỉ tiêu tải và thuật toán chấm điểm là phương án khởi tạo; chưa phải hạ tầng hoặc năng lực kết nối đã được xác minh.
+Cách sử dụng cho vibe coding
+Đọc toàn bộ tài liệu trước khi viết mã. Triển khai theo các lát cắt chức năng ở cuối tài liệu. Mỗi thao tác quan trọng phải có dữ liệu, quyền, trạng thái, xử lý lỗi và tiêu chí kiểm thử. Dữ liệu demo phải có nhãn; không mô phỏng việc đã đăng thật hoặc quét thật khi chưa kết nối nguồn.
+Kết quả bàn giao mong đợi
+Mã nguồn có thể chạy, migration dữ liệu, dữ liệu mẫu, cấu hình môi trường mẫu, kiểm thử các luồng quan trọng và hướng dẫn vận hành. File này đặc tả sản phẩm cần xây; không tuyên bố phần mềm đã được triển khai.
+
+01 Phạm vi và nguyên tắc sản phẩm
+Phạm vi chính
+Hỗ trợ nhiều thương hiệu, nhiều kênh, nhiều agent và nhiều người dùng trong một workspace. TikTok và Facebook là hai đích xuất bản đầu tiên. Mỗi kết nối chỉ mở những chức năng mà adapter xác nhận có khả năng và quyền thực hiện.
+Trong phạm vi
+Để mở rộng
+Radar, điểm cơ hội, thư viện skill, phong cách, agent
+Thêm nền tảng và loại agent bằng adapter và cấu hình
+Pipeline sản xuất, phiên bản, duyệt, lịch đăng
+Thêm nhà cung cấp tạo hình, video, giọng và render
+Đo lường, thử nghiệm, đề xuất cải tiến
+Kết nối CRM, đơn hàng và doanh thu
+Kho tài nguyên, ngân sách, phân quyền, nhật ký
+Ứng dụng di động riêng và mô hình huấn luyện riêng
+Các quy tắc bất biến
+Mọi dữ liệu nghiệp vụ thuộc workspace. Một video có nhiều phiên bản; một phiên bản có nhiều bản đăng. Skill và phong cách được version hóa độc lập. Mỗi lần chạy lưu bản chụp cấu hình để truy nguyên. Không thay đổi ngầm phiên bản đã được duyệt.
+Thiếu dữ liệu phải trả null kèm lý do; không dùng số 0 thay cho chưa thu thập. Trạng thái gửi yêu cầu đăng không đồng nghĩa đã xuất bản. Dữ liệu đối thủ và chỉ số kênh sở hữu phải phân biệt nguồn.
+Mục tiêu quản trị
+CEO mở ứng dụng phải thấy cơ hội đáng làm, nội dung cần duyệt, kết quả tăng trưởng và lỗi cần xử lý. Người vận hành có thể đi từ một cơ hội tới một nhiệm vụ, một video, một bản đăng và kết quả mà không mất liên kết.
+Giả định triển khai
+Ưu tiên desktop web, tiếng Việt có dấu, responsive cho thao tác duyệt trên điện thoại. Một workspace được khởi tạo trước; mô hình dữ liệu vẫn hỗ trợ nhiều workspace. Đăng tự động mặc định tắt. Tích hợp chưa xác minh hiển thị trạng thái chưa kết nối và cho phép nhập hoặc xuất thủ công.
+
+02 Kiến trúc thông tin và điều hướng
+Nhóm menu
+Route gốc
+Vai trò
+Tổng quan
+/overview
+Điều hành và công việc cần xử lý
+Thương hiệu và kênh
+/brands ; /channels
+Hồ sơ thương hiệu và đích xuất bản
+Radar thị trường
+/radar
+Thu thập và phân tích tham chiếu
+Cơ hội viral
+/opportunities
+Xếp ưu tiên và giao việc
+Thư viện skill
+/skills
+Quy trình tái sử dụng
+Phong cách video
+/styles
+Quy chuẩn nội dung và thể hiện
+Quản lý agent
+/agents
+Cấu hình và hoạt động
+Xưởng sản xuất
+/production
+Pipeline video và hàng đợi
+Duyệt và lịch đăng
+/approvals ; /calendar
+Duyệt bản cụ thể và xuất bản
+Hiệu quả và cải tiến
+/analytics ; /learning
+Đo lường và thử nghiệm
+Kho tài nguyên
+/assets
+Media và tri thức
+Kết nối và vận hành
+/settings ; /operations
+Adapter, quyền, chi phí và nhật ký
+Khung giao diện dùng chung
+Sidebar trái có thể thu gọn; thanh trên có workspace, bộ lọc thương hiệu/kênh, tìm kiếm và thông báo. Vùng chính có breadcrumb, tiêu đề, mô tả ngắn, thao tác chính và nội dung. Chi tiết nhanh mở drawer; chỉnh sửa cấu hình lớn mở trang riêng.
+Bộ lọc được lưu trên URL và không làm mất khi quay lại danh sách. Chọn thương hiệu giới hạn danh sách kênh. Nếu tài nguyên không thuộc bộ lọc hiện tại, thông báo và cho mở đúng ngữ cảnh; không âm thầm đổi dữ liệu.
+
+03 Hệ thiết kế giao diện
+Đề xuất nền sáng, màu xanh dương chủ đạo, dễ đọc và giàu mật độ thông tin. Đây là hướng thiết kế mới cho hệ thống này, có thể thay đổi qua design token mà không sửa logic nghiệp vụ.
+Token
+Giá trị đề xuất
+Primary / hover
+#2563EB / #1D4ED8
+Nền ứng dụng / bề mặt
+#F5F7FB / #FFFFFF
+Chữ chính / phụ
+#111827 / #64748B
+Border
+#E2E8F0
+Thành công / cảnh báo / lỗi
+#15803D / #B45309 / #DC2626
+Font / cỡ chữ
+Inter hoặc font hỗ trợ Việt tương đương / body 14–16 px
+Khoảng cách / bo góc
+Bội số 4 px / card 12 px / input 8 px
+Sidebar / header
+248 px khi mở / 64 px
+Thành phần dùng lại
+DataTable, FilterBar, StatusBadge, MetricCard, VideoPlayer, TimelineComment, VersionPicker, ApprovalPanel, AgentRunTimeline, CapabilityBadge, CostSummary, EmptyState, ErrorState, ConfirmDialog và ActivityLog. Tất cả dùng cùng hệ kích thước, màu và văn phong.
+Hành vi responsive và khả năng tiếp cận
+Desktop từ 1280 px dùng sidebar đầy đủ; tablet thu gọn; điện thoại chuyển bảng thành thẻ và đưa thao tác quan trọng xuống thanh cố định. Duyệt video không yêu cầu cuộn ngang. Video dọc giữ tỉ lệ 9:16. Hỗ trợ bàn phím, focus rõ, nhãn cho input và trạng thái không chỉ thể hiện bằng màu.
+Trạng thái giao diện bắt buộc
+Mọi danh sách có loading, rỗng, có dữ liệu, lỗi, mất quyền và dữ liệu cũ. Form có validation tại trường, cảnh báo chưa lưu, trạng thái đang gửi và chống gửi lặp. Khi lỗi mạng giữ nguyên nội dung người dùng đã nhập. Các thao tác hàng loạt phải báo số thành công và số thất bại riêng.
+
+04 Danh mục màn hình triển khai
+Mã
+Màn hình
+Nội dung
+S01
+Tổng quan
+KPI, việc chờ duyệt, cơ hội, sức khỏe agent
+S02
+Thương hiệu
+Danh sách, tìm kiếm, tạo thương hiệu
+S03
+Chi tiết kênh
+Hồ sơ, nội dung, mục tiêu, kết nối
+S04
+Radar đối thủ
+Danh sách theo dõi và lịch thu thập
+S05
+Khám phá thị trường
+Kênh mới nổi và video theo chủ đề
+S06
+Chi tiết tham chiếu
+Video, snapshot, phân tích, nguồn
+S07
+Cơ hội viral
+Điểm và danh sách ưu tiên
+S08
+Chi tiết cơ hội
+Bằng chứng, brief, giao việc
+S09
+Thư viện skill
+Skill và trạng thái phiên bản
+S10
+Soạn và kiểm thử skill
+Input, quy tắc, mẫu thử, phát hành
+S11
+Phong cách video
+Thư viện và biến thể
+S12
+Trình chỉnh phong cách
+Nhân vật, hình, chữ, âm thanh, preview
+S13
+Danh sách agent
+Trạng thái, sản lượng, chi phí
+S14
+Thiết lập agent
+Wizard và validation
+S15
+Chi tiết lần chạy
+Bước, đầu ra, log, thử lại
+S16
+Bảng sản xuất
+Kanban, danh sách, lọc
+S17
+Hồ sơ video
+Kịch bản, cảnh, phiên bản, chi phí
+S18
+Hàng đợi duyệt
+Các yêu cầu và SLA
+S19
+Phòng duyệt
+Video, caption, nhận xét theo giây
+S20
+Lịch và bản đăng
+Tuần, tháng, trạng thái xuất bản
+S21
+Phân tích hiệu quả
+Video, kênh, agent, chi phí
+S22
+Học cải tiến
+Giả thuyết, thử nghiệm, cập nhật
+S23
+Kho tài nguyên
+Media, nguồn, quyền sử dụng
+S24
+Cài đặt và vận hành
+Kết nối, vai trò, ngân sách, sự cố
+
+05 Tổng quan và hồ sơ kênh
+S01 Tổng quan điều hành
+Đầu trang: khoảng thời gian, nền tảng, thương hiệu, kênh và agent. KPI gồm video hoàn thành, video đã đăng, lượt xem, tăng người theo dõi, chi phí thực tế và chi phí/video. Mỗi KPI có thời điểm đồng bộ và mức bao phủ dữ liệu; so kỳ trước chỉ khi có mẫu tương đương.
+Phần giữa chia cơ hội ưu tiên, công việc cần duyệt và sức khỏe sản xuất. Thẻ cơ hội mở S08; mục chờ duyệt mở S19; cảnh báo agent mở S15. Bộ lọc được giữ khi chuyển trang. Thông báo quan trọng phải có người phụ trách và nút xử lý.
+S02 Thương hiệu
+Bảng gồm tên, số kênh, người quản lý, trạng thái và cập nhật cuối. Form gồm tên bắt buộc, đối tượng, định vị, sản phẩm, giọng văn, chủ đề, CTA, tài liệu và quy tắc nội dung. Tên 2–100 ký tự. Lưu nháp được; lưu cấu hình mới không sửa hồi tố video đã có.
+S03 Chi tiết kênh
+Tab Hồ sơ, Mục tiêu, Nội dung, Lịch, Agent, Hiệu quả và Kết nối. Hồ sơ gồm nền tảng, định danh tài khoản, thương hiệu, ngôn ngữ, múi giờ, khách hàng và mục tiêu. Định danh bên ngoài chỉ được xác nhận bởi adapter hoặc gắn nhãn nhập thủ công.
+Cấu hình kế hoạch nội dung gồm chủ đề trụ cột, nhóm phễu nhận biết/nuôi dưỡng/chuyển đổi, tần suất mục tiêu, giờ ưu tiên, phong cách và agent. Phân công agent theo loại nhiệm vụ hoặc chủ đề; cảnh báo khi trùng phạm vi. Không coi tần suất là số bài được phép đăng nếu chưa có quyền xuất bản.
+Tiêu chí nghiệm thu
+Khi đổi thương hiệu, tất cả widget cập nhật đúng phạm vi. Người không có quyền kênh không truy cập được qua URL trực tiếp. KPI chưa có dữ liệu hiển thị “Chưa có dữ liệu”. Kênh bị ngắt kết nối vẫn xem được lịch sử, nhưng tác vụ mới liên quan kết nối được chặn với lý do rõ ràng.
+
+06 Radar và dữ liệu thị trường
+S04 Danh sách đối thủ
+Cột: tên kênh, nền tảng, ngách, nhóm theo dõi, lần thu thập cuối, trạng thái nguồn và số video mới. Thao tác thêm URL, nhập danh sách, gắn nhãn, đổi lịch hoặc tạm dừng theo dõi. Chuẩn hóa URL và chống trùng theo platform + external_id; URL chưa xác thực ở trạng thái pending.
+S05 Khám phá
+Bộ lọc chủ đề, nền tảng, thời gian, ngôn ngữ và độ tin cậy. Kết quả hiển thị thẻ kênh hoặc video, lý do xuất hiện và dữ liệu quan sát. Cho phép lưu đối thủ, lưu tham chiếu hoặc tạo cơ hội. Không suy luận số người theo dõi hay doanh thu khi nguồn không cung cấp.
+S06 Chi tiết video tham chiếu
+Bố cục video/ảnh và thông tin nguồn bên trái; tab Chỉ số, Transcript, Cấu trúc, Phong cách, Bình luận và Lịch sử bên phải. Mỗi phân tích ghi model hoặc người thực hiện, thời gian và phiên bản. Phân biệt dữ liệu gốc, trích xuất và suy luận AI.
+Snapshot lưu observed_at, published_at, views, likes, comments, shares nếu có, source, collection_method, completeness và error_code. Mỗi chỉ số có thể null. Video riêng tư, đã xóa hoặc nguồn không hỗ trợ phải có trạng thái riêng. Thu thập không thành công không ghi đè snapshot tốt trước đó.
+Thao tác phân tích
+Người dùng chọn phân tích hook, cấu trúc, nhịp dựng, nhân vật hoặc chủ đề. Hệ thống ước tính chi phí, tạo tác vụ và trả tiến độ. Đầu ra có trích dẫn mốc thời gian nếu được trích xuất từ video. Cho sửa phân tích và lưu bản người dùng xác nhận để dùng làm mẫu skill.
+Tiêu chí nghiệm thu
+Nhập cùng một đối thủ hai lần không sinh bản trùng. Snapshot được sắp theo thời điểm quan sát. Nguồn lỗi trả trạng thái có thể thử lại. Không có nút quét thật hoạt động bằng dữ liệu mô phỏng; demo phải hiển thị nhãn và thời điểm giả lập.
+
+07 Cơ hội viral và công thức xếp hạng
+S07 và S08
+Danh sách có trạng thái Mới, Đang đánh giá, Đã chọn, Đã giao, Bỏ qua và Hết thời điểm. Mỗi cơ hội có tham chiếu, chủ đề, cửa sổ thời điểm do người dùng hoặc hệ thống đề xuất, ba điểm độc lập và lý do. Chi tiết cho phép sửa brief, chọn kênh, agent, số biến thể, ngân sách và giao việc.
+Công thức khởi tạo có thể cấu hình
+Tốc độ v = max(0, views mới − views cũ) / số giờ giữa hai snapshot. Chỉ tính khi hai mốc hợp lệ, cách nhau ít nhất 30 phút và cùng nguồn. Nếu số đếm giảm thì gắn cờ dữ liệu thay đổi; không kết luận tốc độ âm là hiệu suất thật.
+So sánh tương đối bằng v chia cho trung vị tốc độ của các video cùng kênh trong nhóm tuổi đăng tương đương. Cần tối thiểu 5 video nền; thiếu thì không tính điểm bùng nổ. Có thể mở rộng dùng cohort cùng ngách nhưng phải ghi rõ phương pháp. Không so trực tiếp video 1 giờ tuổi với video 30 ngày tuổi.
+Điểm bùng nổ B = min(100, 25 × log2(1 + tỷ lệ tốc độ)). Điểm phù hợp F = 40% đúng khách hàng + 30% đúng chủ đề + 30% đúng mục tiêu; từng thành phần 0–100, có lý do và cho người dùng chỉnh. Đây là heuristic đề xuất, cần hiệu chỉnh bằng dữ liệu thật.
+Điểm ưu tiên P = 0,45B + 0,35F + 0,20T, với T là điểm kịp thời 0–100. Nếu thiếu B thì P để null và vào danh sách cần đánh giá thủ công. Độ tin cậy hiển thị độc lập, không được gọi là xác suất viral. Kết quả được lưu cùng phiên bản thuật toán.
+Chuyển cơ hội thành nhiệm vụ
+Giao việc tạo Task có liên kết opportunity_id và brief chụp tại thời điểm giao. Khóa chống gửi lặp đảm bảo một lần nhấn không tạo hai nhiệm vụ. Cho phép tạo thêm biến thể có chủ đích bằng thao tác riêng, không coi đó là trùng lỗi.
+Nghiệm thu
+Hai snapshot 10.000 và 16.000 view cách 2 giờ cho v = 3.000 view/giờ. Chỉ một snapshot trả B null. Mọi điểm có bằng chứng, thời điểm tính và phiên bản; không dùng nhãn “chắc chắn viral”.
+
+08 Thư viện skill và kiểm thử
+S09 Danh sách skill
+Hiển thị tên, loại, phiên bản phát hành, số agent dùng, chủ sở hữu và trạng thái. Lọc theo phân tích, kịch bản, prompt, tạo media, dựng, kiểm tra và đo lường. Nhân bản tạo identity mới; chỉnh sửa tạo bản nháp mới, giữ nguyên bản đang chạy.
+S10 Trình tạo skill
+Wizard gồm nguồn mẫu → mục tiêu → hợp đồng đầu vào/đầu ra → bước và quy tắc → mẫu kiểm thử → phát hành. Nhận văn bản, tài liệu, URL hoặc video đã có quyền sử dụng. AI bóc tách thành bản nháp; người dùng có thể chỉnh toàn bộ.
+Trường
+Quy định
+name / type / description
+Tên bắt buộc; loại từ danh mục mở rộng
+input_schema / output_schema
+JSON Schema; kiểm tra tương thích khi gắn vào workflow
+instructions / decision_rules
+Chỉ dẫn, nhánh điều kiện và điều kiện dừng
+required_capabilities
+Tạo video, TTS, render hoặc chức năng cần có
+quality_rubric
+Tiêu chí đạt, lỗi chặn và ngưỡng cấu hình
+test_cases
+Input mẫu, đầu ra mong đợi hoặc rubric
+version / status
+Draft → Testing → Released → Deprecated
+change_note / owner
+Mô tả thay đổi và người chịu trách nhiệm
+Chạy thử và phát hành
+Mỗi test ghi input, output, thời gian, chi phí, điểm và lỗi. Chỉ phát hành khi schema hợp lệ và toàn bộ test bắt buộc đạt. Rubric AI là hỗ trợ đánh giá; các điều kiện máy kiểm tra được phải kiểm tra xác định. Phát hành không tự nâng phiên bản cho agent đang khóa bản cũ.
+Nghiệm thu
+Agent tiếp tục chạy skill v1 sau khi v2 được phát hành. Chuyển agent sang v2 là thao tác có log. Không thể xóa cứng phiên bản đang được tham chiếu. Tạo skill từ tài liệu lỗi vẫn giữ được nội dung người dùng đã chỉnh.
+
+09 Phong cách và nhất quán video
+S11 và S12
+Thư viện hiển thị thumbnail, loại video, nhân vật, phong cách dựng, bản phát hành và agent dùng. Chi tiết có tab Nội dung, Hình ảnh, Nhân vật, Chữ, Âm thanh, Xuất video và Preview. So sánh hai bản bằng cấu hình khác biệt và đoạn mẫu.
+Nhóm
+Cấu hình
+Nội dung
+Kiểu hook, cấu trúc kể chuyện, mức cảm xúc, CTA
+Hình ảnh
+Bảng màu, ánh sáng, bối cảnh, bố cục, góc máy
+Nhân vật
+character_asset_id, trang phục, biểu cảm, giọng, quy tắc continuity
+Dựng
+Nhịp cắt, zoom, B-roll, transition, đồ họa
+Chữ
+Font, cỡ, màu nhấn, phụ đề, vị trí, safe zone
+Âm thanh
+Voice asset, tốc độ đọc, nhạc, âm lượng và ducking
+Đầu ra
+Tỉ lệ, kích thước, thời lượng mục tiêu và profile nền tảng
+Khóa thành phần và ghi đè
+Phong cách có locked_fields. Kế thừa theo thứ tự mặc định hệ thống → thương hiệu → kênh → agent → nhiệm vụ. Mỗi giá trị hiển thị nguồn kế thừa. Trường đã khóa ở cấp trên không được ghi đè ở cấp dưới; người có quyền sửa cấp nguồn phải tạo phiên bản mới.
+Preview là một tác vụ có chi phí và được gắn nhãn bản thử. Không yêu cầu render đầy đủ để thay đổi font hoặc màu. Ảnh tham chiếu giúp mô tả phong cách; không tự gán quyền dùng hình, nhạc, khuôn mặt hoặc logo của nguồn.
+Kiểm tra trước khi phát hành
+Font hỗ trợ tiếng Việt; phụ đề không ra ngoài vùng an toàn cấu hình; voice và nhân vật tồn tại; công cụ đích hỗ trợ các trường bắt buộc. Trường không được nhà cung cấp hỗ trợ phải hiện cảnh báo và yêu cầu phương án thay thế, không âm thầm bỏ hiệu ứng.
+Nghiệm thu
+Tạo agent mới có thể dùng phong cách đã có mà không viết thêm trang giao diện. Sửa một bản nháp không đổi video cũ. Nhiệm vụ lưu toàn bộ cấu hình đã resolve và các asset ID/phiên bản để tái tạo.
+
+10 Cấu hình agent và quyền tự động
+S13 Danh sách và S14 Wizard
+Bảng agent có tên, loại video, kênh, trạng thái, số tác vụ, lỗi gần nhất, chi phí và lần chạy cuối. Wizard gồm nhiệm vụ → nguồn kiến thức → skill/workflow → phong cách → kênh → lịch kích hoạt → ngân sách/quyền → chạy thử → kích hoạt.
+Các loại khởi tạo: talking head, tin tức ngắn, phim ngắn, review sản phẩm và video hướng dẫn. Đây là preset cấu hình trên cùng một engine; không tạo năm hệ thống độc lập. Cho tạo loại mới từ schema cấu hình và danh mục capability.
+Trường cấu hình bắt buộc
+name, agent_type, goal, knowledge_refs, skill_version_ids, style_version_id, workflow_version_id, target_channels, trigger, timezone, concurrency_limit, daily_budget, per_task_budget, approval_policy, retry_policy, escalation_owner. Thiếu người nhận sự cố hoặc công cụ bắt buộc thì không cho kích hoạt.
+Chế độ
+Hành vi
+Có hướng dẫn
+Chỉ chạy khi được giao; không tự xuất bản
+Sản xuất tự động
+Tự tìm và làm theo luật; dừng tại cổng duyệt
+Xuất bản theo chính sách
+Chỉ đăng khi có policy bật rõ cho đúng kênh, hạn mức và điều kiện; có thể thu hồi
+Dừng và tạm dừng
+Tạm dừng ngăn nhận việc mới, cho bước đang chạy kết thúc. Dừng yêu cầu hủy tác vụ; nếu nhà cung cấp không hủy được, ghi cancel_requested và chặn mọi bước tiếp theo. Dừng toàn hệ thống chặn xuất bản và lịch chạy mới; không giả định video ngoài nền tảng đã được gỡ.
+S15 Chi tiết lần chạy
+Timeline bước có trạng thái, input đã che bí mật, output, lỗi, thời gian và chi phí. Chỉ cho thử lại bước thất bại khi phụ thuộc còn hợp lệ. Chạy lại sau khi đổi cấu hình tạo run mới; không ghi đè lịch sử run cũ.
+
+11 Xưởng sản xuất và hồ sơ video
+S16 Bảng sản xuất
+Kanban theo giai đoạn Ý tưởng, Kịch bản, Tài nguyên, Tạo video, Dựng, Kiểm tra và Chờ duyệt. Trạng thái thực thi như đang chạy/lỗi/tạm dừng được thể hiện riêng trên thẻ. Không kéo thẻ để bỏ qua kiểm tra hoặc cổng duyệt. Chế độ bảng phục vụ lọc và thao tác hàng loạt.
+S17 Hồ sơ video
+Đầu trang có mục tiêu, kênh, agent, cơ hội nguồn và trạng thái. Tab Brief, Kịch bản, Cảnh, Tài nguyên, Phiên bản, Kiểm tra, Duyệt, Bản đăng và Chi phí. Mỗi cảnh có thứ tự, thời lượng, lời thoại, prompt, asset và output. Nhận xét gắn video_version_id và timecode_ms.
+Tạo và sửa
+Tạo thủ công hoặc từ cơ hội. Chọn số biến thể và ước tính chi phí trước khi chạy. Tạo lại một cảnh sinh scene revision mới, sau đó dựng video version mới. Các cảnh không đổi được tái sử dụng nếu cấu hình phụ thuộc không đổi. Chỉnh lời thoại cần cập nhật phụ đề và kiểm tra đồng bộ.
+Kiểm tra chất lượng
+Kiểm tra máy: file đọc được, thời lượng, tỉ lệ, audio track, subtitle bounds, khung hình trống và trùng file. Kiểm tra theo rubric: đúng brief, nhất quán nhân vật, tính chính xác nội dung và chất lượng nghe nhìn. Báo cáo tách blocker và warning. Dữ liệu hoặc nguồn không đủ phải chuyển review_required.
+Phiên bản và lineage
+VideoVersion lưu media checksum, script revision, scene revisions, asset versions, run ID và cấu hình đã resolve. Trạng thái duyệt luôn gắn phiên bản cụ thể. Tạo bản mới không làm mất bản trước và không kế thừa phê duyệt tự động.
+Nghiệm thu
+Một cảnh lỗi không bắt buộc tạo lại toàn bộ video. Người dùng xem được tổng chi phí các lần thử. Video có blocker không thể vào hàng đợi đăng. Reload trình duyệt vẫn thấy đúng tiến độ đang chạy trên server.
+
+12 Duyệt và lịch xuất bản
+S18 Hàng đợi và S19 Phòng duyệt
+Hàng đợi lọc theo cổng duyệt, người phụ trách, kênh và tuổi yêu cầu. Phòng duyệt có player, caption, thumbnail, kênh, thời gian dự kiến, kiểm tra và lịch sử. Nhận xét theo giây cho video; từ chối và yêu cầu sửa phải có lý do. Duyệt hàng loạt vẫn ghi quyết định từng mục.
+Approval lưu subject_type, subject_id, subject_version, payload_hash, gate, reviewer, decision, reason và decided_at. Mọi thay đổi vào video/caption/thumbnail/kênh đích sau duyệt làm vô hiệu phê duyệt liên quan. Đổi lịch trong khung được policy cho phép có thể giữ duyệt, nhưng vẫn ghi log; ngoài khung phải duyệt lại.
+S20 Lịch đăng
+Chế độ tuần, tháng và danh sách. Kéo thả đổi lịch có xác nhận giờ địa phương. Kiểm tra trùng, khoảng cách bài, quyền kết nối và approval trước khi lưu. Một video version có thể tạo nhiều Publication với caption, thumbnail, giờ và trạng thái độc lập.
+Quy trình đăng đáng tin cậy
+Worker khóa bản đăng đến hạn, kiểm tra lại policy và kết nối, tạo attempt với idempotency_key. Adapter trả external_post_id hoặc trạng thái đang xử lý. Chỉ chuyển published sau xác nhận từ nền tảng. Nếu timeout không rõ kết quả thì chuyển unknown và đối soát, không tự gửi lại gây trùng.
+Khi không hỗ trợ đăng trực tiếp: xuất gói gồm video, caption, thumbnail và checklist. Người vận hành nhập URL đã đăng; hệ thống đánh dấu xác nhận thủ công, lưu người xác nhận và thời gian. Không coi đã tải gói là đã xuất bản.
+Nghiệm thu
+Video v1 đã duyệt nhưng chuyển sang v2 phải chặn đăng. Hai worker nhận cùng lịch chỉ tạo một lần gửi. Nếu mất quyền trước giờ đăng, trạng thái blocked và có thông báo. Lịch hiển thị theo múi giờ kênh; cơ sở dữ liệu lưu UTC.
+
+13 Đo lường và học cải tiến
+S21 Phân tích hiệu quả
+Tab theo video, kênh, chủ đề, phong cách, agent và chi phí. Mỗi chỉ số hiển thị nguồn, mốc đồng bộ và mức bao phủ. Chỉ so video ở cùng cửa sổ tuổi sau đăng, ví dụ 24 giờ hoặc 7 ngày. Chỉ số không được nền tảng cung cấp hiển thị không hỗ trợ.
+Chỉ số
+Định nghĩa
+Chi phí video hoàn thành
+Tổng chi phí sản xuất thực tế / số video hoàn thành trong cùng cohort
+Tỷ lệ duyệt lần đầu
+Số bản được duyệt ngay lần đầu / số bản có quyết định đầu tiên
+Tỷ lệ xuất bản thành công
+Số Publication xác nhận published / số Publication đã bắt đầu gửi
+Tỷ lệ xem hết
+Chỉ dùng dữ liệu có định nghĩa tương thích từ nguồn; không suy từ lượt thích
+Hiệu quả kinh doanh
+Lead, đơn, doanh thu có attribution; chưa kết nối thì để null
+S22 Giả thuyết và thử nghiệm
+Mỗi đề xuất có quan sát, mẫu dữ liệu, giả thuyết, một biến muốn thay, chỉ số chính, thời gian đánh giá, điều kiện dừng và người duyệt. Trạng thái Proposed → Approved → Running → Evaluated → Adopted hoặc Rejected. Có thể kết luận Inconclusive khi thiếu bằng chứng.
+Tách nhóm kiểm chứng và nhóm thử theo lịch/phạm vi tương đương; ghi rõ đây là thử nghiệm quan sát nếu không ngẫu nhiên. Không khẳng định nguyên nhân chỉ từ tương quan. Chi phí thử nằm trong ngân sách riêng. Có thể dừng khi vượt chi phí hoặc lỗi chất lượng.
+Áp dụng kết quả
+Kết quả được chấp thuận tạo skill hoặc style draft mới, chạy regression test rồi phát hành. Chọn các agent áp dụng; rollout theo nhóm và theo dõi. Lưu liên kết từ giả thuyết tới phiên bản mới. Rollback đổi phiên bản cho lần chạy sau, không sửa lại output đã xuất bản.
+Nghiệm thu
+Một video tăng view không tự động cập nhật skill. Báo cáo tách video chưa đủ tuổi đánh giá. Chi phí có thể đối chiếu về từng run và provider request. Chưa có attribution không hiển thị doanh thu ước đoán như số thực.
+
+14 Tài nguyên và kết nối
+S23 Kho tài nguyên
+Danh sách hoặc lưới; lọc loại, thương hiệu, nhãn, nguồn và quyền sử dụng. Tài nguyên gồm video, ảnh, audio, font, nhân vật, tài liệu và template. Upload có giới hạn loại/dung lượng cấu hình ở server, checksum chống trùng, kiểm tra MIME thực và trạng thái processing/ready/failed.
+Metadata gồm owner, source_url, license_note, consent_reference nếu cần, permitted_channels, expires_at, tags và storage_key. Trạng thái quyền: chưa xác nhận, được dùng, hạn chế hoặc hết hạn. Tài nguyên bị hạn chế phải chặn nhiệm vụ không phù hợp và nêu lý do.
+Asset version đã được video sử dụng không xóa cứng; archive để ngăn dùng mới. Media được phục vụ bằng URL có thời hạn. Nhân vật và voice là tài nguyên tái sử dụng; không chứa mật khẩu hoặc token dịch vụ.
+S24 Kết nối và vận hành
+Mỗi kết nối có provider, capability, tài khoản, scopes, trạng thái, hết hạn, lần kiểm tra cuối và người quản lý. Bí mật lưu phía server trong kho bí mật, chỉ lưu reference trong dữ liệu nghiệp vụ. Frontend không nhận token đầy đủ. Test kết nối trả kết quả từng capability.
+Capability
+Ý nghĩa
+discover / fetch_metrics
+Khám phá hoặc lấy chỉ số có nguồn xác định
+generate_image / generate_video / tts
+Tạo media theo schema chung
+render / transcribe
+Dựng hoặc bóc lời nói
+publish / poll_publish
+Gửi đăng và đối soát kết quả
+import_manual / export_package
+Phương án vận hành thủ công
+Nghiệm thu
+Không có capability publish thì UI không cho hẹn đăng trực tiếp. Ngắt kết nối không xóa dữ liệu lịch sử. Lỗi hết hạn chuyển thành reconnect_required và hướng dẫn xử lý. Mọi adapter có mock riêng cho kiểm thử, tách hoàn toàn với chế độ thật.
+
+15 Mô hình dữ liệu lõi
+ID dùng UUID hoặc tương đương. Mọi bảng nghiệp vụ có workspace_id, created_at, updated_at; bản ghi thay đổi đồng thời có revision. Server kiểm tra workspace từ phiên đăng nhập, không tin workspace_id do trình duyệt tự gửi.
+Entity
+Trường chính và quan hệ
+Workspace / Membership
+name; user_id, role, channel_scope
+Brand / Channel
+Brand có nhiều Channel; Channel có platform, external_id, timezone, goal, connection_id
+Competitor / ReferenceVideo
+Đối thủ theo nền tảng; tham chiếu có external_id, url, published_at, source
+MetricSnapshot
+reference_video_id hoặc publication_id; observed_at, metrics_json, source, completeness
+Opportunity
+reference_ids, brief, scores, confidence, algorithm_version, status
+Skill / SkillVersion
+Identity; version, schemas, instructions, tests, status, hash
+Style / StyleVersion
+Identity; config, locked_fields, asset_refs, status
+Agent / AgentConfigVersion
+Identity; workflow, skill versions, style version, policy, limits
+Task / Run / StepRun
+Task mục tiêu; Run chụp cấu hình; StepRun input/output/error/cost
+Video / SceneRevision
+Video brief và provenance; SceneRevision prompt, audio, asset, output
+VideoVersion
+video_id, media_key, checksum, revision_refs, qa_report
+Approval / Publication
+Approval gắn bản và hash; Publication gắn video version, kênh, lịch, caption, status
+PublishAttempt
+publication_id, idempotency_key, provider_id, response_state
+Asset / AssetVersion
+Loại, nguồn, quyền; version có storage_key, checksum
+Experiment / LearningProposal
+Giả thuyết, biến, cohort, metric, kết luận, phiên bản tạo ra
+Connection / CostLedger / AuditEvent
+Secret ref và capability; chi phí từng request; hành động và chủ thể
+
+16 Ràng buộc dữ liệu và trạng thái
+Ràng buộc bắt buộc
+Unique Channel(workspace_id, platform, external_id) khi có ID đã xác thực. Unique ReferenceVideo(workspace_id, platform, external_id). Unique version(entity_id, version_number). Unique PublishAttempt(idempotency_key). Publication bắt buộc trỏ VideoVersion, không chỉ Video.
+Quan hệ xuyên workspace bị cấm ở server và tầng dữ liệu. Xóa dùng archive hoặc soft delete cho dữ liệu có lịch sử. Timestamp lưu UTC; số tiền lưu integer minor units và currency, không cộng trực tiếp hai loại tiền. Quy đổi phải lưu tỷ giá, nguồn và thời điểm hoặc để tổng theo từng loại tiền.
+Đối tượng
+Trạng thái và chuyển đổi
+Agent
+draft → ready → active ↔ paused; active/paused → stopped; lỗi từng run không xóa agent
+Task
+draft → queued → running → completed; running → failed/cancel_requested; cancel_requested → canceled hoặc failed
+StepRun
+pending → running → succeeded/failed/skipped/canceled; retry tạo attempt mới
+VideoVersion
+draft → rendering → checking → review_required → approved; checking → failed; review_required → changes_requested/rejected
+Approval
+pending → approved/changes_requested/rejected; approved → invalidated khi payload đổi
+Publication
+draft → scheduled → submitting → processing → published; có blocked/failed/unknown/canceled; unknown cần đối soát
+Experiment
+proposed → approved → running → evaluated → adopted/rejected/inconclusive
+Tách trạng thái
+Video sản xuất hoàn thành không đồng nghĩa đã được duyệt. Được duyệt không đồng nghĩa đã đăng. Đã gửi đăng không đồng nghĩa đã xuất bản. Không gộp các trạng thái này vào một cột chung. Workflow tự động và UI gọi cùng lệnh chuyển trạng thái có kiểm tra điều kiện.
+
+17 Hợp đồng API đề xuất
+Các endpoint dưới đây là hợp đồng nội bộ đề xuất, không phải tài liệu API của TikTok/Facebook hay nhà cung cấp. REST có prefix /api/v1; mọi mutation cần xác thực, quyền và audit. Danh sách dùng cursor, limit mặc định 25, tối đa 100; cho filter/sort hợp lệ.
+Method và route
+Hành vi
+GET /overview
+Tổng hợp theo scope và thời gian
+POST /brands ; POST /channels
+Tạo thương hiệu hoặc kênh
+POST /radar/sources
+Thêm nguồn theo dõi và chuẩn hóa
+POST /radar/sources/{id}/collect
+Tạo tác vụ thu thập, trả 202 + job_id
+GET /opportunities
+Lọc và xếp hạng, có score_version
+POST /opportunities/{id}/assign
+Giao brief, trả task_id; yêu cầu idempotency key
+POST /skills/{id}/versions
+Tạo draft từ revision gốc
+POST /skill-versions/{id}/test
+Chạy bộ kiểm thử bất đồng bộ
+POST /skill-versions/{id}/release
+Phát hành khi đạt điều kiện
+POST /agents/{id}/runs
+Tạo run với config snapshot
+POST /runs/{id}/cancel
+Yêu cầu hủy; không báo hủy xong ngay
+POST /videos/{id}/scenes/{sceneId}/regenerate
+Tạo revision cảnh và run mới
+POST /approvals/{id}/decide
+Quyết định trên subject_version + hash
+POST /publications
+Tạo bản đăng cho phiên bản cụ thể
+POST /publications/{id}/reconcile
+Đối soát unknown bằng adapter
+POST /experiments/{id}/adopt
+Tạo bản nháp skill/style, không phát hành ngay
+Response và lỗi
+Thành công: {data, meta:{request_id, next_cursor}}. Lỗi: {error:{code,message,field_errors,retryable}, request_id}. 400 sai input, 401 chưa đăng nhập, 403 mất quyền, 404 không thấy trong scope, 409 xung đột phiên bản, 422 vi phạm điều kiện nghiệp vụ, 429 giới hạn, 503 provider không sẵn sàng. Không trả stack trace hoặc secret.
+
+18 Điều phối bất đồng bộ và chi phí
+Workflow engine
+Workflow là đồ thị bước có phiên bản, dependencies, input mapping, capability, timeout, retry policy và output schema. Bước chỉ chạy khi dependency thành công. Mỗi run lưu graph snapshot; không sửa đồ thị giữa lần chạy. Preset đầu tiên là tuyến tính, kiến trúc cho phép nhánh và bước duyệt.
+API chỉ tạo job; worker thực thi. UI cập nhật bằng SSE hoặc polling có backoff và lấy lại trạng thái khi reconnect. Queue delivery có thể lặp nên handler phải idempotent. Dùng lease/heartbeat để phát hiện worker chết và phục hồi; output chỉ được commit một lần.
+Retry và phục hồi
+Mặc định đề xuất tối đa 2 lần retry cho lỗi tạm thời, backoff có jitter; tôn trọng Retry-After. Lỗi input/quyền không tự thử lại. Publish unknown phải đối soát trước. Job vượt timeout không tự kết luận provider chưa tạo media; lưu request ID để kiểm tra lại.
+Ngân sách và cost ledger
+Trước khi chạy dự trù chi phí, reserve trong transaction theo giới hạn task/agent/workspace. Khi có kết quả thì settle actual và giải phóng phần dư. Reservation gắn provider request id; lỗi timeout giữ phần cần đối soát, không giải phóng tùy tiện rồi chạy tiếp gây vượt trần.
+Sổ chi phí lưu estimated/reserved/actual/refunded, provider, request_id, currency, amount, task_id và run_id. Nếu provider không cung cấp actual thì ghi estimated với nhãn rõ. Vượt ngân sách chặn bước trả phí tiếp theo và báo người phụ trách.
+Sự kiện nghiệp vụ
+Dùng outbox cùng transaction cho task.created, run.step_failed, video.qa_completed, approval.decided, publication.confirmed và metrics.ingested. Consumer có deduplication theo event_id. Nhật ký UI là bản tóm tắt; log kỹ thuật có correlation_id nhưng phải che dữ liệu nhạy cảm.
+
+19 Phân quyền và kiểm soát thay đổi
+Thao tác
+Owner
+Manager
+Operator
+Reviewer
+Viewer
+Xem trong phạm vi
+Có
+Có
+Có
+Có
+Có
+Thương hiệu và kênh
+Có
+Có
+Theo cấp
+Không
+Không
+Tạo skill và style draft
+Có
+Có
+Có
+Không
+Không
+Phát hành phiên bản
+Có
+Có
+Không
+Không
+Không
+Chạy sản xuất
+Có
+Có
+Có
+Không
+Không
+Duyệt nội dung
+Có
+Có
+Không
+Có
+Không
+Lên lịch bản đã duyệt
+Có
+Có
+Có
+Không
+Không
+Bật tự đăng và hạn mức
+Có
+Theo cấp
+Không
+Không
+Không
+Kết nối và secret
+Có
+Theo cấp
+Không
+Không
+Không
+Vai trò và workspace
+Có
+Không
+Không
+Không
+Không
+Đây là role mặc định. “Theo cấp” cần grant rõ; không mặc định cho phép. Membership có channel_scope; tất cả truy vấn, tải file và API mutation kiểm tra scope server-side. Nút bị ẩn chỉ là UX, không phải biện pháp bảo vệ.
+Audit và phiên bản
+Ghi actor, action, entity, before/after đã lọc, timestamp, request_id cho đổi quyền, cấu hình, duyệt, đăng, phát hành và thay ngân sách. Không ghi token, dữ liệu nhạy cảm không cần thiết hay prompt chứa secret. Người dùng xem lịch sử phù hợp quyền; audit không cho sửa bằng UI.
+Bảo vệ dữ liệu và môi trường
+Tách development/staging/production. Dữ liệu demo không dùng credential production. Webhook xác minh chữ ký nếu provider hỗ trợ và chống replay. Download media có kiểm tra quyền và URL ngắn hạn. Có backup, thử restore và chính sách lưu log/media cấu hình được.
+Chống lỗi đồng thời
+Form gửi expected_revision. Nếu bản server đã thay đổi, trả 409 và cho so sánh/tải lại; không tự ghi đè. Duyệt yêu cầu hash đúng bản đang hiển thị. Thay đổi quyền có hiệu lực cho tác vụ mới và được kiểm tra lại trước xuất bản.
+
+20 Kiến trúc triển khai tham chiếu
+Đề xuất React với TypeScript cho frontend; backend có schema validation, cơ sở dữ liệu quan hệ, object storage và queue worker. Có thể dùng stack tương đương nếu giữ hợp đồng hành vi và dữ liệu. Không bắt buộc phiên bản thư viện trong đặc tả; kiểm tra tài liệu chính thức tại thời điểm triển khai.
+Lớp
+Trách nhiệm
+Frontend
+App shell, forms, table, player, query cache, state và kiểm tra input
+Application API
+Auth, scope, commands, validation, approvals và API response
+Domain services
+Agent, production, scoring, publication, learning và cost
+Worker
+Thu thập, phân tích, media generation, render, publish và polling
+Adapters
+Chuẩn hóa capability, request, response, lỗi và provider ID
+Persistence
+SQL cho nghiệp vụ, object storage cho media, queue cho tác vụ
+Observability
+Structured log, metrics, traces, audit và cảnh báo
+Cấu trúc mã nguồn gợi ý
+apps/web; apps/api; apps/worker; packages/ui; packages/contracts; packages/domain; packages/adapters; packages/workflows; database/migrations; fixtures; tests. Chia module theo nghiệp vụ, không gom tất cả logic trong một component hoặc một route handler.
+Hiệu năng và khả năng phục hồi
+Mục tiêu nghiệm thu khởi tạo: danh sách dưới 2 giây ở p95 với 10.000 video metadata/workspace; tối đa 100 hàng mỗi trang. Có thể kiểm chứng với 10 người dùng đồng thời và 20 job đang hoạt động. Đây là tải thử đề xuất, cần đo trên môi trường staging; không phải cam kết công suất tạo video.
+Media upload trực tiếp object storage qua URL có thời hạn, backend xác nhận sau upload. Không giữ file video lớn trong SQL. Tạo thumbnail và transcript bất đồng bộ. Có index theo workspace, status, channel và created_at. Backup tối thiểu hằng ngày trong bản triển khai đầu, thử khôi phục trước nghiệm thu production.
+
+21 Bộ dữ liệu mẫu và kịch bản kiểm thử
+Fixture bắt buộc
+Tạo 2 thương hiệu demo, 4 kênh chia đều hai nền tảng, 5 preset agent, 8 skill, 4 phong cách, 10 đối thủ, 30 video tham chiếu với nhiều snapshot, 12 cơ hội và 20 video ở các giai đoạn. Có bản đăng published, blocked, failed và unknown. Tất cả ghi nhãn Demo; không hiển thị danh tính giả như tài khoản thật đã kết nối.
+Mã
+Given và When
+Then
+AT01
+Đối thủ đã có; nhập lại cùng ID
+Giữ một bản; thông báo đã theo dõi
+AT02
+Chỉ một snapshot; tính điểm
+B null; giải thích thiếu dữ liệu
+AT03
+Skill v1 đang chạy; phát hành v2
+Run cũ giữ v1; agent chưa tự nâng
+AT04
+Video v1 đã duyệt; thay sang v2
+Approval bị vô hiệu; chặn đăng
+AT05
+Hai worker nhận một bản đăng
+Một publish attempt có hiệu lực
+AT06
+Provider timeout sau submit
+Unknown; đối soát trước gửi lại
+AT07
+Mất quyền kênh trước giờ đăng
+Blocked; cảnh báo; không gửi
+AT08
+Chi phí reserve vượt ngân sách
+Từ chối bước trả phí; không gọi provider
+AT09
+Operator gọi API duyệt trực tiếp
+403; không thay trạng thái
+AT10
+User workspace A hỏi ID của B
+Không lộ dữ liệu; trả 404 hoặc 403
+AT11
+Cảnh thứ 3 lỗi; retry
+Chỉ tạo lại cảnh và downstream cần thiết
+AT12
+Đổi múi giờ hiển thị lịch
+UTC không đổi; giờ địa phương đúng
+AT13
+Một thử nghiệm ít dữ liệu
+Inconclusive; không tự cập nhật skill
+AT14
+Provider không có publish
+Xuất gói thủ công; không báo đã đăng
+
+22 Trình tự triển khai và cổng nghiệm thu
+Lát cắt một Khung quản trị và dữ liệu
+Xây app shell, auth, workspace scope, token giao diện, thương hiệu/kênh, schema nền và fixtures. Hoàn thành khi điều hướng S01–S24 có shell, danh sách đúng scope, form cơ bản lưu thật và dữ liệu demo có nhãn. Màn hình chưa làm phải hiện chưa triển khai, không có nút giả thành công.
+Lát cắt hai Radar tới nhiệm vụ
+Xây nhập tham chiếu, snapshot, điểm, cơ hội và giao việc. Dùng adapter mock có contract trước, sau đó nối nguồn đã xác minh. Hoàn thành khi AT01, AT02 đạt và truy nguyên được cơ hội tới task; bằng chứng và thiếu dữ liệu hiển thị đúng.
+Lát cắt ba Skill tới video
+Xây version skill/style, agent config, workflow worker, hồ sơ video, một pipeline sản xuất thực tế và QA. Hoàn thành khi AT03, AT08, AT11 đạt; tạo được một video từ brief và xem chi phí/trạng thái sau reload.
+Lát cắt bốn Duyệt tới xuất bản
+Xây approval theo hash, calendar, adapter xuất bản, polling và gói thủ công. Hoàn thành khi AT04–AT07, AT09, AT12, AT14 đạt. Chỉ bật production publish sau khi xác minh quyền và một luồng thử được chủ hệ thống cho phép.
+Lát cắt năm Đo lường và cải tiến
+Xây nhập/đồng bộ metrics, cohort, thử nghiệm và tạo phiên bản draft từ learning. Hoàn thành khi AT10, AT13 đạt; một báo cáo chỉ rõ nguồn, tuổi video và mức bao phủ; rollback phiên bản kiểm chứng được.
+Definition of Done chung
+Không có lỗi blocker trong luồng chính; không có secret trong trình duyệt/log; migration chạy trên database sạch; restart worker không mất nhiệm vụ; thao tác lặp không gây đăng trùng; có hướng dẫn cấu hình adapter, backup, restore và dừng khẩn. Mọi chức năng demo hoặc thiếu capability được công bố rõ trong README và UI.
+
+23 Prompt khởi động cho hệ thống vibe coding
+Có thể sao chép phần này cùng toàn bộ tài liệu vào hệ thống phát triển.
+Vai trò và nhiệm vụ
+Bạn là kỹ sư sản phẩm và full stack triển khai hệ thống điều hành video AI cho Nguyễn Tất Kiểm. Hãy coi đặc tả này là nguồn yêu cầu. Xây ứng dụng dùng chung cho nhiều agent TikTok/Facebook bằng cấu hình, skill và style có phiên bản. Giao diện tiếng Việt, nền sáng xanh dương, desktop ưu tiên và duyệt được trên điện thoại.
+Yêu cầu trước khi viết mã
+Đọc repo và hướng dẫn hiện có. Giữ stack và convention nếu phù hợp. Liệt kê mapping yêu cầu sang module, schema, route và test. Ghi riêng các giả định kỹ thuật. Nếu chưa có repo, khởi tạo cấu trúc rõ ràng theo kiến trúc tham chiếu. Không tự nhận đã có token, API, tài khoản hay quyền đăng.
+Yêu cầu khi triển khai
+Làm từng lát cắt xuyên suốt có lưu dữ liệu và kiểm thử. Dùng contract cho adapter; mock chỉ ở môi trường demo/test và phải gắn nhãn. Xây RBAC và workspace scope từ đầu. Mọi tác vụ dài chạy worker, có trạng thái và phục hồi. Approval gắn đúng phiên bản; publication có idempotency và unknown reconciliation. Chi phí có reserve/settle và ngân sách. Mọi mutation quan trọng có audit.
+Yêu cầu bàn giao mỗi lát cắt
+Nêu màn hình và hành vi đã hoàn thành, migration, cách chạy, test đã thực hiện, chức năng còn mock và blocker thực tế. Cung cấp ảnh kiểm tra UI ở desktop/mobile. Không dừng ở landing page hoặc prototype trang trí. Không gọi nút là hoàn tất nếu chỉ hiện toast mà chưa có nghiệp vụ và lưu dữ liệu.
+Các quyết định được phép tự chọn
+Có thể chọn thư viện UI, cách chia component và công cụ test phù hợp repo. Không được bỏ kiểm tra quyền, giả dữ liệu live, tự bật auto-publish hoặc thay đổi ý nghĩa trạng thái để rút ngắn tiến độ. Khả năng của nền tảng bên ngoài phải kiểm tra bằng tài liệu chính thức và kết nối thực tế ở thời điểm xây.
+Đầu ra cuối
+Repo chạy được, cấu hình môi trường mẫu không chứa secret, migration/seed, tài liệu API, hợp đồng adapter, kiểm thử AT01–AT14, hướng dẫn thao tác và danh sách giới hạn còn lại. Kết thúc bằng báo cáo nghiệm thu theo từng yêu cầu, không dùng tuyên bố “production ready” khi thiếu kiểm chứng.

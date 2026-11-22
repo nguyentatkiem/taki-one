@@ -1,0 +1,8 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "tva-api", "runtimeExecutable": "pnpm", "runtimeArgs": ["--filter", "@tva/api", "dev"], "port": 8995 },
+    { "name": "tva-worker", "runtimeExecutable": "pnpm", "runtimeArgs": ["--filter", "@tva/worker", "dev"], "port": 8996 },
+    { "name": "tva-web", "runtimeExecutable": "pnpm", "runtimeArgs": ["--filter", "@tva/web", "dev"], "port": 3995 }
+  ]
+}
