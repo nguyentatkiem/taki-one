@@ -40,7 +40,7 @@ export function analyzeRedirects(rules: { source: string; target: string }[]): {
       const n = next.get(cur)!;
       if (path.includes(n)) {
         const loop = [...path.slice(path.indexOf(n)), n];
-        const key = [...loop].sort().join("|");
+        const key = [...new Set(loop)].sort().join("|");
         if (!seenLoop.has(key)) { seenLoop.add(key); loops.push(loop); }
         break;
       }
