@@ -56,7 +56,7 @@ export function Card({ className, children, ...rest }: { className?: string; chi
 
 export function CardHeader({ title, icon, actions, subtitle, className }: { title: ReactNode; icon?: ReactNode; actions?: ReactNode; subtitle?: ReactNode; className?: string }) {
   return (
-    <div className={cx('flex items-start justify-between gap-3 px-5 pt-4 pb-3', className)}>
+    <div className={cx('flex flex-wrap items-start justify-between gap-3 px-5 pt-4 pb-3', className)}>
       <div className="flex min-w-0 items-start gap-2">
         {icon && <span className="mt-0.5 text-primary">{icon}</span>}
         <div className="min-w-0">
@@ -64,7 +64,7 @@ export function CardHeader({ title, icon, actions, subtitle, className }: { titl
           {subtitle && <p className="mt-0.5 text-[13px] text-muted">{subtitle}</p>}
         </div>
       </div>
-      {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+      {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
     </div>
   );
 }
@@ -86,10 +86,15 @@ export function Field({ label, error, hint, required, children, htmlFor, classNa
   );
 }
 
+/** Bỏ w-full mặc định khi trang truyền độ rộng riêng (w-auto, w-40...), tránh hai lớp độ rộng đè nhau. */
+function widthAware(base: string, className?: string) {
+  return className && /(^|\s)(w-|min-w-)/.test(className) ? base.replace(' w-full', '') : base;
+}
+
 const inputCls = 'h-10 w-full rounded-input border border-line bg-surface px-3 text-sm text-ink placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:bg-slate-50 aria-[invalid=true]:border-danger';
 
 export function Input({ className, invalid, ...rest }: InputHTMLAttributes<HTMLInputElement> & { invalid?: boolean }) {
-  return <input {...rest} aria-invalid={invalid || undefined} className={cx(inputCls, className)} />;
+  return <input {...rest} aria-invalid={invalid || undefined} className={cx(widthAware(inputCls, className), className)} />;
 }
 
 export function Textarea({ className, invalid, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement> & { invalid?: boolean }) {
@@ -98,7 +103,7 @@ export function Textarea({ className, invalid, ...rest }: TextareaHTMLAttributes
 
 export function Select({ className, options, placeholder, invalid, ...rest }: SelectHTMLAttributes<HTMLSelectElement> & { options: { value: string; label: string; disabled?: boolean }[]; placeholder?: string; invalid?: boolean }) {
   return (
-    <select {...rest} aria-invalid={invalid || undefined} className={cx(inputCls, 'pr-8', className)}>
+    <select {...rest} aria-invalid={invalid || undefined} className={cx(widthAware(inputCls, className), 'pr-8', className)}>
       {placeholder !== undefined && <option value="">{placeholder}</option>}
       {options.map((o) => (
         <option key={o.value} value={o.value} disabled={o.disabled}>

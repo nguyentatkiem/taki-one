@@ -22,6 +22,7 @@ import {
   type QaCheck,
 } from '@tva/domain';
 import { createVideoRecord, estimateSpeechMs, setVideoProgress } from '../../../domain/src/services/groups/g4-video';
+import { checkAssetUsage } from '../../../domain/src/services/groups/g6-assets';
 import { registerExecutor, type ExecutorContext } from '../executors';
 
 type ScriptScene = { order: number; dialogue: string; visual_prompt: string; duration_s?: number | null };
@@ -369,6 +370,16 @@ registerExecutor('video.render', {
     }
     const script = await one<{ content: ScriptContent }>(ctx.db, `select content from script_revisions where id = $1`, [video.current_script_revision_id]);
     const style = S(ctx);
+    // Tài nguyên hạn chế, hết hạn hoặc không cho phép trên kênh đích phải chặn nhiệm vụ và nêu lý do (đặc tả mục 14)
+    const assetIds = [...new Set([
+      ...revs.flatMap((r) => (r.asset_refs ?? []) as string[]),
+      ...[style['character.character_asset_id'], style['character.voice_asset_id'], style['audio.voice_asset_id']].filter((x): x is string => typeof x === 'string' && x.length > 0),
+    ])];
+    if (assetIds.length) {
+      const checks = await checkAssetUsage(ctx.db, ws, assetIds, video.channel_id);
+      const blocked = checks.filter((c) => !c.usable);
+      if (blocked.length) throw new AdapterError('input', `Tài nguyên không được phép dùng: ${blocked.map((b) => b.blockers.join('; ')).join(' | ')}`);
+    }
     let version = await one<any>(ctx.db, `select * from video_versions where workspace_id = $1 and run_id = $2`, [ws, ctx.run.id]);
     if (!version) {
       const num = await one<{ n: number }>(ctx.db, `select coalesce(max(version_number),0)+1 n from video_versions where video_id = $1`, [video.id]);

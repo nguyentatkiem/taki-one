@@ -30,3 +30,6 @@ body {
 @media (prefers-reduced-motion: reduce) {
   * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+/* Phần tử con của lưới không giữ bề rộng nội dung tối thiểu: tránh tràn ngang trên điện thoại */
+.grid > * { min-width: 0; }

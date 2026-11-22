@@ -210,7 +210,7 @@ export async function settingsRoutes(app: FastifyInstance, { pool }: { pool: Poo
 
   app.put('/budgets', async (req, reply) => {
     const ctx = await requireCtx(pool, req);
-    requireManagerial(ctx);
+    requirePermission(ctx, 'budgets.manage');
     const body = parse(budgetBody, req.body);
     if (body.scope_type === 'agent') {
       if (!body.scope_id) throw new DomainError('validation_failed', 'Chọn agent', { fieldErrors: { scope_id: 'Bắt buộc' } });
@@ -239,7 +239,7 @@ export async function settingsRoutes(app: FastifyInstance, { pool }: { pool: Poo
 
   app.delete('/budgets/:id', async (req, reply) => {
     const ctx = await requireCtx(pool, req);
-    requireManagerial(ctx);
+    requirePermission(ctx, 'budgets.manage');
     const { id } = parse(idParam, req.params);
     const r = await tx(pool, async (c) => {
       const del = await q<any>(c, `delete from budgets where id = $1 and workspace_id = $2 returning *`, [id, ctx.ws]);
@@ -351,7 +351,7 @@ export async function settingsRoutes(app: FastifyInstance, { pool }: { pool: Poo
   for (const action of ['ack', 'resolve'] as const) {
     app.post(`/incidents/:id/${action}`, async (req, reply) => {
       const ctx = await requireCtx(pool, req);
-      if (ctx.role === 'viewer' || ctx.role === 'reviewer') throw new DomainError('forbidden', 'Vai trò của bạn không xử lý được sự cố');
+      requirePermission(ctx, 'incidents.manage');
       const { id } = parse(idParam, req.params);
       const row = await tx(pool, async (c) => {
         const cur = await one<any>(c, `select * from incidents where id = $1 and workspace_id = $2 for update`, [id, ctx.ws]);

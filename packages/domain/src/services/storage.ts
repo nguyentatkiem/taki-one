@@ -1,7 +1,11 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { createReadStream, existsSync, mkdirSync, statSync } from 'node:fs';
 import { copyFile, readFile, writeFile } from 'node:fs/promises';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, isAbsolute, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+/** Gốc repo: đường dẫn tương đối của STORAGE_DIR luôn tính từ đây, không phụ thuộc thư mục chạy tiến trình. */
+const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..');
 
 /**
  * Lưu trữ media cục bộ (thay được bằng object storage). File lớn không nằm trong SQL.
@@ -12,7 +16,7 @@ export type StorageConfig = { dir: string; secret: string; publicBase?: string }
 let cfg: StorageConfig | null = null;
 
 export function configureStorage(c: StorageConfig) {
-  cfg = { ...c, dir: resolve(c.dir) };
+  cfg = { ...c, dir: isAbsolute(c.dir) ? c.dir : resolve(REPO_ROOT, c.dir) };
   mkdirSync(cfg.dir, { recursive: true });
 }
 

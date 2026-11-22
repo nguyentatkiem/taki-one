@@ -53,9 +53,9 @@ export function Section({ title, actions, children, className }: { title?: React
   return (
     <section className={cx('rounded-card border border-line bg-surface', className)}>
       {(title || actions) && (
-        <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3">
-          {title && <h2 className="text-[15px] font-semibold text-ink">{title}</h2>}
-          {actions && <div className="flex items-center gap-2">{actions}</div>}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3">
+          {title && <h2 className="min-w-0 text-[15px] font-semibold text-ink">{title}</h2>}
+          {actions && <div className="flex min-w-0 flex-wrap items-center gap-2">{actions}</div>}
         </div>
       )}
       <div>{children}</div>
@@ -65,5 +65,5 @@ export function Section({ title, actions, children, className }: { title?: React
 
 /** Thanh thao tác cố định đáy màn hình trên điện thoại (thao tác quan trọng). */
 export function MobileActionBar({ children }: { children: ReactNode }) {
-  return <div className="fixed inset-x-0 bottom-0 z-30 flex gap-2 border-t border-line bg-surface p-3 md:hidden">{children}</div>;
+  return <div className="fixed inset-x-0 bottom-0 z-30 flex flex-wrap gap-2 border-t border-line bg-surface p-3 md:hidden [&>*]:min-w-0 [&>*]:flex-1">{children}</div>;
 }

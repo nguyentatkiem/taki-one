@@ -46,7 +46,7 @@ export default function OpportunitiesPage() {
       key: 'title',
       header: 'Cơ hội / Chủ đề',
       cell: (o) => (
-        <div className="flex min-w-[260px] items-center gap-3">
+        <div className="flex min-w-0 items-center gap-3 md:min-w-[260px]">
           <Thumb title={o.main_reference?.title ?? o.title} platform={o.main_reference?.platform} duration={o.main_reference?.duration_s} url={o.main_reference?.thumbnail_url} className="h-14 w-24" />
           <div className="min-w-0">
             <Link to={keep(`/opportunities/${o.id}`)} onClick={(e) => e.stopPropagation()} className="line-clamp-2 font-medium text-ink hover:text-primary">{o.title}</Link>

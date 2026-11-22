@@ -87,7 +87,8 @@ export async function updateVersionPayload(db: Db, ws: string, versionId: string
     if (versionHash(next) === versionHash(v)) return { changed: false, invalidated: 0 };
     await q(c, `update video_versions set caption = $3, thumbnail_key = $4, revision = revision + 1, updated_at = now() where id = $1 and workspace_id = $2`, [v.id, ws, next.caption, next.thumbnail_key]);
     const invalidated = await invalidateApprovals(c, ws, 'video_version', v.id, 'Nội dung (caption hoặc thumbnail) đã thay đổi sau khi duyệt', actorId);
-    if (v.status === 'approved') {
+    // Bản đã duyệt quay lại chờ duyệt; bản đang chờ duyệt có yêu cầu bị vô hiệu thì mở lại yêu cầu với hash mới
+    if (v.status === 'approved' || (v.status === 'review_required' && invalidated > 0)) {
       await q(c, `update video_versions set status = 'review_required' where id = $1`, [v.id]);
       const a = await one<{ id: string }>(
         c,

@@ -7,7 +7,7 @@ import {
 import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { api, errorText, useApi } from '../lib/api';
-import { useGlobalFilters, useKeepGlobal, useUrlState } from '../lib/filters';
+import { UnsavedChangesGuard, useGlobalFilters, useKeepGlobal, useUrlState } from '../lib/filters';
 import { useSession } from '../lib/session';
 
 export const NAV: { to: string; label: string; icon: ReactNode; match: string[] }[] = [
@@ -71,10 +71,10 @@ function WorkspaceSwitcher() {
   const nav = useNavigate();
   return (
     <div className="flex items-center gap-2">
-      <span className="hidden text-[13px] text-muted xl:inline">Không gian làm việc:</span>
+      <span className="hidden text-[13px] whitespace-nowrap text-muted 2xl:inline">Không gian làm việc:</span>
       <Select
         aria-label="Chọn workspace"
-        className="h-9 w-auto min-w-[140px] font-medium"
+        className="h-9 w-auto min-w-[120px] max-w-[170px] font-medium"
         value={me.workspace?.id ?? ''}
         options={me.workspaces.map((w) => ({ value: w.id, label: w.name }))}
         onChange={async (e) => {
@@ -87,22 +87,22 @@ function WorkspaceSwitcher() {
           }
         }}
       />
-      {me.workspace?.is_demo && <DemoBadge label="Dữ liệu demo" className="px-2 py-1 text-[12px]" />}
+      {me.workspace?.is_demo && <DemoBadge label="Dữ liệu demo" className="px-2 py-1 text-[12px] whitespace-nowrap" />}
     </div>
   );
 }
 
-function GlobalFilters() {
+function GlobalFilters({ stacked }: { stacked?: boolean }) {
   const [f, set] = useUrlState({ brand: '', channel: '', period: '7d' });
   const brands = useApi<any[]>(['shell', 'brands'], '/brands?limit=100&status=active');
   const channels = useApi<any[]>(['shell', 'channels', f.brand], `/channels?limit=100${f.brand ? `&brand_id=${f.brand}` : ''}`);
   return (
-    <div className="hidden items-center gap-2 lg:flex">
-      <Select aria-label="Khoảng thời gian" className="h-9 w-auto" value={f.period} onChange={(e) => set({ period: e.target.value })} options={[
+    <div className={stacked ? 'flex flex-col gap-2 [&_select]:max-w-none' : 'hidden items-center gap-2 lg:flex'}>
+      <Select aria-label="Khoảng thời gian" className={stacked ? 'h-9' : 'hidden h-9 w-auto max-w-[130px] xl:block'} value={f.period} onChange={(e) => set({ period: e.target.value })} options={[
         { value: '24h', label: '24 giờ qua' }, { value: '7d', label: '7 ngày qua' }, { value: '30d', label: '30 ngày qua' }, { value: '90d', label: '90 ngày qua' },
       ]} />
-      <Select aria-label="Thương hiệu" className="h-9 w-auto max-w-[180px]" value={f.brand} placeholder="Tất cả thương hiệu" onChange={(e) => set({ brand: e.target.value, channel: '' })} options={(brands.data ?? []).map((b) => ({ value: b.id, label: b.name }))} />
-      <Select aria-label="Kênh" className="h-9 w-auto max-w-[200px]" value={f.channel} placeholder="Tất cả kênh" onChange={(e) => set({ channel: e.target.value })} options={(channels.data ?? []).map((c) => ({ value: c.id, label: `${c.name} · ${PLATFORM_LABELS[c.platform] ?? c.platform}` }))} />
+      <Select aria-label="Thương hiệu" className="h-9 w-auto max-w-[200px]" value={f.brand} placeholder="Tất cả thương hiệu" onChange={(e) => set({ brand: e.target.value, channel: '' })} options={(brands.data ?? []).map((b) => ({ value: b.id, label: b.name }))} />
+      <Select aria-label="Kênh" className="h-9 w-auto max-w-[190px]" value={f.channel} placeholder="Tất cả kênh" onChange={(e) => set({ channel: e.target.value })} options={(channels.data ?? []).map((c) => ({ value: c.id, label: `${c.name} · ${PLATFORM_LABELS[c.platform] ?? c.platform}` }))} />
     </div>
   );
 }
@@ -252,6 +252,7 @@ export function AppShell() {
   };
   return (
     <div className="min-h-dvh">
+      <UnsavedChangesGuard />
       <header className="sticky top-0 z-30 flex h-header items-center gap-3 border-b border-line bg-surface px-3 md:px-5">
         <button type="button" className="rounded p-2 text-slate-600 hover:bg-slate-100 lg:hidden" onClick={() => setMobileOpen(true)} aria-label="Mở menu"><Menu className="size-5" /></button>
         <div className="hidden w-[220px] shrink-0 lg:block"><Logo /></div>
@@ -259,7 +260,7 @@ export function AppShell() {
         <div className="hidden md:block"><WorkspaceSwitcher /></div>
         <GlobalFilters />
         <div className="ml-auto flex min-w-0 flex-1 items-center justify-end gap-2">
-          <div className="hidden min-w-0 flex-1 justify-end sm:flex"><GlobalSearch /></div>
+          <div className="hidden min-w-[200px] flex-1 justify-end sm:flex"><GlobalSearch /></div>
           <Notifications />
           <UserMenu />
         </div>
@@ -281,7 +282,7 @@ export function AppShell() {
           <div className="fixed inset-0 z-40 bg-slate-900/30 lg:hidden" onClick={() => setMobileOpen(false)}>
             <div className="h-full w-[280px] overflow-y-auto bg-surface" onClick={(e) => e.stopPropagation()}>
               <div className="flex h-header items-center justify-between border-b border-line px-4"><Logo /><button type="button" onClick={() => setMobileOpen(false)} aria-label="Đóng menu"><X className="size-5" /></button></div>
-              <div className="border-b border-line p-3"><WorkspaceSwitcher /></div>
+              <div className="space-y-2 border-b border-line p-3"><WorkspaceSwitcher /><GlobalFilters stacked /></div>
               <Sidebar collapsed={false} onNavigate={() => setMobileOpen(false)} />
             </div>
           </div>

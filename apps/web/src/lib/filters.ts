@@ -80,17 +80,22 @@ export function qs(params: Record<string, string | number | boolean | null | und
   return s ? `?${s}` : '';
 }
 
-/** Cảnh báo chưa lưu khi rời trang hoặc đóng tab. */
+/*
+ * Cảnh báo chưa lưu khi rời trang hoặc đóng tab.
+ * React Router chỉ cho một blocker mỗi lúc, nên các form chỉ đăng ký trạng thái "chưa lưu" vào sổ chung;
+ * một bộ chặn duy nhất (UnsavedChangesGuard, đặt trong AppShell) hỏi xác nhận khi chuyển trang.
+ */
+const dirtyForms = new Map<symbol, string>();
+
 export function useUnsavedChanges(dirty: boolean, message = 'Bạn có thay đổi chưa lưu. Rời trang sẽ mất các thay đổi này.') {
-  const blocker = useBlocker(({ currentLocation, nextLocation }) => dirty && currentLocation.pathname !== nextLocation.pathname);
-  const msgRef = useRef(message);
-  msgRef.current = message;
+  const id = useRef<symbol>(Symbol('form')).current;
   useEffect(() => {
-    if (blocker.state === 'blocked') {
-      if (window.confirm(msgRef.current)) blocker.proceed();
-      else blocker.reset();
-    }
-  }, [blocker]);
+    if (dirty) dirtyForms.set(id, message);
+    else dirtyForms.delete(id);
+    return () => {
+      dirtyForms.delete(id);
+    };
+  }, [dirty, message, id]);
   useEffect(() => {
     if (!dirty) return;
     const h = (e: BeforeUnloadEvent) => {
@@ -99,4 +104,17 @@ export function useUnsavedChanges(dirty: boolean, message = 'Bạn có thay đ�
     window.addEventListener('beforeunload', h);
     return () => window.removeEventListener('beforeunload', h);
   }, [dirty]);
+}
+
+export function UnsavedChangesGuard() {
+  const blocker = useBlocker(({ currentLocation, nextLocation }) => dirtyForms.size > 0 && currentLocation.pathname !== nextLocation.pathname);
+  useEffect(() => {
+    if (blocker.state !== 'blocked') return;
+    const msg = [...dirtyForms.values()][0] ?? 'Bạn có thay đổi chưa lưu.';
+    if (window.confirm(msg)) {
+      dirtyForms.clear();
+      blocker.proceed();
+    } else blocker.reset();
+  }, [blocker]);
+  return null;
 }

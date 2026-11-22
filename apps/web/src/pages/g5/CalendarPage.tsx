@@ -5,7 +5,7 @@ import {
 } from '@tva/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, CalendarDays, ChevronLeft, ChevronRight, Download, ExternalLink, Globe, Link2, List, Plus, RefreshCw, Rows3, X } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { api, ApiError, errorText, flatPages, useApi, useApiList } from '../../lib/api';
 import { qs, useGlobalFilters, useKeepGlobal, useUrlState } from '../../lib/filters';
@@ -77,6 +77,7 @@ export default function CalendarPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [move, setMove] = useState<{ p: PublicationItem; local: string } | null>(null);
   const [moving, setMoving] = useState(false);
+  const weekRef = useRef<HTMLDivElement>(null);
   const [dismissed, setDismissed] = useState<string[]>([]);
 
   // khoảng thời gian theo múi giờ hiển thị → UTC
@@ -114,6 +115,16 @@ export default function CalendarPage() {
     }
     return m;
   }, [items, f.view]);
+
+  // Lưới tuần cuộn tới giờ của bản đăng sớm nhất (mặc định 07:00) để không phải kéo xuống
+  useEffect(() => {
+    if (f.view !== 'week' || !weekRef.current) return;
+    const hours = [...byDayHour.keys()].map((k) => Number(k.split('|')[1])).filter((n) => !Number.isNaN(n));
+    const target = Math.max(0, Math.min(7, ...(hours.length ? hours : [7])) - 1);
+    const box = weekRef.current;
+    const el = box.querySelector<HTMLElement>(`[data-hour="${target}"]`);
+    if (el) box.scrollTop += el.getBoundingClientRect().top - box.getBoundingClientRect().top - 56;
+  }, [byDayHour, f.view]);
 
   const shift = (dir: number) => {
     if (f.view === 'week') set({ date: addDays(f.date, 7 * dir) });
@@ -230,7 +241,7 @@ export default function CalendarPage() {
           />
         </div>
       ) : f.view === 'week' ? (
-        <div className="overflow-x-auto rounded-card border border-line bg-surface">
+        <div ref={weekRef} className="max-h-[72vh] overflow-auto rounded-card border border-line bg-surface">
           <div className="grid min-w-[880px] grid-cols-[56px_repeat(7,minmax(110px,1fr))]">
             <div className="border-b border-line" />
             {range.days.map((d) => (
@@ -241,7 +252,7 @@ export default function CalendarPage() {
             ))}
             {HOURS.map((h) => (
               <div key={h} className="contents">
-                <div className="border-b border-line pt-1 pr-2 text-right text-[11px] text-muted">{String(h).padStart(2, '0')}:00</div>
+                <div data-hour={h} className="border-b border-line pt-1 pr-2 text-right text-[11px] text-muted">{String(h).padStart(2, '0')}:00</div>
                 {range.days.map((d) => {
                   const cell = byDayHour.get(`${d}|${h}`) ?? [];
                   return (

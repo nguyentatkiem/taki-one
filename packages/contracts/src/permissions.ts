@@ -16,6 +16,8 @@ export const ACTIONS = [
   'autopublish.manage',   // bật tự đăng và hạn mức
   'connections.manage',   // kết nối và secret
   'workspace.manage',     // vai trò và workspace
+  'budgets.manage',       // thay ngân sách (mục 18, 19: có audit)
+  'incidents.manage',     // nhận, xử lý sự cố vận hành
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -31,6 +33,9 @@ export const PERMISSION_MATRIX: Record<Action, Record<Role, Rule>> = {
   'autopublish.manage':    { owner: 'yes', manager: 'grant', operator: 'no',    reviewer: 'no',  viewer: 'no' },
   'connections.manage':    { owner: 'yes', manager: 'grant', operator: 'no',    reviewer: 'no',  viewer: 'no' },
   'workspace.manage':      { owner: 'yes', manager: 'no',    operator: 'no',    reviewer: 'no',  viewer: 'no' },
+  // Hai quyền bổ sung (đặc tả chưa có dòng riêng): đề xuất mặc định, đổi được qua grant
+  'budgets.manage':        { owner: 'yes', manager: 'yes',   operator: 'no',    reviewer: 'no',  viewer: 'no' },
+  'incidents.manage':      { owner: 'yes', manager: 'yes',   operator: 'yes',   reviewer: 'no',  viewer: 'no' },
 };
 
 export const ACTION_LABELS: Record<Action, string> = {
@@ -44,6 +49,8 @@ export const ACTION_LABELS: Record<Action, string> = {
   'autopublish.manage': 'Bật tự đăng và hạn mức',
   'connections.manage': 'Kết nối và secret',
   'workspace.manage': 'Vai trò và workspace',
+  'budgets.manage': 'Thay ngân sách',
+  'incidents.manage': 'Xử lý sự cố',
 };
 
 export function can(role: Role | null | undefined, action: Action, grants: readonly string[] = []): boolean {

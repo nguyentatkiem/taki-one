@@ -153,7 +153,7 @@ export default function ReviewRoomPage() {
         <div role="alert" className="mb-4 rounded-card border border-line bg-slate-50 px-4 py-3 text-[13px] text-muted">Yêu cầu duyệt này đã mất hiệu lực.</div>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(260px,380px)_1fr]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(260px,380px)_minmax(0,1fr)] [&>*]:min-w-0">
         <div className="space-y-3">
           <VideoPlayer
             ref={player}
@@ -177,7 +177,7 @@ export default function ReviewRoomPage() {
 
         <div className="min-w-0 space-y-4">
           <Card>
-            <div className="grid gap-4 p-5 xl:grid-cols-[1fr_300px]">
+            <div className="grid grid-cols-1 gap-4 p-5 xl:grid-cols-[minmax(0,1fr)_300px] [&>*]:min-w-0">
               <div className="min-w-0 space-y-3">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <h2 className="text-lg leading-snug font-semibold text-ink">{d.video?.title ?? 'Không còn video'}</h2>
@@ -215,7 +215,7 @@ export default function ReviewRoomPage() {
             </div>
           </Card>
 
-          <div className="grid gap-4 xl:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-2 [&>*]:min-w-0">
             <Card>
               <CardHeader title="Phiên bản & phê duyệt" icon={<Layers className="size-4" />} />
               <div className="space-y-3 px-5 pb-5">

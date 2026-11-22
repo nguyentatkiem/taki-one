@@ -53,7 +53,7 @@ export default function AnalyticsPage() {
             <Field label="Cửa sổ dữ liệu" htmlFor="win" className="min-w-[180px]">
               <Select id="win" value={s.window} onChange={(e) => set({ window: e.target.value })} options={WINDOW_OPTIONS} />
             </Field>
-            <div className="flex gap-2 self-end">
+            <div className="flex flex-wrap gap-2 self-end">
               <Button icon={<RefreshCw className="size-4" />} loading={sync.isPending} disabledReason={deny('production.run')} onClick={doSync}>Làm mới dữ liệu</Button>
               <Button icon={<FileUp className="size-4" />} disabledReason={deny('production.run')} onClick={() => setImportOpen(true)}>Nhập chỉ số</Button>
               <a href={exportHref} className="inline-flex h-10 items-center gap-2 rounded-input border border-line bg-surface px-4 text-sm font-medium hover:bg-slate-50" download>
@@ -190,7 +190,7 @@ function VideosTab({ base, summary, s, set }: { base: string; summary: ReturnTyp
       <Section
         title={`Hiệu quả từng video (${s.window === '7d' ? '7 ngày' : '24 giờ'} sau đăng)`}
         actions={
-          <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); set({ q: term }); }}>
+          <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); set({ q: term }); }}>
             <Input aria-label="Tìm video" placeholder="Tìm theo tiêu đề, mã, chủ đề…" value={term} onChange={(e) => setTerm(e.target.value)} className="h-9 w-48 md:w-64" />
             <Select aria-label="Sắp xếp" className="h-9 w-auto" value={s.sort} onChange={(e) => set({ sort: e.target.value })} options={[{ value: 'views', label: 'Lượt xem' }, { value: 'published_at', label: 'Mới đăng' }, { value: 'cost', label: 'Chi phí' }]} />
           </form>
