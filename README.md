@@ -2,7 +2,7 @@
 
 Nền tảng SEO Agent cho nhiều doanh nghiệp, nhiều website: hiểu doanh nghiệp → đo hiện trạng → nghiên cứu → cơ hội → kế hoạch → sản xuất nội dung → kiểm duyệt → xuất bản có kiểm soát → kiểm tra kỹ thuật → đo kết quả → thử nghiệm → cập nhật tri thức và chính sách.
 
-Triển khai từ bộ đặc tả `docs/spec/` (đặc tả 70 trang, 40 màn hình, 12 vai trò agent, 100 tình huống nghiệm thu). **Trạng thái: bản demo/pilot chạy trên dữ liệu minh hoạ.** Đủ 40 màn S01-S40 (cùng 3 trang danh sách Brief, Kiểm duyệt, Xuất bản), khoảng 200 endpoint `/api/v1`, 190 test tự động (đơn vị + tích hợp) đều đạt ở lần chạy gần nhất. Chưa kết nối Search Console, GA4 hay CMS thật; không được gọi là production ready cho tới khi hoàn tất các mục ở "Giới hạn đã biết" và kế hoạch pilot.
+Triển khai từ bộ đặc tả `docs/spec/` (đặc tả 70 trang, 40 màn hình, 12 vai trò agent, 100 tình huống nghiệm thu). **Trạng thái: bản demo/pilot chạy trên dữ liệu minh hoạ.** Đủ 40 màn S01-S40 (cùng 3 trang danh sách Brief, Kiểm duyệt, Xuất bản), hơn 250 endpoint `/api/v1`, 190 test tự động (đơn vị + tích hợp) đều đạt ở lần chạy gần nhất. Chưa kết nối Search Console, GA4 hay CMS thật; không được gọi là production ready cho tới khi hoàn tất các mục ở "Giới hạn đã biết" và kế hoạch pilot.
 
 ## Chạy nhanh (demo)
 
