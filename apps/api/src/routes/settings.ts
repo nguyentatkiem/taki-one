@@ -5,7 +5,10 @@
  *
  * Quy tắc:
  * - Membership được đọc lại mỗi request (context.ts) nên đổi vai trò hay thu hồi có hiệu lực ngay (T04).
- * - Không tự sửa membership của chính mình; chỉ được cấp vai trò có tập quyền nằm trong quyền của người cấp.
+ * - Không tự sửa membership của chính mình.
+ * - Vai trò có tập quyền nằm trong quyền người cấp: cấp bình thường. Vai trò vượt quyền người cấp: chỉ khi người cấp
+ *   có member.grant_any (quản trị doanh nghiệp), bắt buộc ghi lý do và ghi thêm một dòng nhật ký riêng
+ *   "membership.grant_beyond_self" nêu rõ quyền vượt, nhất là quyền ngân sách (Sếp chốt 23/11/2026).
  * - Vai trò và phạm vi tài khoản độc lập: sửa cái này không đụng cái kia.
  * - Không có endpoint sửa hay xoá nhật ký; DB trigger chặn UPDATE/DELETE trên audit_events.
  * - Quyền vượt ngân sách không phát sinh từ quyền quản trị giao diện: tắt bốn mắt cần policy.approve.
@@ -101,6 +104,7 @@ export const PERMISSION_LABEL_VI: Record<Permission, string> = {
   "pii.export": "Xuất dữ liệu cá nhân",
   "member.read": "Xem thành viên",
   "member.manage": "Mời, gán và thu hồi quyền",
+  "member.grant_any": "Cấp mọi vai trò cho người khác",
   "audit.read": "Xem nhật ký",
   "audit.export": "Xuất nhật ký",
   "operations.read": "Xem thực thi",
@@ -112,7 +116,7 @@ export const PERMISSION_LABEL_VI: Record<Permission, string> = {
 /** Nhóm chức năng cho ma trận quyền. Mỗi quyền thuộc đúng một nhóm. */
 const PERMISSION_GROUPS: { key: string; label: string; permissions: Permission[] }[] = [
   { key: "system", label: "Quản trị hệ thống", permissions: ["org.read", "org.manage", "brand.manage", "operations.read"] },
-  { key: "members", label: "Quản lý thành viên & phân quyền", permissions: ["member.read", "member.manage"] },
+  { key: "members", label: "Quản lý thành viên & phân quyền", permissions: ["member.read", "member.manage", "member.grant_any"] },
   { key: "data", label: "Dữ liệu & báo cáo", permissions: ["overview.read", "account.read", "account.connect", "account.manage", "data.read", "data.manage", "revenue.read", "alert.read", "alert.manage", "report.create", "report.export", "pii.export"] },
   {
     key: "campaign",
@@ -132,6 +136,7 @@ const ACTION_LABEL_VI: Record<string, string> = {
   "membership.invited": "Mời người dùng",
   "membership.updated": "Gán quyền",
   "membership.revoked": "Thu hồi quyền",
+  "membership.grant_beyond_self": "Cấp vai trò vượt quyền người cấp",
   "membership.reactivated": "Kích hoạt lại thành viên",
   "settings.retention_updated": "Cấu hình lưu trữ",
   "settings.four_eyes_changed": "Đổi chính sách bốn mắt",
@@ -176,20 +181,46 @@ export function requireAny(ctx: Ctx, ...ps: Permission[]) {
   if (!ps.some((p) => ctx.has(p))) throw new DomainError("TENANT_FORBIDDEN", "Bạn không có quyền xem nội dung này", { details: { missing_permission: ps.join(" | ") } });
 }
 
-/** Vai trò cấp được: tập quyền của vai trò nằm trong quyền của người cấp (không tự nâng quyền). */
-function missingForGrant(ctx: Ctx, role: string): Permission[] {
+/** Quyền của vai trò mà người cấp không có. Rỗng nghĩa là vai trò nằm trong quyền người cấp. */
+function missingFor(has: (p: Permission) => boolean, role: string): Permission[] {
   const def = (ROLES as Record<string, { permissions: readonly Permission[] }>)[role];
   if (!def) return [];
-  return def.permissions.filter((p) => !ctx.has(p));
+  return def.permissions.filter((p) => !has(p));
 }
 
-function assertGrantable(ctx: Ctx, roles: string[]) {
-  const problems = roles.map((r) => ({ role: r, missing: missingForGrant(ctx, r) })).filter((x) => x.missing.length);
-  if (problems.length) {
-    throw new DomainError("TENANT_FORBIDDEN", `Không thể cấp vai trò có quyền vượt quyền của bạn: ${problems.map((p) => `${roleLabel(p.role)} (thiếu ${p.missing.map((m) => PERMISSION_LABEL_VI[m]).join(", ")})`).join("; ")}`, {
-      details: { roles: problems.map((p) => ({ role: p.role, missing_permissions: p.missing })) }
-    });
+function missingForGrant(ctx: Ctx, role: string): Permission[] {
+  return missingFor((p) => ctx.has(p), role);
+}
+
+export interface BeyondGrant { role: string; missing: Permission[]; budget: Permission[] }
+
+/**
+ * Kiểm cấp vai trò. Vai trò vượt quyền người cấp:
+ * - không có member.grant_any: 403 (không tự nâng quyền);
+ * - có member.grant_any: bắt buộc lý do từ 5 ký tự, trả danh sách vượt quyền để ghi nhật ký riêng.
+ */
+export function checkGrant(has: (p: Permission) => boolean, roles: string[], reason?: string | null): BeyondGrant[] {
+  const beyond = roles
+    .map((r) => {
+      const missing = missingFor(has, r);
+      return { role: r, missing, budget: missing.filter((p) => BUDGET_PERMISSIONS.includes(p)) };
+    })
+    .filter((x) => x.missing.length);
+  if (!beyond.length) return [];
+  const details = { roles: beyond.map((p) => ({ role: p.role, missing_permissions: p.missing, budget_permissions: p.budget })) };
+  if (!has("member.grant_any")) {
+    throw new DomainError("TENANT_FORBIDDEN", `Không thể cấp vai trò có quyền vượt quyền của bạn: ${beyond.map((p) => `${roleLabel(p.role)} (thiếu ${p.missing.map((m) => PERMISSION_LABEL_VI[m]).join(", ")})`).join("; ")}`, { details });
   }
+  if (!reason || reason.trim().length < 5) {
+    throw new DomainError("VALIDATION_FAILED", `Cấp vai trò vượt quyền của bạn (${beyond.map((p) => roleLabel(p.role)).join(", ")}) cần ghi lý do để lưu vào nhật ký`, { fieldErrors: { reason: "Nhập lý do ít nhất 5 ký tự" }, details });
+  }
+  return beyond;
+}
+
+function beyondSummary(email: string, beyond: BeyondGrant[], reason: string): string {
+  const budget = [...new Set(beyond.flatMap((b) => b.budget))];
+  const extra = new Set(beyond.flatMap((b) => b.missing)).size;
+  return `Cấp ${beyond.map((b) => roleLabel(b.role)).join(", ")} cho ${email}, vượt quyền người cấp ${extra} quyền${budget.length ? `, gồm quyền ngân sách: ${budget.map((p) => PERMISSION_LABEL_VI[p]).join(", ")}` : ""} · dùng quyền "${PERMISSION_LABEL_VI["member.grant_any"]}" · lý do: ${reason.trim()}`;
 }
 
 const EMAIL_RE = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
@@ -510,6 +541,7 @@ export async function register(app: FastifyInstance, deps: ServerDeps) {
     const brandName = new Map(brands.map((b) => [b.id, b.name]));
     const accName = new Map(accounts.map((a) => [a.id, a.name]));
     const canManage = ctx.has("member.manage");
+    const grantAny = canManage && ctx.has("member.grant_any");
     const items = rows.map((m) => {
       const scope = (m.scope_json ?? { brand_ids: null, account_ids: null }) as { brand_ids: string[] | null; account_ids: string[] | null };
       const isSelf = m.user_id === ctx.user.id;
@@ -539,11 +571,19 @@ export async function register(app: FastifyInstance, deps: ServerDeps) {
       items: pageItems,
       roles: ROLE_KEYS.map((k) => {
         const missing = missingForGrant(ctx, k);
-        return { key: k, label: roleLabel(k), grantable: canManage && missing.length === 0, missing_permissions: missing.map((p) => PERMISSION_LABEL_VI[p]) };
+        return {
+          key: k,
+          label: roleLabel(k),
+          grantable: canManage && (missing.length === 0 || grantAny),
+          beyond_my_permissions: missing.length > 0,
+          missing_permissions: missing.map((p) => PERMISSION_LABEL_VI[p]),
+          budget_beyond: missing.filter((p) => BUDGET_PERMISSIONS.includes(p)).map((p) => PERMISSION_LABEL_VI[p])
+        };
       }),
       brands: brands.map((b) => ({ id: b.id, name: b.name, parent_brand_id: b.parent_brand_id })),
       accounts: accounts.map((a) => ({ id: a.id, name: a.name, provider: a.provider, brand_id: a.brand_id })),
       can_manage: canManage,
+      can_grant_any: grantAny,
       invite_domain: config.appMode === "demo" ? "example.com" : null,
       my_scope_limited: Boolean(ctx.membership.scope.brand_ids || ctx.membership.scope.account_ids)
     }, await ctx.meta(), { page });
@@ -557,13 +597,14 @@ export async function register(app: FastifyInstance, deps: ServerDeps) {
         email: z.string().trim().toLowerCase().max(160).regex(EMAIL_RE, "Email không đúng định dạng"),
         name: z.string().trim().min(2, "Nhập họ tên ít nhất 2 ký tự").max(120),
         roles: zRoles,
-        scope: zScope.optional()
+        scope: zScope.optional(),
+        reason: z.string().trim().max(500).optional()
       }).parse(req.body ?? {});
       if (config.appMode === "demo" && !b.email.endsWith("@example.com")) {
         throw new DomainError("VALIDATION_FAILED", "Bản demo chỉ mời được email @example.com", { fieldErrors: { email: "Dùng email @example.com trong bản demo" } });
       }
       const roles = [...new Set(b.roles)];
-      assertGrantable(ctx, roles);
+      const beyond = checkGrant((p) => ctx.has(p), roles, b.reason);
       const scope = await normalizeScope(ctx, b.scope);
       const status = config.appMode === "demo" ? "active" : "invited";
       const result = await ctx.tx(async (q) => {
@@ -595,8 +636,11 @@ export async function register(app: FastifyInstance, deps: ServerDeps) {
           before_hash: existing ? stateHash(existing) : null,
           after_hash: stateHash(after)
         });
+        if (beyond.length) {
+          await audit(q, ctx, { action: "membership.grant_beyond_self", object_type: "membership", object_id: membershipId, summary: beyondSummary(b.email, beyond, b.reason!), after_hash: stateHash(after) });
+        }
         await outbox(q, ctx, "membership.invited", membershipId, { membership_id: membershipId, user_id: user.id, roles, status });
-        return { membership_id: membershipId, user_id: user.id, user_created: userCreated, status, reactivated: Boolean(existing) };
+        return { membership_id: membershipId, user_id: user.id, user_created: userCreated, status, reactivated: Boolean(existing), granted_beyond_self: beyond.map((x) => x.role) };
       });
       return {
         status: 201,
@@ -628,7 +672,7 @@ export async function register(app: FastifyInstance, deps: ServerDeps) {
       const reactivating = b.status === "active" && m.status !== "active";
       // Chỉ kiểm vai trò được cấp thêm; kích hoạt lại tương đương cấp lại toàn bộ vai trò
       const granted = reactivating ? newRoles : newRoles.filter((r) => !oldRoles.includes(r));
-      assertGrantable(ctx, granted);
+      const beyond = checkGrant((p) => ctx.has(p), granted, b.reason);
       const newScope = b.scope ? await normalizeScope(ctx, b.scope) : m.scope_json;
       const newStatus = b.status ?? m.status;
 
@@ -649,13 +693,16 @@ export async function register(app: FastifyInstance, deps: ServerDeps) {
           ? `Thu hồi quyền của ${m.email}: ${b.reason}; ${sessionsRevoked} phiên đăng nhập bị vô hiệu`
           : `${action === "membership.reactivated" ? "Kích hoạt lại" : "Cập nhật"} ${m.email}${parts.length ? `: ${parts.join("; ")}` : ""}${b.reason ? ` (${b.reason})` : ""}`;
         await audit(q, ctx, { action, object_type: "membership", object_id: id, summary, before_hash: stateHash(m), after_hash: stateHash({ roles: newRoles, scope_json: newScope, status: newStatus }) });
+        if (beyond.length) {
+          await audit(q, ctx, { action: "membership.grant_beyond_self", object_type: "membership", object_id: id, summary: beyondSummary(m.email, beyond, b.reason!), before_hash: stateHash(m), after_hash: stateHash({ roles: newRoles, scope_json: newScope, status: newStatus }) });
+        }
         await outbox(q, ctx, "membership.changed", id, { membership_id: id, user_id: m.user_id, status: newStatus, roles: newRoles });
-        return { version: upd.rows[0].version as number, sessions_revoked: sessionsRevoked, action };
+        return { version: upd.rows[0].version as number, sessions_revoked: sessionsRevoked, action, granted_beyond_self: beyond.map((x) => x.role) };
       });
       return {
         status: 200,
         body: {
-          data: { id, roles: newRoles, scope: newScope, status: newStatus, version: out.version, sessions_revoked: out.sessions_revoked, action: out.action, effective_note_vi: "Quyền được kiểm lại ở mỗi request: thay đổi có hiệu lực ngay ở thao tác kế tiếp của người dùng." },
+          data: { id, roles: newRoles, scope: newScope, status: newStatus, version: out.version, sessions_revoked: out.sessions_revoked, action: out.action, granted_beyond_self: out.granted_beyond_self, effective_note_vi: "Quyền được kiểm lại ở mỗi request: thay đổi có hiệu lực ngay ở thao tác kế tiếp của người dùng." },
           meta: await ctx.meta()
         }
       };
@@ -687,7 +734,8 @@ export async function register(app: FastifyInstance, deps: ServerDeps) {
         budget_authority: perms.some((p) => BUDGET_PERMISSIONS.includes(p)),
         budget_permissions: perms.filter((p) => BUDGET_PERMISSIONS.includes(p)),
         groups,
-        grantable_by_me: ctx.has("member.manage") && missing.length === 0,
+        grantable_by_me: ctx.has("member.manage") && (missing.length === 0 || ctx.has("member.grant_any")),
+        beyond_my_permissions: missing.length > 0,
         missing_for_me: missing
       };
     });
@@ -699,7 +747,8 @@ export async function register(app: FastifyInstance, deps: ServerDeps) {
       notes: [
         "Quyền cuối cùng là giao của vai trò, phạm vi thương hiệu/tài khoản và chính sách hành động.",
         "Quyền vượt ngân sách không phát sinh từ quyền quản trị giao diện: vai trò Quản trị không có quyền duyệt đề xuất ngân sách, điều phối ngân sách hay duyệt chính sách tự động.",
-        "Người quản trị chỉ cấp được vai trò có tập quyền nằm trong quyền của chính mình và không tự sửa quyền của mình."
+        "Quản trị cấp được mọi vai trò cho người khác (quyền Cấp mọi vai trò cho người khác). Vai trò vượt quyền của chính người cấp bắt buộc ghi lý do và được ghi một dòng nhật ký riêng, nêu rõ quyền ngân sách nếu có.",
+        "Không ai tự sửa quyền hoặc phạm vi của chính mình."
       ]
     }, await ctx.meta());
   });

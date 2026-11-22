@@ -17,7 +17,7 @@ Cập nhật: 23/11/2026. Phiên bản 0.1.0 (bản demo hoàn chỉnh trên d�
 
 ## Kiểm thử đã chạy (23/11/2026)
 
-- `pnpm test`: 13 file, 286 test đạt. Gồm công thức tiền và KPI theo fixture 04_NGHIEM_THU, RLS và cách ly tenant, gateway (timeout rồi đối soát, idempotency, tranh envelope, freeze, saga partial, rate limit), adapter, và test API theo tiêu chí riêng của 32 màn cùng phần lớn T01 đến T68.
+- `pnpm test`: 13 file, 287 test đạt. Gồm công thức tiền và KPI theo fixture 04_NGHIEM_THU, RLS và cách ly tenant, gateway (timeout rồi đối soát, idempotency, tranh envelope, freeze, saga partial, rate limit), adapter, và test API theo tiêu chí riêng của 32 màn cùng phần lớn T01 đến T68.
 - `tsc --noEmit`: 0 lỗi ở apps/api, apps/web và 8 package.
 - `pnpm smoke`: 32 route web và 29 API chính trả 200.
 - `pnpm build`: build production web thành công.
@@ -41,13 +41,13 @@ Tình huống kiểm thử chưa tự động hoá: T60 đến T62 (đã kiểm 
 
 ## Cần chủ sản phẩm quyết định
 
-1. **Quyền cấp vai trò cho người khác.** Hiện người quản trị chỉ cấp được vai trò có tập quyền nằm trong quyền của chính mình (đúng chữ "không tự nâng quyền" nhưng chặt): tài khoản CEO + quản trị chưa cấp được Marketing lead, Media buyer, Kiểm toán. Phương án: thêm quyền riêng `member.grant_any` cho quản trị doanh nghiệp, có ghi nhật ký.
+1. ~~Quyền cấp vai trò cho người khác~~: **đã chốt 23/11/2026**, quản trị cấp được mọi vai trò, vai trò vượt quyền người cấp bắt buộc lý do và ghi nhật ký riêng (decisions.md D9). Còn mở: có cần duyệt bốn mắt khi cấp vai trò có quyền ngân sách không.
 2. **Quyền xuất dữ liệu cá nhân (`pii.export`)** hiện chỉ gán mặc định cho Sales manager.
 3. Các giá trị cấu hình minh hoạ trong decisions.md D7 cần xác nhận trước khi dùng tiền thật.
 
 ## Bước tiếp theo đề xuất
 
-1. Chốt 2 quyết định quyền ở trên.
+1. Chốt quyền `pii.export` ở trên.
 2. Viết adapter đọc Meta trước (read_insights, read_entities) theo tài liệu chính thức, contract test, chạy song song demo.
 3. Thêm test E2E trình duyệt cho luồng duyệt, dừng khẩn cấp, di động.
 4. Thêm lịch đánh giá quy tắc định kỳ trong worker và job dọn dữ liệu theo thời hạn lưu trữ.

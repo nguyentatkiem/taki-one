@@ -37,3 +37,13 @@ Trợ lý chạy bộ quy tắc xác định với tool gateway allowlist và va
 ## D8. Phiên bản thư viện
 
 Khoá phiên bản chính xác trong package.json và pnpm-lock.yaml: Next.js 16.4.6, React 19.3.1, Fastify 5.12.8, Tailwind CSS 4.3.5, TypeScript 5.9.3 (chưa dùng TypeScript 7 bản biên dịch native vì hệ sinh thái Next chưa xác nhận tương thích), PGlite 0.5.17, pg 8.23.1, zod 4.6.7, vitest 5.1.1.
+
+## D9. Quản trị cấp được mọi vai trò cho người khác (chủ sản phẩm chốt 23/11/2026)
+
+- Thêm quyền `member.grant_any` ("Cấp mọi vai trò cho người khác"), gán mặc định cho vai trò Quản trị (`tenant_admin`).
+- Vai trò nằm trong quyền người cấp: cấp bình thường như trước.
+- Vai trò vượt quyền người cấp: chỉ cấp được khi có `member.grant_any`, bắt buộc lý do từ 5 ký tự (thiếu thì 422 `VALIDATION_FAILED`, lỗi ở ô `reason`). Ngoài dòng nhật ký mời hoặc gán quyền thông thường, hệ thống ghi thêm dòng riêng `membership.grant_beyond_self` ("Cấp vai trò vượt quyền người cấp") nêu số quyền vượt, quyền ngân sách nếu có và lý do. Kiểm toán lọc được theo hành động này.
+- Áp dụng cho mời mới, thêm vai trò khi sửa, và kích hoạt lại thành viên đã thu hồi (kích hoạt lại tính là cấp lại toàn bộ vai trò).
+- Giữ nguyên: không ai tự sửa quyền hoặc phạm vi của chính mình; người không có `member.grant_any` vẫn bị 403 khi cấp vai trò vượt quyền.
+- Rủi ro còn lại: một quản trị viên có thể cấp vai trò có quyền ngân sách cho một tài khoản khác do chính họ kiểm soát. Cơ chế hiện tại là phát hiện sau (nhật ký riêng), không chặn trước. Nếu cần chặn trước, phương án là bắt duyệt bốn mắt cho việc cấp vai trò có quyền ngân sách.
+- Logic ở `checkGrant` trong `apps/api/src/routes/settings.ts`; test ở `apps/api/src/groupG.test.ts`.

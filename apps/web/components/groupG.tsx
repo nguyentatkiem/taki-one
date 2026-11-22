@@ -37,10 +37,10 @@ export interface MemberItem {
   status: "active" | "invited" | "revoked"; status_label: string; last_login_at: string | null; invited_by_name: string | null;
   created_at: string; updated_at: string; version: number; is_self: boolean; edit_reason: string | null;
 }
-interface RoleOption { key: string; label: string; grantable: boolean; missing_permissions: string[] }
+interface RoleOption { key: string; label: string; grantable: boolean; beyond_my_permissions: boolean; missing_permissions: string[]; budget_beyond: string[] }
 interface MembersData {
   items: MemberItem[]; roles: RoleOption[]; brands: { id: string; name: string; parent_brand_id: string | null }[];
-  accounts: { id: string; name: string; provider: string; brand_id: string }[]; can_manage: boolean; invite_domain: string | null; my_scope_limited: boolean;
+  accounts: { id: string; name: string; provider: string; brand_id: string }[]; can_manage: boolean; can_grant_any: boolean; invite_domain: string | null; my_scope_limited: boolean;
 }
 interface RoleGroupLevel { key: string; level: "none" | "read" | "partial" | "full"; granted: string[] }
 interface RoleDef { key: string; label: string; label_en: string; description: string; permissions: string[]; member_count: number; budget_authority: boolean; budget_permissions: string[]; groups: RoleGroupLevel[]; grantable_by_me: boolean; missing_for_me: string[] }
@@ -450,14 +450,25 @@ function RolePicker({ data, value, onChange, keep = [] }: { data: MembersData; v
   return (
     <fieldset>
       <legend className="mb-1 text-sm font-semibold text-navy">Vai trò <span className="text-danger" aria-hidden>*</span></legend>
-      <p className="mb-2 text-xs text-muted">Chỉ cấp được vai trò có tập quyền nằm trong quyền của bạn. Không tự nâng quyền.</p>
+      <p className="mb-2 text-xs text-muted">
+        {data.can_grant_any
+          ? "Bạn cấp được mọi vai trò cho người khác. Vai trò có nhãn \"Vượt quyền của bạn\" cần ghi lý do và được ghi một dòng nhật ký riêng."
+          : "Chỉ cấp được vai trò có tập quyền nằm trong quyền của bạn. Không tự nâng quyền."}
+      </p>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         {data.roles.map((r) => {
           const checked = value.includes(r.key);
-          const lockedAdd = !r.grantable && !checked && !keep.includes(r.key);
+          const kept = keep.includes(r.key);
+          const lockedAdd = !r.grantable && !checked && !kept;
+          const beyond = r.grantable && r.beyond_my_permissions && !kept;
+          const description = lockedAdd
+            ? `Không cấp được: thiếu ${missingText(r.missing_permissions)}`
+            : beyond
+              ? `Vượt quyền của bạn: ${missingText(r.missing_permissions)}${r.budget_beyond.length ? ". Có quyền ngân sách" : ""}`
+              : undefined;
           return (
-            <div key={r.key} className={cn("rounded-md border px-3 py-2", checked ? "border-primary/40 bg-primary-soft/40" : "border-border")}>
-              <Checkbox label={r.label} checked={checked} disabled={lockedAdd} onChange={(v) => onChange(v ? [...value, r.key] : value.filter((x) => x !== r.key))} description={lockedAdd ? `Không cấp được: thiếu ${r.missing_permissions.slice(0, 3).join(", ")}${r.missing_permissions.length > 3 ? ` và ${r.missing_permissions.length - 3} quyền khác` : ""}` : undefined} />
+            <div key={r.key} className={cn("rounded-md border px-3 py-2", checked ? (beyond ? "border-warning/60 bg-warning-soft/40" : "border-primary/40 bg-primary-soft/40") : "border-border")}>
+              <Checkbox label={r.label} checked={checked} disabled={lockedAdd} onChange={(v) => onChange(v ? [...value, r.key] : value.filter((x) => x !== r.key))} description={description} />
             </div>
           );
         })}
@@ -465,6 +476,28 @@ function RolePicker({ data, value, onChange, keep = [] }: { data: MembersData; v
     </fieldset>
   );
 }
+
+function missingText(list: string[]) {
+  return `${list.slice(0, 3).join(", ")}${list.length > 3 ? ` và ${list.length - 3} quyền khác` : ""}`;
+}
+
+/** Vai trò đang chọn mà vượt quyền người cấp (chỉ tính vai trò được cấp thêm). */
+function beyondRoles(data: MembersData, roles: string[], already: string[] = []) {
+  return data.roles.filter((r) => roles.includes(r.key) && !already.includes(r.key) && r.beyond_my_permissions);
+}
+
+function BeyondGrantNotice({ roles }: { roles: RoleOption[] }) {
+  if (!roles.length) return null;
+  const budget = [...new Set(roles.flatMap((r) => r.budget_beyond))];
+  return (
+    <Notice tone="warning" title="Cấp vai trò vượt quyền của bạn">
+      {roles.map((r) => r.label).join(", ")} có quyền bạn không có. Cần ghi lý do; hệ thống ghi thêm một dòng nhật ký riêng "Cấp vai trò vượt quyền người cấp".
+      {budget.length ? ` Vai trò này có quyền ngân sách: ${budget.join(", ")}.` : ""}
+    </Notice>
+  );
+}
+
+const REASON_MIN = 5;
 
 function scopeBody(v: { mode: "all" | "limited"; brand_ids: string[]; account_ids: string[] }) {
   return v.mode === "all" ? { brand_ids: null, account_ids: null } : { brand_ids: v.brand_ids.length ? v.brand_ids : null, account_ids: v.account_ids.length ? v.account_ids : null };
@@ -475,19 +508,22 @@ function InviteModal({ open, onClose, data, onDone }: { open: boolean; onClose: 
   const [email, setEmail] = React.useState("");
   const [name, setName] = React.useState("");
   const [roles, setRoles] = React.useState<string[]>([]);
+  const [reason, setReason] = React.useState("");
   const [scope, setScope] = React.useState<{ mode: "all" | "limited"; brand_ids: string[]; account_ids: string[] }>({ mode: data.my_scope_limited ? "limited" : "all", brand_ids: [], account_ids: [] });
   React.useEffect(() => {
     if (open) {
       setEmail("");
       setName("");
       setRoles([]);
+      setReason("");
       setScope({ mode: data.my_scope_limited ? "limited" : "all", brand_ids: [], account_ids: [] });
     }
   }, [open, data.my_scope_limited]);
-  const act = useAction(async (key: string) => (await api.post<{ note_vi: string; status: string }>("/memberships/invite", { email: email.trim(), name: name.trim(), roles, scope: scopeBody(scope) }, key)).data);
+  const beyond = beyondRoles(data, roles);
+  const act = useAction(async (key: string) => (await api.post<{ note_vi: string; status: string }>("/memberships/invite", { email: email.trim(), name: name.trim(), roles, scope: scopeBody(scope), ...(beyond.length && reason.trim() ? { reason: reason.trim() } : {}) }, key)).data);
   const fe = act.error?.fieldErrors ?? {};
   const domainOk = !data.invite_domain || email.trim().toLowerCase().endsWith(`@${data.invite_domain}`);
-  const why = !email.trim() ? "Nhập email" : !domainOk ? `Bản demo chỉ mời email @${data.invite_domain}` : name.trim().length < 2 ? "Nhập họ tên" : roles.length === 0 ? "Chọn ít nhất một vai trò" : scope.mode === "limited" && !scope.brand_ids.length && !scope.account_ids.length ? "Chọn thương hiệu hoặc tài khoản cho phạm vi giới hạn" : null;
+  const why = !email.trim() ? "Nhập email" : !domainOk ? `Bản demo chỉ mời email @${data.invite_domain}` : name.trim().length < 2 ? "Nhập họ tên" : roles.length === 0 ? "Chọn ít nhất một vai trò" : scope.mode === "limited" && !scope.brand_ids.length && !scope.account_ids.length ? "Chọn thương hiệu hoặc tài khoản cho phạm vi giới hạn" : beyond.length && reason.trim().length < REASON_MIN ? `Nhập lý do cấp vai trò vượt quyền của bạn (ít nhất ${REASON_MIN} ký tự)` : null;
   return (
     <Modal
       open={open}
@@ -519,6 +555,12 @@ function InviteModal({ open, onClose, data, onDone }: { open: boolean; onClose: 
           </Field>
         </div>
         <RolePicker data={data} value={roles} onChange={setRoles} />
+        <BeyondGrantNotice roles={beyond} />
+        {beyond.length ? (
+          <Field label="Lý do cấp vai trò vượt quyền của bạn" required htmlFor="inv-reason" error={fe.reason} hint="Lưu vào nhật ký, người kiểm toán đọc được">
+            <Input id="inv-reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} invalid={Boolean(fe.reason)} placeholder="Ví dụ: Trưởng marketing mới nhận việc từ 01/12" />
+          </Field>
+        ) : null}
         <ScopeEditor data={data} value={scope} onChange={setScope} idPrefix="inv" />
       </div>
     </Modal>
@@ -534,11 +576,15 @@ function EditMemberDrawer({ member, data, onClose, onDone }: { member: MemberIte
   const [reason, setReason] = React.useState("");
   const rolesChanged = [...roles].sort().join(",") !== [...initialRoles].sort().join(",");
   const scopeChanged = JSON.stringify(scopeBody(scope)) !== JSON.stringify(scopeBody(initialScope));
-  const save = useAction(async (key: string) => (await api.patch<{ version: number }>(`/memberships/${member.id}`, { ...(rolesChanged ? { roles } : {}), ...(scopeChanged ? { scope: scopeBody(scope) } : {}), ...(reason.trim() ? { reason: reason.trim() } : {}), version: member.version }, key)).data);
-  const reactivate = useAction(async (key: string) => (await api.patch<{ version: number }>(`/memberships/${member.id}`, { status: "active", ...(rolesChanged ? { roles } : {}), version: member.version }, key)).data);
   const isRevoked = member.status === "revoked";
-  const why = member.edit_reason ?? (isRevoked ? "Thành viên đã bị thu hồi. Dùng Kích hoạt lại." : !rolesChanged && !scopeChanged ? "Chưa có thay đổi" : roles.length === 0 ? "Chọn ít nhất một vai trò" : scope.mode === "limited" && !scope.brand_ids.length && !scope.account_ids.length ? "Chọn thương hiệu hoặc tài khoản" : null);
+  // Kích hoạt lại = cấp lại toàn bộ vai trò; sửa thường = chỉ vai trò thêm mới
+  const beyond = beyondRoles(data, roles, isRevoked ? [] : initialRoles);
+  const reasonMissing = beyond.length > 0 && reason.trim().length < REASON_MIN ? `Nhập lý do cấp vai trò vượt quyền của bạn (ít nhất ${REASON_MIN} ký tự)` : null;
+  const save = useAction(async (key: string) => (await api.patch<{ version: number }>(`/memberships/${member.id}`, { ...(rolesChanged ? { roles } : {}), ...(scopeChanged ? { scope: scopeBody(scope) } : {}), ...(reason.trim() ? { reason: reason.trim() } : {}), version: member.version }, key)).data);
+  const reactivate = useAction(async (key: string) => (await api.patch<{ version: number }>(`/memberships/${member.id}`, { status: "active", ...(rolesChanged ? { roles } : {}), ...(reason.trim() ? { reason: reason.trim() } : {}), version: member.version }, key)).data);
+  const why = member.edit_reason ?? (isRevoked ? "Thành viên đã bị thu hồi. Dùng Kích hoạt lại." : !rolesChanged && !scopeChanged ? "Chưa có thay đổi" : roles.length === 0 ? "Chọn ít nhất một vai trò" : scope.mode === "limited" && !scope.brand_ids.length && !scope.account_ids.length ? "Chọn thương hiệu hoặc tài khoản" : reasonMissing);
   const err = save.error ?? reactivate.error;
+  const fe = err?.fieldErrors ?? {};
   return (
     <Drawer
       open
@@ -549,7 +595,7 @@ function EditMemberDrawer({ member, data, onClose, onDone }: { member: MemberIte
         <>
           <Button onClick={onClose}>Đóng</Button>
           {isRevoked ? (
-            <Button variant="primary" icon={<RefreshCw className="h-4 w-4" />} loading={reactivate.pending} disabledReason={member.edit_reason ?? (roles.length ? null : "Chọn ít nhất một vai trò")} onClick={async () => {
+            <Button variant="primary" icon={<RefreshCw className="h-4 w-4" />} loading={reactivate.pending} disabledReason={member.edit_reason ?? (roles.length ? reasonMissing : "Chọn ít nhất một vai trò")} onClick={async () => {
               const r = await reactivate.run();
               if (r) {
                 toast.push({ tone: "success", title: `Đã kích hoạt lại ${member.name}` });
@@ -574,12 +620,13 @@ function EditMemberDrawer({ member, data, onClose, onDone }: { member: MemberIte
           <p className="text-muted">{member.email}</p>
           <p className="mt-1"><StatusBadge tone={STATUS_TONE[member.status] ?? "neutral"}>{member.status_label}</StatusBadge></p>
         </div>
-        {err ? <Notice tone="danger" title="Không lưu được">{err.message}</Notice> : null}
-        <RolePicker data={data} value={roles} onChange={setRoles} keep={initialRoles} />
+        {err && !fe.reason ? <Notice tone="danger" title="Không lưu được">{err.message}</Notice> : null}
+        <RolePicker data={data} value={roles} onChange={setRoles} keep={isRevoked ? [] : initialRoles} />
+        <BeyondGrantNotice roles={beyond} />
         {!isRevoked ? <ScopeEditor data={data} value={scope} onChange={setScope} idPrefix="edit" /> : null}
-        {!isRevoked ? (
-          <Field label="Ghi chú (tuỳ chọn, lưu vào nhật ký)" htmlFor="edit-reason">
-            <Input id="edit-reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} />
+        {!isRevoked || beyond.length ? (
+          <Field label={beyond.length ? "Lý do cấp vai trò vượt quyền của bạn" : "Ghi chú (tuỳ chọn, lưu vào nhật ký)"} required={beyond.length > 0} htmlFor="edit-reason" error={fe.reason}>
+            <Input id="edit-reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} invalid={Boolean(fe.reason)} />
           </Field>
         ) : null}
         <Notice tone="info" title="Hiệu lực">Chỉ phần bạn đổi được gửi lên. Quyền được kiểm tra lại ở mỗi request nên thay đổi áp dụng ngay, kể cả với tab đang mở của người dùng.</Notice>

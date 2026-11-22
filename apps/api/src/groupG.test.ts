@@ -33,12 +33,17 @@ describe("S20 Thành viên: danh sách, mời, gán quyền", () => {
     expect(mai.scope.brand_ids).toEqual(["brand_abs"]);
     expect(mai.scope.label).toContain("AI Business Systems");
     expect(d.items.every((m: any) => !("secret_ref" in m))).toBe(true);
-    // Không tự nâng quyền: CEO + quản trị không cấp được vai trò có quyền mình không có
+    // Quản trị có member.grant_any: cấp được mọi vai trò, vai trò vượt quyền mình được đánh dấu để bắt lý do
     const roles = Object.fromEntries(d.roles.map((x: any) => [x.key, x]));
+    expect(d.can_grant_any).toBe(true);
     expect(roles.tenant_admin.grantable).toBe(true);
-    expect(roles.viewer.grantable).toBe(true);
-    expect(roles.marketing_lead.grantable).toBe(false);
-    expect(roles.auditor.grantable).toBe(false); // thiếu audit.export
+    expect(roles.tenant_admin.beyond_my_permissions).toBe(false);
+    expect(roles.viewer.beyond_my_permissions).toBe(false);
+    expect(roles.marketing_lead.grantable).toBe(true);
+    expect(roles.marketing_lead.beyond_my_permissions).toBe(true);
+    expect(roles.marketing_lead.budget_beyond).toContain("Gửi xuất bản chiến dịch");
+    expect(roles.auditor.grantable).toBe(true);
+    expect(roles.auditor.beyond_my_permissions).toBe(true); // thiếu audit.export
     expect(r.body).not.toContain("demo://");
   });
 
@@ -79,12 +84,49 @@ describe("S20 Thành viên: danh sách, mời, gán quyền", () => {
     expect(nokey.statusCode).toBe(422);
   });
 
-  it("không tự nâng quyền: cấp vai trò có quyền người cấp không có bị 403", async () => {
-    const r = await khanh.post("/api/v1/memberships/invite", { email: "leo.thang@example.com", name: "Leo Thang", roles: ["marketing_lead"] }, { "idempotency-key": key("invite") });
-    expect(r.statusCode).toBe(403);
-    expect(r.json().error.message_vi).toContain("vượt quyền");
-    const p = await khanh.patch("/api/v1/memberships/mem_hanh", { roles: ["finance", "auditor"], version: 1 }, { "idempotency-key": key("patch") });
-    expect(p.statusCode).toBe(403);
+  it("cấp vai trò vượt quyền người cấp: bắt buộc lý do, ghi nhật ký riêng có quyền ngân sách", async () => {
+    const noReason = await khanh.post("/api/v1/memberships/invite", { email: "leo.thang@example.com", name: "Leo Thang", roles: ["marketing_lead"] }, { "idempotency-key": key("invite") });
+    expect(noReason.statusCode).toBe(422);
+    expect(noReason.json().error.field_errors.reason).toBeTruthy();
+    expect(noReason.json().error.details.roles[0].budget_permissions).toContain("campaign_draft.publish");
+    const short = await khanh.post("/api/v1/memberships/invite", { email: "leo.thang@example.com", name: "Leo Thang", roles: ["marketing_lead"], reason: "ok" }, { "idempotency-key": key("invite") });
+    expect(short.statusCode).toBe(422);
+    const ok = await khanh.post("/api/v1/memberships/invite", { email: "leo.thang@example.com", name: "Leo Thang", roles: ["marketing_lead"], reason: "Trưởng marketing mới nhận việc" }, { "idempotency-key": key("invite") });
+    expect(ok.statusCode).toBe(201);
+    expect(ok.json().data.granted_beyond_self).toEqual(["marketing_lead"]);
+    const ev = (await khanh.get(`/api/v1/audit-events?action=membership.grant_beyond_self&object_id=${ok.json().data.membership_id}`)).json().data.items;
+    expect(ev).toHaveLength(1);
+    expect(ev[0].summary).toContain("Trưởng marketing mới nhận việc");
+    expect(ev[0].summary).toContain("quyền ngân sách");
+    expect(ev[0].summary).toContain("leo.thang@example.com");
+
+    // Sửa thành viên: chỉ vai trò thêm mới bị kiểm; vai trò vượt quyền cũng cần lý do
+    const v = (await t.db.tq<any>(T1, "SELECT version FROM memberships WHERE id = 'mem_hanh'"))[0].version;
+    const p = await khanh.patch("/api/v1/memberships/mem_hanh", { roles: ["finance", "auditor"], version: v }, { "idempotency-key": key("patch") });
+    expect(p.statusCode).toBe(422);
+    const p2 = await khanh.patch("/api/v1/memberships/mem_hanh", { roles: ["finance", "auditor"], reason: "Kiêm kiểm toán nội bộ quý 4", version: v }, { "idempotency-key": key("patch") });
+    expect(p2.statusCode).toBe(200);
+    expect(p2.json().data.granted_beyond_self).toEqual(["auditor"]);
+    const ev2 = (await khanh.get("/api/v1/audit-events?action=membership.grant_beyond_self&object_id=mem_hanh")).json().data.items;
+    expect(ev2).toHaveLength(1);
+    expect(ev2[0].summary).not.toContain("quyền ngân sách");
+    // Trả lại như cũ cho các test sau
+    await t.db.tq(T1, "UPDATE memberships SET roles = '{finance}' WHERE id = 'mem_hanh'");
+  });
+
+  it("không có member.grant_any thì vẫn không tự nâng quyền (403)", async () => {
+    const { checkGrant } = await import("./routes/settings");
+    const { permissionsForRoles } = await import("@taki/contracts");
+    // Người quản lý thành viên nhưng không có member.grant_any: chỉ cấp được vai trò nằm trong quyền mình
+    const plain = permissionsForRoles(["ceo", "tenant_admin"]);
+    plain.delete("member.grant_any");
+    expect(checkGrant((p) => plain.has(p), ["viewer"])).toEqual([]);
+    expect(() => checkGrant((p) => plain.has(p), ["marketing_lead"], "có lý do dài")).toThrow(/vượt quyền/);
+    // Quản trị thuần có member.grant_any: cấp CEO được nhưng phải có lý do, nhật ký nêu quyền ngân sách
+    const admin = permissionsForRoles(["tenant_admin"]);
+    expect(checkGrant((p) => admin.has(p), ["tenant_admin"])).toEqual([]);
+    expect(() => checkGrant((p) => admin.has(p), ["ceo"])).toThrow(/lý do/);
+    expect(checkGrant((p) => admin.has(p), ["ceo"], "CEO mới nhậm chức")[0].budget).toContain("recommendation.approve");
   });
 
   it("không tự sửa membership của chính mình", async () => {
@@ -144,10 +186,14 @@ describe("S20 T04 đổi vai trò hoặc thu hồi khi tab duyệt đang mở", 
     expect(s.state).toBe("awaiting_approval");
     const ev = await khanh.get("/api/v1/audit-events?action=membership.revoked&object_id=mem_minhanh");
     expect(ev.json().data.items[0].summary).toContain("Nghỉ việc");
-    // Kích hoạt lại media buyer / marketing lead = cấp lại vai trò vượt quyền CEO + quản trị → 403
+    // Kích hoạt lại marketing lead = cấp lại vai trò vượt quyền CEO + quản trị: cần lý do, ghi nhật ký riêng
     const v2 = (await t.db.tq<any>(T1, "SELECT version FROM memberships WHERE id = 'mem_minhanh'"))[0].version;
     const re = await khanh.patch("/api/v1/memberships/mem_minhanh", { status: "active", version: v2 }, { "idempotency-key": key("reactivate") });
-    expect(re.statusCode).toBe(403);
+    expect(re.statusCode).toBe(422);
+    const re2 = await khanh.patch("/api/v1/memberships/mem_minhanh", { status: "active", reason: "Quay lại làm việc", version: v2 }, { "idempotency-key": key("reactivate") });
+    expect(re2.statusCode).toBe(200);
+    expect(re2.json().data.action).toBe("membership.reactivated");
+    expect(re2.json().data.granted_beyond_self).toEqual(["marketing_lead"]);
     await t.db.tq(T1, "UPDATE memberships SET status = 'active' WHERE id = 'mem_minhanh'");
   });
 });

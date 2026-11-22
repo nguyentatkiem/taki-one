@@ -47,6 +47,7 @@ export const PERMISSIONS = [
   "pii.export",
   "member.read",
   "member.manage",
+  "member.grant_any",
   "audit.read",
   "audit.export",
   "operations.read",
@@ -112,9 +113,11 @@ export const ROLES = {
   },
   tenant_admin: {
     label: "Tenant admin",
+    // member.grant_any (Sếp chốt 23/11/2026): cấp được mọi vai trò cho người khác, kể cả vai trò có quyền
+    // người cấp không có. Bắt buộc ghi lý do và ghi nhật ký riêng; vẫn không tự sửa quyền của chính mình.
     permissions: [
       "overview.read", "org.read", "org.manage", "brand.manage", "account.read", "account.connect", "account.manage", "data.read",
-      "member.read", "member.manage", "audit.read", "automation.read", "automation.manage", "operations.read", "emergency.freeze"
+      "member.read", "member.manage", "member.grant_any", "audit.read", "automation.read", "automation.manage", "operations.read", "emergency.freeze"
     ]
   },
   viewer: {
