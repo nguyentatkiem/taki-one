@@ -5,6 +5,7 @@
  */
 import { PGlite } from "@electric-sql/pglite";
 import pg from "pg";
+import { AsyncLocalStorage } from "node:async_hooks";
 import { readdirSync, readFileSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -42,6 +43,15 @@ async function setCtx(q: Queryable, tenantId: string | null, userId: string | nu
   await q.query("select set_config('app.tenant_id', $1, true), set_config('app.user_id', $2, true)", [tenantId ?? "", userId ?? ""]);
 }
 
+/**
+ * PGlite chỉ có một kết nối: gọi truy vấn ngoài transaction khi đang ở TRONG một transaction cùng luồng async
+ * sẽ chờ nhau mãi. AsyncLocalStorage phát hiện lồng và báo lỗi rõ thay vì treo (dùng q của transaction).
+ */
+const inTx = new AsyncLocalStorage<boolean>();
+function guardNested(what: string) {
+  if (inTx.getStore()) throw new Error(`Gọi ${what} lồng trong một transaction đang mở (PGlite sẽ treo). Dùng q của transaction hoặc tách ra ngoài ctx.tx.`);
+}
+
 function wrapPglite(pgl: PGlite): Db {
   const asQ = (x: { query: PGlite["query"] }): Queryable => ({
     query: async (sql, params) => {
@@ -49,29 +59,33 @@ function wrapPglite(pgl: PGlite): Db {
       return { rows: r.rows as any[], affectedRows: r.affectedRows };
     }
   });
-  const system = asQ(pgl);
+  const root = asQ(pgl);
+  const run = <T>(fn: (tx: Parameters<Parameters<PGlite["transaction"]>[0]>[0]) => Promise<T>, what: string): Promise<T> => {
+    guardNested(what);
+    return pgl.transaction((tx) => inTx.run(true, () => fn(tx)));
+  };
   return {
     kind: "pglite",
-    system,
-    systemTx: (fn) => pgl.transaction(async (tx) => fn(asQ(tx))),
+    system: { query: (sql, params) => { guardNested("db.system.query"); return root.query(sql, params); } },
+    systemTx: (fn) => run((tx) => fn(asQ(tx)), "systemTx"),
     tenantTx: (tenantId, fn, opts) =>
-      pgl.transaction(async (tx) => {
+      run(async (tx) => {
         const q = asQ(tx);
         await setCtx(q, tenantId, opts?.userId ?? null);
         return fn(q);
-      }),
+      }, "tenantTx/ctx.tx"),
     tq: async (tenantId, sql, params) =>
-      pgl.transaction(async (tx) => {
+      run(async (tx) => {
         const q = asQ(tx);
         await setCtx(q, tenantId, null);
         return (await q.query(sql, params)).rows as any[];
-      }),
+      }, "ctx.q/db.tq"),
     userTx: (userId, fn) =>
-      pgl.transaction(async (tx) => {
+      run(async (tx) => {
         const q = asQ(tx);
         await setCtx(q, null, userId);
         return fn(q);
-      }),
+      }, "userTx"),
     close: () => pgl.close()
   };
 }

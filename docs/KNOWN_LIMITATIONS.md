@@ -11,6 +11,12 @@
 7. **Retrieval tri thức theo từ khoá.** Lọc quyền trước khi tìm đã có; chưa có semantic search.
 8. **Crawl JS rendering chưa có.** Crawl HTTP + phân tích HTML; render budget được ghi nhận nhưng chưa có trình duyệt sandbox.
 9. **Accessibility WCAG 2.2 AA là mục tiêu kiểm tra**, chưa có báo cáo audit đầy đủ bằng công cụ.
+10. **Một số tác vụ 202 đang tính ngay trong request.** Nghiên cứu từ khoá/SERP, đo lab hiệu suất, chạy mẫu AI visibility, chạy lại attribution, đánh giá thí nghiệm và dựng báo cáo vẫn trả 202 + job theo hợp đồng API nhưng kết quả được tính tất định ngay (chỉ SQL và hàm thuần, không gọi mạng). Trước khi bật provider live phải chuyển sang worker (hàng đợi `report`, `evaluator`, `agent`) để HTTP không chờ upstream. Crawl, đồng bộ nguồn, agent run và xuất bản đã chạy bằng worker thật.
+11. **Quyền vận hành dùng tạm quyền có sẵn.** Xác nhận cảnh báo, giao sự cố, phát lại dead letter dùng quyền `automation.freeze`; duyệt người nhận báo cáo dùng Owner hoặc `member.manage`. Nên tách quyền `operations.manage` riêng.
+12. **Không vai trò nào có `pii.read` mặc định.** Mã khách/lead luôn bị che; cấp quyền này là quyết định của Owner theo chính sách dữ liệu.
+13. **Quota minh hoạ cố định trong code**: URL Inspection 10 lần/ngày, IndexNow 200 URL/ngày, giới hạn link mỗi trang 3 (trần 5), WIP theo vai trò. Cần đưa vào policy cấu hình được.
+14. **Chưa render JavaScript khi crawl**: so sánh HTML gốc/rendered và kiểm tra staging tự động đang khoá kèm lý do.
+15. **Template ecommerce chỉ ghi quyết định canary/rollout**, việc triển khai template thật đi qua staging/PR của Developer.
 
 ## Kế hoạch pilot (đề xuất, cần người có quyền xác nhận)
 

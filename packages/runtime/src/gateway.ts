@@ -128,7 +128,9 @@ export async function runPreflight(q: Queryable, g: GatewayCtx, actor: Actor, ch
       else add("title_body_media", "Tiêu đề, thân bài, media", "pass");
       const approvedRev = item.approved_revision_id;
       const contentApproval = (await q.query<{ n: number }>("SELECT count(*)::int AS n FROM content_approvals WHERE content_id = $1 AND revision_id = $2 AND state = 'approved' AND stage = 'final'", [c.content_id, c.content_revision_id])).rows[0]?.n ?? 0;
-      if (approvedRev !== c.content_revision_id || contentApproval === 0) add("content_approved", "Revision đã qua duyệt nội dung", "block", "Revision trong changeset chưa được duyệt nội dung (không xuất bản bản chưa duyệt)");
+      // Khôi phục: revision đích từng qua duyệt cuối vẫn hợp lệ (vẫn chạy mọi kiểm tra khác, kể cả remote revision)
+      const restoreOk = Boolean((c as ChangesetRow & { restore_of?: string | null }).restore_of) && contentApproval > 0;
+      if ((approvedRev !== c.content_revision_id && !restoreOk) || contentApproval === 0) add("content_approved", "Revision đã qua duyệt nội dung", "block", "Revision trong changeset chưa được duyệt nội dung (không xuất bản bản chưa duyệt)");
       else add("content_approved", "Revision đã qua duyệt nội dung", "pass");
       add("author", "Tác giả thật", item.author_display ? "pass" : "block", item.author_display ? item.author_display : "Thiếu tác giả thật");
       const badClaims = (await q.query<{ id: string; status: string; importance: string }>("SELECT c.id, c.status, c.importance FROM content_claim_links l JOIN claims c ON c.id = l.claim_id WHERE l.content_id = $1 AND c.status <> 'verified'", [c.content_id])).rows;

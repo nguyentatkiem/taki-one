@@ -36,7 +36,7 @@ export function LineChart({ labels, series, height = 240, yFormat = (v) => Strin
   const ticks = [0, 0.25, 0.5, 0.75, 1].map((t) => t * max);
   const step = Math.max(1, Math.ceil(n / 8));
   return (
-    <figure className="w-full">
+    <figure className="relative w-full min-w-0 overflow-hidden">
       {yLabel ? <p className="mb-1 text-xs text-muted">{yLabel}</p> : null}
       <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={summary} onMouseLeave={() => setHover(null)}>
         {ticks.map((t) => (

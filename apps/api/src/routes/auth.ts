@@ -53,12 +53,19 @@ export async function registerAuthRoutes(app: FastifyInstance, deps: ServerDeps)
     const emailHash = sha256(body.email.toLowerCase());
     const since = new Date(clock.now().getTime() - 10 * 60_000).toISOString();
     const attempts = await db.system.query<{ n: string }>("SELECT count(*)::text AS n FROM login_attempts WHERE email_hash = $1 AND occurred_at > $2", [emailHash, since]);
-    if (Number(attempts.rows[0].n) >= 10) throw new DomainError("RATE_LIMITED", "Đăng nhập quá nhiều lần. Vui lòng thử lại sau 10 phút.");
-    await db.system.query("INSERT INTO login_attempts (email_hash, ip, occurred_at) VALUES ($1, $2, $3)", [emailHash, req.ip, clock.nowIso()]);
-    if (config.appMode !== "demo") throw new DomainError("AUTH_REQUIRED", "Đăng nhập email chỉ có ở bản demo. Hãy dùng SSO của doanh nghiệp.");
+    if (Number(attempts.rows[0].n) >= 10) throw new DomainError("RATE_LIMITED", "Đăng nhập sai quá nhiều lần. Vui lòng thử lại sau 10 phút.");
+    // Chỉ ghi nhận lần đăng nhập thất bại để giới hạn dò tài khoản (không chặn người dùng hợp lệ)
+    const failed = () => db.system.query("INSERT INTO login_attempts (email_hash, ip, occurred_at) VALUES ($1, $2, $3)", [emailHash, req.ip, clock.nowIso()]);
+    if (config.appMode !== "demo") {
+      await failed();
+      throw new DomainError("AUTH_REQUIRED", "Đăng nhập email chỉ có ở bản demo. Hãy dùng SSO của doanh nghiệp.");
+    }
     const user = (await db.system.query<{ id: string; name: string; status: string }>("SELECT id, name, status FROM users WHERE lower(email) = lower($1)", [body.email])).rows[0];
     const ws = user && user.status === "active" && user.id !== "usr_ai_service" ? await workspacesOf(user.id) : [];
-    if (!user || !ws.length) throw new DomainError("AUTH_REQUIRED", "Không đăng nhập được. Kiểm tra lại email hoặc liên hệ quản trị doanh nghiệp.");
+    if (!user || !ws.length) {
+      await failed();
+      throw new DomainError("AUTH_REQUIRED", "Không đăng nhập được. Kiểm tra lại email hoặc liên hệ quản trị doanh nghiệp.");
+    }
     const sid = newId("ses");
     const tenantId = ws.length === 1 ? ws[0].tenant_id : null;
     const projectId = tenantId ? await firstProject(tenantId, user.id) : null;

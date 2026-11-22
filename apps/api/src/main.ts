@@ -10,6 +10,10 @@ import { loadConfig } from "./config";
 import { buildServer } from "./server";
 
 const config = loadConfig();
+if (config.appMode === "live" && (!process.env.SESSION_SECRET || !process.env.SIGNED_URL_SECRET)) {
+  console.error("[api] Chế độ live bắt buộc đặt SESSION_SECRET và SIGNED_URL_SECRET (secret manager). Dừng khởi động.");
+  process.exit(1);
+}
 const db = await openDb({ databaseUrl: config.databaseUrl, dataDir: config.pgliteDir });
 if (config.appMode === "demo" && !(await isSeeded(db))) {
   const r = await seedFixtures(db);

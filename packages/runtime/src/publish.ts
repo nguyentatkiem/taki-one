@@ -120,7 +120,7 @@ export async function handlePublishJob(deps: RuntimeDeps, job: ClaimedJob): Prom
       const leased = await q.query<{ fence_token: number }>("UPDATE action_commands SET state = 'executing', attempts = attempts + 1, lease_owner = $2, lease_until = $3, fence_token = fence_token + 1, updated_at = $4 WHERE id = $1 AND state = 'queued' RETURNING fence_token::int AS fence_token", [cmd.id, deps.workerId, addSeconds(now, 120), now]);
       if (!leased.rows[0]) return { skip: "không lấy được lease" } as const;
       await q.query("UPDATE changesets SET status = 'executing', updated_at = $2 WHERE id = $1", [cs.id, now]);
-      const res = cmd.operation === "content.update" ? (await q.query<{ id: string; remote_id: string; remote_revision: number }>("SELECT r.id, r.remote_id, r.remote_revision FROM cms_resources r JOIN content_items c ON c.cms_resource_id = r.id WHERE c.id = $1", [cs.content_id])).rows[0] ?? null : null;
+      const res = cmd.operation === "content.update" || cmd.operation === "content.schedule" ? (await q.query<{ id: string; remote_id: string; remote_revision: number }>("SELECT r.id, r.remote_id, r.remote_revision FROM cms_resources r JOIN content_items c ON c.cms_resource_id = r.id WHERE c.id = $1", [cs.content_id])).rows[0] ?? null : null;
       return { cmd: { ...cmd, state: "executing", fence_token: leased.rows[0].fence_token, attempts: cmd.attempts + 1 }, cs, res } as const;
     });
     if ("skip" in prep) return { state: "done", result: { skipped: prep.skip } };
@@ -130,8 +130,10 @@ export async function handlePublishJob(deps: RuntimeDeps, job: ClaimedJob): Prom
     // Pha 2: gọi CMS ngoài transaction
     let outcome: { ok: true; remote_id: string; remote_revision?: number } | { ok: false; error: unknown };
     try {
-      if (cmd.operation === "content.create") outcome = { ok: true, remote_id: (await cms!.create(payload, cmd.remote_marker)).remote_id };
-      else {
+      if (cmd.operation === "content.create" || (cmd.operation === "content.schedule" && !res)) {
+        const p2 = cmd.operation === "content.schedule" ? { ...payload, status: "future" as const } : payload;
+        outcome = { ok: true, remote_id: (await cms!.create(p2, cmd.remote_marker)).remote_id };
+      } else {
         if (!res) throw new RemoteRejectedError(404, "Chưa có ánh xạ tài nguyên CMS cho nội dung này");
         const u = await cms!.update(res.remote_id, payload, res.remote_revision);
         outcome = { ok: true, remote_id: u.remote_id, remote_revision: u.remote_revision };
@@ -236,6 +238,17 @@ export async function handlePublishJob(deps: RuntimeDeps, job: ClaimedJob): Prom
       const content = cs.content_id ? (await q.query<{ target_url: string }>("SELECT target_url FROM content_items WHERE id = $1", [cs.content_id])).rows[0] : null;
       // Demo: URL trả 200 khi remote ở trạng thái publish. Live: GuardedHttpFetcher kiểm tra HTTP thật.
       const httpStatus = remote ? (remote.status === "publish" ? 200 : 404) : null;
+      if (cmd.operation === "content.schedule" && remote && remote.status === "future") {
+        const hashOk = remote.body_hash === String(cs.after_payload.body_hash ?? "");
+        await q.query("UPDATE action_commands SET verification = $2, updated_at = $3 WHERE id = $1", [cmd.id, JSON.stringify({ state: hashOk ? "accepted_remote" : "failed", problems: hashOk ? [] : ["Nội dung đã lên lịch khác bản đã duyệt"], scheduled: true, verified_at: now, remote_revision: remote.remote_revision }), now]);
+        await attempt(q, job.tenant_id, cmd.id, "verify", hashOk ? "verified" : "mismatch", hashOk ? "CMS đã nhận lịch (future); sẽ xác minh lại khi tới giờ đăng" : "Hash bài đã lên lịch khác bản đã duyệt", cmd.remote_id, started, now);
+        if (hashOk && cs.content_id) {
+          await q.query("UPDATE schedules SET state = 'accepted_remote', remote_schedule_id = $2, updated_at = $3, version = version + 1 WHERE content_id = $1 AND changeset_id = $4 AND state IN ('approved','scheduled_local')", [cs.content_id, remote.remote_id, now, cs.id]);
+          await q.query("UPDATE content_items SET state = 'scheduled', updated_at = $2 WHERE id = $1 AND state IN ('approved','publishing')", [cs.content_id, now]);
+        }
+        await writeAudit(q, { ...base(cs, now), action: "command.schedule_accepted", object_type: "action_command", object_id: cmd.id, summary: hashOk ? `CMS nhận lịch đăng (remote ${remote.remote_id}); chưa phải đã đăng` : "Lịch đăng có nội dung lệch bản duyệt" });
+        return { state: "done" as const, result: { scheduled: hashOk } };
+      }
       const v = verifyPublished({ remote_state: remote?.status ?? null, remote_hash: remote?.body_hash ?? null, expected_hash: String(cs.after_payload.body_hash ?? ""), http_status: httpStatus, url_matches: Boolean(remote && content && remote.link === content.target_url) });
       await q.query("UPDATE action_commands SET verification = $2, updated_at = $3 WHERE id = $1", [cmd.id, JSON.stringify({ ...v, http_status: httpStatus, verified_at: now, remote_revision: remote?.remote_revision ?? null }), now]);
       await attempt(q, job.tenant_id, cmd.id, "verify", v.state === "published_verified" ? "verified" : "mismatch", v.problems.join("; ") || "Đọc lại remote: trạng thái, hash và URL khớp", cmd.remote_id, started, now);

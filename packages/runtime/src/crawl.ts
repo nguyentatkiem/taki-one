@@ -122,7 +122,7 @@ export async function handleCrawlJob(deps: RuntimeDeps, job: ClaimedJob): Promis
       const st = (await tq<{ state: string }>("SELECT state FROM crawl_runs WHERE id = $1", [run.id]))[0].state;
       if (st === "pausing" || st === "cancelled") {
         await tq("UPDATE crawl_runs SET state = $2, frontier = $3, partial = true, urls_fetched = urls_fetched + $4, urls_blocked = urls_blocked + $5, bytes_fetched = bytes_fetched + $6 WHERE id = $1", [run.id, st === "pausing" ? "paused" : "cancelled", JSON.stringify(st === "pausing" ? queue : []), fetched, blocked, bytes]);
-        await persistPages(deps, job, run, pages, sitemapUrls);
+        await persistPages(deps, job, run, pages, sitemapUrls, false);
         return { state: "done", result: { stopped: st } };
       }
     }
@@ -159,7 +159,9 @@ export async function handleCrawlJob(deps: RuntimeDeps, job: ClaimedJob): Promis
       }
     }
   }
-  const issues = await persistPages(deps, job, run, pages, sitemapUrls);
+  // Chỉ crawl đầy đủ (không chạm giới hạn, nhiều hơn 1 URL) mới đủ căn cứ cập nhật inlinks và phát hiện trang mồ côi
+  const complete = !partial && run.max_urls > 1 && fetched > 1;
+  const issues = await persistPages(deps, job, run, pages, sitemapUrls, complete);
   const now = deps.clock.nowIso();
   await deps.db.tenantTx(job.tenant_id, async (q) => {
     await q.query("UPDATE crawl_runs SET state = 'completed', partial = $2, urls_discovered = $3, urls_fetched = urls_fetched + $4, urls_blocked = urls_blocked + $5, bytes_fetched = bytes_fetched + $6, issues_found = $7, frontier = '[]'::jsonb, finished_at = $8, version = version + 1 WHERE id = $1", [run.id, partial, seen.size + queue.length, fetched, blocked, bytes, issues, now]);
@@ -168,7 +170,7 @@ export async function handleCrawlJob(deps: RuntimeDeps, job: ClaimedJob): Promis
   return { state: "done", result: { fetched, blocked, issues, partial } };
 }
 
-async function persistPages(deps: RuntimeDeps, job: ClaimedJob, run: RunRow, pages: { url: string; res: FetchResult; parsed: ParsedPage | null; depth: number }[], sitemapUrls: Set<string>): Promise<number> {
+async function persistPages(deps: RuntimeDeps, job: ClaimedJob, run: RunRow, pages: { url: string; res: FetchResult; parsed: ParsedPage | null; depth: number }[], sitemapUrls: Set<string>, complete: boolean): Promise<number> {
   const now = deps.clock.nowIso();
   return deps.db.tenantTx(job.tenant_id, async (q) => {
     const inlinks = new Map<string, number>();
@@ -186,8 +188,8 @@ async function persistPages(deps: RuntimeDeps, job: ClaimedJob, run: RunRow, pag
         await q.query(
           `INSERT INTO site_urls (id, tenant_id, site_id, raw_url, normalized_url, path, fetched_url, http_status, declared_canonical, indexability, title, h1, meta_description, word_count, in_sitemap, inlinks, outlinks, last_crawled_at)
            VALUES ($1,$2,$3,$4,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
-           ON CONFLICT (tenant_id, site_id, normalized_url) DO UPDATE SET fetched_url = EXCLUDED.fetched_url, http_status = EXCLUDED.http_status, declared_canonical = EXCLUDED.declared_canonical, indexability = EXCLUDED.indexability, title = coalesce(EXCLUDED.title, site_urls.title), h1 = EXCLUDED.h1, meta_description = EXCLUDED.meta_description, word_count = EXCLUDED.word_count, in_sitemap = EXCLUDED.in_sitemap, inlinks = EXCLUDED.inlinks, outlinks = EXCLUDED.outlinks, last_crawled_at = EXCLUDED.last_crawled_at`,
-          [newId("url"), job.tenant_id, run.site_id, p.url, path, p.res.final_url, p.res.redirect_chain.length ? p.res.redirect_chain[0].status : p.res.status, p.parsed?.canonical ?? null, indexability, p.parsed?.title ?? null, p.parsed?.h1 ?? null, p.parsed?.description ?? null, p.parsed?.wordCount ?? null, sitemapUrls.has(p.url), inlinks.get(p.url) ?? 0, p.parsed?.links.length ?? 0, now]
+           ON CONFLICT (tenant_id, site_id, normalized_url) DO UPDATE SET fetched_url = EXCLUDED.fetched_url, http_status = EXCLUDED.http_status, declared_canonical = EXCLUDED.declared_canonical, indexability = EXCLUDED.indexability, title = coalesce(EXCLUDED.title, site_urls.title), h1 = EXCLUDED.h1, meta_description = EXCLUDED.meta_description, word_count = EXCLUDED.word_count, in_sitemap = CASE WHEN $18 THEN EXCLUDED.in_sitemap ELSE site_urls.in_sitemap END, inlinks = CASE WHEN $18 THEN EXCLUDED.inlinks ELSE site_urls.inlinks END, outlinks = EXCLUDED.outlinks, last_crawled_at = EXCLUDED.last_crawled_at`,
+          [newId("url"), job.tenant_id, run.site_id, p.url, path, p.res.final_url, p.res.redirect_chain.length ? p.res.redirect_chain[0].status : p.res.status, p.parsed?.canonical ?? null, indexability, p.parsed?.title ?? null, p.parsed?.h1 ?? null, p.parsed?.description ?? null, p.parsed?.wordCount ?? null, sitemapUrls.has(p.url), complete ? inlinks.get(p.url) ?? 0 : null, p.parsed?.links.length ?? 0, now, complete]
         );
       }
     }
@@ -211,7 +213,7 @@ async function persistPages(deps: RuntimeDeps, job: ClaimedJob, run: RunRow, pag
       }
       const inj = detectPromptInjection(p.parsed.text);
       if (inj.length) found.push({ category: "content_duplicate", issue_type: "untrusted_instruction_in_content", title: "Trang chứa câu lệnh nhắm vào AI", severity: "info", url: p.url, evidence: { patterns: inj }, remediation: "Giữ như dữ liệu, không thực thi.", verify: "Không áp dụng" });
-      if (sitemapUrls.has(p.url) && (inlinks.get(p.url) ?? 0) === 0 && new URL(p.url).pathname !== "/") found.push({ category: "internal_links", issue_type: "orphan_page", title: "Trang mồ côi trong sitemap", severity: "medium", url: p.url, evidence: { inlinks: 0, in_sitemap: true }, remediation: "Thêm link ngữ cảnh từ trang liên quan.", verify: "Crawl lại: inlinks > 0" });
+      if (complete && sitemapUrls.has(p.url) && (inlinks.get(p.url) ?? 0) === 0 && new URL(p.url).pathname !== "/") found.push({ category: "internal_links", issue_type: "orphan_page", title: "Trang mồ côi trong sitemap", severity: "medium", url: p.url, evidence: { inlinks: 0, in_sitemap: true }, remediation: "Thêm link ngữ cảnh từ trang liên quan.", verify: "Crawl lại: inlinks > 0" });
     }
     for (const [title, urls] of titles) if (urls.length > 1) found.push({ category: "title", issue_type: "duplicate_title", title: `Tiêu đề trùng: "${title}"`, severity: "medium", url: urls[0], evidence: { urls }, remediation: "Viết lại tiêu đề hoặc gộp nội dung.", verify: "Crawl lại tiêu đề", scope: urls.length });
     const hreflangPages = pages.filter((p) => p.parsed?.hreflang.length).map((p) => ({ url: p.url, locale: "", status: p.res.status ?? 0, canonical: p.parsed!.canonical, alternates: p.parsed!.hreflang }));

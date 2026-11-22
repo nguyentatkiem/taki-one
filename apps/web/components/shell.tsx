@@ -202,14 +202,14 @@ function ProjectSwitcher() {
   };
   return (
     <div className="relative">
-      <button type="button" onClick={() => setOpen((o) => !o)} aria-haspopup="listbox" aria-expanded={open} className="flex h-10 items-center gap-2 rounded-md border border-border-strong bg-surface px-3 text-sm text-navy hover:bg-subtle">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-haspopup="listbox" aria-expanded={open} className="flex h-10 min-w-0 items-center gap-2 rounded-md border border-border-strong bg-surface px-2 text-sm text-navy hover:bg-subtle sm:px-3">
         <Layers className="h-4 w-4 text-primary" aria-hidden />
         <span className="hidden sm:inline">Dự án:</span>
-        <span className="max-w-[180px] truncate font-bold">{cur.project?.name ?? "Chưa chọn"}</span>
+        <span className="max-w-[96px] truncate font-bold sm:max-w-[180px]">{cur.project?.name ?? "Chưa chọn"}</span>
         <ChevronDown className="h-4 w-4" aria-hidden />
       </button>
       {open ? (
-        <div className="absolute right-0 top-12 z-50 w-80 rounded-lg border border-border bg-surface p-2 shadow-xl">
+        <div className="absolute right-0 top-12 z-50 w-[min(20rem,calc(100vw-2rem))] rounded-lg border border-border bg-surface p-2 shadow-xl">
           <p className="px-2 pb-1 text-xs font-semibold text-muted">{cur.tenant.name}</p>
           {cur.projects.map((p) => (
             <button key={p.id} type="button" onClick={() => pick(p.id)} className={cn("flex w-full flex-col items-start rounded-md px-2 py-2 text-left text-sm hover:bg-subtle", p.id === cur.project?.id && "bg-primary-soft")}>
@@ -296,7 +296,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
         <div className="xl:hidden"><Logo compact /></div>
         <div className="mx-2 hidden h-8 w-px bg-border md:block" />
         <div className="hidden flex-1 md:block"><GlobalSearch /></div>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex min-w-0 items-center gap-1 sm:gap-2">
           {session?.mode === "demo" ? <span className="hidden rounded-full border border-warning/40 bg-warning-soft px-2 py-1 text-[11px] font-bold text-warning lg:inline" title="Dữ liệu minh hoạ; không gọi Google/CMS thật, không ghi website thật">CHẾ ĐỘ DEMO</span> : null}
           <ProjectSwitcher />
           <AlertBell />

@@ -25,6 +25,8 @@ const zCreate = z.strictObject({
   scope_urls: z.array(z.string().url()).max(500),
   content_id: z.string().optional(),
   content_revision_id: z.string().optional(),
+  base_remote_hash: z.string().max(200).optional(),
+  before_snapshot: z.record(z.string(), z.unknown()).optional(),
   after_payload: z.record(z.string(), z.unknown()),
   mode: z.enum(["preview", "execute", "canary"]).optional(),
   sitewide: z.boolean().optional(),
@@ -81,7 +83,7 @@ export async function register(app: FastifyInstance, _deps: ServerDeps) {
       ctx.require("publish.request");
       const body = zCreate.parse(req.body ?? {});
       await ctx.site(body.site_id);
-      const c = await ctx.tx((q) => createChangeset(q, gatewayCtx(ctx), actorOf(ctx), { ...body, content_id: body.content_id ?? null, content_revision_id: body.content_revision_id ?? null }));
+      const c = await ctx.tx((q) => createChangeset(q, gatewayCtx(ctx), actorOf(ctx), { ...body, content_id: body.content_id ?? null, content_revision_id: body.content_revision_id ?? null, base_remote_hash: body.base_remote_hash ?? null, before_snapshot: body.before_snapshot ?? null }));
       return { status: 201, body: { data: c, meta: ctx.meta() } };
     }, { required: true })
   );

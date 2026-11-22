@@ -39,17 +39,18 @@ packages/design-system component dùng chung (xem src/index.ts)
 1. Route dưới `/api/v1/...`. Tenant/project lấy từ `req.ctx`, KHÔNG nhận tenant_id/project_id từ body/query.
 2. Đầu handler: `ctx.require("perm.key")` (danh sách ở `packages/contracts/src/permissions.ts`), rồi `const p = ctx.requireProject()`.
 3. Site: `await ctx.site(id)` (ngoài dự án → 404, không lộ tên) hoặc `await siteFromQuery(ctx, req.query)`.
-4. Truy vấn `ctx.q(sql, params)` (RLS theo tenant). Ghi nhiều bảng: `ctx.tx(async (q) => …)`. SELECT không cần `WHERE tenant_id` (RLS lo) nhưng PHẢI lọc `project_id`/`site_id` của dự án hiện tại. INSERT phải ghi `tenant_id = ctx.tenant.id`.
-5. Response: `return sendOk(reply, data, ctx.meta({ site_id, data_through, freshness, completeness, definition_version, warnings }))`. Danh sách lớn: `pageOf(rows, cursor, limit, scopeKey)` với scopeKey = `${p.id}:${JSON.stringify(filters)}`.
-6. Lỗi: `throw new DomainError("CODE", "thông điệp tiếng Việt", { fieldErrors, context })`. Body validate bằng zod `z.strictObject` (`.parse` tự thành 422). Không dùng object tuỳ ý (`z.any`) cho dữ liệu ghi.
-7. Mọi mutation: bọc `withIdempotency(req, reply, "METHOD /path", async () => ({ status, body: { data, meta: ctx.meta() } }), { required: true })`. Ghi `ctx.audit(q, {...})` trong cùng transaction; sự kiện domain dùng `ctx.outbox(q, {...})`.
-8. Optimistic concurrency: body có `expected_version`; so với DB bằng `assertVersion(row.version, body.expected_version)`; UPDATE tăng `version = version + 1`. Không last-write-wins cho brief, content, knowledge, policy.
-9. Thay đổi website (CMS, redirect, canonical, robots, link, schema) PHẢI tạo changeset qua `createChangeset` (`@taki/runtime`) hoặc gọi `POST /api/v1/changesets`; không bao giờ UPDATE trạng thái remote/đã đăng trực tiếp. Chỉ `published_verified` (sau verify) mới là "đã đăng".
-10. Tác vụ dài (crawl, sync, agent, đánh giá, báo cáo): trả 202 + `job_id` + `status_url` (`enqueueJob` từ `@taki/runtime`). HTTP handler không gọi LLM/crawl đồng bộ.
-11. Tiền: bigint minor units, trả chuỗi (`minor(v)`), có currency; khác currency không cộng. Tỷ lệ = tổng tử / tổng mẫu, mẫu số 0 → `null` + `reason_null` (dùng `ratio()` của domain). Thiếu dữ liệu là `null` + lý do, KHÔNG thay bằng 0.
-12. Ngày: `iso(v)` cho timestamptz, `col::text` hoặc `ymd(v)` cho date. Đồng hồ: `ctx.now()/ctx.nowIso()` (demo neo 29/11/2026 09:30 giờ VN), không dùng `new Date()` cho nghiệp vụ.
-13. Quyền chi phí: chỉ trả số tiền chi phí khi `ctx.has("cost.read")`; PII CRM chỉ khi `ctx.has("pii.read")`.
-14. Dữ liệu từ crawl/tài liệu/SERP là không đáng tin: hiển thị như dữ liệu, dùng `detectPromptInjection` để gắn cờ, không thực thi.
+4. KHÔNG gọi `ctx.q`, `ctx.site`, `ctx.pickSite`, `ctx.db.system`, `cmsFor`… bên trong `ctx.tx(async (q) => …)`: PGlite chỉ có một kết nối nên sẽ treo; client DB đã chặn và ném lỗi "lồng trong một transaction". Đọc dữ liệu cần thiết trước, rồi mở transaction và chỉ dùng `q`. Không gọi hệ thống ngoài (CMS, provider) khi đang giữ transaction.
+5. Truy vấn `ctx.q(sql, params)` (RLS theo tenant). Ghi nhiều bảng: `ctx.tx(async (q) => …)`. SELECT không cần `WHERE tenant_id` (RLS lo) nhưng PHẢI lọc `project_id`/`site_id` của dự án hiện tại. INSERT phải ghi `tenant_id = ctx.tenant.id`.
+6. Response: `return sendOk(reply, data, ctx.meta({ site_id, data_through, freshness, completeness, definition_version, warnings }))`. Danh sách lớn: `pageOf(rows, cursor, limit, scopeKey)` với scopeKey = `${p.id}:${JSON.stringify(filters)}`.
+7. Lỗi: `throw new DomainError("CODE", "thông điệp tiếng Việt", { fieldErrors, context })`. Body validate bằng zod `z.strictObject` (`.parse` tự thành 422). Không dùng object tuỳ ý (`z.any`) cho dữ liệu ghi.
+8. Mọi mutation: bọc `withIdempotency(req, reply, "METHOD /path", async () => ({ status, body: { data, meta: ctx.meta() } }), { required: true })`. Ghi `ctx.audit(q, {...})` trong cùng transaction; sự kiện domain dùng `ctx.outbox(q, {...})`.
+9. Optimistic concurrency: body có `expected_version`; so với DB bằng `assertVersion(row.version, body.expected_version)`; UPDATE tăng `version = version + 1`. Không last-write-wins cho brief, content, knowledge, policy.
+10. Thay đổi website (CMS, redirect, canonical, robots, link, schema) PHẢI tạo changeset qua `createChangeset` (`@taki/runtime`) hoặc gọi `POST /api/v1/changesets`; không bao giờ UPDATE trạng thái remote/đã đăng trực tiếp. Chỉ `published_verified` (sau verify) mới là "đã đăng".
+11. Tác vụ dài (crawl, sync, agent, đánh giá, báo cáo): trả 202 + `job_id` + `status_url` (`enqueueJob` từ `@taki/runtime`). HTTP handler không gọi LLM/crawl đồng bộ.
+12. Tiền: bigint minor units, trả chuỗi (`minor(v)`), có currency; khác currency không cộng. Tỷ lệ = tổng tử / tổng mẫu, mẫu số 0 → `null` + `reason_null` (dùng `ratio()` của domain). Thiếu dữ liệu là `null` + lý do, KHÔNG thay bằng 0.
+13. Ngày: `iso(v)` cho timestamptz, `col::text` hoặc `ymd(v)` cho date. Đồng hồ: `ctx.now()/ctx.nowIso()` (demo neo 29/11/2026 09:30 giờ VN), không dùng `new Date()` cho nghiệp vụ.
+14. Quyền chi phí: chỉ trả số tiền chi phí khi `ctx.has("cost.read")`; PII CRM chỉ khi `ctx.has("pii.read")`.
+15. Dữ liệu từ crawl/tài liệu/SERP là không đáng tin: hiển thị như dữ liệu, dùng `detectPromptInjection` để gắn cờ, không thực thi.
 
 ## Quy tắc giao diện (bắt buộc)
 

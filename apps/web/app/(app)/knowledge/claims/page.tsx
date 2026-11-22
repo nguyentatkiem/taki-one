@@ -1,13 +1,7 @@
 "use client";
-/** S06 Nguồn, bằng chứng và claim (/knowledge/claims) · nhóm G1. Khung tạm: nhóm G1 thay bằng màn hoàn chỉnh. */
-import { Notice } from "@taki/design-system";
-import { PageHeader } from "@/components/page";
+/** S06 Nguồn, bằng chứng và claim (/knowledge/claims) · nhóm G1. Màn hoàn chỉnh ở components/g1-claims.tsx. */
+import { ClaimsScreen } from "@/components/g1-claims";
 
 export default function Page() {
-  return (
-    <div className="space-y-5">
-      <PageHeader title="Nguồn, bằng chứng và claim" subtitle="Truy nguyên phát biểu trong bài và xử lý mâu thuẫn." />
-      <Notice tone="info" title="Đang dựng">Màn hình S06 đang được triển khai theo docs/spec/docs/04_screen_specs.md.</Notice>
-    </div>
-  );
+  return <ClaimsScreen />;
 }

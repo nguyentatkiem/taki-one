@@ -44,12 +44,12 @@ export const ROLES: Record<string, { label: string; description: string; perms: 
   owner: {
     label: "Owner / CEO",
     description: "Mục tiêu, ngân sách, danh mục website, quyết định rủi ro. Không tự động có credential CMS.",
-    perms: [...READ_ALL, "audit.read", "cost.read", "connection.sync", "goal.manage", "goal.approve", "policy.propose", "policy.approve", "automation.freeze", "automation.unfreeze", "migration.approve", "publish.approve", "assistant.use", "report.manage", "project.manage", "lesson.review"]
+    perms: [...READ_ALL, "audit.read", "cost.read", "connection.sync", "revenue.manage", "goal.manage", "goal.approve", "policy.propose", "policy.approve", "automation.freeze", "automation.unfreeze", "migration.approve", "publish.approve", "assistant.use", "report.manage", "project.manage", "lesson.review"]
   },
   seo_lead: {
     label: "SEO Lead",
     description: "Chiến lược, ưu tiên, mapping URL, nghiệm thu. Duyệt thay đổi trong hạn mức.",
-    perms: [...READ_ALL, "cost.read", "audit.read", "keyword.manage", "topic.manage", "serp.run", "roadmap.manage", "brief.manage", "brief.approve", "review.decide", "publish.request", "publish.approve", "goal.manage", "experiment.manage", "lesson.review", "agent.run", "policy.propose", "automation.freeze", "technical.run", "index.submit", "rank.manage", "ai_visibility.run", "assistant.use", "report.manage", "migration.manage", "specialty.manage", "calendar.manage", "knowledge.manage", "project.manage", "connection.sync"]
+    perms: [...READ_ALL, "cost.read", "audit.read", "keyword.manage", "topic.manage", "serp.run", "roadmap.manage", "brief.manage", "brief.approve", "review.decide", "publish.request", "publish.approve", "goal.manage", "experiment.manage", "lesson.review", "agent.run", "policy.propose", "automation.freeze", "technical.run", "index.submit", "rank.manage", "ai_visibility.run", "assistant.use", "report.manage", "migration.manage", "specialty.manage", "calendar.manage", "knowledge.manage", "project.manage", "connection.sync", "content.edit", "content.submit"]
   },
   technical_seo: {
     label: "Technical SEO",
@@ -94,7 +94,7 @@ export const ROLES: Record<string, { label: string; description: string; perms: 
   client_viewer: {
     label: "Agency / Client Viewer",
     description: "Read-only dự án được chỉ định; không xem credential, chi phí, dữ liệu cá nhân.",
-    perms: ["overview.read", "project.read", "keyword.read", "topic.read", "opportunity.read", "roadmap.read", "content.read", "calendar.read", "rank.read", "ai_visibility.read", "technical.read", "index.read"]
+    perms: ["overview.read", "project.read", "keyword.read", "topic.read", "opportunity.read", "roadmap.read", "content.read", "calendar.read", "rank.read", "ai_visibility.read", "technical.read", "index.read", "specialty.read"]
   },
   ai_service: {
     label: "AI service identity",

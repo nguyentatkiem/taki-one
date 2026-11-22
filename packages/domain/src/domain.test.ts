@@ -202,7 +202,9 @@ describe("nội dung", () => {
   });
   it("claim quan trọng thiếu nguồn là blocker; blocker không bị che bởi điểm cao (T029)", () => {
     expect(claimGate([{ id: "c", text: "x", status: "needs_evidence", importance: "high" }]).status).toBe("block");
-    const s = summarizeGates([...Array(7)].map((_, i) => ({ gate: `g${i}`, label: "", status: "pass" as const, detail: "" })).concat([{ gate: "f", label: "", status: "block", detail: "" }]));
+    const gates: { gate: string; label: string; status: "pass" | "warn" | "block"; detail: string }[] = [...Array(7)].map((_, i) => ({ gate: `g${i}`, label: "", status: "pass" as const, detail: "" }));
+    gates.push({ gate: "f", label: "", status: "block", detail: "" });
+    const s = summarizeGates(gates);
     expect(s.blocked).toBe(true);
     expect(s.score).toBeGreaterThan(80);
   });
