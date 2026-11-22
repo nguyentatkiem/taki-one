@@ -38,3 +38,14 @@ docs              đặc tả, ảnh mẫu, quy ước, vận hành, adapter, AP
 - `docs/ADAPTERS.md`: hợp đồng adapter và cách thêm nền tảng
 - `docs/API.md`: danh sách endpoint
 - `docs/NGHIEM-THU.md`: báo cáo nghiệm thu theo từng yêu cầu
+
+## Trạng thái (23/11/2026)
+- 24 màn S01–S24, 187 endpoint, 51 bảng, khoảng 32.000 dòng TypeScript và SQL.
+- 130 test tự động đạt, gồm 14/14 ca nghiệm thu AT01–AT14 (`docs/NGHIEM-THU.md`).
+- Pipeline thật tại máy: dựng MP4 1080x1920 có tiếng bằng ffmpeg và giọng tiếng Việt của macOS; kiểm tra chất lượng bằng ffprobe.
+- Workspace "TAKI" (thật, khởi tạo sẵn) và "TAKI (Demo)" (dữ liệu mô phỏng có nhãn Demo).
+
+## Giới hạn chính
+- TikTok, Facebook chưa xác minh kết nối: chỉ đăng bằng gói thủ công rồi nhập URL. Đăng tự động mặc định tắt.
+- Chưa có nhà cung cấp tạo ảnh, video AI thật; sinh kịch bản AI bật bằng `LLM_PROVIDER=claude_cli`.
+- Chưa đo tải ở staging. Danh sách đầy đủ ở `docs/NGHIEM-THU.md`.

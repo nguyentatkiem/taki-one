@@ -22,7 +22,9 @@
     "test": "vitest run",
     "test:unit": "vitest run packages",
     "build:web": "pnpm --filter @tva/web build",
-    "db:seed:reset-demo": "tsx --env-file-if-exists=.env fixtures/seed.ts --reset-demo"
+    "db:seed:reset-demo": "tsx --env-file-if-exists=.env fixtures/seed.ts --reset-demo",
+    "docs:api": "tsx --env-file-if-exists=.env scripts/gen-api-doc.ts",
+    "backup": "bash scripts/backup.sh"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",

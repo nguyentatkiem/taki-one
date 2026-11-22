@@ -12,9 +12,9 @@ import g4 from './modules/g4/index';
 import g5 from './modules/g5/index';
 import g6 from './modules/g6/index';
 
-export type AppOptions = { pool: Pool; logger?: boolean | object };
+export type AppOptions = { pool: Pool; logger?: boolean | object; onRoute?: (r: { method: string | string[]; url: string }) => void };
 
-export async function buildApp({ pool, logger = false }: AppOptions): Promise<FastifyInstance> {
+export async function buildApp({ pool, logger = false, onRoute }: AppOptions): Promise<FastifyInstance> {
   configureStorage({ dir: process.env.STORAGE_DIR || './storage', secret: process.env.APP_SECRET || 'dev-only-secret' });
   const app = Fastify({
     logger: logger === true ? { level: 'info', redact: ['req.headers.cookie', 'req.headers.authorization', 'res.headers["set-cookie"]'] } : logger,
@@ -22,6 +22,7 @@ export async function buildApp({ pool, logger = false }: AppOptions): Promise<Fa
     bodyLimit: 2 * 1024 * 1024,
     trustProxy: true,
   });
+  if (onRoute) app.addHook('onRoute', (r) => onRoute({ method: r.method, url: r.url }));
   await app.register(cookie);
   await app.register(multipart, { limits: { fileSize: Number(process.env.UPLOAD_MAX_MB || 500) * 1024 * 1024, files: 1 } });
   installErrorHandling(app);
