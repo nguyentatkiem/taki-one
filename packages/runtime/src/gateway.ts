@@ -163,6 +163,27 @@ async function setOpState(q: Queryable, opId: string, state: OperationState, ext
   await q.query(`UPDATE action_operations SET ${sets.join(", ")} WHERE id = $1`, params);
 }
 
+/**
+ * Cổng dữ liệu: nguồn phụ thuộc phải ở trạng thái kết nối và watermark trong ngưỡng freshness của chính nguồn đó.
+ * sourceIds = null thì lấy các nguồn gắn với kết nối của tài khoản (kèm nguồn CRM).
+ */
+async function dataGate(q: Queryable, sourceIds: string[] | null, accountId: string | null, now: Date): Promise<{ code: string; message: string } | null> {
+  const rows = sourceIds
+    ? (await q.query<{ name: string; status: string; watermark: string | Date | null; quality_policy: Record<string, any> }>("SELECT name, status, watermark, quality_policy FROM data_sources WHERE id = ANY($1)", [sourceIds])).rows
+    : (await q.query<{ name: string; status: string; watermark: string | Date | null; quality_policy: Record<string, any> }>(
+        "SELECT s.name, s.status, s.watermark, s.quality_policy FROM data_sources s WHERE s.connection_id = (SELECT connection_id FROM ad_accounts WHERE id = $1) OR s.connector_type = 'crm'",
+        [accountId]
+      )).rows;
+  const bad: string[] = [];
+  for (const s of rows) {
+    const max = Number(s.quality_policy?.max_freshness_hours ?? 6);
+    const age = s.watermark ? (now.getTime() - new Date(s.watermark).getTime()) / 3_600_000 : null;
+    if (["delayed", "error", "disconnected", "needs_mapping"].includes(s.status)) bad.push(`${s.name} (${s.status})`);
+    else if (age === null || age > max) bad.push(`${s.name} (cũ ${age === null ? "chưa đồng bộ" : `${age.toFixed(1)} giờ`}, ngưỡng ${max} giờ)`);
+  }
+  return bad.length ? { code: "DATA_NOT_READY", message: `Nguồn dữ liệu chưa sẵn sàng: ${bad.join(", ")}` } : null;
+}
+
 /** Kiểm tra lại ngay trước khi gửi. Trả null nếu được phép, hoặc lý do chặn. */
 async function revalidate(q: Queryable, plan: PlanRow, op: OpRow, deps: RuntimeDeps): Promise<{ code: string; message: string } | null> {
   const now = deps.clock.nowIso();
@@ -188,10 +209,16 @@ async function revalidate(q: Queryable, plan: PlanRow, op: OpRow, deps: RuntimeD
       if (!chk.ok) return { code: chk.code, message: chk.reason_vi };
       // Dữ liệu nguồn phụ thuộc phải đủ mới
       if (rec.depends_on_sources?.length) {
-        const bad = await q.query<{ id: string; name: string; status: string }>("SELECT id, name, status FROM data_sources WHERE id = ANY($1) AND status IN ('delayed','error','disconnected')", [rec.depends_on_sources]);
-        if (bad.rows.length) return { code: "DATA_NOT_READY", message: `Nguồn dữ liệu chưa sẵn sàng: ${bad.rows.map((b) => b.name).join(", ")}` };
+        const gate = await dataGate(q, rec.depends_on_sources, null, deps.clock.now());
+        if (gate) return gate;
       }
     }
+  }
+  // Lệnh tự động (rule/agent/system): luôn kiểm tra độ mới dữ liệu ngay trước khi gửi (T44)
+  if (plan.actor_kind !== "human") {
+    const explicit = Array.isArray(plan.summary?.depends_on_sources) ? (plan.summary.depends_on_sources as string[]) : null;
+    const gate = await dataGate(q, explicit, explicit ? null : op.account_id, deps.clock.now());
+    if (gate) return gate;
   }
   // Chính sách: trần và mức tăng áp dụng cho mọi actor; allowlist/scope/cooldown/giờ yên lặng cho tự động
   const pol = (await q.query<{ policy_version: number; autonomy: string; scope: { account_ids: string[] }; allowed_actions: string[]; limits: Record<string, any> }>("SELECT policy_version, autonomy, scope, allowed_actions, limits FROM automation_policies WHERE state = 'active' ORDER BY policy_version DESC LIMIT 1")).rows[0];
@@ -305,18 +332,19 @@ async function finalizePlan(q: Queryable, plan: PlanRow, deps: RuntimeDeps) {
   else if (review && !bad) state = "pending_review";
   else if (verified === ops.length) state = "verified";
   else if (verified > 0 || review > 0) state = "partial";
+  else if (c("CANCELLED") === ops.length) state = "cancelled";
   else if (c("BLOCKED") === ops.length) state = "blocked";
   else state = "failed";
   const summary = { ...plan.summary, verified, failed: c("FAILED"), blocked: c("BLOCKED"), unknown, pending_review: review, manual_review: c("MANUAL_REVIEW") };
   if (plan.saga && state === "partial") (summary as Record<string, unknown>).message = "Saga thành công một phần: giữ trạng thái thật, ngân sách được tính lại, cần đề xuất bù. Không tự rollback bằng tăng ngân sách.";
   await q.query("UPDATE action_plans SET state = $2, summary = $3, updated_at = $4, version = version + 1 WHERE id = $1", [plan.id, state, JSON.stringify(summary), now]);
   if (plan.proposal_id) {
-    const recState = state === "verified" ? "verified" : state === "partial" ? "partial" : state === "failed" ? "failed" : state === "blocked" ? "blocked" : "executing";
+    const recState = state === "verified" ? "verified" : state === "partial" ? "partial" : state === "failed" ? "failed" : state === "blocked" ? "blocked" : state === "cancelled" ? "cancelled" : "executing";
     await q.query("UPDATE recommendations SET state = $2, updated_at = $3, version = version + 1 WHERE id = $1 AND state IN ('approved','scheduled','executing')", [plan.proposal_id, recState, now]);
     await q.query("UPDATE allocation_scenarios SET state = $2, updated_at = $3 WHERE id = $1 AND state IN ('approved','executing')", [plan.proposal_id, state === "verified" ? "verified" : state === "partial" ? "partial" : "executing", now]);
     await q.query("UPDATE campaign_drafts SET status = $2, updated_at = $3 WHERE action_plan_id = $1 AND status = 'publishing'", [plan.id, state === "pending_review" ? "published_pending_review" : state === "verified" ? "published" : state === "failed" || state === "blocked" ? "failed" : "publishing", now]);
   }
-  if (["verified", "partial", "failed", "blocked", "pending_review"].includes(state)) {
+  if (["verified", "partial", "failed", "blocked", "pending_review", "cancelled"].includes(state)) {
     await writeOutbox(q, { tenant_id: plan.tenant_id, topic: `action.${state}`, aggregate_id: plan.id, payload: summary, correlation_id: plan.correlation_id, at: now });
     await writeAudit(q, { tenant_id: plan.tenant_id, actor: "system", actor_name: "Gateway", action: `action.${state}`, object_type: "action_plan", object_id: plan.id, summary: `${plan.title}: ${verified} xác minh, ${summary.failed} thất bại, ${summary.blocked} bị chặn${unknown ? `, ${unknown} đang đối soát` : ""}`, correlation_id: plan.correlation_id, at: now });
   }

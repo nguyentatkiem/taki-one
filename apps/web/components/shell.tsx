@@ -19,7 +19,7 @@ interface NavItem { href: string; label: string; icon: React.ComponentType<{ cla
 const NAV: { group: string; items: NavItem[] }[] = [
   { group: "Điều hành", items: [
     { href: "/overview", label: "Tổng quan", icon: Home, perm: "overview.read" },
-    { href: "/organizations", label: "Doanh nghiệp", icon: Building2, perm: "org.read" },
+    { href: "/organizations", label: "Doanh nghiệp", icon: Building2, perm: "overview.read" },
     { href: "/knowledge", label: "Bộ não doanh nghiệp", icon: BrainCircuit, perm: "knowledge.read" },
     { href: "/products", label: "Sản phẩm", icon: Boxes, perm: "product.read" }
   ] },

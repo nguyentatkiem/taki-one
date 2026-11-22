@@ -38,6 +38,7 @@ export function mapError(err: unknown): { status: number; code: ErrorCode; messa
   }
   const e = err as { code?: string; statusCode?: number; message?: string };
   if (e?.code && e.code in ERROR_CODES) return { status: ERROR_CODES[e.code as ErrorCode].http, code: e.code as ErrorCode, message: e.message };
+  if (e?.statusCode === 413) return { status: 422, code: "VALIDATION_FAILED", message: "Dữ liệu hoặc tệp gửi lên quá lớn" };
   if (e?.statusCode === 400 || e?.statusCode === 415) return { status: 422, code: "VALIDATION_FAILED", message: "Yêu cầu không hợp lệ" };
   if (e?.statusCode === 404) return { status: 404, code: "NOT_FOUND" };
   return { status: 500, code: "INTERNAL" };

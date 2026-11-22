@@ -157,7 +157,8 @@ export async function buildCtx(req: FastifyRequest, deps: { db: Db; clock: Clock
         snapshot_id: snap?.id ?? null,
         partial: snap ? Number(snap.completeness) < 1 : false,
         stale: ageH === null ? true : ageH > 6,
-        warnings: snap?.notes ? [snap.notes] : [],
+        // Ghi chú snapshot có thể nêu tên tài khoản của brand khác: người bị giới hạn phạm vi chỉ thấy cảnh báo chung
+        warnings: snap?.notes ? [ctx.membership.scope.brand_ids || ctx.membership.scope.account_ids ? "Một số nguồn dữ liệu đang thiếu hoặc trễ; xem Chất lượng dữ liệu nếu có quyền" : snap.notes] : [],
         mode: config.appMode,
         ...extra
       };

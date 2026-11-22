@@ -6,6 +6,7 @@
  */
 import * as React from "react";
 import type { PageInfo, ResponseMeta } from "@taki/contracts";
+import { useToast } from "@taki/design-system";
 
 export class ApiError extends Error {
   status: number;
@@ -139,7 +140,8 @@ export function useApi<T>(path: string | null, opts: { pollMs?: number } = {}): 
  * Chạy mutation một lần: khoá nút khi đang gửi (chống double-click), dùng chung một Idempotency-Key
  * cho cả lần bấm lặp, trả về lỗi có mã để UI hiển thị.
  */
-export function useAction<A extends unknown[], R>(fn: (key: string, ...args: A) => Promise<R>) {
+export function useAction<A extends unknown[], R>(fn: (key: string, ...args: A) => Promise<R>, opts: { silent?: boolean } = {}) {
+  const toast = useToast();
   const [pending, setPending] = React.useState(false);
   const [error, setError] = React.useState<ApiError | null>(null);
   const inflight = React.useRef<Promise<R> | null>(null);
@@ -154,14 +156,17 @@ export function useAction<A extends unknown[], R>(fn: (key: string, ...args: A) 
       try {
         return await p;
       } catch (e) {
-        setError(e as ApiError);
+        const err = e as ApiError;
+        setError(err);
+        // Báo lỗi ngay (state error chỉ có ở lần render sau nên không dựa vào nó để toast)
+        if (!opts.silent && err?.status !== 401) toast.push({ tone: "danger", title: err?.message ?? "Thao tác không thành công", detail: [err?.code && `Mã ${err.code}`, err?.requestId && `Yêu cầu ${err.requestId}`].filter(Boolean).join(" · ") || undefined });
         return null;
       } finally {
         inflight.current = null;
         setPending(false);
       }
     },
-    [fn]
+    [fn, opts.silent, toast]
   );
   return { run, pending, error, setError };
 }
@@ -182,8 +187,11 @@ export function useUrlState(defaults: Record<string, string>): [Record<string, s
     setState((s) => {
       const next = { ...s };
       for (const [k, v] of Object.entries(patch)) {
-        if (v === null || v === "") delete next[k];
-        else next[k] = v;
+        if (v === null || v === "") {
+          // Xoá khỏi URL nhưng giữ giá trị mặc định trong state (không thành undefined)
+          if (k in defaults) next[k] = defaults[k];
+          else delete next[k];
+        } else next[k] = v;
       }
       const sp = new URLSearchParams(window.location.search);
       for (const [k, v] of Object.entries(patch)) {
@@ -194,6 +202,7 @@ export function useUrlState(defaults: Record<string, string>): [Record<string, s
       window.history.replaceState(null, "", `${window.location.pathname}${qs ? `?${qs}` : ""}`);
       return next;
     });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return [state, update];
 }

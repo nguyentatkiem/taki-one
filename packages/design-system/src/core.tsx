@@ -32,8 +32,10 @@ const BTN: Record<BtnVariant, string> = {
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function Button({ variant = "secondary", size = "md", icon, loading, disabledReason, disabled, className, children, ...rest }, ref) {
   const isDisabled = Boolean(disabled || loading || disabledReason);
   const id = React.useId();
+  // Nút "rộng toàn khung" (w-full / flex-1) thì wrapper cũng phải giãn theo
+  const wide = /(^|\s)(w-full|flex-1)(\s|$)/.test(className ?? "");
   return (
-    <span className="relative inline-flex group/btn">
+    <span className={cn("relative group/btn max-w-full", wide ? "flex w-full flex-1" : "inline-flex")}>
       <button
         ref={ref}
         type={rest.type ?? "button"}
@@ -41,7 +43,8 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function 
         aria-disabled={isDisabled}
         aria-describedby={disabledReason ? `${id}-why` : undefined}
         className={cn(
-          "inline-flex items-center justify-center gap-2 rounded-md font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-55 whitespace-nowrap",
+          "inline-flex max-w-full items-center justify-center gap-2 rounded-md font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-55 whitespace-nowrap",
+          wide && "w-full",
           size === "sm" ? "h-8 px-3 text-[13px]" : size === "lg" ? "h-12 px-5 text-[15px]" : "h-10 px-4 text-sm",
           BTN[variant],
           className

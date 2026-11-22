@@ -1,0 +1,18 @@
+# PostgreSQL cho staging/production cục bộ. Ghim digest image khi đưa lên production.
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: taki
+      POSTGRES_PASSWORD: taki
+      POSTGRES_DB: taki_ads
+    ports:
+      - "127.0.0.1:5442:5432"
+    volumes:
+      - taki_ads_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U taki -d taki_ads"]
+      interval: 5s
+      retries: 10
+volumes:
+  taki_ads_pg:

@@ -107,12 +107,12 @@ export class LiveAdapterNotVerified implements PlatformAdapter {
   private fail(): never {
     throw Object.assign(new Error(`Live adapter ${this.provider} chưa được triển khai và nghiệm thu. Cần xác minh API version, quyền và contract test trước khi bật.`), { code: "CAPABILITY_UNAVAILABLE" });
   }
-  discoverAccounts(): Promise<AdapterAccount[]> { return this.fail(); }
-  getCapabilities(): Promise<CapabilityResult> { return this.fail(); }
-  validateAction(): Promise<{ ok: boolean; errors: string[] }> { return this.fail(); }
-  executeAction(): Promise<ExecuteOutcome> { return this.fail(); }
-  reconcileAction(): Promise<Record<string, unknown> | null> { return this.fail(); }
-  revoke(): Promise<void> { return this.fail(); }
+  async discoverAccounts(): Promise<AdapterAccount[]> { return this.fail(); }
+  async getCapabilities(): Promise<CapabilityResult> { return this.fail(); }
+  async validateAction(): Promise<{ ok: boolean; errors: string[] }> { return this.fail(); }
+  async executeAction(): Promise<ExecuteOutcome> { return this.fail(); }
+  async reconcileAction(): Promise<Record<string, unknown> | null> { return this.fail(); }
+  async revoke(): Promise<void> { return this.fail(); }
 }
 
 export interface AdapterConfig {

@@ -97,11 +97,11 @@ export async function businessTotals(ctx: Ctx, start: string, end: string): Prom
   return { revenue_net_minor: minor(r.net), gross_minor: minor(r.gross), refunded_minor: minor(r.refunded), orders: num(r.orders), new_customers: num(r.customers), contribution_before_ads_minor: minor(r.contribution), currency: ctx.tenant.currency };
 }
 
-/** Doanh thu và khách mới phân bổ nội bộ theo kênh (mô hình internal_v1). */
+/** Doanh thu và khách mới phân bổ nội bộ theo kênh (mô hình internal_v1). Doanh thu = net hiện tại × trọng số, nên hoàn tiền muộn tự cập nhật. */
 export async function attributedByChannel(ctx: Ctx, start: string, end: string): Promise<Record<string, { revenue_minor: string; customers: number }>> {
   const scope = await ctx.scopedAccountIds();
   const rows = await ctx.q<{ channel: string; revenue: string; customers: string }>(
-    `SELECT a.channel, coalesce(sum(a.amount_minor),0)::text AS revenue, count(DISTINCT o.customer_id) FILTER (WHERE o.is_new_customer AND o.state = 'paid')::text AS customers
+    `SELECT a.channel, coalesce(sum(round(o.net_minor * a.weight)),0)::text AS revenue, count(DISTINCT o.customer_id) FILTER (WHERE o.is_new_customer AND o.state = 'paid')::text AS customers
      FROM attribution_assignments a JOIN orders o ON o.id = a.order_id AND o.tenant_id = a.tenant_id
      LEFT JOIN ad_entities e ON e.id = a.campaign_entity_id AND e.tenant_id = a.tenant_id
      WHERE a.model_version = 'internal_v1' AND (o.ordered_at AT TIME ZONE $3)::date BETWEEN $1 AND $2 AND ($4::text[] IS NULL OR e.account_id = ANY($4))

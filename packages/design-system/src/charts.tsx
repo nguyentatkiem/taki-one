@@ -112,7 +112,7 @@ export function LineChart({ labels, series, height = 240, yFormat = (v) => Strin
         ))}
         <span className="sr-only">{summary}</span>
       </figcaption>
-      <table className="sr-only">
+      <div className="sr-only"><table>
         <caption>{summary}</caption>
         <thead>
           <tr>
@@ -132,7 +132,7 @@ export function LineChart({ labels, series, height = 240, yFormat = (v) => Strin
             </tr>
           ))}
         </tbody>
-      </table>
+      </table></div>
     </figure>
   );
 }

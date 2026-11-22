@@ -418,9 +418,20 @@ export function buildFixtures(anchor = DEMO_ANCHOR): FixtureSet {
   // Tháng 11: 100 đơn hợp lệ, mỗi đơn 6 triệu
   let k = 0;
   const novOrderIdsByChannel: Record<string, string[]> = { meta: [], tiktok: [], google: [] };
+  // Ngày chốt đơn phân bố theo xu hướng tăng dần trong tháng (đơn đến sau lead vài ngày)
+  const orderWeights = orderDays.map((d, i) => (0.55 + 0.9 * (i / (orderDays.length - 1))) * ([0, 6].includes(new Date(`${d}T00:00:00Z`).getUTCDay()) ? 0.7 : 1));
+  const wSum = orderWeights.reduce((a, b) => a + b, 0);
+  const pickOrderDay = () => {
+    let r = rnd() * wSum;
+    for (let i = 0; i < orderDays.length; i++) {
+      r -= orderWeights[i];
+      if (r <= 0) return orderDays[i];
+    }
+    return orderDays[orderDays.length - 1];
+  };
   for (const c of CAMPAIGNS) {
     for (let i = 0; i < c.customers; i++) {
-      const id = pushOrder({ tenant: T1, product: "prd_abs", brand: "brand_abs", price: 6n * M, date: orderDays[(k * 7) % orderDays.length], campaign: c.id, channel: PROVIDER_OF[c.account], isNew: true, month: "nov" });
+      const id = pushOrder({ tenant: T1, product: "prd_abs", brand: "brand_abs", price: 6n * M, date: pickOrderDay(), campaign: c.id, channel: PROVIDER_OF[c.account], isNew: true, month: "nov" });
       novOrderIdsByChannel[PROVIDER_OF[c.account]].push(id);
       k++;
     }

@@ -99,7 +99,8 @@ export const ROLES = {
   },
   sales_manager: {
     label: "Sales manager",
-    permissions: ["overview.read", "revenue.read", "goal.read", "alert.read", "product.read"]
+    // Quyền riêng xuất dữ liệu cá nhân của lead/khách (đặc tả mục 4): chỉ quản lý bán hàng có mặc định
+    permissions: ["overview.read", "revenue.read", "goal.read", "alert.read", "product.read", "pii.export"]
   },
   finance: {
     label: "Finance",

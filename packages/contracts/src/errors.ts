@@ -22,6 +22,7 @@ export const ERROR_CODES = {
   POLICY_REJECTED: { http: 422, retryable: false, message_vi: "Chính sách tự động không cho phép thao tác này." },
   SELF_APPROVAL_FORBIDDEN: { http: 403, retryable: false, message_vi: "Chính sách yêu cầu người duyệt khác người tạo đề xuất." },
   CONFLICT: { http: 409, retryable: false, message_vi: "Dữ liệu đã bị thay đổi bởi người khác. Vui lòng tải lại." },
+  AI_TIMEOUT: { http: 503, retryable: true, message_vi: "Trợ lý AI chưa phản hồi kịp. Dữ liệu vẫn xem được, vui lòng thử lại." },
   RATE_LIMITED: { http: 429, retryable: true, message_vi: "Bạn thao tác quá nhanh. Vui lòng thử lại sau ít phút." },
   INTERNAL: { http: 500, retryable: true, message_vi: "Có lỗi hệ thống. Vui lòng thử lại." }
 } as const;
