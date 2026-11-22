@@ -18,7 +18,7 @@ import type { SeedEnv } from './demo/types';
 
 const GROUPS = [g1, g2, g3, g4, g5, g6];
 
-export async function seedAll(databaseUrl: string, opts: { demo?: boolean; resetDemo?: boolean; ownerEmail: string; ownerPassword: string; log?: boolean }) {
+export async function seedAll(databaseUrl: string, opts: { demo?: boolean; resetDemo?: boolean; ownerEmail: string; ownerPassword: string; log?: boolean; groups?: number[] }) {
   const client = new pg.Client({ connectionString: databaseUrl });
   await client.connect();
   const log = (m: string) => opts.log && console.log(m);
@@ -62,6 +62,7 @@ export async function seedAll(databaseUrl: string, opts: { demo?: boolean; reset
       if (!exists.rowCount || opts.resetDemo) {
         await seedBase(client, env, pw);
         for (const [i, g] of GROUPS.entries()) {
+          if (opts.groups && !opts.groups.includes(i + 1)) continue;
           await g.seed(client, env);
           log(`✓ Seed demo nhóm g${i + 1}`);
         }

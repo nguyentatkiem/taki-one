@@ -10,9 +10,11 @@ export const OWNER_EMAIL = 'owner@test.local';
 export const PASSWORD = 'mat-khau-kiem-thu-123';
 
 /**
- * Mỗi file kiểm thử dùng database riêng tva_test_<name>: tạo mới, migrate, seed demo.
+ * Mỗi file kiểm thử dùng database riêng tva_test_<name>: tạo mới, migrate, seed.
+ * Mặc định chỉ seed phần nền demo (workspace, người dùng, vai trò, thương hiệu, kênh, kết nối, ngân sách, preset).
+ * groups: [2] để seed thêm dữ liệu demo của nhóm 2... Test nên tự tạo dữ liệu mình cần (tests/factories.ts).
  */
-export async function setupTestDb(name: string, opts: { demo?: boolean } = {}): Promise<{ pool: Pool; url: string }> {
+export async function setupTestDb(name: string, opts: { demo?: boolean; groups?: number[] } = {}): Promise<{ pool: Pool; url: string }> {
   const base = process.env.TEST_DATABASE_URL || process.env.DATABASE_URL;
   if (!base) throw new Error('Thiếu TEST_DATABASE_URL');
   const u = new URL(base);
@@ -20,7 +22,7 @@ export async function setupTestDb(name: string, opts: { demo?: boolean } = {}): 
   const url = u.toString();
   await ensureDatabase(url, { recreate: true });
   await migrate(url);
-  await seedAll(url, { demo: opts.demo !== false, ownerEmail: OWNER_EMAIL, ownerPassword: PASSWORD });
+  await seedAll(url, { demo: opts.demo !== false, ownerEmail: OWNER_EMAIL, ownerPassword: PASSWORD, groups: opts.groups ?? [] });
   mockControl.reset();
   return { pool: createPool(url, 8), url };
 }
