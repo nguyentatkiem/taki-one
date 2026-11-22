@@ -1,0 +1,19 @@
+{
+  "name": "@taki/runtime",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p .",
+    "lint": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@taki/contracts": "workspace:*",
+    "@taki/domain": "workspace:*",
+    "@taki/connectors": "workspace:*",
+    "@taki/db": "workspace:*",
+    "@taki/test-fixtures": "workspace:*"
+  }
+}

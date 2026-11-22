@@ -1,0 +1,226 @@
+[
+  {
+    "id": "01",
+    "title": "Tổng quan điều hành",
+    "route": "/overview",
+    "file": "ui/UI_01.png",
+    "sha256": "c4a177f4a46f1152410d6c5b068f73940138179bef0d4974c0f4f84ab7dd5207"
+  },
+  {
+    "id": "02",
+    "title": "Doanh nghiệp và thương hiệu",
+    "route": "/organizations",
+    "file": "ui/UI_02.png",
+    "sha256": "c20e45b1450ca54404e9b476994f6970871560feaa1a805ec28876f2c5e8a99b"
+  },
+  {
+    "id": "03",
+    "title": "Bộ não doanh nghiệp",
+    "route": "/knowledge",
+    "file": "ui/UI_03.png",
+    "sha256": "4a2ee3aa79139582fa8948fa69152b06c8c9d7222a9bf8bb6e62ec84f55966a3"
+  },
+  {
+    "id": "04",
+    "title": "Sản phẩm và ưu đãi",
+    "route": "/products",
+    "file": "ui/UI_04.png",
+    "sha256": "ab51776c578883be8b380e9de108925e10db6548e2db1742844eb64f7bee590b"
+  },
+  {
+    "id": "05",
+    "title": "KPI và ngân sách",
+    "route": "/goals",
+    "file": "ui/UI_05.png",
+    "sha256": "890265efe6794c10946881fdf4a250cb9130530509c5b1303cd5e72a908e4194"
+  },
+  {
+    "id": "06",
+    "title": "Tài khoản quảng cáo",
+    "route": "/ad-accounts",
+    "file": "ui/UI_06.png",
+    "sha256": "ae3bb96d0e372723f53221da15980ba1840a7d0ed7407560fe8566939150d817"
+  },
+  {
+    "id": "07",
+    "title": "Nguồn dữ liệu",
+    "route": "/data-sources",
+    "file": "ui/UI_07.png",
+    "sha256": "346ce0cb5425f56650d86c56cff3d24b1f169f7b4d2b6075d22cea4e7212e761"
+  },
+  {
+    "id": "08",
+    "title": "Chất lượng dữ liệu",
+    "route": "/data-quality",
+    "file": "ui/UI_08.png",
+    "sha256": "3cd57ca6eda063c3e08f5b80c7eef7ce8d0e478469361d8245365a1ae2a66671"
+  },
+  {
+    "id": "09",
+    "title": "Quản lý chiến dịch",
+    "route": "/campaigns",
+    "file": "ui/UI_09.png",
+    "sha256": "d5e129b302f7e47c35c722cdc7a07b355f1eb7b45e441128f7a340d8f7694bd3"
+  },
+  {
+    "id": "10",
+    "title": "Chi tiết hiệu quả",
+    "route": "/campaigns/:id",
+    "file": "ui/UI_10.png",
+    "sha256": "5d40fb93a7a5cd75cec3c01d63a5771c9e0834448b7b6bb7b3997c68cf0e9eba"
+  },
+  {
+    "id": "11",
+    "title": "Phễu và doanh thu",
+    "route": "/revenue",
+    "file": "ui/UI_11.png",
+    "sha256": "0e2dd344f35fc0e6943ad8bef2652669b8d92a08d7547e1d294f564d5e05c528"
+  },
+  {
+    "id": "12",
+    "title": "Trung tâm cảnh báo",
+    "route": "/alerts",
+    "file": "ui/UI_12.png",
+    "sha256": "743df00a2ef43aab7841f9c3d00c3cac8644067d20f068fda77b046eb6f8ca39"
+  },
+  {
+    "id": "13",
+    "title": "Đề xuất và phê duyệt",
+    "route": "/recommendations",
+    "file": "ui/UI_13.png",
+    "sha256": "13b0f3cf7d06e4e79cc7de11d36e2ee885522067be094f9eaa5dafac009bfa96"
+  },
+  {
+    "id": "14",
+    "title": "Quy tắc tự động",
+    "route": "/automation",
+    "file": "ui/UI_14.png",
+    "sha256": "446b41fcab402060b504b538b4bd25cacead77dffd5b6f5242adb065dd6d5aae"
+  },
+  {
+    "id": "15",
+    "title": "Điều phối ngân sách",
+    "route": "/allocation",
+    "file": "ui/UI_15.png",
+    "sha256": "80290386b9bfc3aa7f90ebc2c498b07a46a5ab730259f136f6f8e3c509b12f62"
+  },
+  {
+    "id": "16",
+    "title": "Xưởng nội dung",
+    "route": "/creatives",
+    "file": "ui/UI_16.png",
+    "sha256": "1205dd7e617b4579a637558ed6fb1108b96269b4136fc50660ce90d80ca6e1db"
+  },
+  {
+    "id": "17",
+    "title": "Tạo chiến dịch",
+    "route": "/campaign-builder",
+    "file": "ui/UI_17.png",
+    "sha256": "d115cf9df6ac083ba8d1df11a68c2f77eb6b4a585014896d6f59e6eb22dcf540"
+  },
+  {
+    "id": "18",
+    "title": "Thử nghiệm và học tập",
+    "route": "/experiments",
+    "file": "ui/UI_18.png",
+    "sha256": "bb67d940766bed8d438eeb7e96cb58852959a81303ad9631c24f41b1ca123946"
+  },
+  {
+    "id": "19",
+    "title": "Trợ lý AI và báo cáo",
+    "route": "/assistant",
+    "file": "ui/UI_19.png",
+    "sha256": "abad8d870ecddca9e7773aca1d038229f52d418f2384aae75955c6aa64c7d010"
+  },
+  {
+    "id": "20",
+    "title": "Quản trị và nhật ký",
+    "route": "/settings",
+    "file": "ui/UI_20.png",
+    "sha256": "4d109b0063567308d69ecb485bda359bc59e9100455cd2cae7dd5d765537cb31"
+  },
+  {
+    "id": "21",
+    "title": "Đăng nhập và chọn doanh nghiệp",
+    "route": "/login",
+    "file": "ui/UI_21.png",
+    "sha256": "d51cb6ec233b6785893d2112123233ac7f9bad1f466a2dbfafc6753c3d1cf1ea"
+  },
+  {
+    "id": "22",
+    "title": "Thiết lập doanh nghiệp lần đầu",
+    "route": "/onboarding",
+    "file": "ui/UI_22.png",
+    "sha256": "a65eb009224e957b4a6846f39c81090eb413f328d0e0e41222ae80b84002cc75"
+  },
+  {
+    "id": "23",
+    "title": "Kết nối tài khoản và kiểm tra quyền",
+    "route": "/connections/new",
+    "file": "ui/UI_23.png",
+    "sha256": "6671da57c235a16fd97f0b7f1d0dedc81bac668a355c369fb851ade6305a957d"
+  },
+  {
+    "id": "24",
+    "title": "Giải quyết mâu thuẫn tri thức",
+    "route": "/knowledge/conflicts/:id",
+    "file": "ui/UI_24.png",
+    "sha256": "0e860fecfb4f869b09b1f7cef9a535360b80cf290b311eebee36a14fa78a7e4f"
+  },
+  {
+    "id": "25",
+    "title": "Nhập và phân rã KPI",
+    "route": "/goals/new",
+    "file": "ui/UI_25.png",
+    "sha256": "f2f5734750473861c299b6092066c9b3f559f494b95880dafcc254212a3d8e20"
+  },
+  {
+    "id": "26",
+    "title": "Chi tiết quyết định tối ưu",
+    "route": "/recommendations/:id",
+    "file": "ui/UI_26.png",
+    "sha256": "1028fd84519bdfa7effb74d7339e596e9638e41beb044b6033368e640f03c93b"
+  },
+  {
+    "id": "27",
+    "title": "Thiết lập quyền tự động của AI",
+    "route": "/automation/policies/new",
+    "file": "ui/UI_27.png",
+    "sha256": "be6b525ac89d71a6a277494452db1acff44f659fbfe0db1d6ae7c0f2e5ead230"
+  },
+  {
+    "id": "28",
+    "title": "Mô phỏng phân bổ ngân sách",
+    "route": "/allocation/scenarios/:id",
+    "file": "ui/UI_28.png",
+    "sha256": "440d7a648159f29775726aad0b6ef5083e20fa21a0c940da1c532484d0afea80"
+  },
+  {
+    "id": "29",
+    "title": "Soạn và duyệt mẫu quảng cáo",
+    "route": "/creatives/:id",
+    "file": "ui/UI_29.png",
+    "sha256": "1b478ec993bfee653f0d7f24959ddd33946c6b9fd9662da8ba660223cbbde29f"
+  },
+  {
+    "id": "30",
+    "title": "Kiểm tra trước khi xuất bản",
+    "route": "/campaign-builder/review",
+    "file": "ui/UI_30.png",
+    "sha256": "38b9f51c90c5766c959d350e604917e3d20f422a78595434c37e57e9f024ca55"
+  },
+  {
+    "id": "31",
+    "title": "Theo dõi thực thi và dừng khẩn cấp",
+    "route": "/operations",
+    "file": "ui/UI_31.png",
+    "sha256": "ac6acecba12ab6566564f157cf4b6ed058d8e513ba5ea59a276251b0befe6fe1"
+  },
+  {
+    "id": "32",
+    "title": "Báo cáo điều hành trên di động",
+    "route": "/mobile/overview",
+    "file": "ui/UI_32.png",
+    "sha256": "60db2adb60e95d7306f300949f16765c02608339a5235c30da3b4971866e25f3"
+  }
+]
