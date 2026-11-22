@@ -296,19 +296,8 @@ async function executeStep(pool: Pool, run: RunRow, def: StepDef, sr: StepRunRow
 
   let adapter: ExecutorContext['adapter'] = null;
   let connection: ExecutorContext['connection'] = null;
-  if (def.capability) {
-    try {
-      const r = await (opts.resolve ?? resolveCapability)(pool, ws, def.capability);
-      adapter = r.adapter;
-      connection = { id: r.connection.id, provider: r.connection.provider, is_mock: r.connection.is_mock };
-    } catch (e) {
-      await failStep(pool, sr, { code: 'capability_missing', message: (e as Error).message, retryable: false });
-      return 'done';
-    }
-  }
-
   const ac = new AbortController();
-  const ctx: ExecutorContext = {
+  const baseCtx = {
     db: pool,
     workspace_id: ws,
     run: { id: run.id, kind: run.kind, task_id: run.task_id, agent_id: run.agent_id, video_id: run.video_id, config_snapshot: run.config_snapshot, created_by: run.created_by },
@@ -318,12 +307,25 @@ async function executeStep(pool: Pool, run: RunRow, def: StepDef, sr: StepRunRow
     attempt: sr.attempt,
     step_run_id: sr.id,
     outputs,
-    adapter,
-    connection,
     idempotency_key: `${run.id}:${sr.step_key}:${sr.attempt}`,
     signal: ac.signal,
     log: () => {},
   };
+  if (def.capability) {
+    try {
+      const r = await (opts.resolve ?? resolveCapability)(pool, ws, def.capability);
+      adapter = r.adapter;
+      connection = { id: r.connection.id, provider: r.connection.provider, is_mock: r.connection.is_mock };
+    } catch (e) {
+      const ok = executor.canRunWithoutCapability ? await executor.canRunWithoutCapability(baseCtx) : false;
+      if (!ok) {
+        await failStep(pool, sr, { code: 'capability_missing', message: (e as Error).message, retryable: false });
+        return 'done';
+      }
+    }
+  }
+
+  const ctx: ExecutorContext = { ...baseCtx, adapter, connection };
 
   const estInput = executor.estimateInput ? await executor.estimateInput(ctx) : {};
   await q(pool, `update step_runs set input = $2, provider = $3 where id = $1`, [sr.id, JSON.stringify(redact(estInput ?? {})), connection?.provider ?? null]);

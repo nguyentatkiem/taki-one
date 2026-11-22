@@ -39,6 +39,11 @@ export type ExecutorResult = {
 };
 
 export type Executor = {
+  /**
+   * Cho phép chạy khi chưa có kết nối cho capability của bước (ví dụ kịch bản do người viết sẵn).
+   * Trả true thì engine chạy executor với adapter = null và không reserve chi phí.
+   */
+  canRunWithoutCapability?: (ctx: Omit<ExecutorContext, 'adapter' | 'connection'>) => Promise<boolean> | boolean;
   /** ước tính đầu vào gửi adapter để tính chi phí trước (không gọi provider) */
   estimateInput?: (ctx: ExecutorContext) => Promise<any> | any;
   run: (ctx: ExecutorContext) => Promise<ExecutorResult>;
