@@ -1,0 +1,282 @@
+[
+  {
+    "id": "01",
+    "title": "Tổng quan nhân sự",
+    "route": "/overview",
+    "file": "ui/PEOPLE_01.png",
+    "sha256": "4b1a7a2db8c2fba001bde2dbcf52d5259698cad182292b2465e75eccefc14ff1"
+  },
+  {
+    "id": "02",
+    "title": "Cơ cấu tổ chức và định biên",
+    "route": "/organization",
+    "file": "ui/PEOPLE_02.png",
+    "sha256": "eb59a4dd3cdecedad4d48e2ab8f570abda99d87e391e1d874d9a752c00d14bd5"
+  },
+  {
+    "id": "03",
+    "title": "Danh sách nhân sự",
+    "route": "/employees",
+    "file": "ui/PEOPLE_03.png",
+    "sha256": "d89dd499a11949fb5fb73fa0eccbeb01a0a5dd3106a8a9ccc92fb7c4f70ebe79"
+  },
+  {
+    "id": "04",
+    "title": "Hồ sơ nhân sự 360",
+    "route": "/employees/:id",
+    "file": "ui/PEOPLE_04.png",
+    "sha256": "c8aa7ce71f4a9566f92b5b659c4a4547ef3d2eaffe514a8f5031241aef1a60a7"
+  },
+  {
+    "id": "05",
+    "title": "Tiếp nhận và thử việc",
+    "route": "/onboarding",
+    "file": "ui/PEOPLE_05.png",
+    "sha256": "b72093aec6d32c2afefda8c69726fe2ba07d7d5e81f6b7e42063707f3803a202"
+  },
+  {
+    "id": "06",
+    "title": "Hợp đồng và hồ sơ lao động",
+    "route": "/contracts",
+    "file": "ui/PEOPLE_06.png",
+    "sha256": "d6cb684ccf55c69338cbf9b6acb6f1ab12a7e0188fa6a17ae7a2e6819549112e"
+  },
+  {
+    "id": "07",
+    "title": "Cơ cấu thu nhập và lịch sử lương",
+    "route": "/compensation",
+    "file": "ui/PEOPLE_07.png",
+    "sha256": "1ed6171ed2f34c79d7ad527f608a67dc3d54401dbdb5f89174ecd6bee65642cf"
+  },
+  {
+    "id": "08",
+    "title": "Nghỉ việc và bàn giao",
+    "route": "/offboarding",
+    "file": "ui/PEOPLE_08.png",
+    "sha256": "f62ef04e866f44b58062fe6d3d1c6bb73935d67b0be29ec9554ed700e800b28a"
+  },
+  {
+    "id": "09",
+    "title": "Cổng nhân viên và ứng dụng di động",
+    "route": "/me",
+    "file": "ui/PEOPLE_09.png",
+    "sha256": "af15201b791c65e8b1cca5ae8a52419691d1b31639c1837020da74a591e07658"
+  },
+  {
+    "id": "10",
+    "title": "Hộp phê duyệt và ủy quyền",
+    "route": "/approvals",
+    "file": "ui/PEOPLE_10.png",
+    "sha256": "63f52181ed4b8ab7b1c6d58a6f483573bd3369fdbb3b63d7b7ef008afb860f50"
+  },
+  {
+    "id": "11",
+    "title": "Tổng quan chấm công",
+    "route": "/attendance",
+    "file": "ui/PEOPLE_11.png",
+    "sha256": "4968c68fc07bab1dee8215ebcc7a566c832c6f494b76e328f2a198236797494c"
+  },
+  {
+    "id": "12",
+    "title": "Nhật ký chấm công gốc",
+    "route": "/attendance/events",
+    "file": "ui/PEOPLE_12.png",
+    "sha256": "972bca35fd0727cea0908d0ca88b814ae0fdc929613d0b36e08b011f43e86ce2"
+  },
+  {
+    "id": "13",
+    "title": "Thư viện ca và quy tắc công",
+    "route": "/shifts",
+    "file": "ui/PEOPLE_13.png",
+    "sha256": "f1cb2bdcfa1e8d81c12ed5f17156787a949782b70c12f675a8550cbe6ddb93ae"
+  },
+  {
+    "id": "14",
+    "title": "Xếp ca và đổi ca",
+    "route": "/rosters",
+    "file": "ui/PEOPLE_14.png",
+    "sha256": "ca318dea4b18ec125e25e322da8fc742bb757550384190019f91d31ccf46b72d"
+  },
+  {
+    "id": "15",
+    "title": "Chấm công di động và địa điểm",
+    "route": "/clock",
+    "file": "ui/PEOPLE_15.png",
+    "sha256": "c996894ad2cf65f60363eb5cb1e03fdfdf6ad6a20c295e17e0a9ef5a504e7647"
+  },
+  {
+    "id": "16",
+    "title": "Ngoại lệ và giải trình công",
+    "route": "/attendance/exceptions",
+    "file": "ui/PEOPLE_16.png",
+    "sha256": "cbaa659d90479325fbf9f32d2b1f53ecd6107d339f21972f3caa68cc14e959b6"
+  },
+  {
+    "id": "17",
+    "title": "Nghỉ phép và số dư",
+    "route": "/leave",
+    "file": "ui/PEOPLE_17.png",
+    "sha256": "f2bf3227fe3b4e8e88fc78da328a4f274cdc02b672488a9ed8e5b0325b1e74df"
+  },
+  {
+    "id": "18",
+    "title": "Làm thêm giờ và công tác",
+    "route": "/overtime",
+    "file": "ui/PEOPLE_18.png",
+    "sha256": "55e560b8d3410a259af5a39d9df6fc21c57d5e46b4125e6ec3efe6084d062ad5"
+  },
+  {
+    "id": "19",
+    "title": "Bảng công tháng và truy vết",
+    "route": "/timesheets",
+    "file": "ui/PEOPLE_19.png",
+    "sha256": "28b8bdff2bf43735eb29a1a3ce4a58c60fddcbcda58196bc0d888af21f7d85a6"
+  },
+  {
+    "id": "20",
+    "title": "Khóa kỳ công và điều chỉnh hồi tố",
+    "route": "/time-periods",
+    "file": "ui/PEOPLE_20.png",
+    "sha256": "bc6cbea9889d08bead0f19d170620a49ccb348b722f581f07559ea0cdb23c2cf"
+  },
+  {
+    "id": "21",
+    "title": "Chính sách và công thức tiền lương",
+    "route": "/payroll/policies",
+    "file": "ui/PEOPLE_21.png",
+    "sha256": "64af71e60ffc8275b107f470f81313626e83c03ccdd5a7a808f6760875a6d37c"
+  },
+  {
+    "id": "22",
+    "title": "Bộ quy tắc thuế và bảo hiểm",
+    "route": "/statutory-rules",
+    "file": "ui/PEOPLE_22.png",
+    "sha256": "78c5e1e0588133a84394e3fb6d924c4518d8343fe4630db45afcb2e9fe9b6851"
+  },
+  {
+    "id": "23",
+    "title": "Kỳ tính lương và bảng lương tổng",
+    "route": "/payroll/runs",
+    "file": "ui/PEOPLE_23.png",
+    "sha256": "0488598bf68b620a3a0663f182b448cb8cef4db55d1d163d3420733a7ed5be25"
+  },
+  {
+    "id": "24",
+    "title": "Phiếu tính lương và giải thích công thức",
+    "route": "/payroll/runs/:run/employees/:id",
+    "file": "ui/PEOPLE_24.png",
+    "sha256": "6efe65fb39c95f84fc856fe5d953fc6a3657b59a7ca48da543af6d81c9c18a89"
+  },
+  {
+    "id": "25",
+    "title": "Đối soát và kiểm tra bảng lương",
+    "route": "/payroll/validation",
+    "file": "ui/PEOPLE_25.png",
+    "sha256": "60d80a3cd8596b0e7f154c0d22e340c6cc3bcbafb65fa89454a8cc0fd0ab5b2a"
+  },
+  {
+    "id": "26",
+    "title": "Thưởng KPI và hoa hồng",
+    "route": "/variable-pay",
+    "file": "ui/PEOPLE_26.png",
+    "sha256": "781fd9f498573ccc6368a93303376b2a34cf2080d86e50329a2d8212600a1a48"
+  },
+  {
+    "id": "27",
+    "title": "Hồ sơ thuế, người phụ thuộc và BH",
+    "route": "/tax-insurance",
+    "file": "ui/PEOPLE_27.png",
+    "sha256": "f39417051ab381d6d9dc68bf4386ad87b8e638fb3147651909736fef8bed9f8b"
+  },
+  {
+    "id": "28",
+    "title": "Phê duyệt và khóa bảng lương",
+    "route": "/payroll/approval",
+    "file": "ui/PEOPLE_28.png",
+    "sha256": "5eff6e432ed76886a36ed73a026f808aab823c52df93968f38f82a5ae526408b"
+  },
+  {
+    "id": "29",
+    "title": "Chi trả và đối soát ngân hàng",
+    "route": "/payments",
+    "file": "ui/PEOPLE_29.png",
+    "sha256": "6986ee8dd978470b1bf93672c7eec596aa4e86c4341eb09f6f43de39586d6d99"
+  },
+  {
+    "id": "30",
+    "title": "Phiếu lương và khiếu nại",
+    "route": "/payslips",
+    "file": "ui/PEOPLE_30.png",
+    "sha256": "424c1841d1416c60cb14c53a9f319c95728b85e98f8013d5f5e279e586ce6d5f"
+  },
+  {
+    "id": "31",
+    "title": "Chiến lược và cây mục tiêu OKR",
+    "route": "/performance/strategy",
+    "file": "ui/PEOPLE_31.png",
+    "sha256": "49254e71be61c0d090227071158bf0475e79dab9222c1f818d60fabf208a21ca"
+  },
+  {
+    "id": "32",
+    "title": "Thư viện KPI và định nghĩa đo",
+    "route": "/performance/metrics",
+    "file": "ui/PEOPLE_32.png",
+    "sha256": "3e2a8dcde35115c82764d5e988a99708ee487d1e80b897ecd62467a0f130390f"
+  },
+  {
+    "id": "33",
+    "title": "Giao KPI và cam kết mục tiêu",
+    "route": "/performance/scorecards",
+    "file": "ui/PEOPLE_33.png",
+    "sha256": "ace6ff86a5d551293ed6b967a7345ab2974a8793e73098a130a6e966b16e5ec0"
+  },
+  {
+    "id": "34",
+    "title": "Check-in hiệu suất và bằng chứng",
+    "route": "/performance/checkins",
+    "file": "ui/PEOPLE_34.png",
+    "sha256": "c4c26b7af5f15dfb51ce2601d87186666ad6fd87313e04a7e8f97d63fa8ac7f5"
+  },
+  {
+    "id": "35",
+    "title": "Đánh giá định kỳ và phản hồi 360",
+    "route": "/performance/reviews",
+    "file": "ui/PEOPLE_35.png",
+    "sha256": "f3e9038406d2d6071862828758de567fef59021337b09437181ce257cfb47f1e"
+  },
+  {
+    "id": "36",
+    "title": "Hiệu chỉnh đánh giá và phản hồi",
+    "route": "/performance/calibration",
+    "file": "ui/PEOPLE_36.png",
+    "sha256": "c15491132b65abb02e73da6228d49a832c757d8afc38f046d1ef6b4896ceab14"
+  },
+  {
+    "id": "37",
+    "title": "Năng lực, đào tạo và kế hoạch phát triển",
+    "route": "/development",
+    "file": "ui/PEOPLE_37.png",
+    "sha256": "1a9811e2634f6f246d10bcfde29b03e9df3f2e5844e392a9572ef64ec6fa38cb"
+  },
+  {
+    "id": "38",
+    "title": "Phân tích nguồn lực và chi phí",
+    "route": "/analytics",
+    "file": "ui/PEOPLE_38.png",
+    "sha256": "0cac8a12cfe4434fe6e741ce2e2b74341abc23eafd68dafc051aa3fce57eeee4"
+  },
+  {
+    "id": "39",
+    "title": "AI Agent và vòng lặp cải tiến",
+    "route": "/agents",
+    "file": "ui/PEOPLE_39.png",
+    "sha256": "50399a649a63b90983a3364c2662e5d690724c2c9f96032a2a79c5e8a9d8d000"
+  },
+  {
+    "id": "40",
+    "title": "Quản trị, tích hợp và bảo vệ dữ liệu",
+    "route": "/settings",
+    "file": "ui/PEOPLE_40.png",
+    "sha256": "7ebe8f228924fabeb676041cddce0deb0e100a314b940e070ed67973fd7fae4b"
+  }
+]

@@ -1,0 +1,71 @@
+{
+  "fixture_only": true,
+  "live_rule_pack": false,
+  "currency": "VND",
+  "employee_code": "NV001",
+  "payroll": {
+    "base": "18000000",
+    "allowance": "1000000",
+    "bonus": "1000000",
+    "gross": "20000000",
+    "employee_insurance_input": "1890000",
+    "personal_relief_input": "15500000",
+    "tax_base": "2610000",
+    "pit": "130500",
+    "net": "17979500",
+    "assumptions": [
+      "All demo earnings taxable",
+      "Insurance supplied as approved input; no universal rate assumption",
+      "Resident, no dependants, illustrative 5% bracket",
+      "No other deductions or reimbursements"
+    ]
+  },
+  "time": {
+    "scheduled_minutes": 10560,
+    "work_minutes": 10080,
+    "paid_leave_minutes": 480,
+    "paid_regular_minutes": 10560,
+    "overtime_minutes": 0
+  },
+  "leave": {
+    "opening": "4",
+    "accrual": "10",
+    "used": "6",
+    "reserved": "2",
+    "available": "6"
+  },
+  "scorecard": {
+    "actual": [
+      "110",
+      "90",
+      "100"
+    ],
+    "target": [
+      "100",
+      "100",
+      "100"
+    ],
+    "weights": [
+      "0.5",
+      "0.3",
+      "0.2"
+    ],
+    "cap": "120",
+    "expected_score": "102",
+    "missing_case": {
+      "missing_index": 1,
+      "coverage": "0.7",
+      "final_score": null
+    }
+  },
+  "payments": {
+    "obligations": 10,
+    "amount_each": "10000000",
+    "settled_count": 8,
+    "failed_count": 1,
+    "unknown_count": 1,
+    "total": "100000000",
+    "settled": "80000000",
+    "outstanding": "20000000"
+  }
+}

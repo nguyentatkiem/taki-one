@@ -1,0 +1,155 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "TAKI PEOPLE OS Agent Output",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "task_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "status": {
+      "enum": [
+        "complete",
+        "needs_review",
+        "insufficient_data",
+        "blocked"
+      ]
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "tenant_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "legal_entity_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "resource_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "required": [
+        "tenant_id",
+        "legal_entity_id",
+        "resource_ids"
+      ]
+    },
+    "observations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "evidence_refs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "snapshot_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "locator": {
+                  "type": "string"
+                },
+                "as_of": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "snapshot_id",
+                "locator",
+                "as_of"
+              ]
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "text",
+          "evidence_refs"
+        ]
+      }
+    },
+    "proposals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "action_type": {
+            "enum": [
+              "data_fix_draft",
+              "time_correction_draft",
+              "roster_draft",
+              "payroll_issue",
+              "policy_review_task",
+              "coaching_draft",
+              "analytics_hypothesis",
+              "lesson_draft"
+            ]
+          },
+          "target_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expected_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "rationale": {
+            "type": "string"
+          },
+          "required_human_role": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action_type",
+          "target_id",
+          "expected_version",
+          "rationale",
+          "required_human_role"
+        ]
+      }
+    },
+    "missing_inputs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "assumptions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "schema_version",
+    "task_id",
+    "status",
+    "scope",
+    "observations",
+    "proposals",
+    "missing_inputs",
+    "assumptions"
+  ]
+}

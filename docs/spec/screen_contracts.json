@@ -1,0 +1,2235 @@
+[
+  {
+    "id": "01",
+    "title": "Tổng quan nhân sự",
+    "route": "/overview",
+    "nav": "Tổng quan",
+    "purpose": "Theo dõi nguồn lực, công, quỹ lương và hiệu suất theo phạm vi.",
+    "fields": [
+      {
+        "name": "period",
+        "type": "month"
+      },
+      {
+        "name": "entity_id",
+        "type": "uuid"
+      },
+      {
+        "name": "headcount",
+        "type": "integer"
+      },
+      {
+        "name": "gross_forecast",
+        "type": "money"
+      },
+      {
+        "name": "exceptions",
+        "type": "integer"
+      },
+      {
+        "name": "kpi_coverage",
+        "type": "percent"
+      }
+    ],
+    "actions": [
+      "Lọc đơn vị",
+      "Mở ngoại lệ",
+      "Xuất báo cáo"
+    ],
+    "rule": "Chỉ xem tổng lương khi có quyền; không suy ra hiệu suất từ thời gian online.",
+    "api": [
+      "GET /overview",
+      "POST /report-jobs"
+    ],
+    "layout": "Dashboard established;120staff units24/36/30/30,2.40tỷgross forecast,8exceptions,86%KPIcoverage.",
+    "interaction": "Bộ lọc pháp nhân, đơn vị và kỳ dùng URL state. Click KPI mở drill-down giữ scope và định nghĩa. Xuất tạo job có quyền, watermark và expiry; không xuất salary khi chỉ có quyền aggregate.",
+    "roles": "Lãnh đạo/HR theo scope",
+    "states": "Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.",
+    "acceptance": [
+      "Chỉ xem tổng lương khi có quyền; không suy ra hiệu suất từ thời gian online.",
+      "Thay scope hoặc hết quyền không giữ dữ liệu nhạy cảm từ response cũ.",
+      "Mutation đúng version và idempotency; lỗi không tạo kết quả thành công giả.",
+      "Keyboard/mobile có label, focus và cách mở evidence trước xác nhận."
+    ]
+  },
+  {
+    "id": "02",
+    "title": "Cơ cấu tổ chức và định biên",
+    "route": "/organization",
+    "nav": "Tổ chức",
+    "purpose": "Quản lý pháp nhân, chi nhánh, phòng ban, vị trí và quản lý trực tiếp theo thời gian.",
+    "fields": [
+      {
+        "name": "unit_id",
+        "type": "uuid"
+      },
+      {
+        "name": "parent_id",
+        "type": "uuid?"
+      },
+      {
+        "name": "effective_from",
+        "type": "date"
+      },
+      {
+        "name": "position_id",
+        "type": "uuid"
+      },
+      {
+        "name": "capacity",
+        "type": "decimal"
+      },
+      {
+        "name": "manager_id",
+        "type": "uuid?"
+      }
+    ],
+    "actions": [
+      "Thêm đơn vị",
+      "Mô phỏng điều chuyển",
+      "Duyệt phiên bản"
+    ],
+    "rule": "Cấm vòng lặp cây tổ chức; thay quản lý không cấp quyền hồi tố vào lương.",
+    "api": [
+      "GET /org-units",
+      "POST /org-changes",
+      "POST /org-changes/{id}/approve"
+    ],
+    "layout": "Large org chart TAKIGROUP Marketing24 Sales36 Đào tạo30 Vận hành30. Right position plan table and dated transfer preview. Tabs Sơ đồ/Vị trí/Định biên/Lịch sử. No actual salary.",
+    "interaction": "Mô phỏng điều chuyển cho xem trước thay đổi manager, cost center và quyền. Commit cần org version hiện tại; nếu cây đổi trong lúc xem, trả conflict và yêu cầu mô phỏng lại.",
+    "roles": "HR tổ chức",
+    "states": "Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.",
+    "acceptance": [
+      "Cấm vòng lặp cây tổ chức; thay quản lý không cấp quyền hồi tố vào lương.",
+      "Thay scope hoặc hết quyền không giữ dữ liệu nhạy cảm từ response cũ.",
+      "Mutation đúng version và idempotency; lỗi không tạo kết quả thành công giả.",
+      "Keyboard/mobile có label, focus và cách mở evidence trước xác nhận."
+    ]
+  },
+  {
+    "id": "03",
+    "title": "Danh sách nhân sự",
+    "route": "/employees",
+    "nav": "Nhân sự",
+    "purpose": "Một mã người với nhiều quan hệ lao động hợp lệ; tìm kiếm và nhập hồ sơ có kiểm tra.",
+    "fields": [
+      {
+        "name": "person_id",
+        "type": "uuid"
+      },
+      {
+        "name": "employee_code",
+        "type": "string"
+      },
+      {
+        "name": "employment_id",
+        "type": "uuid"
+      },
+      {
+        "name": "unit_id",
+        "type": "uuid"
+      },
+      {
+        "name": "status",
+        "type": "enum"
+      },
+      {
+        "name": "hire_date",
+        "type": "date"
+      }
+    ],
+    "actions": [
+      "Thêm nhân sự",
+      "Nhập Excel",
+      "Xuất theo quyền"
+    ],
+    "rule": "Không dùng số điện thoại làm khóa người; trùng hồ sơ cần đối soát.",
+    "api": [
+      "GET /employees",
+      "POST /employee-imports",
+      "POST /employees"
+    ],
+    "layout": "Dense employee directory table8fakeemployees names An,Bình,Chi,Dũng,Hà,Long,Minh,Trang. Columns mã,đơn vị,chức danh,ngày vào,trạng thái,manager; filterunit/status;120headcount. Import preview drawer show2duplicates no salary.",
+    "interaction": "Import mở mapping, preview hàng hợp lệ/lỗi và duplicate candidate; chỉ commit sau lựa chọn. List có pagination, bulk selection nêu rõ toàn bộ kết quả hay trang hiện tại; export theo field scope.",
+    "roles": "HR hồ sơ",
+    "states": "Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.",
+    "acceptance": [
+      "Không dùng số điện thoại làm khóa người; trùng hồ sơ cần đối soát.",
+      "Thay scope hoặc hết quyền không giữ dữ liệu nhạy cảm từ response cũ.",
+      "Mutation đúng version và idempotency; lỗi không tạo kết quả thành công giả.",
+      "Keyboard/mobile có label, focus và cách mở evidence trước xác nhận."
+    ]
+  },
+  {
+    "id": "04",
+    "title": "Hồ sơ nhân sự 360",
+    "route": "/employees/:id",
+    "nav": "Nhân sự",
+    "purpose": "Theo dõi hợp đồng, lịch sử vị trí, hồ sơ và thông tin cá nhân có quyền theo trường.",
+    "fields": [
+      {
+        "name": "person_id",
+        "type": "uuid"
+      },
+      {
+        "name": "display_name",
+        "type": "string"
+      },
+      {
+        "name": "birth_date",
+        "type": "date?"
+      },
+      {
+        "name": "bank_account",
+        "type": "secret"
+      },
+      {
+        "name": "emergency_contact",
+        "type": "restricted"
+      },
+      {
+        "name": "document_id",
+        "type": "uuid?"
+      }
+    ],
+    "actions": [
+      "Cập nhật hồ sơ",
+      "Gửi yêu cầu thay đổi",
+      "Xem lịch sử"
+    ],
+    "rule": "Thông tin ngân hàng và định danh được che; quản lý không mặc nhiên xem dữ liệu nhạy cảm.",
+    "api": [
+      "GET /employees/{id}",
+      "POST /employee-changes",
+      "GET /employees/{id}/history"
+    ],
+    "layout": "Profile Nguyễn An NV001 fake. Tabs Tổng quan/Hợp đồng/Hồ sơ/Lịch sử/Quyền. Rolemanager, bank ***4821hidden and personalIDmasked, timeline promotions,datechanges; nohealth orprotectedattribute scores.",
+    "interaction": "Chỉnh hồ sơ nhạy cảm tạo change request, không ghi thẳng từ form self-service. Tab lịch sử đọc theo as_of. Tài liệu mở signed URL sau recheck; số tài khoản masked mặc định.",
+    "roles": "HR hoặc bản thân theo field scope",
+    "states": "Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.",
+    "acceptance": [
+      "Thông tin ngân hàng và định danh được che; quản lý không mặc nhiên xem dữ liệu nhạy cảm.",
+      "Thay scope hoặc hết quyền không giữ dữ liệu nhạy cảm từ response cũ.",
+      "Mutation đúng version và idempotency; lỗi không tạo kết quả thành công giả.",
+      "Keyboard/mobile có label, focus và cách mở evidence trước xác nhận."
+    ]
+  },
+  {
+    "id": "05",
+    "title": "Tiếp nhận và thử việc",
+    "route": "/onboarding",
+    "nav": "Nhân sự",
+    "purpose": "Điều phối nhận việc, tài khoản, tài sản, tài liệu và đánh giá thử việc.",
+    "fields": [
+      {
+        "name": "case_id",
+        "type": "uuid"
+      },
+      {
+        "name": "start_date",
+        "type": "date"
+      },
+      {
+        "name": "template_id",
+        "type": "uuid"
+      },
+      {
+        "name": "task_owner",
+        "type": "uuid"
+      },
+      {
+        "name": "due_date",
+        "type": "date"
+      },
+      {
+        "name": "probation_review",
+        "type": "enum"
+      }
+    ],
+    "actions": [
+      "Tạo checklist",
+      "Giao việc",
+      "Gửi đánh giá"
+    ],
+    "rule": "Đánh giá thử việc cần người chịu trách nhiệm; agent không tự xác nhận hoặc chấm dứt.",
+    "api": [
+      "GET /onboarding-cases",
+      "POST /onboarding-cases",
+      "PATCH /onboarding-tasks/{id}"
+    ],
+    "layout": "Kanban onboarding Chuẩn bị/Ngày đầu/Tuần đầu/Chờ đánh giá,4fakehires. Right checklist account,laptop,contract,policytraining. Progress7/10tasks70%. Human probation review pending.",
+    "interaction": "Tạo case từ template version. Giao task có owner/due date, dependency và trạng thái; kéo thẻ không bỏ qua gate. Đánh giá thử việc mở form rubric và người phụ trách, không tự đổi employment.",
+    "roles": "HR và quản lý được giao",
+    "states": "Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.",
+    "acceptance": [
+      "Đánh giá thử việc cần người chịu trách nhiệm; agent không tự xác nhận hoặc chấm dứt.",
+      "Thay scope hoặc hết quyền không giữ dữ liệu nhạy cảm từ response cũ.",
+      "Mutation đúng version và idempotency; lỗi không tạo kết quả thành công giả.",
+      "Keyboard/mobile có label, focus và cách mở evidence trước xác nhận."
+    ]
+  },
+  {
+    "id": "06",
+    "title": "Hợp đồng và hồ sơ lao động",
+    "route": "/contracts",
+    "nav": "Nhân sự",
+    "purpose": "Quản lý phiên bản hợp đồng, phụ lục, thời hạn và bằng chứng ký.",
+    "fields": [
+      {
+        "name": "employment_id",
+        "type": "uuid"
+      },
+      {
+        "name": "contract_type",
+        "type": "enum"
+      },
+      {
+        "name": "start_date",
+        "type": "date"
+      },
+      {
+        "name": "end_date",
+        "type": "date?"
+      },
+      {
+        "name": "version",
+        "type": "integer"
+      },
+      {
+        "name": "signature_state",
+        "type": "enum"
+      }
+    ],
+    "actions": [
+      "Tạo phụ lục",
+      "Xem khác biệt",
+      "Gửi quy trình ký"
+    ],
+    "rule": "Bản nháp không thay hợp đồng hiệu lực; chữ ký cần nhà cung cấp đã xác minh.",
+    "api": [
+      "GET /contracts",
+      "POST /contract-versions",
+      "POST /signature-jobs"
+    ],
+    "layout": "Contractlist expiring30days, detailpanel old/new salaryterms showingmaskedrestricted, timeline Draft/Review/Signature/Effective. Badge e-signconnector Chưa cấu hình disabledsend.",
+    "interaction": "Tạo phụ lục kế thừa phiên bản đang có, hiển thị diff. Trình ký chỉ bật khi capability verified và người ký đúng vai trò. Expiry filter loại hợp đồng không xác định thời hạn không có ngày hết hạn.",
+    "roles": "HR hợp đồng",
+    "states": "Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.",
+    "acceptance": [
+      "Bản nháp không thay hợp đồng hiệu lực; chữ ký cần nhà cung cấp đã xác minh.",
+      "Thay scope hoặc hết quyền không giữ dữ liệu nhạy cảm từ response cũ.",
+      "Mutation đúng version và idempotency; lỗi không tạo kết quả thành công giả.",
+      "Keyboard/mobile có label, focus và cách mở evidence trước xác nhận."
+    ]
+  },
+  {
+    "id": "07",
+    "title": "Cơ cấu thu nhập và lịch sử lương",
+    "route": "/compensation",
+    "nav": "Tính lương",
+    "purpose": "Quản lý lương vị trí, phụ cấp và khoản biến đổi theo khoảng hiệu lực.",
+    "fields": [
+      {
+        "name": "employment_id",
+        "type": "uuid"
+      },
+      {
+        "name": "component_code",
+        "type": "string"
+      },
+      {
+        "name": "amount",
+        "type": "money"
+      },
+      {
+        "name": "effective_from",
+        "type": "date"
+      },
+      {
+        "name": "effective_to",
+        "type": "date?"
+      },
+      {
+        "name": "tax_class",
+        "type": "enum"
+      },
+      {
+        "name": "insurance_class",
+        "type": "enum"
+      }
+    ],
+    "actions": [
+      "Đề xuất điều chỉnh",
+      "So sánh phiên bản",
+      "Gửi duyệt"
+    ],
+    "rule": "Lương hợp đồng, thu nhập chịu thuế và nền đóng bảo hiểm là ba khái niệm riêng.",
+    "api": [
+      "GET /compensation",
+      "POST /compensation-changes",
+      "POST /compensation-changes/{id}/submit"
+    ],
+    "layout": "HRpayroll role. EmployeeNV001 base18.000.000 allowance1.000.000 expectedvariable1.000.000 total20.000.000. Timeline effective dates. Componenttable taxable/insuranceflags 'Theo hồ sơ quy tắc'. No automatic KPI deduction.",
+    "interaction": "Form thành phần lương chọn effective range, nguồn hợp đồng và classification. Preview mô phỏng ảnh hưởng kỳ hiện tại/tương lai; gửi duyệt khóa hash, sửa tiếp tạo revision khác.",
+    "roles": "C&B có salary scope",
+    "states": "Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.",
+    "acceptance": [
+      "Lương hợp đồng, thu nhập chịu thuế và nền đóng bảo hiểm là ba khái niệm riêng.",
+      "Thay scope hoặc hết quyền không giữ dữ liệu nhạy cảm từ response cũ.",
+      "Mutation đúng version và idempotency; lỗi không tạo kết quả thành công giả.",
+      "Keyboard/mobile có label, focus và cách mở evidence trước xác nhận."
+    ]
+  },
+  {
+    "id": "08",
+    "title": "Nghỉ việc và bàn giao",
+    "route": "/offboarding",
+    "nav": "Nhân sự",
+    "purpose": "Bàn giao công việc, thu hồi quyền, tài sản và chốt các khoản cần thanh toán.",
+    "fields": [
+      {
+        "name": "case_id",
+        "type": "uuid"
+      },
+      {
+        "name": "last_work_date",
+        "type": "date"
+      },
+      {
+        "name": "handover_owner",
+        "type": "uuid"
+      },
+      {
+        "name": "asset_state",
+        "type": "enum"
+      },
+      {
+        "name": "final_run_id",
+        "type": "uuid?"
+      },
+      {
+        "name": "retention_rule_id",
+        "type": "uuid"
+      }
+    ],
+    "actions": [
+      "Mở hồ sơ",
+      "Kiểm tra bàn giao",
+      "Đề xuất kỳ cuối"
+    ],
+    "rule": "Không tự giữ toàn bộ lương vì thiếu tài sản; khoản tranh chấp có quy trình riêng.",
+    "api": [
+      "GET /offboarding-cases",
+      "POST /offboarding-cases",
+      "POST /final-pay-previews"
+    ],
+    "layout": "OffboardingcaseemployeeNV018, timeline assets/account/accesshandover finalpay. Split payrollowed vsdisputedasset separate. Retention panel keep legalrecords vsdeleteunneeded personaldata; checklist explicitreview.",
+    "interaction": "Wizard bàn giao theo task và người nhận. Final-pay preview tách khoản xác định phải trả và khoản tranh chấp cần xử lý. Thu hồi quyền có thời điểm và trạng thái provider, không coi đã thu hồi vì đã gửi.",
+    "roles": "HR và các bên bàn giao",
+    "states": "Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.",
+    "acceptance": [
+      "Không tự giữ toàn bộ lương vì thiếu tài sản; khoản tranh chấp có quy trình riêng.",
+      "Thay scope hoặc hết quyền không giữ dữ liệu nhạy cảm từ response cũ.",
+      "Mutation đúng version và idempotency; lỗi không tạo kết quả thành công giả.",
+      "Keyboard/mobile có label, focus và cách mở evidence trước xác nhận."
+    ]
+  },
+  {
+    "id": "09",
+    "title": "Cổng nhân viên và ứng dụng di động",
+    "route": "/me",
+    "nav": "Nhân sự",
+    "purpose": "Nhân viên tự xem lịch, công, phép, phiếu lương và yêu cầu của mình.",
+    "fields": [
+      {
+        "name": "employment_id",
+        "type": "uuid"
+      },
+      {
+        "name": "next_shift",
+        "type": "object?"
+      },
+      {
+        "name": "leave_balance",
+        "type": "decimal"
+      },
+      {
+        "name": "request_count",
+        "type": "integer"
+      },
+      {
+        "name": "payslip_id",
+        "type": "uuid?"
+      },
+      {
+        "name": "notice_ack",
+        "type": "boolean"
+      }
+    ],
+    "actions": [
+      "Xem công",
+      "Xin nghỉ",
+      "Mở phiếu lương"
+    ],
+    "rule": "Backend tự xác định nhân viên từ phiên đăng nhập; không tin employee_id do client gửi.",
+    "api": [
+      "GET /me",
+      "GET /me/requests",
+      "POST /me/profile-requests"
+    ],
+    "layout": "Employeeportal withdesktopcards + mobilephone390pxpreview. Today08:30–17:30, leavebalance6days, requests2, payslipprivateicon. Quickactions Chấm công/Xin nghỉ/Giải trình. No coworkerdata.",
+    "interaction": "Trang tự xác định người dùng, không có bộ lọc chọn nhân viên khác. Chấm công mở S15; xin nghỉ mở form S17; phiếu lương yêu cầu step-up khi policy yêu cầu. Mobile giữ privacy khi chuyển app.",
+    "roles": "Nhân viên bản thân",
+    "states": "Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.",
+    "acceptance": [
+      "Backend tự xác định nhân viên từ phiên đăng nhập; không tin employee_id do client gửi.",
+      "Thay scope hoặc hết quyền không giữ dữ liệu nhạy cảm từ response cũ.",
+      "Mutation đúng version và idempotency; lỗi không tạo kết quả thành công giả.",
+      "Keyboard/mobile có label, focus và cách mở evidence trước xác nhận."
+    ]
+  },
+  {
+    "id": "10",
+    "title": "Hộp phê duyệt và ủy quyền",
+    "route": "/approvals",
+    "nav": "Quản trị",
+    "purpose": "Xử lý phê duyệt thống nhất, thay thế có thời hạn và tách người lập/người duyệt.",
+    "fields": [
+      {
+        "name": "request_id",
+        "type": "uuid"
+      },
+      {
+        "name": "request_type",
+        "type": "enum"
+      },
+      {
+        "name": "request_hash",
+        "type": "string"
+      },
+      {
+        "name": "approver_id",
+        "type": "uuid"
+      },
+      {
+        "name": "delegated_until",
+        "type": "datetime?"
+      },
+      {
+        "name": "decision",
+        "type": "enum"
+      }
+    ],
+    "actions": [
+      "Xem bằng chứng",
+      "Duyệt",
+      "Yêu cầu sửa"
+    ],
+    "rule": "Không tự duyệt thay đổi lương của chính mình; sửa dữ liệu sau duyệt làm mất hiệu lực approval.",
+    "api": [
+      "GET /approvals",
+      "POST /approvals/{id}/decisions",
+      "POST /delegations"
+    ],
+    "layout": "Approvalinbox tabs Nghỉ phép/Sửa công/Lương/KPI. Selectedsalarychange diff beforeafter, scope,hash,reason. Buttons approve/requestchanges. Selfapprovalwarning clear disabled self. Delegationcalendar limiteduntil30/11.",
+    "interaction": "Chọn yêu cầu mở evidence, before/after và tác động. Nút duyệt disabled khi tự duyệt, stale hash hoặc delegation hết hạn; cần reason cho reject/return. Bulk approval chỉ cho loại và scope tương thích.",
+    "roles": "Người duyệt đúng scope",
+    "states": "Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.",
+    "acceptance": [
+      "Không tự duyệt thay đổi lương của chính mình; sửa dữ liệu sau duyệt làm mất hiệu lực approval.",
+      "Thay scope hoặc hết quyền không giữ dữ liệu nhạy cảm từ response cũ.",
+      "Mutation đúng version và idempotency; lỗi không tạo kết quả thành công giả.",
+      "Keyboard/mobile có label, focus và cách mở evidence trước xác nhận."
+    ]
+  },
+  {
+    "id": "11",
+    "title": "Tổng quan chấm công",
+    "route": "/attendance",
+    "nav": "Chấm công",
+    "purpose": "Quan sát công theo ca được phân và tình trạng dữ liệu thiết bị.",
+    "fields": [
+      {
+        "name": "business_date",
+        "type": "date"
+      },
+      {
+        "name": "scheduled_count",
+        "type": "integer"
+      },
+      {
+        "name": "present_count",
+        "type": "integer"
+      },
+      {
+        "name": "approved_leave_count",
+        "type": "integer"
+      },
+      {
+        "name": "unresolved_count",
+        "type": "integer"
+      },
+      {
+        "name": "sync_state",
+        "type": "enum"
+      }
+    ],
+    "actions": [
+      "Lọc ca",
+      "Mở thiếu log",
+      "Đồng bộ"
+    ],
+    "rule": "Chưa có log không đồng nghĩa vắng mặt; mẫu số là người được phân ca.",
+    "api": [
+      "GET /attendance-summary",
+      "POST /device-syncs",
+      "GET /attendance-exceptions"
+    ],
+    "layout": "Dailyattendance scheduled100, present88, approvedleave6, unresolved6 asdisjointcounts. Statusdevice lastsync09:05 partial. Branchtable and dailyheatmap. Warning Chưa đủ log,chưa kết luận vắng.",
+    "interaction": "Cards có mẫu số người được phân ca và source freshness. Chọn missing mở ngoại lệ, không tô thành absence cuối cùng. Sync tạo job và refresh trạng thái riêng thay vì spinner toàn màn.",
+    "roles": "HR công/quản lý đội",
+    "states": "Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.",
+    "acceptance": [
+      "Chưa có log không đồng nghĩa vắng mặt; mẫu số là người được phân ca.",
+      "Thay scope hoặc hết quyền không giữ dữ liệu nhạy cảm từ response cũ.",
+      "Mutation đúng version và idempotency; lỗi không tạo kết quả thành công giả.",
+      "Keyboard/mobile có label, focus và cách mở evidence trước xác nhận."
+    ]
+  },
+  {
+    "id": "12",
+    "title": "Nhật ký chấm công gốc",
+    "route": "/attendance/events",
+    "nav": "Chấm công",
+    "purpose": "Lưu sự kiện gốc bất biến, đối soát thiết bị và đồng hồ lệch.",
+    "fields": [
+      {
+        "name": "event_id",
+        "type": "uuid"
+      },
+      {
+        "name": "device_event_id",
+        "type": "string"
+      },
+      {
+        "name": "employee_code",
+        "type": "string"
+      },
+      {
+        "name": "occurred_at",
+        "type": "datetime"
+      },
+      {
+        "name": "received_at",
+        "type": "datetime"
+      },
+      {
+        "name": "direction",
+        "type": "enum"
+      },
+      {
+        "name": "source",
+        "type": "enum"
+      }
+    ],
+    "actions": [
+      "Lọc sự kiện",
+      "Xem payload đã che",
+      "Đối soát"
+    ],
+    "rule": "Không sửa/xóa log gốc để làm đẹp bảng công; correction là sự kiện mới.",
+    "api": [
+      "GET /attendance-events",
+      "GET /attendance-events/{id}",
+      "POST /event-reconciliations"
+    ],
+    "layout": "Rawlogtable IN/OUT timestamp device timevsreceivedtime source terminalA/mobile, duplicateflag. Rightimmutableeventdetails sourcehash andclockdrift+180sec. No facephoto. Disablededitraw.",
+    "interaction": "Filter theo occurred/received time khác nhau. Event detail chỉ đọc, raw payload đã che. Dedupe hoặc drift mở evidence; người dùng không có nút sửa timestamp gốc.",
+    "roles": "Time admin/read-only auditor",
+    "states": "Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.",
+    "acceptance": [
+      "Không sửa/xóa log gốc để làm đẹp bảng công; correction là sự kiện mới.",
+      "Thay scope hoặc hết quyền không giữ dữ liệu nhạy cảm từ response cũ.",
+      "Mutation đúng version và idempotency; lỗi không tạo kết quả thành công giả.",
+      "Keyboard/mobile có label, focus và cách mở evidence trước xác nhận."
+    ]
+  },
+  {
+    "id": "13",
+    "title": "Thư viện ca và quy tắc công",
+    "route": "/shifts",
+    "nav": "Ca làm",
+    "purpose": "Định nghĩa ca thường, ca đêm, nghỉ giữa ca và cửa sổ ghép log.",
+    "fields": [
+      {
+        "name": "shift_id",
+        "type": "uuid"
+      },
+      {
+        "name": "start_local",
+        "type": "time"
+      },
+      {
+        "name": "end_local",
+        "type": "time"
+      },
+      {
+        "name": "cross_midnight",
+        "type": "boolean"
+      },
+      {
+        "name": "breaks",
+        "type": "array"
+      },
+      {
+        "name": "paid_minutes",
+        "type": "integer"
+      },
+      {
+        "name": "timezone",
+        "type": "string"
+      }
+    ],
+    "actions": [
+      "Tạo ca",
+      "Mô phỏng",
+      "Lưu phiên bản"
+    ],
+    "rule": "Không cố định mọi ngày là 8 giờ hoặc mọi tháng là 26 công; ca đêm được tách đoạn.",
+    "api": [
+      "GET /shift-templates",
+      "POST /shift-templates",
+      "POST /shift-simulations"
+    ],
+    "layout": "Shiftbuilder day08:30–17:30 lunch12–13 unpaid yields480min. Secondnight22–06 crossmidnight. Timelinebreaks andpolicy. Simulation480min no guessed overtime.",
+    "interaction": "Time picker có timezone, qua ngày, break paid/unpaid và matching window. Simulate trên các ca biên trả segment rõ; save tạo revision, không đổi ca lịch sử đang được payroll tham chiếu.",
+    "roles": "Time admin",
+    "states": "Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.",
+    "acceptance": [
+      "Không cố định mọi ngày là 8 giờ hoặc mọi tháng là 26 công; ca đêm được tách đoạn.",
+      "Thay scope hoặc hết quyền không giữ dữ liệu nhạy cảm từ response cũ.",
+      "Mutation đúng version và idempotency; lỗi không tạo kết quả thành công giả.",
+      "Keyboard/mobile có label, focus và cách mở evidence trước xác nhận."
+    ]
+  },
+  {
+    "id": "14",
+    "title": "Xếp ca và đổi ca",
+    "route": "/rosters",
+    "nav": "Ca làm",
+    "purpose": "Xếp ca theo nhu cầu, kỹ năng, khả dụng và giới hạn thời gian làm việc.",
+    "fields": [
+      {
+        "name": "roster_id",
+        "type": "uuid"
+      },
+      {
+        "name": "week_start",
+        "type": "date"
+      },
+      {
+        "name": "employment_id",
+        "type": "uuid"
+      },
+      {
+        "name": "shift_id",
+        "type": "uuid"
+      },
+      {
+        "name": "coverage_required",
+        "type": "integer"
+      },
+      {
+        "name": "version",
+        "type": "integer"
+      }
+    ],
+    "actions": [
+      "Kéo ca",
+      "Đề xuất lịch",
+      "Công bố lịch"
+    ],
+    "rule": "AI chỉ đề xuất; công bố kiểm tra trùng ca, thời gian nghỉ và người có quyền.",
+    "api": [
+      "GET /rosters",
+      "POST /roster-simulations",
+      "POST /rosters/{id}/publish"
+    ],
+    "layout": "Weeklygrid Monday23Nov–29Nov,8people rows,day/night/offpills. Coverageplan6required5assignedonegap, conflictbadge overlapping. Rightchangerequestswapawaitapproval. Publishdisabledblocker.",
+    "interaction": "Drag shift chạy validate trước commit; conflict drawer nêu người/ngày/ràng buộc. AI proposal là lịch nháp. Publish yêu cầu version và giải quyết blocker; đổi ca có trạng thái người nhận và quản lý.",
+    "roles": "Quản lý lập lịch",
+    "states": "Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.",
+    "acceptance": [
+      "AI chỉ đề xuất; công bố kiểm tra trùng ca, thời gian nghỉ và người có quyền.",
+      "Thay scope hoặc hết quyền không giữ dữ liệu nhạy cảm từ response cũ.",
+      "Mutation đúng version và idempotency; lỗi không tạo kết quả thành công giả.",
+      "Keyboard/mobile có label, focus và cách mở evidence trước xác nhận."
+    ]
+  },
+  {
+    "id": "15",
+    "title": "Chấm công di động và địa điểm",
+    "route": "/clock",
+    "nav": "Chấm công",
+    "purpose": "Nhận check-in có kiểm soát, vị trí tại thời điểm thao tác và phương án thay thế.",
+    "fields": [
+      {
+        "name": "client_event_id",
+        "type": "uuid"
+      },
+      {
+        "name": "occurred_at",
+        "type": "datetime"
+      },
+      {
+        "name": "site_id",
+        "type": "uuid"
+      },
+      {
+        "name": "location_accuracy_m",
+        "type": "decimal?"
+      },
+      {
+        "name": "offline",
+        "type": "boolean"
+      },
+      {
+        "name": "proof_state",
+        "type": "enum"
+      }
+    ],
+    "actions": [
+      "Vào ca",
+      "Ra ca",
+      "Gửi giải trình"
+    ],
+    "rule": "Không theo dõi vị trí liên tục; sai số GPS hoặc mất mạng chuyển cần xác minh.",
+    "api": [
+      "POST /clock-events",
+      "GET /clock-sites",
+      "POST /clock-explanations"
+    ],
+    "layout": "Large mobileclockphoneleft, rightlocationpolicycard. UserNV001 workplaceHanoi,buttonVào ca, GPSaccuracy35m geofence100m, explicitlocationonlyatclock. Offlinequeue1 pendingnotconfirmed. AlternativeQR/timecorrection. No biometrics default.",
+    "interaction": "Vào/ra ca có trạng thái locating→pending→accepted hoặc needs_review. Offline lưu client UUID; UI không báo thành công server khi chưa sync. Location denied mở phương án thay thế; không chạy tracking nền.",
+    "roles": "Nhân viên bản thân",
+    "states": "Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.",
+    "acceptance": [
+      "Không theo dõi vị trí liên tục; sai số GPS hoặc mất mạng chuyển cần xác minh.",
+      "Thay scope hoặc hết quyền không giữ dữ liệu nhạy cảm từ response cũ.",
+      "Mutation đúng version và idempotency; lỗi không tạo kết quả thành công giả.",
+      "Keyboard/mobile có label, focus và cách mở evidence trước xác nhận."
+    ]
+  },
+  {
+    "id": "16",
+    "title": "Ngoại lệ và giải trình công",
+    "route": "/attendance/exceptions",
+    "nav": "Chấm công",
+    "purpose": "Đối soát thiếu log, trùng ca, dữ liệu muộn và yêu cầu bổ sung.",
+    "fields": [
+      {
+        "name": "exception_id",
+        "type": "uuid"
+      },
+      {
+        "name": "type",
+        "type": "enum"
+      },
+      {
+        "name": "evidence_ids",
+        "type": "array"
+      },
+      {
+        "name": "proposed_interval",
+        "type": "object?"
+      },
+      {
+        "name": "reason",
+        "type": "string"
+      },
+      {
+        "name": "decision",
+        "type": "enum"
+      }
+    ],
+    "actions": [
+      "Xem log",
+      "Đề xuất sửa",
+      "Duyệt giải trình"
+    ],
+    "rule": "Duyệt giữ nguyên bản gốc và tạo adjustment; không tự phạt tiền.",
+    "api": [
+      "GET /attendance-exceptions",
+      "POST /time-corrections",
+      "POST /time-corrections/{id}/approve"
+    ],
+    "layout": "Exceptionlist8:5missing2wrongshift1duplicate. Selected missingOUT rawIN08:28, proposedOUT17:31 manager evidence. Splitbeforeafter timeline. Chờ duyệt label, comment reason, no fines.",
+    "interaction": "Chọn case mở raw timeline, roster và evidence. Proposed interval có before/after và delta phút; approve đúng hash tạo adjustment. Kỳ locked mở nhánh hồi tố thay vì sửa trực tiếp.",
+    "roles": "HR công và quản lý có quyền",
+    "states": "Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.",
+    "acceptance": [
+      "Duyệt giữ nguyên bản gốc và tạo adjustment; không tự phạt tiền.",
+      "Thay scope hoặc hết quyền không giữ dữ liệu nhạy cảm từ response cũ.",
+      "Mutation đúng version và idempotency; lỗi không tạo kết quả thành công giả.",
+      "Keyboard/mobile có label, focus và cách mở evidence trước xác nhận."
+    ]
+  },
+  {
+    "id": "17",
+    "title": "Nghỉ phép và số dư",
+    "route": "/leave",
+    "nav": "Nghỉ phép",
+    "purpose": "Quản lý yêu cầu nghỉ, tích lũy, giữ chỗ, chuyển năm và đối soát số dư.",
+    "fields": [
+      {
+        "name": "leave_type",
+        "type": "enum"
+      },
+      {
+        "name": "from",
+        "type": "datetime"
+      },
+      {
+        "name": "to",
+        "type": "datetime"
+      },
+      {
+        "name": "requested_minutes",
+        "type": "integer"
+      },
+      {
+        "name": "opening",
+        "type": "decimal"
+      },
+      {
+        "name": "accrual",
+        "type": "decimal"
+      },
+      {
+        "name": "used",
+        "type": "decimal"
+      },
+      {
+        "name": "reserved",
+        "type": "decimal"
+      }
+    ],
+    "actions": [
+      "Xin nghỉ",
+      "Duyệt nghỉ",
+      "Xem sổ phép"
+    ],
+    "rule": "Số dư là ledger; nghỉ trùng ca chỉ trừ phần thời gian tương ứng, không trừ hai lần.",
+    "api": [
+      "GET /leave-balances",
+      "POST /leave-requests",
+      "POST /leave-requests/{id}/decide"
+    ],
+    "layout": "Leavecalendar+ledger. Cardsopening4 accrued10 used6 reserved2 available6days =4+10-6-2. Requesthalfday240min. Overlapcheckpaidholiday. Formtype/date/reasonprivate note.",
+    "interaction": "Form tính thời lượng theo lịch rồi mới submit; hiển thị available và reserved. Approve/cancel cập nhật ledger transactional. Nửa ngày chọn interval cụ thể, không đoán theo buổi trong mọi ca.",
+    "roles": "Nhân viên/quản lý/HR theo action",
+    "states": "Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.",
+    "acceptance": [
+      "Số dư là ledger; nghỉ trùng ca chỉ trừ phần thời gian tương ứng, không trừ hai lần.",
+      "Thay scope hoặc hết quyền không giữ dữ liệu nhạy cảm từ response cũ.",
+      "Mutation đúng version và idempotency; lỗi không tạo kết quả thành công giả.",
+      "Keyboard/mobile có label, focus và cách mở evidence trước xác nhận."
+    ]
+  },
+  {
+    "id": "18",
+    "title": "Làm thêm giờ và công tác",
+    "route": "/overtime",
+    "nav": "Chấm công",
+    "purpose": "Tách đề nghị, đồng ý, phê duyệt và thời gian thực tế; quản lý công tác riêng.",
+    "fields": [
+      {
+        "name": "request_id",
+        "type": "uuid"
+      },
+      {
+        "name": "requested_minutes",
+        "type": "integer"
+      },
+      {
+        "name": "approved_minutes",
+        "type": "integer"
+      },
+      {
+        "name": "actual_minutes",
+        "type": "integer?"
+      },
+      {
+        "name": "consent_ref",
+        "type": "uuid?"
+      },
+      {
+        "name": "day_type",
+        "type": "enum"
+      },
+      {
+        "name": "night_minutes",
+        "type": "integer"
+      }
+    ],
+    "actions": [
+      "Đề nghị OT",
+      "Đối soát thực tế",
+      "Duyệt kết quả"
+    ],
+    "rule": "OT đề nghị không phải giờ đã làm; tách giới hạn, đồng ý và cách trả lương.",
+    "api": [
+      "GET /overtime-requests",
+      "POST /overtime-requests",
+      "POST /overtime-reconciliations"
+    ],
+    "layout": "Tabs OT/Công tác/Remote. Selected request120min approved120 actual90 payable90afterreview. Monthlylimitpolicyindicator configurable notuniversal. Nightsegments andworkerconsentstatus clear.",
+    "interaction": "Request, consent, approval và actual nằm ở các cột riêng. Reconcile lấy time intervals và rule theo ngày; approved minutes không tự biến payable. Công tác/remote là tab workflow riêng không trừ phép.",
+    "roles": "Nhân viên/quản lý/HR",
+    "states": "Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.",
+    "acceptance": [
+      "OT đề nghị không phải giờ đã làm; tách giới hạn, đồng ý và cách trả lương.",
+      "Thay scope hoặc hết quyền không giữ dữ liệu nhạy cảm từ response cũ.",
+      "Mutation đúng version và idempotency; lỗi không tạo kết quả thành công giả.",
+      "Keyboard/mobile có label, focus và cách mở evidence trước xác nhận."
+    ]
+  },
+  {
+    "id": "19",
+    "title": "Bảng công tháng và truy vết",
+    "route": "/timesheets",
+    "nav": "Chấm công",
+    "purpose": "Tổng hợp phút làm, nghỉ hưởng lương, nghỉ không lương, OT và ngoại lệ.",
+    "fields": [
+      {
+        "name": "timesheet_id",
+        "type": "uuid"
+      },
+      {
+        "name": "period",
+        "type": "month"
+      },
+      {
+        "name": "regular_minutes",
+        "type": "integer"
+      },
+      {
+        "name": "paid_leave_minutes",
+        "type": "integer"
+      },
+      {
+        "name": "unpaid_minutes",
+        "type": "integer"
+      },
+      {
+        "name": "overtime_minutes",
+        "type": "integer"
+      },
+      {
+        "name": "version",
+        "type": "integer"
+      }
+    ],
+    "actions": [
+      "Mở ô công",
+      "Tính lại",
+      "Gửi xác nhận"
+    ],
+    "rule": "Không cộng chồng làm việc và nghỉ phép cùng một phút; tổng hợp có nguồn từng ô.",
+    "api": [
+      "GET /timesheets",
+      "POST /timesheet-calculations",
+      "POST /timesheets/{id}/submit"
+    ],
+    "layout": "Spreadsheetmonthly20rowscompact dates1–30. SelectedNV001 scheduled10560min actual10080 paidleave480 normalpaid10560,OT0. Drilldownonecell log+shift+leave andruleversion. Legendpresent/leave/pending.",
+    "interaction": "Click ô công mở drawer truy nguồn. Calculate tạo timesheet version; trạng thái missing/conflict có legend riêng. Nhân viên xác nhận hoặc phản hồi, người chốt thấy còn bao nhiêu case chưa giải quyết.",
+    "roles": "HR công và nhân viên theo scope",
+    "states": "Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.",
+    "acceptance": [
+      "Không cộng chồng làm việc và nghỉ phép cùng một phút; tổng hợp có nguồn từng ô.",
+      "Thay scope hoặc hết quyền không giữ dữ liệu nhạy cảm từ response cũ.",
+      "Mutation đúng version và idempotency; lỗi không tạo kết quả thành công giả.",
+      "Keyboard/mobile có label, focus và cách mở evidence trước xác nhận."
+    ]
+  },
+  {
+    "id": "20",
+    "title": "Khóa kỳ công và điều chỉnh hồi tố",
+    "route": "/time-periods",
+    "nav": "Chấm công",
+    "purpose": "Chốt snapshot để tính lương; phát sinh muộn tạo delta thay vì sửa kỳ đã chốt.",
+    "fields": [
+      {
+        "name": "period_id",
+        "type": "uuid"
+      },
+      {
+        "name": "cutoff_at",
+        "type": "datetime"
+      },
+      {
+        "name": "snapshot_hash",
+        "type": "string"
+      },
+      {
+        "name": "blocking_count",
+        "type": "integer"
+      },
+      {
+        "name": "locked_at",
+        "type": "datetime?"
+      },
+      {
+        "name": "adjustment_run_id",
+        "type": "uuid?"
+      }
+    ],
+    "actions": [
+      "Kiểm tra điều kiện",
+      "Khóa kỳ",
+      "Tạo điều chỉnh"
+    ],
+    "rule": "Payroll tham chiếu snapshot bất biến; dữ liệu muộn không âm thầm làm đổi phiếu lương đã phát.",
+    "api": [
+      "GET /time-periods",
+      "POST /time-periods/{id}/preflight",
+      "POST /time-periods/{id}/lock",
+      "POST /time-adjustments"
+    ],
+    "layout": "Periodclosewizard:120employees116ready4unresolved. DisableKhóa kỳ until4resolved. Sourceversions andlateeventexample delta+60minutesnextadjustment not overwrite. Signedconfirmationpanel.",
+    "interaction": "Preflight nêu population, nguồn, watermark và blockers. Lock disabled nếu chưa đủ. Late data tạo adjustment preview so snapshot; reopen trước payroll lock cần invalidation có tác động rõ.",
+    "roles": "Time closer",
+    "states": "Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.",
+    "acceptance": [
+      "Payroll tham chiếu snapshot bất biến; dữ liệu muộn không âm thầm làm đổi phiếu lương đã phát.",
+      "Thay scope hoặc hết quyền không giữ dữ liệu nhạy cảm từ response cũ.",
+      "Mutation đúng version và idempotency; lỗi không tạo kết quả thành công giả.",
+      "Keyboard/mobile có label, focus và cách mở evidence trước xác nhận."
+    ]
+  },
+  {
+    "id": "21",
+    "title": "Chính sách và công thức tiền lương",
+    "route": "/payroll/policies",
+    "nav": "Tính lương",
+    "purpose": "Thiết lập cấu phần, phương pháp tính, làm tròn, công chuẩn và quy chế thưởng.",
+    "fields": [
+      {
+        "name": "policy_id",
+        "type": "uuid"
+      },
+      {
+        "name": "version",
+        "type": "integer"
+      },
+      {
+        "name": "formula_ast",
+        "type": "object"
+      },
+      {
+        "name": "rounding",
+        "type": "enum"
+      },
+      {
+        "name": "effective_from",
+        "type": "date"
+      },
+      {
+        "name": "pay_basis",
+        "type": "enum"
+      }
+    ],
+    "actions": [
+      "Soạn công thức",
+      "Chạy bộ mẫu",
+      "Gửi duyệt"
+    ],
+    "rule": "Dùng DSL giới hạn và Decimal; không thực thi mã do LLM sinh trong payroll engine.",
+    "api": [
+      "GET /pay-policies",
+      "POST /pay-policies",
+      "POST /pay-policy-tests"
+    ],
+    "layout": "Formulaeditor blocks FixedSalary/Proration/Allowance/Bonus/Insurance/Tax/Net. Visualdiff and3sampletests. Noactualjavascript. Formula Net=gross-insurance-tax-otherauthorizeddeductions. Versiondraft.",
+    "interaction": "Formula builder chỉ cho toán tử/hàm đã allowlist, kiểm tra unit và dependency cycle. Test panel có golden cases và diff. Activate tách khỏi save; draft không ảnh hưởng live.",
+    "roles": "C&B policy maker/checker",
+    "states": "Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.",
+    "acceptance": [
+      "Dùng DSL giới hạn và Decimal; không thực thi mã do LLM sinh trong payroll engine.",
+      "Thay scope hoặc hết quyền không giữ dữ liệu nhạy cảm từ response cũ.",
+      "Mutation đúng version và idempotency; lỗi không tạo kết quả thành công giả.",
+      "Keyboard/mobile có label, focus và cách mở evidence trước xác nhận."
+    ]
+  },
+  {
+    "id": "22",
+    "title": "Bộ quy tắc thuế và bảo hiểm",
+    "route": "/statutory-rules",
+    "nav": "Thuế & BH",
+    "purpose": "Quản lý quy tắc theo quốc gia, đối tượng và hiệu lực cùng nguồn và người kiểm tra.",
+    "fields": [
+      {
+        "name": "jurisdiction",
+        "type": "string"
+      },
+      {
+        "name": "rule_type",
+        "type": "enum"
+      },
+      {
+        "name": "effective_from",
+        "type": "date"
+      },
+      {
+        "name": "payment_date_basis",
+        "type": "enum"
+      },
+      {
+        "name": "source_url",
+        "type": "string"
+      },
+      {
+        "name": "reviewer_id",
+        "type": "uuid?"
+      },
+      {
+        "name": "status",
+        "type": "enum"
+      }
+    ],
+    "actions": [
+      "Nạp văn bản",
+      "So sánh phiên bản",
+      "Kích hoạt"
+    ],
+    "rule": "Agent không tự thay luật hoặc tỷ lệ; profile chưa kiểm chứng chặn tính lương live.",
+    "api": [
+      "GET /rule-packs",
+      "POST /rule-pack-versions",
+      "POST /rule-packs/{id}/validate",
+      "POST /rule-packs/{id}/activate"
+    ],
+    "layout": "Rulepackconsole VN2026. TabsTNCN/BHXH/BHYT/BHTN/Lương tối thiểu. Sourcecards official109/2025,41/2024,293/2025. Status 'Cần chuyên viên xác minh', activatedisabled. Effectivedateandpaymentdate separate; no inventedrates.",
+    "interaction": "Rule source mở URL và snapshot. Compare theo đối tượng, ngày hiệu lực, tax-year/payment-date basis. Validate chạy fixtures; activate cần reviewer khác và profile đầy đủ. Chưa rõ thì needs_review.",
+    "roles": "Chuyên viên statutory + reviewer",
+    "states": "Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.",
+    "acceptance": [
+      "Agent không tự thay luật hoặc tỷ lệ; profile chưa kiểm chứng chặn tính lương live.",
+      "Thay scope hoặc hết quyền không giữ dữ liệu nhạy cảm từ response cũ.",
+      "Mutation đúng version và idempotency; lỗi không tạo kết quả thành công giả.",
+      "Keyboard/mobile có label, focus và cách mở evidence trước xác nhận."
+    ]
+  },
+  {
+    "id": "23",
+    "title": "Kỳ tính lương và bảng lương tổng",
+    "route": "/payroll/runs",
+    "nav": "Tính lương",
+    "purpose": "Tính payroll từ snapshot, hồ sơ hiệu lực và dữ liệu biến đổi đã duyệt.",
+    "fields": [
+      {
+        "name": "run_id",
+        "type": "uuid"
+      },
+      {
+        "name": "period",
+        "type": "month"
+      },
+      {
+        "name": "pay_date",
+        "type": "date"
+      },
+      {
+        "name": "input_hash",
+        "type": "string"
+      },
+      {
+        "name": "gross",
+        "type": "money"
+      },
+      {
+        "name": "deductions",
+        "type": "money"
+      },
+      {
+        "name": "net",
+        "type": "money"
+      },
+      {
+        "name": "status",
+        "type": "enum"
+      }
+    ],
+    "actions": [
+      "Tính thử",
+      "So sánh lần chạy",
+      "Gửi kiểm tra"
+    ],
+    "rule": "Tính lại tạo version mới; không coi bảng đã duyệt là đã chuyển tiền.",
+    "api": [
+      "GET /payroll-runs",
+      "POST /payroll-runs",
+      "POST /payroll-runs/{id}/calculate"
+    ],
+    "layout": "PayrollrunNov120employees. Totalsgross2.400.000.000 deductions240.000.000 net2.160.000.000. StatusDraftcalculated. Table6sampleemployees onlypartial notsumclaim. TabsExceptions/Differences/Inputs. No paidbadge.",
+    "interaction": "Wizard chọn pay group, kỳ hưởng, ngày trả và snapshot locked. Calculate trả job, progress theo employee; failed có retry phần chưa commit. Compare run mở component diff, không chỉ tổng gross.",
+    "roles": "C&B payroll maker",
+    "states": "Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.",
+    "acceptance": [
+      "Tính lại tạo version mới; không coi bảng đã duyệt là đã chuyển tiền.",
+      "Thay scope hoặc hết quyền không giữ dữ liệu nhạy cảm từ response cũ.",
+      "Mutation đúng version và idempotency; lỗi không tạo kết quả thành công giả.",
+      "Keyboard/mobile có label, focus và cách mở evidence trước xác nhận."
+    ]
+  },
+  {
+    "id": "24",
+    "title": "Phiếu tính lương và giải thích công thức",
+    "route": "/payroll/runs/:run/employees/:id",
+    "nav": "Tính lương",
+    "purpose": "Giải thích từ tổng thu nhập tới thực lĩnh bằng dòng tính xác định.",
+    "fields": [
+      {
+        "name": "gross",
+        "type": "money"
+      },
+      {
+        "name": "insurance_employee",
+        "type": "money"
+      },
+      {
+        "name": "taxable_income",
+        "type": "money"
+      },
+      {
+        "name": "personal_deduction",
+        "type": "money"
+      },
+      {
+        "name": "pit",
+        "type": "money"
+      },
+      {
+        "name": "net",
+        "type": "money"
+      },
+      {
+        "name": "calculation_trace",
+        "type": "array"
+      }
+    ],
+    "actions": [
+      "Xem nguồn",
+      "So sánh kỳ",
+      "Tạo yêu cầu điều chỉnh"
+    ],
+    "rule": "LLM chỉ diễn giải trace; không được tự tính thay engine hoặc sửa số.",
+    "api": [
+      "GET /payroll-calculations/{id}",
+      "GET /payroll-calculations/{id}/trace",
+      "POST /payroll-adjustment-requests"
+    ],
+    "layout": "Exact fixtureNV001 base18.000.000 allowance1.000.000 bonus1.000.000 gross20.000.000 employeeinsurance1.890.000 PIT130.500 net17.979.500. Calculationtaxbase2.610.000 after15.500.000personalrelief,rate5% DEMOonly. Righttrace snapshotTS11v3 compensationv2 policyDEMO. Huge legiblenumbers.",
+    "interaction": "Click mỗi dòng mở công thức, input exact, rounding, source revision và người duyệt. AI giải thích chỉ từ trace. Adjustment request gắn dòng gốc; không chỉnh trực tiếp net trên phiếu.",
+    "roles": "C&B hoặc bản thân khi được công bố",
+    "states": "Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.",
+    "acceptance": [
+      "LLM chỉ diễn giải trace; không được tự tính thay engine hoặc sửa số.",
+      "Thay scope hoặc hết quyền không giữ dữ liệu nhạy cảm từ response cũ.",
+      "Mutation đúng version và idempotency; lỗi không tạo kết quả thành công giả.",
+      "Keyboard/mobile có label, focus và cách mở evidence trước xác nhận."
+    ]
+  },
+  {
+    "id": "25",
+    "title": "Đối soát và kiểm tra bảng lương",
+    "route": "/payroll/validation",
+    "nav": "Tính lương",
+    "purpose": "Phát hiện sai khác, thiếu đầu vào và kiểm tra tổng; chuyên viên xử lý ngoại lệ.",
+    "fields": [
+      {
+        "name": "check_id",
+        "type": "uuid"
+      },
+      {
+        "name": "severity",
+        "type": "enum"
+      },
+      {
+        "name": "expected",
+        "type": "decimal?"
+      },
+      {
+        "name": "actual",
+        "type": "decimal?"
+      },
+      {
+        "name": "evidence_ids",
+        "type": "array"
+      },
+      {
+        "name": "resolution",
+        "type": "enum"
+      }
+    ],
+    "actions": [
+      "Mở sai khác",
+      "Giao xử lý",
+      "Chạy lại kiểm tra"
+    ],
+    "rule": "Cảnh báo không tự sửa; blocker chặn duyệt nhưng không âm thầm xóa nhân viên khỏi kỳ.",
+    "api": [
+      "GET /payroll-validations",
+      "POST /payroll-validations",
+      "POST /payroll-issues/{id}/resolve"
+    ],
+    "layout": "Payrollqualityconsole120records117pass3blocked. Threeissuesmissingbank,unapprovedbonus,rulepacknotverified. Variancegrossprior2.32bcurrent2.40b+80m. Totalgross=net+deductions greenreconcile. Approvaldisabled.",
+    "interaction": "Issue filter blocker/warning; drill-down nguồn và employee. Resolve bằng sửa input hoặc reason được policy chấp nhận; chạy lại validation. Waive blocker không có quyền không được gửi approval.",
+    "roles": "C&B checker",
+    "states": "Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.",
+    "acceptance": [
+      "Cảnh báo không tự sửa; blocker chặn duyệt nhưng không âm thầm xóa nhân viên khỏi kỳ.",
+      "Thay scope hoặc hết quyền không giữ dữ liệu nhạy cảm từ response cũ.",
+      "Mutation đúng version và idempotency; lỗi không tạo kết quả thành công giả.",
+      "Keyboard/mobile có label, focus và cách mở evidence trước xác nhận."
+    ]
+  },
+  {
+    "id": "26",
+    "title": "Thưởng KPI và hoa hồng",
+    "route": "/variable-pay",
+    "nav": "Tính lương",
+    "purpose": "Tính khoản biến đổi theo quy chế đã công bố, dữ liệu ghi nhận và trạng thái đủ điều kiện.",
+    "fields": [
+      {
+        "name": "scheme_id",
+        "type": "uuid"
+      },
+      {
+        "name": "earned_period",
+        "type": "month"
+      },
+      {
+        "name": "source_ref",
+        "type": "string"
+      },
+      {
+        "name": "eligible_amount",
+        "type": "money"
+      },
+      {
+        "name": "rate",
+        "type": "decimal"
+      },
+      {
+        "name": "vesting_status",
+        "type": "enum"
+      },
+      {
+        "name": "approved_amount",
+        "type": "money"
+      }
+    ],
+    "actions": [
+      "Nhập nguồn",
+      "Mô phỏng thưởng",
+      "Duyệt khoản biến đổi"
+    ],
+    "rule": "Không giảm lương đã hưởng vì điểm KPI thấp; hoa hồng hoàn/hủy theo quy chế hợp lệ và phiên bản.",
+    "api": [
+      "GET /bonus-schemes",
+      "POST /bonus-simulations",
+      "POST /variable-pay-approvals"
+    ],
+    "layout": "Commissionexample collectedeligible200.000.000 x2%=4.000.000, hold20.000.000excluded notsubtractedagain. KPItierbonusseparate. Tableearned/approved/payperiod. Policyversionand CRM evidence IDs noautocutbase.",
+    "interaction": "Mô phỏng scheme hiển thị giao dịch included/excluded và lý do. Approve khóa earning snapshot; payout theo kỳ được chọn. Return/refund tạo linked adjustment, không trừ lại full transaction đã điều chỉnh.",
+    "roles": "C&B và chủ quy chế thưởng",
+    "states": "Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.",
+    "acceptance": [
+      "Không giảm lương đã hưởng vì điểm KPI thấp; hoa hồng hoàn/hủy theo quy chế hợp lệ và phiên bản.",
+      "Thay scope hoặc hết quyền không giữ dữ liệu nhạy cảm từ response cũ.",
+      "Mutation đúng version và idempotency; lỗi không tạo kết quả thành công giả.",
+      "Keyboard/mobile có label, focus và cách mở evidence trước xác nhận."
+    ]
+  },
+  {
+    "id": "27",
+    "title": "Hồ sơ thuế, người phụ thuộc và BH",
+    "route": "/tax-insurance",
+    "nav": "Thuế & BH",
+    "purpose": "Quản lý cư trú, đăng ký người phụ thuộc, nền đóng và hồ sơ đối soát.",
+    "fields": [
+      {
+        "name": "employment_id",
+        "type": "uuid"
+      },
+      {
+        "name": "tax_residency",
+        "type": "enum"
+      },
+      {
+        "name": "dependent_id",
+        "type": "uuid?"
+      },
+      {
+        "name": "registration_period",
+        "type": "month"
+      },
+      {
+        "name": "insurance_base",
+        "type": "money"
+      },
+      {
+        "name": "filing_status",
+        "type": "enum"
+      }
+    ],
+    "actions": [
+      "Kiểm tra hồ sơ",
+      "Xuất bản nháp",
+      "Đối soát kết quả"
+    ],
+    "rule": "Xuất tệp không đồng nghĩa đã nộp; số định danh che theo quyền và lưu hiệu lực.",
+    "api": [
+      "GET /statutory-profiles",
+      "POST /filing-drafts",
+      "POST /filing-reconciliations"
+    ],
+    "layout": "Taxinsuranceworkbench tabs Hồ sơ/Người phụ thuộc/Bảo hiểm/Hồ sơ nộp. employeeNV001maskedtaxid. Statusdraftfilevalid vs notsubmitted. Checklistduplicate dependents/validdates. No unverifiedlivefilingbutton.",
+    "interaction": "Thông tin tax/insurance có effective range, evidence và masking. Filing export hiển thị schema version và trạng thái draft; receipt import mới xác nhận accepted/rejected, không tự báo đã nộp.",
+    "roles": "Chuyên viên thuế/BH",
+    "states": "Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.",
+    "acceptance": [
+      "Xuất tệp không đồng nghĩa đã nộp; số định danh che theo quyền và lưu hiệu lực.",
+      "Thay scope hoặc hết quyền không giữ dữ liệu nhạy cảm từ response cũ.",
+      "Mutation đúng version và idempotency; lỗi không tạo kết quả thành công giả.",
+      "Keyboard/mobile có label, focus và cách mở evidence trước xác nhận."
+    ]
+  },
+  {
+    "id": "28",
+    "title": "Phê duyệt và khóa bảng lương",
+    "route": "/payroll/approval",
+    "nav": "Tính lương",
+    "purpose": "Duyệt kết quả theo đúng version, tách C&B, kế toán và người được ủy quyền.",
+    "fields": [
+      {
+        "name": "run_id",
+        "type": "uuid"
+      },
+      {
+        "name": "run_hash",
+        "type": "string"
+      },
+      {
+        "name": "reviewer_id",
+        "type": "uuid"
+      },
+      {
+        "name": "approver_id",
+        "type": "uuid"
+      },
+      {
+        "name": "approval_state",
+        "type": "enum"
+      },
+      {
+        "name": "lock_version",
+        "type": "integer"
+      }
+    ],
+    "actions": [
+      "Xem tổng và mẫu",
+      "Duyệt phiên bản",
+      "Khóa bảng"
+    ],
+    "rule": "Người lập không tự duyệt; thay tài khoản nhận hoặc số tiền sau duyệt phải duyệt lại.",
+    "api": [
+      "POST /payroll-runs/{id}/submit",
+      "POST /payroll-runs/{id}/approve",
+      "POST /payroll-runs/{id}/lock"
+    ],
+    "layout": "ApprovalstepperC&Bchecked→Financechecked→CEOawaiting. Hashv4,budget totalsgross2.40bdeduct240mnet2.16b. Signoffdiffpreview andbankchangealertmustreapprove. Locksnapshotonly no transferbutton.",
+    "interaction": "Người duyệt mở tổng và mẫu exception đã xử lý; check hash, role và expiry. Approve/lock là hai command có trạng thái. Beneficiary change hoặc recalculation làm approval stale ngay.",
+    "roles": "Payroll approver độc lập",
+    "states": "Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.",
+    "acceptance": [
+      "Người lập không tự duyệt; thay tài khoản nhận hoặc số tiền sau duyệt phải duyệt lại.",
+      "Thay scope hoặc hết quyền không giữ dữ liệu nhạy cảm từ response cũ.",
+      "Mutation đúng version và idempotency; lỗi không tạo kết quả thành công giả.",
+      "Keyboard/mobile có label, focus và cách mở evidence trước xác nhận."
+    ]
+  },
+  {
+    "id": "29",
+    "title": "Chi trả và đối soát ngân hàng",
+    "route": "/payments",
+    "nav": "Tính lương",
+    "purpose": "Tạo lô chi trả có kiểm soát, nhận trạng thái từng dòng và xử lý kết quả chưa rõ.",
+    "fields": [
+      {
+        "name": "batch_id",
+        "type": "uuid"
+      },
+      {
+        "name": "run_hash",
+        "type": "string"
+      },
+      {
+        "name": "payment_ref",
+        "type": "string"
+      },
+      {
+        "name": "beneficiary_token",
+        "type": "string"
+      },
+      {
+        "name": "amount",
+        "type": "money"
+      },
+      {
+        "name": "bank_state",
+        "type": "enum"
+      },
+      {
+        "name": "reconciled_at",
+        "type": "datetime?"
+      }
+    ],
+    "actions": [
+      "Tạo tệp ngân hàng",
+      "Nhập sao kê",
+      "Đối soát giao dịch"
+    ],
+    "rule": "Tệp xuất không là đã trả; timeout chuyển unknown, không gửi lại cho tới khi đối soát.",
+    "api": [
+      "GET /payment-batches",
+      "POST /payment-batches",
+      "POST /payment-imports",
+      "POST /payments/{id}/reconcile"
+    ],
+    "layout": "Paymentbatch10rows illustration paid8failed1unknown1. Amounttotal100m paid80m failed10m unknown10m. BankIBANaccountmasked. Unknownrow Retrydisabled andReconcileenabled. Top 'Không có kết nối chuyển tiền trực tiếp' modefile.",
+    "interaction": "File export không gửi tiền. Import statement preview match/unmatched; unknown chỉ có reconcile. Retry được tạo sau confirmed failure cho đúng obligation, không chọn lại dòng settled.",
+    "roles": "Treasury/reconciliation",
+    "states": "Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.",
+    "acceptance": [
+      "Tệp xuất không là đã trả; timeout chuyển unknown, không gửi lại cho tới khi đối soát.",
+      "Thay scope hoặc hết quyền không giữ dữ liệu nhạy cảm từ response cũ.",
+      "Mutation đúng version và idempotency; lỗi không tạo kết quả thành công giả.",
+      "Keyboard/mobile có label, focus và cách mở evidence trước xác nhận."
+    ]
+  },
+  {
+    "id": "30",
+    "title": "Phiếu lương và khiếu nại",
+    "route": "/payslips",
+    "nav": "Tính lương",
+    "purpose": "Phát phiếu riêng tư, xác nhận đã xem và giải quyết thắc mắc có lịch sử.",
+    "fields": [
+      {
+        "name": "payslip_id",
+        "type": "uuid"
+      },
+      {
+        "name": "calculation_version",
+        "type": "integer"
+      },
+      {
+        "name": "published_at",
+        "type": "datetime?"
+      },
+      {
+        "name": "viewed_at",
+        "type": "datetime?"
+      },
+      {
+        "name": "ticket_id",
+        "type": "uuid?"
+      },
+      {
+        "name": "payment_state",
+        "type": "enum"
+      }
+    ],
+    "actions": [
+      "Phát phiếu",
+      "Xem bản cá nhân",
+      "Mở khiếu nại"
+    ],
+    "rule": "Đã xem phiếu không là chấp thuận mọi khoản; phiếu và thanh toán là hai trạng thái riêng.",
+    "api": [
+      "GET /payslips",
+      "POST /payslip-publications",
+      "POST /payroll-tickets"
+    ],
+    "layout": "PayslipPDFpreviewNV001 net17.979.500 samefixture. PublicationViewed vsPaymentNotreconciled separate. Ticket 'Phụ cấp chưa khớp' awaitingC&B. Onlyselfviewmobile,privacy icon.",
+    "interaction": "Publish phiếu theo exact calculation revision và người nhận. Employee mở private view, gửi ticket ở line item; notification không có số tiền. Viewed và payment state hiển thị độc lập.",
+    "roles": "Payroll publisher; nhân viên bản thân",
+    "states": "Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.",
+    "acceptance": [
+      "Đã xem phiếu không là chấp thuận mọi khoản; phiếu và thanh toán là hai trạng thái riêng.",
+      "Thay scope hoặc hết quyền không giữ dữ liệu nhạy cảm từ response cũ.",
+      "Mutation đúng version và idempotency; lỗi không tạo kết quả thành công giả.",
+      "Keyboard/mobile có label, focus và cách mở evidence trước xác nhận."
+    ]
+  },
+  {
+    "id": "31",
+    "title": "Chiến lược và cây mục tiêu OKR",
+    "route": "/performance/strategy",
+    "nav": "Hiệu suất",
+    "purpose": "Liên kết mục tiêu công ty, phòng ban và cá nhân, có owner và kỳ đo.",
+    "fields": [
+      {
+        "name": "objective_id",
+        "type": "uuid"
+      },
+      {
+        "name": "parent_id",
+        "type": "uuid?"
+      },
+      {
+        "name": "period",
+        "type": "string"
+      },
+      {
+        "name": "owner_id",
+        "type": "uuid"
+      },
+      {
+        "name": "key_results",
+        "type": "array"
+      },
+      {
+        "name": "alignment_type",
+        "type": "enum"
+      }
+    ],
+    "actions": [
+      "Tạo mục tiêu",
+      "Liên kết KR",
+      "Duyệt kỳ"
+    ],
+    "rule": "Mục tiêu và KPI vận hành khác nhau; không cộng điểm khác đơn vị trực tiếp.",
+    "api": [
+      "GET /objectives",
+      "POST /objectives",
+      "POST /objectives/{id}/approve"
+    ],
+    "layout": "Objective treecompany→department→individual3columnsmax. Businessgrowthobjective withKR revenue,quality,onboarding separateunits. Progresslinkednotautosum. OwnerandquarterQ42026.",
+    "interaction": "Tree alignment không cộng raw các KR khác đơn vị. Thêm mục tiêu chọn owner/period/type; approve tạo baseline. Mục tiêu con không tự điều chỉnh target mục tiêu cha.",
+    "roles": "Lãnh đạo và owner mục tiêu",
+    "states": "Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.",
+    "acceptance": [
+      "Mục tiêu và KPI vận hành khác nhau; không cộng điểm khác đơn vị trực tiếp.",
+      "Thay scope hoặc hết quyền không giữ dữ liệu nhạy cảm từ response cũ.",
+      "Mutation đúng version và idempotency; lỗi không tạo kết quả thành công giả.",
+      "Keyboard/mobile có label, focus và cách mở evidence trước xác nhận."
+    ]
+  },
+  {
+    "id": "32",
+    "title": "Thư viện KPI và định nghĩa đo",
+    "route": "/performance/metrics",
+    "nav": "Hiệu suất",
+    "purpose": "Định nghĩa metric, hướng tốt, nguồn, mẫu số, trọng số, giới hạn và chất lượng.",
+    "fields": [
+      {
+        "name": "metric_id",
+        "type": "uuid"
+      },
+      {
+        "name": "unit",
+        "type": "enum"
+      },
+      {
+        "name": "direction",
+        "type": "enum"
+      },
+      {
+        "name": "formula",
+        "type": "string"
+      },
+      {
+        "name": "source_id",
+        "type": "uuid"
+      },
+      {
+        "name": "min_sample",
+        "type": "integer"
+      },
+      {
+        "name": "cap",
+        "type": "decimal"
+      }
+    ],
+    "actions": [
+      "Tạo KPI",
+      "Kiểm tra công thức",
+      "Duyệt định nghĩa"
+    ],
+    "rule": "Thiếu dữ liệu là N/A; không đổi thành 0 hoặc tự chuẩn hóa lại trọng số.",
+    "api": [
+      "GET /metric-definitions",
+      "POST /metric-definitions",
+      "POST /metric-validations"
+    ],
+    "layout": "KPIdictionary Revenuehigher/ComplaintRatelower/On-timepercentage. Selectedon-time numerator90denominator10090%,sourceCRMwindowNov. Weight40%;cap120%;minsample30. MissingresultN/A.",
+    "interaction": "Editor có direction/normalization/denominator/source/min sample/cap. Validate thử case zero, missing và vượt cap. Version đang dùng giữ nguyên khi tạo bản sửa dictionary.",
+    "roles": "Performance admin",
+    "states": "Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.",
+    "acceptance": [
+      "Thiếu dữ liệu là N/A; không đổi thành 0 hoặc tự chuẩn hóa lại trọng số.",
+      "Thay scope hoặc hết quyền không giữ dữ liệu nhạy cảm từ response cũ.",
+      "Mutation đúng version và idempotency; lỗi không tạo kết quả thành công giả.",
+      "Keyboard/mobile có label, focus và cách mở evidence trước xác nhận."
+    ]
+  },
+  {
+    "id": "33",
+    "title": "Giao KPI và cam kết mục tiêu",
+    "route": "/performance/scorecards",
+    "nav": "Hiệu suất",
+    "purpose": "Giao bộ mục tiêu theo vai trò, trọng số và phiên bản được xác nhận.",
+    "fields": [
+      {
+        "name": "scorecard_id",
+        "type": "uuid"
+      },
+      {
+        "name": "employment_id",
+        "type": "uuid"
+      },
+      {
+        "name": "metric_id",
+        "type": "uuid"
+      },
+      {
+        "name": "target",
+        "type": "decimal"
+      },
+      {
+        "name": "weight",
+        "type": "decimal"
+      },
+      {
+        "name": "effective_from",
+        "type": "date"
+      },
+      {
+        "name": "ack_state",
+        "type": "enum"
+      }
+    ],
+    "actions": [
+      "Chọn bộ mẫu",
+      "Mô phỏng điểm",
+      "Gửi xác nhận"
+    ],
+    "rule": "Không đổi mục tiêu hồi tố để đổi thưởng; tổng trọng số bằng 100% trước kích hoạt.",
+    "api": [
+      "GET /scorecards",
+      "POST /scorecards",
+      "POST /scorecards/{id}/activate"
+    ],
+    "layout": "Individualscorecard3KPI weights50/30/20total100. Targets revenue100m quality95% ontime90%. Approvalandemployeeack separate. Midcyclechange proposed futuredate withdiff.",
+    "interaction": "Assign từ template tạo scorecard riêng có target/weight/period. Preview tính weights100%; activation và employee acknowledgement theo policy riêng. Mid-cycle change có diff và effective date tương lai.",
+    "roles": "Quản lý và nhân viên theo scope",
+    "states": "Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.",
+    "acceptance": [
+      "Không đổi mục tiêu hồi tố để đổi thưởng; tổng trọng số bằng 100% trước kích hoạt.",
+      "Thay scope hoặc hết quyền không giữ dữ liệu nhạy cảm từ response cũ.",
+      "Mutation đúng version và idempotency; lỗi không tạo kết quả thành công giả.",
+      "Keyboard/mobile có label, focus và cách mở evidence trước xác nhận."
+    ]
+  },
+  {
+    "id": "34",
+    "title": "Check-in hiệu suất và bằng chứng",
+    "route": "/performance/checkins",
+    "nav": "Hiệu suất",
+    "purpose": "Cập nhật kết quả, blocker, bằng chứng và phản hồi thường xuyên.",
+    "fields": [
+      {
+        "name": "checkin_id",
+        "type": "uuid"
+      },
+      {
+        "name": "scorecard_version",
+        "type": "integer"
+      },
+      {
+        "name": "actual",
+        "type": "decimal?"
+      },
+      {
+        "name": "source_snapshot_id",
+        "type": "uuid"
+      },
+      {
+        "name": "confidence",
+        "type": "enum"
+      },
+      {
+        "name": "blocker",
+        "type": "string?"
+      }
+    ],
+    "actions": [
+      "Đồng bộ nguồn",
+      "Gửi check-in",
+      "Phản hồi"
+    ],
+    "rule": "Bằng chứng hệ thống không thay phản biện của nhân viên; dữ liệu sửa giữ lịch sử.",
+    "api": [
+      "GET /performance-checkins",
+      "POST /performance-checkins",
+      "POST /performance-comments"
+    ],
+    "layout": "Weeklycheckin left3metriccards, actualvsgoal,2verified1missing. EvidencepanelCRM snapshotdate+source. Employeecomment marketdelay,managercoaching notes. Missingmetric neutralnotredzero.",
+    "interaction": "Sync source lưu observation mới, giữ snapshot cũ. Employee thêm evidence/comment; manager phản hồi không sửa actual nguồn tùy tiện. Source stale hoặc thiếu mẫu giữ trạng thái provisional.",
+    "roles": "Nhân viên và quản lý",
+    "states": "Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.",
+    "acceptance": [
+      "Bằng chứng hệ thống không thay phản biện của nhân viên; dữ liệu sửa giữ lịch sử.",
+      "Thay scope hoặc hết quyền không giữ dữ liệu nhạy cảm từ response cũ.",
+      "Mutation đúng version và idempotency; lỗi không tạo kết quả thành công giả.",
+      "Keyboard/mobile có label, focus và cách mở evidence trước xác nhận."
+    ]
+  },
+  {
+    "id": "35",
+    "title": "Đánh giá định kỳ và phản hồi 360",
+    "route": "/performance/reviews",
+    "nav": "Hiệu suất",
+    "purpose": "Thu thập tự đánh giá, quản lý và đồng nghiệp theo bộ tiêu chí và mức bảo mật.",
+    "fields": [
+      {
+        "name": "cycle_id",
+        "type": "uuid"
+      },
+      {
+        "name": "reviewer_role",
+        "type": "enum"
+      },
+      {
+        "name": "rubric_id",
+        "type": "uuid"
+      },
+      {
+        "name": "rating",
+        "type": "decimal?"
+      },
+      {
+        "name": "evidence_ids",
+        "type": "array"
+      },
+      {
+        "name": "anonymity_threshold",
+        "type": "integer"
+      }
+    ],
+    "actions": [
+      "Mở chu kỳ",
+      "Gửi đánh giá",
+      "Xem tổng hợp"
+    ],
+    "rule": "Không hứa ẩn danh tuyệt đối; nhóm nhỏ không hiển thị chi tiết dễ nhận diện.",
+    "api": [
+      "GET /review-cycles",
+      "POST /reviews",
+      "POST /review-aggregations"
+    ],
+    "layout": "ReviewcycleQ4 progressself/manager/peers. Competencyrubric1–5withevidence. Peeraggregate withheld3responsesminimum5. Clearly 'Chưa đủ số phản hồi để tổng hợp'. Managerreviewpending.",
+    "interaction": "Cycle mở assignment theo reviewer role. Submit khóa version phản hồi; peer view chỉ aggregate khi threshold đủ. Role được phép mới xem raw, không export lách giới hạn nhóm nhỏ.",
+    "roles": "Reviewers theo cycle",
+    "states": "Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.",
+    "acceptance": [
+      "Không hứa ẩn danh tuyệt đối; nhóm nhỏ không hiển thị chi tiết dễ nhận diện.",
+      "Thay scope hoặc hết quyền không giữ dữ liệu nhạy cảm từ response cũ.",
+      "Mutation đúng version và idempotency; lỗi không tạo kết quả thành công giả.",
+      "Keyboard/mobile có label, focus và cách mở evidence trước xác nhận."
+    ]
+  },
+  {
+    "id": "36",
+    "title": "Hiệu chỉnh đánh giá và phản hồi",
+    "route": "/performance/calibration",
+    "nav": "Hiệu suất",
+    "purpose": "So sánh trong nhóm vai trò phù hợp, kiểm tra bằng chứng và xử lý khiếu nại.",
+    "fields": [
+      {
+        "name": "calibration_id",
+        "type": "uuid"
+      },
+      {
+        "name": "job_family",
+        "type": "string"
+      },
+      {
+        "name": "proposed_rating",
+        "type": "decimal"
+      },
+      {
+        "name": "final_rating",
+        "type": "decimal?"
+      },
+      {
+        "name": "reason",
+        "type": "string"
+      },
+      {
+        "name": "appeal_state",
+        "type": "enum"
+      }
+    ],
+    "actions": [
+      "Xem bằng chứng",
+      "Đề xuất hiệu chỉnh",
+      "Chốt có lý do"
+    ],
+    "rule": "Không ép phân phối điểm; AI không tự xếp loại sa thải hoặc suy diễn thuộc tính nhạy cảm.",
+    "api": [
+      "GET /calibrations",
+      "POST /calibration-decisions",
+      "POST /performance-appeals"
+    ],
+    "layout": "Calibrationtable6people samejobfamilyrating3.5/4etc, evidence coverage. Distribution histogram descriptive noforcedbellcurve. Rightappealemployee evidence missing; finalrequiresreviewerreason. No ninebox layoff.",
+    "interaction": "Compare chỉ nhóm tương thích và có đủ evidence. Proposed/final rating tách; change bắt buộc reason và reviewer. Appeal giữ trạng thái riêng, không ghi đè bản final cũ.",
+    "roles": "Calibration committee có quyền",
+    "states": "Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.",
+    "acceptance": [
+      "Không ép phân phối điểm; AI không tự xếp loại sa thải hoặc suy diễn thuộc tính nhạy cảm.",
+      "Thay scope hoặc hết quyền không giữ dữ liệu nhạy cảm từ response cũ.",
+      "Mutation đúng version và idempotency; lỗi không tạo kết quả thành công giả.",
+      "Keyboard/mobile có label, focus và cách mở evidence trước xác nhận."
+    ]
+  },
+  {
+    "id": "37",
+    "title": "Năng lực, đào tạo và kế hoạch phát triển",
+    "route": "/development",
+    "nav": "Phát triển",
+    "purpose": "Liên kết khoảng trống kỹ năng với học tập, coaching và mục tiêu cải thiện.",
+    "fields": [
+      {
+        "name": "skill_id",
+        "type": "uuid"
+      },
+      {
+        "name": "required_level",
+        "type": "decimal"
+      },
+      {
+        "name": "observed_level",
+        "type": "decimal?"
+      },
+      {
+        "name": "evidence_id",
+        "type": "uuid?"
+      },
+      {
+        "name": "learning_action",
+        "type": "string"
+      },
+      {
+        "name": "due_date",
+        "type": "date"
+      }
+    ],
+    "actions": [
+      "Lập kế hoạch",
+      "Giao học phần",
+      "Đánh giá lại"
+    ],
+    "rule": "Hoàn thành khóa học không tự chứng minh thành thạo; cần bằng chứng công việc.",
+    "api": [
+      "GET /skills",
+      "POST /development-plans",
+      "POST /skill-assessments"
+    ],
+    "layout": "Skillmatrix5skillslevelsrole4observed2/3. Individual90dayplan3milestonestrainingpracticeworkevidence. Coaching1:1notesprivate. PIPtabhumanapprovedsupportgoals notautomaticdismissal.",
+    "interaction": "Skill gap dựa trên rubric và evidence, missing chưa là yếu. Plan có owner, hỗ trợ, milestone và due date; learning completion cần work sample trước đánh giá nâng mức.",
+    "roles": "Nhân viên/coach/manager",
+    "states": "Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.",
+    "acceptance": [
+      "Hoàn thành khóa học không tự chứng minh thành thạo; cần bằng chứng công việc.",
+      "Thay scope hoặc hết quyền không giữ dữ liệu nhạy cảm từ response cũ.",
+      "Mutation đúng version và idempotency; lỗi không tạo kết quả thành công giả.",
+      "Keyboard/mobile có label, focus và cách mở evidence trước xác nhận."
+    ]
+  },
+  {
+    "id": "38",
+    "title": "Phân tích nguồn lực và chi phí",
+    "route": "/analytics",
+    "nav": "Báo cáo",
+    "purpose": "Phân tích headcount, FTE, biến động, chi phí và chất lượng dữ liệu theo kỳ.",
+    "fields": [
+      {
+        "name": "headcount",
+        "type": "integer"
+      },
+      {
+        "name": "fte",
+        "type": "decimal"
+      },
+      {
+        "name": "average_headcount",
+        "type": "decimal"
+      },
+      {
+        "name": "turnover",
+        "type": "percent?"
+      },
+      {
+        "name": "labor_cost",
+        "type": "money"
+      },
+      {
+        "name": "revenue",
+        "type": "money?"
+      },
+      {
+        "name": "scope",
+        "type": "object"
+      }
+    ],
+    "actions": [
+      "Chọn mô hình",
+      "Mô phỏng định biên",
+      "Xuất báo cáo"
+    ],
+    "rule": "Ẩn nhóm quá nhỏ; tương quan giữa OT và kết quả không được gọi là quan hệ nhân quả.",
+    "api": [
+      "GET /people-analytics",
+      "POST /workforce-scenarios",
+      "POST /report-jobs"
+    ],
+    "layout": "Analyticsdashboard120headcount114FTE,totalemployercost2.85b distinctgross2.40b, monthlyturnover2/avg120=1.67%. Unitcosttable aggregatednoindividualsalary. Scenarioplan+5hires costincrement labelassumption.",
+    "interaction": "Metric tooltip có numerator/denominator/as_of. Scenario tách khỏi actual, inputs có giả định. Drill-down và export áp privacy threshold; headcount/FTE/gross/net/employer cost không hoán đổi.",
+    "roles": "People analyst/lãnh đạo",
+    "states": "Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.",
+    "acceptance": [
+      "Ẩn nhóm quá nhỏ; tương quan giữa OT và kết quả không được gọi là quan hệ nhân quả.",
+      "Thay scope hoặc hết quyền không giữ dữ liệu nhạy cảm từ response cũ.",
+      "Mutation đúng version và idempotency; lỗi không tạo kết quả thành công giả.",
+      "Keyboard/mobile có label, focus và cách mở evidence trước xác nhận."
+    ]
+  },
+  {
+    "id": "39",
+    "title": "AI Agent và vòng lặp cải tiến",
+    "route": "/agents",
+    "nav": "AI Agent",
+    "purpose": "Điều phối agent kiểm tra dữ liệu, hỗ trợ công, lương, hiệu suất và trả lời có nguồn.",
+    "fields": [
+      {
+        "name": "run_id",
+        "type": "uuid"
+      },
+      {
+        "name": "agent_role",
+        "type": "enum"
+      },
+      {
+        "name": "scope",
+        "type": "object"
+      },
+      {
+        "name": "tool_allowlist",
+        "type": "array"
+      },
+      {
+        "name": "budget",
+        "type": "money"
+      },
+      {
+        "name": "evidence_ids",
+        "type": "array"
+      },
+      {
+        "name": "human_gate",
+        "type": "enum"
+      }
+    ],
+    "actions": [
+      "Giao nhiệm vụ",
+      "Xem trace",
+      "Dừng tự động hóa"
+    ],
+    "rule": "AI không tự duyệt lương, gửi tiền, kỷ luật, sa thải hoặc nâng quyền.",
+    "api": [
+      "GET /agent-runs",
+      "POST /agent-runs",
+      "POST /agent-runs/{id}/cancel",
+      "POST /automation/freeze"
+    ],
+    "layout": "Agentconsole orchestration8logicalroles only4visiblecards DataQA/Attendance/PayrollExplain/PerformanceCoach. Runtrace evidence→proposal→review→verify→lesson. Approvalsawaiting,redfreeze, tokenbudget. No automatic employmentdecisions.",
+    "interaction": "Launch plan hiển thị role, tool allowlist, scope và cost cap. Trace masked; accept proposal không đồng nghĩa đã execute. Freeze chặn mutation mới; unknown side effect giữ reconcile.",
+    "roles": "Người vận hành agent được giao",
+    "states": "Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.",
+    "acceptance": [
+      "AI không tự duyệt lương, gửi tiền, kỷ luật, sa thải hoặc nâng quyền.",
+      "Thay scope hoặc hết quyền không giữ dữ liệu nhạy cảm từ response cũ.",
+      "Mutation đúng version và idempotency; lỗi không tạo kết quả thành công giả.",
+      "Keyboard/mobile có label, focus và cách mở evidence trước xác nhận."
+    ]
+  },
+  {
+    "id": "40",
+    "title": "Quản trị, tích hợp và bảo vệ dữ liệu",
+    "route": "/settings",
+    "nav": "Quản trị",
+    "purpose": "Quản lý quyền, kết nối, retention, audit, thông báo và dữ liệu nhạy cảm.",
+    "fields": [
+      {
+        "name": "role_id",
+        "type": "uuid"
+      },
+      {
+        "name": "field_scope",
+        "type": "array"
+      },
+      {
+        "name": "connector_id",
+        "type": "uuid"
+      },
+      {
+        "name": "retention_policy_id",
+        "type": "uuid"
+      },
+      {
+        "name": "audit_event_id",
+        "type": "uuid"
+      },
+      {
+        "name": "access_review_due",
+        "type": "date"
+      }
+    ],
+    "actions": [
+      "Kiểm tra quyền",
+      "Kết nối nguồn",
+      "Xuất audit"
+    ],
+    "rule": "Phân quyền tới dòng và trường, cả search/export/AI; sinh trắc học là tích hợp tùy chọn.",
+    "api": [
+      "GET /access-policies",
+      "POST /access-simulations",
+      "POST /connectors",
+      "GET /audit-events",
+      "POST /privacy-requests"
+    ],
+    "layout": "SettingtabsRoles/Connections/Retention/Audit. MatrixEmployeeSelf ManagerTeam HRProfile PayrollSalary ITNoSalary. ConnectorsattendanceCSV ERPCRM SSO bankfile. PrivacyGPSonlycheckin biometricdisableddefault, restrictedexport watermark. Auditdetailsmasked.",
+    "interaction": "Tab roles có simulator quyền đọc/ghi/xuất theo trường. Connector check chỉ xác nhận capability đã test. Retention/legal hold có preview; audit export giữ scope, không lộ secret.",
+    "roles": "Security/IT/privacy officer tách quyền",
+    "states": "Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.",
+    "acceptance": [
+      "Phân quyền tới dòng và trường, cả search/export/AI; sinh trắc học là tích hợp tùy chọn.",
+      "Thay scope hoặc hết quyền không giữ dữ liệu nhạy cảm từ response cũ.",
+      "Mutation đúng version và idempotency; lỗi không tạo kết quả thành công giả.",
+      "Keyboard/mobile có label, focus và cách mở evidence trước xác nhận."
+    ]
+  }
+]
