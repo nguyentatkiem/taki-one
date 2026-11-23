@@ -185,6 +185,25 @@ export function useUrlState(defaults: Record<string, string>): [Record<string, s
     }
     return out;
   });
+  // Chuyển trang bằng Link có thể render trước khi URL đổi: đọc lại URL sau khi gắn và khi người dùng bấm quay lại/tiến tới
+  React.useEffect(() => {
+    const sync = () => {
+      const sp = new URLSearchParams(window.location.search);
+      setState((s) => {
+        const next = { ...s };
+        let changed = false;
+        for (const k of Object.keys(defaults)) {
+          const v = sp.get(k) ?? defaults[k];
+          if (next[k] !== v) { next[k] = v; changed = true; }
+        }
+        return changed ? next : s;
+      });
+    };
+    sync();
+    window.addEventListener("popstate", sync);
+    return () => window.removeEventListener("popstate", sync);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const update = React.useCallback((patch: Record<string, string | null>) => {
     setState((s) => {
       const next = { ...s };

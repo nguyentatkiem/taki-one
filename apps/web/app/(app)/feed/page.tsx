@@ -1,6 +1,11 @@
 "use client";
-import { ScreenPlaceholder } from "@/components/placeholder";
+import { Suspense } from "react";
+import { FeedScreen } from "@/components/g5-feed";
 
 export default function Page() {
-  return <ScreenPlaceholder code="M11" title="Bảng tin công ty" />;
+  return (
+    <Suspense fallback={null}>
+      <FeedScreen />
+    </Suspense>
+  );
 }

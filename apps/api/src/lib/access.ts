@@ -254,7 +254,14 @@ export async function postReadable(ctx: Ctx, postId: string): Promise<boolean> {
   const p = (await ctx.q<{ author_member_id: string; status: string; audience_type: string; audience_ids: string[]; community_id: string | null }>("SELECT author_member_id, status, audience_type, audience_ids, community_id FROM posts WHERE id = $1", [postId]))[0];
   if (!p) return false;
   if (p.author_member_id === ctx.member.id) return true;
-  if (p.status !== "published" || ctx.isGuest) return false;
+  if (ctx.isGuest) return false;
+  // Bài đã ẩn: người kiểm duyệt hoặc quản lý cộng đồng của bài vẫn đọc được (để xem xét, mở tệp, xử lý đề nghị)
+  if (p.status === "hidden") {
+    if (ctx.has("feed.moderate")) return true;
+    if (p.community_id) return (await ctx.q("SELECT 1 FROM community_members WHERE community_id = $1 AND member_id = $2 AND role = 'manager' AND status = 'active'", [p.community_id, ctx.member.id])).length > 0;
+    return false;
+  }
+  if (p.status !== "published") return false;
   return audienceIncludes(ctx, p.audience_type, p.audience_ids, p.community_id);
 }
 

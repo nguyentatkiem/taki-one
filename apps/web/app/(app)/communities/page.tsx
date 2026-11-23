@@ -1,6 +1,11 @@
 "use client";
-import { ScreenPlaceholder } from "@/components/placeholder";
+import { Suspense } from "react";
+import { CommunitiesScreen } from "@/components/g5-communities";
 
 export default function Page() {
-  return <ScreenPlaceholder code="M14" title="Cộng đồng và ghi nhận" />;
+  return (
+    <Suspense fallback={null}>
+      <CommunitiesScreen />
+    </Suspense>
+  );
 }

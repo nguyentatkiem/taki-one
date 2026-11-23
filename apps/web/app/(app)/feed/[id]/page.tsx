@@ -1,6 +1,6 @@
 "use client";
-import { ScreenPlaceholder } from "@/components/placeholder";
+import { PostDetailScreen } from "@/components/g5-post-detail";
 
 export default function Page() {
-  return <ScreenPlaceholder code="M13" title="Chi tiết bài viết" />;
+  return <PostDetailScreen />;
 }
