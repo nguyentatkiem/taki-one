@@ -1,6 +1,6 @@
 "use client";
-import { ScreenPlaceholder } from "@/components/placeholder";
+import { G6Development } from "@/components/g6-development";
 
 export default function Page() {
-  return <ScreenPlaceholder code="S37" title="Năng lực, đào tạo và kế hoạch phát triển" />;
+  return <G6Development />;
 }

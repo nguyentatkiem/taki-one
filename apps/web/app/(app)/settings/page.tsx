@@ -1,6 +1,6 @@
 "use client";
-import { ScreenPlaceholder } from "@/components/placeholder";
+import { SettingsView } from "@/components/g7-settings";
 
 export default function Page() {
-  return <ScreenPlaceholder code="S40" title="Quản trị, tích hợp và bảo vệ dữ liệu" />;
+  return <SettingsView />;
 }

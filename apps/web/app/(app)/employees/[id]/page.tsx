@@ -1,6 +1,8 @@
 "use client";
-import { ScreenPlaceholder } from "@/components/placeholder";
+import { useParams } from "next/navigation";
+import { Employee360Screen } from "@/components/g1-employee-360";
 
 export default function Page() {
-  return <ScreenPlaceholder code="S04" title="Hồ sơ nhân sự 360" />;
+  const params = useParams<{ id: string }>();
+  return <Employee360Screen id={params.id} />;
 }

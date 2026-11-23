@@ -1,6 +1,6 @@
 "use client";
-import { ScreenPlaceholder } from "@/components/placeholder";
+import { G6Scorecards } from "@/components/g6-scorecards";
 
 export default function Page() {
-  return <ScreenPlaceholder code="S33" title="Giao KPI và cam kết mục tiêu" />;
+  return <G6Scorecards />;
 }

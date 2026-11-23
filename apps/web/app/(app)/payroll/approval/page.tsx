@@ -1,6 +1,7 @@
 "use client";
-import { ScreenPlaceholder } from "@/components/placeholder";
+import { PayrollApprovalView } from "@/components/g5-approval";
 
+/** S28 Phê duyệt và khoá bảng lương. */
 export default function Page() {
-  return <ScreenPlaceholder code="S28" title="Phê duyệt và khóa bảng lương" />;
+  return <PayrollApprovalView />;
 }

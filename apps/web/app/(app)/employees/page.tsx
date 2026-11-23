@@ -1,6 +1,6 @@
 "use client";
-import { ScreenPlaceholder } from "@/components/placeholder";
+import { EmployeesScreen } from "@/components/g1-employees";
 
 export default function Page() {
-  return <ScreenPlaceholder code="S03" title="Danh sách nhân sự" />;
+  return <EmployeesScreen />;
 }

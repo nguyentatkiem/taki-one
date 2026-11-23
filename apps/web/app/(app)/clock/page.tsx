@@ -1,6 +1,12 @@
 "use client";
-import { ScreenPlaceholder } from "@/components/placeholder";
+import { PageHeader } from "@/components/page";
+import { ClockScreen } from "@/components/g2-clock";
 
 export default function Page() {
-  return <ScreenPlaceholder code="S15" title="Chấm công di động và địa điểm" />;
+  return (
+    <div>
+      <PageHeader title="Chấm công di động và địa điểm" subtitle="Nhận chấm công có kiểm soát, vị trí tại thời điểm thao tác và phương án thay thế." />
+      <ClockScreen />
+    </div>
+  );
 }

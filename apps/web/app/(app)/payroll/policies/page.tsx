@@ -1,6 +1,6 @@
 "use client";
-import { ScreenPlaceholder } from "@/components/placeholder";
+import { PoliciesScreen } from "@/components/g4-policies";
 
 export default function Page() {
-  return <ScreenPlaceholder code="S21" title="Chính sách và công thức tiền lương" />;
+  return <PoliciesScreen />;
 }

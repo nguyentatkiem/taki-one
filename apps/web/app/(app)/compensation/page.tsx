@@ -1,6 +1,6 @@
 "use client";
-import { ScreenPlaceholder } from "@/components/placeholder";
+import { CompensationScreen } from "@/components/g1-comp";
 
 export default function Page() {
-  return <ScreenPlaceholder code="S07" title="Cơ cấu thu nhập và lịch sử lương" />;
+  return <CompensationScreen />;
 }

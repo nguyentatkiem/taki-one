@@ -1,6 +1,6 @@
 "use client";
-import { ScreenPlaceholder } from "@/components/placeholder";
+import { ValidationScreen } from "@/components/g4-validation";
 
 export default function Page() {
-  return <ScreenPlaceholder code="S25" title="Đối soát và kiểm tra bảng lương" />;
+  return <ValidationScreen />;
 }

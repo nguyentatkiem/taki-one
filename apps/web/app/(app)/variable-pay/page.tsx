@@ -1,6 +1,7 @@
 "use client";
-import { ScreenPlaceholder } from "@/components/placeholder";
+import { VariablePayView } from "@/components/g5-variable";
 
+/** S26 Thưởng KPI và hoa hồng. */
 export default function Page() {
-  return <ScreenPlaceholder code="S26" title="Thưởng KPI và hoa hồng" />;
+  return <VariablePayView />;
 }

@@ -49,7 +49,7 @@ export const ROLES: Record<string, RoleDef> = {
   },
   cb_maker: {
     label: "C&B / Người lập bảng lương", description: "Tính thử, rà soát, tạo đề nghị; không tự duyệt lô mình lập", default_scope: "entity",
-    permissions: [...SELF, "overview.read", "overview.payroll_aggregate", "report.export", "org.read", "employee.read", "comp.read", "comp.propose", "bank.read", "contract.read", "approval.read", "approval.decide", "time.read", "time.close", "payroll.read", "payroll.calculate", "policy.manage", "rulepack.manage", "statutory.read", "statutory.manage", "variable_pay.manage", "payslip.publish", "ticket.handle", "performance.read", "analytics.read", "analytics.cost", "agent.read", "agent.run"]
+    permissions: [...SELF, "overview.read", "overview.payroll_aggregate", "report.export", "org.read", "employee.read", "comp.read", "comp.propose", "bank.read", "beneficiary.change", "contract.read", "approval.read", "approval.decide", "time.read", "time.close", "payroll.read", "payroll.calculate", "policy.manage", "rulepack.manage", "statutory.read", "statutory.manage", "variable_pay.manage", "payslip.publish", "ticket.handle", "performance.read", "analytics.read", "analytics.cost", "agent.read", "agent.run"]
   },
   checker: {
     label: "Kế toán / Người kiểm tra", description: "Kiểm tra tổng, xuất tệp ngân hàng, nhập kết quả, đối soát; quyền gửi tiền tách riêng", default_scope: "entity",

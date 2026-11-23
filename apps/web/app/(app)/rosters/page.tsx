@@ -1,6 +1,12 @@
 "use client";
-import { ScreenPlaceholder } from "@/components/placeholder";
+import { PageHeader } from "@/components/page";
+import { RosterBoard } from "@/components/g3-rosters";
 
 export default function Page() {
-  return <ScreenPlaceholder code="S14" title="Xếp ca và đổi ca" />;
+  return (
+    <div>
+      <PageHeader title="Xếp ca và đổi ca" subtitle="Xếp ca theo nhu cầu, kỹ năng, khả dụng và giới hạn thời gian làm việc." />
+      <RosterBoard />
+    </div>
+  );
 }

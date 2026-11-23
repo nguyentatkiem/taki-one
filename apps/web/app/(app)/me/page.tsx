@@ -1,6 +1,12 @@
 "use client";
-import { ScreenPlaceholder } from "@/components/placeholder";
+import { PageHeader } from "@/components/page";
+import { PortalView } from "@/components/g2-portal";
 
 export default function Page() {
-  return <ScreenPlaceholder code="S09" title="Cổng nhân viên và ứng dụng di động" />;
+  return (
+    <div>
+      <PageHeader title="Cổng nhân viên và ứng dụng di động" subtitle="Nhân viên tự xem lịch, công, phép, phiếu lương và yêu cầu của mình" />
+      <PortalView />
+    </div>
+  );
 }

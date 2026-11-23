@@ -1,6 +1,6 @@
 "use client";
-import { ScreenPlaceholder } from "@/components/placeholder";
+import { AgentsView } from "@/components/g7-agents";
 
 export default function Page() {
-  return <ScreenPlaceholder code="S39" title="AI Agent và vòng lặp cải tiến" />;
+  return <AgentsView />;
 }

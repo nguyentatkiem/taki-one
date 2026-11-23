@@ -1,6 +1,6 @@
 "use client";
-import { ScreenPlaceholder } from "@/components/placeholder";
+import { OnboardingScreen } from "@/components/g1-onboarding";
 
 export default function Page() {
-  return <ScreenPlaceholder code="S05" title="Tiếp nhận và thử việc" />;
+  return <OnboardingScreen />;
 }

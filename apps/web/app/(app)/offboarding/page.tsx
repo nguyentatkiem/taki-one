@@ -1,6 +1,6 @@
 "use client";
-import { ScreenPlaceholder } from "@/components/placeholder";
+import { OffboardingScreen } from "@/components/g1-offboarding";
 
 export default function Page() {
-  return <ScreenPlaceholder code="S08" title="Nghỉ việc và bàn giao" />;
+  return <OffboardingScreen />;
 }

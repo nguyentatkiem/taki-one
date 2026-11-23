@@ -1,6 +1,6 @@
 "use client";
-import { ScreenPlaceholder } from "@/components/placeholder";
+import { G6Checkins } from "@/components/g6-checkins";
 
 export default function Page() {
-  return <ScreenPlaceholder code="S34" title="Check-in hiệu suất và bằng chứng" />;
+  return <G6Checkins />;
 }

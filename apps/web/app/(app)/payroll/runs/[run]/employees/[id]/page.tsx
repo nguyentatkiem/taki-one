@@ -1,6 +1,8 @@
 "use client";
-import { ScreenPlaceholder } from "@/components/placeholder";
+import { useParams } from "next/navigation";
+import { CalculationScreen } from "@/components/g4-payslip";
 
 export default function Page() {
-  return <ScreenPlaceholder code="S24" title="Phiếu tính lương và giải thích công thức" />;
+  const p = useParams<{ run: string; id: string }>();
+  return <CalculationScreen runId={p.run} employmentId={p.id} />;
 }

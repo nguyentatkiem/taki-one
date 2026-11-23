@@ -1,6 +1,6 @@
 "use client";
-import { ScreenPlaceholder } from "@/components/placeholder";
+import { AnalyticsView } from "@/components/g7-analytics";
 
 export default function Page() {
-  return <ScreenPlaceholder code="S38" title="Phân tích nguồn lực và chi phí" />;
+  return <AnalyticsView />;
 }

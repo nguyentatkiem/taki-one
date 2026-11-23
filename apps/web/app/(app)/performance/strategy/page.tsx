@@ -1,6 +1,6 @@
 "use client";
-import { ScreenPlaceholder } from "@/components/placeholder";
+import { G6Strategy } from "@/components/g6-strategy";
 
 export default function Page() {
-  return <ScreenPlaceholder code="S31" title="Chiến lược và cây mục tiêu OKR" />;
+  return <G6Strategy />;
 }

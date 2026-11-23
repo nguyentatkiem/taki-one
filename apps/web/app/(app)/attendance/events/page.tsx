@@ -1,6 +1,12 @@
 "use client";
-import { ScreenPlaceholder } from "@/components/placeholder";
+import { PageHeader } from "@/components/page";
+import { EventsLog } from "@/components/g2-events";
 
 export default function Page() {
-  return <ScreenPlaceholder code="S12" title="Nhật ký chấm công gốc" />;
+  return (
+    <div>
+      <PageHeader title="Nhật ký chấm công gốc" subtitle="Lưu sự kiện gốc bất biến, đối soát thiết bị và đồng hồ lệch." />
+      <EventsLog />
+    </div>
+  );
 }

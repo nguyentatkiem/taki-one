@@ -1,6 +1,6 @@
 "use client";
-import { ScreenPlaceholder } from "@/components/placeholder";
+import { ContractsScreen } from "@/components/g1-contracts";
 
 export default function Page() {
-  return <ScreenPlaceholder code="S06" title="Hợp đồng và hồ sơ lao động" />;
+  return <ContractsScreen />;
 }

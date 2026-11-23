@@ -1,6 +1,12 @@
 "use client";
-import { ScreenPlaceholder } from "@/components/placeholder";
+import { PageHeader } from "@/components/page";
+import { ApprovalsInbox } from "@/components/g2-approvals";
 
 export default function Page() {
-  return <ScreenPlaceholder code="S10" title="Hộp phê duyệt và ủy quyền" />;
+  return (
+    <div>
+      <PageHeader title="Hộp phê duyệt và uỷ quyền" subtitle="Xử lý phê duyệt thống nhất, thay thế có thời hạn và tách người lập/người duyệt." />
+      <ApprovalsInbox />
+    </div>
+  );
 }

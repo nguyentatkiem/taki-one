@@ -1,6 +1,7 @@
 "use client";
-import { ScreenPlaceholder } from "@/components/placeholder";
+import { PayslipsView } from "@/components/g5-payslips";
 
+/** S30 Phiếu lương và khiếu nại. */
 export default function Page() {
-  return <ScreenPlaceholder code="S30" title="Phiếu lương và khiếu nại" />;
+  return <PayslipsView />;
 }

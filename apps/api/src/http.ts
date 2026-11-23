@@ -107,6 +107,7 @@ export function ymd(v: unknown): string | null {
 export function iso(v: unknown): string | null {
   if (v === null || v === undefined) return null;
   if (v instanceof Date) return v.toISOString();
+  if (typeof v === "number") return new Date(v).toISOString();
   return new Date(String(v)).toISOString();
 }
 

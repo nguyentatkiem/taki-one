@@ -1,6 +1,6 @@
 "use client";
-import { ScreenPlaceholder } from "@/components/placeholder";
+import { RulePacksScreen } from "@/components/g4-rules";
 
 export default function Page() {
-  return <ScreenPlaceholder code="S22" title="Bộ quy tắc thuế và bảo hiểm" />;
+  return <RulePacksScreen />;
 }

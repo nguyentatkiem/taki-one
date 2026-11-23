@@ -1,6 +1,6 @@
 "use client";
-import { ScreenPlaceholder } from "@/components/placeholder";
+import { G6Calibration } from "@/components/g6-calibration";
 
 export default function Page() {
-  return <ScreenPlaceholder code="S36" title="Hiệu chỉnh đánh giá và phản hồi" />;
+  return <G6Calibration />;
 }

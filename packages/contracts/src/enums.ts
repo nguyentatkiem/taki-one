@@ -13,7 +13,7 @@ export const STATE_LABELS: Record<string, string> = {
   accepted: "Đã nhận", open: "Đang mở", resolved: "Đã xử lý",
   published: "Đã công bố", unpublished: "Chưa công bố",
   // quy tắc, lương
-  validated: "Đã kiểm tra", needs_review: "Cần xem xét", calculating: "Đang tính", checked: "Đã kiểm tra", linked_run: "Đã gắn kỳ",
+  validated: "Đã kiểm tra", needs_review: "Cần xem xét", accepted_with_reason: "Chấp nhận có lý do", calculating: "Đang tính", checked: "Đã kiểm tra", linked_run: "Đã gắn kỳ",
   viewed: "Đã xem", acknowledged: "Ngân hàng đã nhận",
   // chi trả
   prepared: "Đã chuẩn bị", exported: "Đã xuất tệp", settled: "Đã chi", unknown: "Chưa rõ kết quả", reconciling: "Đang đối soát",

@@ -32,12 +32,12 @@ export const NAV: NavGroup[] = [
   { key: "org", label: "Tổ chức", icon: Network, items: [{ href: "/organization", label: "Cơ cấu và định biên", perms: ["org.read"] }] },
   { key: "time", label: "Chấm công", icon: Clock, items: [
     { href: "/attendance", label: "Tổng quan chấm công", perms: ["time.read"] },
-    { href: "/attendance/events", label: "Nhật ký chấm công gốc", perms: ["time.read"] },
+    { href: "/attendance/events", label: "Nhật ký chấm công gốc", perms: ["time.read", "audit.read"] },
     { href: "/attendance/exceptions", label: "Ngoại lệ và giải trình", perms: ["time.read", "self.portal"] },
     { href: "/clock", label: "Chấm công di động", perms: ["self.portal"] },
     { href: "/overtime", label: "Làm thêm và công tác", perms: ["time.read", "self.portal"] },
     { href: "/timesheets", label: "Bảng công tháng", perms: ["time.read", "self.portal"] },
-    { href: "/time-periods", label: "Khoá kỳ công", perms: ["time.read"] }
+    { href: "/time-periods", label: "Khoá kỳ công", perms: ["time.read", "time.close"] }
   ] },
   { key: "shifts", label: "Ca làm", icon: CalendarDays, items: [
     { href: "/shifts", label: "Thư viện ca và quy tắc", perms: ["time.read"] },

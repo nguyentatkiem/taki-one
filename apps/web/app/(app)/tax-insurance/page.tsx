@@ -1,6 +1,6 @@
 "use client";
-import { ScreenPlaceholder } from "@/components/placeholder";
+import { TaxInsuranceScreen } from "@/components/g4-tax";
 
 export default function Page() {
-  return <ScreenPlaceholder code="S27" title="Hồ sơ thuế, người phụ thuộc và BH" />;
+  return <TaxInsuranceScreen />;
 }

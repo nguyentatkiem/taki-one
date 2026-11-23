@@ -1,6 +1,6 @@
 "use client";
-import { ScreenPlaceholder } from "@/components/placeholder";
+import { OverviewView } from "@/components/g7-overview";
 
 export default function Page() {
-  return <ScreenPlaceholder code="S01" title="Tổng quan nhân sự" />;
+  return <OverviewView />;
 }

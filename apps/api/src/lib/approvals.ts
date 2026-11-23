@@ -107,6 +107,7 @@ export async function canDecide(ctx: Ctx, q: Queryable, a: ApprovalRow): Promise
   if (a.assignee_id) {
     const now = ctx.nowIso();
     const d = (await q.query<{ delegator_id: string }>("SELECT delegator_id FROM delegations WHERE delegate_id = $1 AND delegator_id = $2 AND status = 'active' AND valid_from <= $3 AND valid_to > $3 AND $4 = ANY(kinds)", [ctx.user.id, a.assignee_id, now, a.kind])).rows[0];
+    if (d && h && !ctx.has(h.permission)) return { ok: false, reason: "Người nhận uỷ quyền thiếu quyền nghiệp vụ cho loại phê duyệt này", delegated_from: null };
     if (d) return { ok: true, reason: null, delegated_from: d.delegator_id };
   }
   return { ok: false, reason: "Bạn không phải người được giao duyệt hoặc uỷ quyền đã hết hạn", delegated_from: null };
@@ -129,9 +130,9 @@ export async function decideApproval(ctx: Ctx, q: Queryable, approvalId: string,
   if (a.expires_at && new Date(a.expires_at).getTime() <= ctx.now().getTime()) throw new DomainError("APPROVAL_STALE", "Yêu cầu duyệt đã hết hạn");
   const who = await canDecide(ctx, q, a);
   if (!who.ok) {
+    // Audit từ chối phải ghi NGOÀI transaction này (sẽ rollback khi ném lỗi): route bắt lỗi và gọi auditDenied().
     const seg = who.reason?.includes("tự duyệt");
-    await ctx.audit(q, { action: "approval.denied", object_type: "approval_request", object_id: a.id, summary: who.reason ?? "Không có quyền duyệt", outcome: "denied" });
-    throw new DomainError(seg ? "SEGREGATION_VIOLATION" : "SCOPE_DENIED", who.reason ?? undefined);
+    throw new DomainError(seg ? "SEGREGATION_VIOLATION" : "SCOPE_DENIED", who.reason ?? undefined, { context: { approval_id: a.id, denied: true } });
   }
   if (d.decision === "rejected" && (!d.reason || d.reason.trim().length < 5)) throw new DomainError("VALIDATION_FAILED", "Từ chối cần ghi lý do", { fieldErrors: { reason: "Tối thiểu 5 ký tự" } });
   if (d.decision === "approved") {
@@ -150,4 +151,9 @@ export async function decideApproval(ctx: Ctx, q: Queryable, approvalId: string,
   await ctx.audit(q, { action: `approval.${d.decision}`, object_type: a.subject_type, object_id: a.subject_id, summary: `${d.decision === "approved" ? "Duyệt" : "Từ chối"}: ${a.title}${who.delegated_from ? " (theo uỷ quyền)" : ""}`, reason: d.reason ?? null });
   const updated = (await loadApproval(q, a.id))!;
   return { approval: updated, result };
+}
+
+/** Ghi audit từ chối quyết định trong transaction riêng (gọi ngoài ctx.tx, sau khi bắt DomainError từ decideApproval). */
+export async function auditDenied(ctx: Ctx, approvalId: string, reason: string) {
+  await ctx.tx((q) => ctx.audit(q, { action: "approval.denied", object_type: "approval_request", object_id: approvalId, summary: reason, outcome: "denied" }));
 }
