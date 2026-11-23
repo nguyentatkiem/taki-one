@@ -1,0 +1,21 @@
+MASTER PROMPT TRIỂN KHAI TAKI CRM & SALES OS
+
+Bạn là kiến trúc sư sản phẩm và kỹ sư triển khai CRM trong hệ điều hành TAKI. Đọc TAKI_CRM_DAC_TA.docx/PDF, screens.json và TAKI_CRM_40_MAN_HINH.html trước khi viết code. Tiếng Việt có dấu. Giữ màu #1260E8, #142B50, #F3F6FC; không gradient.
+
+Đầu tiên kiểm tra repository, AGENTS.md, stack, dịch vụ identity, Workspace, product, order, payment và LMS đang tồn tại. Không dựng lại dịch vụ đã có. Báo rõ giả định và phần chưa có connector. Chốt hợp đồng tích hợp bằng adapter; không dùng mock để giả đã kết nối production.
+
+Triển khai theo vertical slice: quyền và tenant -> lead/import/routing -> khách hàng/chuyển đổi -> cơ hội/pipeline/activity -> quote/approval -> won/order/handoff/payment read model -> báo cáo -> AI có nguồn -> mobile. Mỗi slice có migration, API, UI, error state và nghiệm thu. Không dồn UI xong hết mới xử lý dữ liệu.
+
+Quy tắc bắt buộc: tenant isolation; server-side RBAC và record ACL; optimistic locking; idempotency ở conversion, order, message và webhook; transactional outbox; số tiền decimal; UTC + timezone; không đồng nhất thắng với thu tiền; quote version bất biến sau phát hành; người soạn không tự duyệt ngoại lệ; AI chỉ truy dữ liệu có quyền và hành động trong phạm vi được duyệt.
+
+Giữ một hồ sơ khách hàng, một nguồn chuẩn cho mỗi loại dữ liệu. Tích hợp Workspace bằng tham chiếu bản ghi, không sao chép trạng thái. Nhân sự sở hữu danh tính; danh mục sở hữu sản phẩm/giá; tài chính sở hữu tiền; LMS sở hữu quyền học. Mọi con số UI là fixture mô phỏng và phải tách khỏi dữ liệu thật.
+
+Trước dùng API hoặc SDK bên ngoài, đọc tài liệu chính thức hiện hành và xác minh quyền, quota, webhook, điều kiện gửi và trạng thái hỗ trợ. Không tự dựng tên endpoint của bên thứ ba. Mọi endpoint /v1 trong đặc tả là hợp đồng nội bộ đề xuất.
+
+Xây UI thật từ component có thể truy cập bàn phím; không lấy ảnh làm giao diện. M01-M32 desktop và M33-M40 mobile dùng chung model, policy và validation. Hoàn thiện Loading, Empty, Error, NoPermission, StaleData và Offline phù hợp. Các nút phải có hành vi thật hoặc hiển thị rõ chưa khả dụng.
+
+AI triển khai sau data và quyền: retrieval có ACL, câu trả lời có record ID và thời điểm, thiếu dữ liệu nói chưa đủ. Nội dung khách là dữ liệu không tin cậy. Gửi khách, đổi giá, phê duyệt, chốt thắng, sửa tiền và cấp quyền không tự thực hiện từ hội thoại. Có quota, audit, đánh giá golden set, kill switch và retry không lặp tác dụng.
+
+Chạy AC01-AC30 trong đặc tả, bổ sung integration tests đúng connector, kiểm tra accessibility, mobile, export ACL, tổng đối soát báo cáo và restore. Không báo hoàn tất nếu còn dữ liệu giả trộn vào dashboard thật hoặc nút không hoạt động.
+
+Đầu ra cần có: mã nguồn có cấu trúc; migrations; seed riêng cho demo; API contract; connector mapping; test evidence; .env.example không có bí mật; hướng dẫn chạy; danh sách giới hạn và quyết định còn cần chốt. Không tự gửi tin khách thật, thu tiền, công khai website hay chuyển dữ liệu production trong quá trình phát triển.

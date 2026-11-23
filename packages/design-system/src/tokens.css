@@ -1,0 +1,31 @@
+/* TAKI CRM & SALES OS · đặc tả mục 4: nền #F3F6FC + xanh dương TAKI #1260E8, navy #142B50, không gradient. Màu trạng thái luôn đi cùng nhãn hoặc icon. */
+@theme {
+  --color-primary: #1260e8;
+  --color-primary-strong: #0b4cc0;
+  --color-primary-soft: #eaf1fe;
+  --color-navy: #142b50;
+  --color-rail: #0f4fc4;
+  --color-bg: #f3f6fc;
+  --color-surface: #ffffff;
+  --color-subtle: #eef2f9;
+  --color-table-head: #eef3fc;
+  --color-text: #1d2b45;
+  --color-muted: #5d6b82;
+  --color-border: #dfe6f1;
+  --color-border-strong: #c5d1e3;
+  --color-success: #16835c;
+  --color-success-soft: #e6f4ee;
+  --color-warning: #b86b08;
+  --color-warning-soft: #fdf3e2;
+  --color-danger: #c23c49;
+  --color-danger-soft: #fcebed;
+  --color-ai: #5b4bd6;
+  --color-ai-soft: #f0eefe;
+  --color-cyan: #0e7c86;
+  --color-cyan-soft: #e5f5f6;
+  --color-purple: #7a4cc2;
+  --shadow-card: 0 1px 2px rgba(20, 43, 80, 0.06), 0 1px 3px rgba(20, 43, 80, 0.04);
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --font-sans: var(--font-inter), "Noto Sans", Arial, system-ui, sans-serif;
+}
