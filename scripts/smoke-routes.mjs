@@ -1,50 +1,54 @@
 #!/usr/bin/env node
 /**
- * Smoke test khi dev server đang chạy: 40 route web trả 200 và các API đọc chính trả 200 với phiên demo theo vai trò.
- * Dùng: pnpm smoke (WEB=http://127.0.0.1:3790 API=http://127.0.0.1:3791)
+ * Smoke test khi dev server đang chạy: 40 màn (apps/web/lib/screens.ts) trả 200 và các API đọc chính trả 200
+ * với phiên demo theo vai trò. Dùng: pnpm smoke (WEB=http://127.0.0.1:3850 API=http://127.0.0.1:3851)
  */
 import { readFileSync } from "node:fs";
 
-const WEB = process.env.WEB ?? "http://127.0.0.1:3790";
-const API = process.env.API ?? "http://127.0.0.1:3791";
-const DEMO_IDS = { "/employees/:id": "/employees/emp_nv001", "/payroll/runs/:run/employees/:id": "/payroll/runs/run_2026_10_reg_1/employees/emp_nv001" };
-const contracts = JSON.parse(readFileSync(new URL("../docs/spec/screen_contracts.json", import.meta.url), "utf8"));
-const routes = [...contracts.map((c) => DEMO_IDS[c.route] ?? c.route), "/login"];
+const WEB = process.env.WEB ?? "http://127.0.0.1:3850";
+const API = process.env.API ?? "http://127.0.0.1:3851";
+const src = readFileSync(new URL("../apps/web/lib/screens.ts", import.meta.url), "utf8");
+const screens = [...src.matchAll(/code: "(M\d\d)", title: "([^"]+)", path: "([^"]+)"/g)].map((m) => ({ code: m[1], title: m[2], path: m[3] }));
+const fixtures = readFileSync(new URL("../packages/fixtures/src/world.ts", import.meta.url), "utf8");
+const PASSWORD = /DEMO_PASSWORD = "([^"]+)"/.exec(fixtures)[1];
+const MFA = /DEMO_MFA_CODE = "([^"]+)"/.exec(fixtures)[1];
 
-async function login(email) {
-  const r = await fetch(`${API}/api/v1/auth/session`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email }) });
+async function login(email, tenant) {
+  let r = await fetch(`${API}/api/v1/auth/session`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email, password: PASSWORD, tenant_hint: tenant }) });
+  let body = await r.json();
+  if (body.data?.mfa_required) {
+    r = await fetch(`${API}/api/v1/auth/mfa`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ challenge_id: body.data.challenge_id, code: MFA }) });
+    body = await r.json();
+  }
   const cookie = (r.headers.get("set-cookie") ?? "").split(";")[0];
-  if (!cookie) throw new Error(`Không đăng nhập được ${email}`);
+  if (!cookie) throw new Error(`Không đăng nhập được ${email}: ${JSON.stringify(body).slice(0, 200)}`);
   return cookie;
 }
 
 let fail = 0;
-const lan = await login("lan@example.com");
-for (const r of routes) {
-  const res = await fetch(`${WEB}${r}`, { headers: { cookie: lan }, redirect: "manual" });
-  const ok = res.status === 200;
+async function check(label, url, cookie, expect = 200) {
+  const r = await fetch(url, { headers: cookie ? { cookie } : {}, redirect: "manual" });
+  const ok = r.status === expect;
   if (!ok) fail++;
-  console.log(`${ok ? "OK " : "LỖI"} web ${res.status} ${r}`);
+  console.log(`${ok ? "✓" : "✗"} ${r.status} ${label} ${url.replace(WEB, "").replace(API, "")}`);
 }
-const checks = [
-  ["lan@example.com", ["/api/v1/me", "/api/v1/directory", "/api/v1/reference", "/api/v1/search?q=NV00", "/api/v1/notifications", "/api/v1/org-units", "/api/v1/employees", "/api/v1/employees/emp_nv001", "/api/v1/onboarding-cases", "/api/v1/contracts", "/api/v1/offboarding-cases", "/api/v1/approvals", "/api/v1/attendance-summary", "/api/v1/attendance-events", "/api/v1/shift-templates", "/api/v1/rosters", "/api/v1/attendance-exceptions?period=2026-11", "/api/v1/leave-balances", "/api/v1/leave-requests", "/api/v1/overtime-requests", "/api/v1/timesheets?period=2026-11", "/api/v1/time-periods?period=2026-11", "/api/v1/objectives", "/api/v1/metric-definitions", "/api/v1/scorecards", "/api/v1/performance-checkins", "/api/v1/review-cycles", "/api/v1/calibrations", "/api/v1/skills"]],
-  ["trang@example.com", ["/api/v1/compensation", "/api/v1/pay-policies", "/api/v1/rule-packs", "/api/v1/payroll-runs", "/api/v1/payroll-runs/run_2026_10_reg_1/employees/emp_nv001", "/api/v1/payroll-validations?run_id=run_2026_11_reg_1", "/api/v1/statutory-profiles", "/api/v1/variable-pay", "/api/v1/payslips"]],
-  ["minh@example.com", ["/api/v1/payment-batches", "/api/v1/payment-batches/pb_2026_11_q3"]],
-  ["hung@example.com", ["/api/v1/payroll-approval?run_id=run_2026_11_reg_1"]],
-  ["bao@example.com", ["/api/v1/overview?period=2026-11", "/api/v1/people-analytics?period=2026-11", "/api/v1/agents", "/api/v1/agent-runs"]],
-  ["huy@example.com", ["/api/v1/connectors", "/api/v1/access-policies", "/api/v1/ops/health"]],
-  ["hoa@example.com", ["/api/v1/audit-events", "/api/v1/privacy-requests"]],
-  ["linh@example.com", ["/api/v1/me", "/api/v1/directory", "/api/v1/me/portal", "/api/v1/me/payslips", "/api/v1/leave-balances", "/api/v1/scorecards"]]
-];
-const extra = process.env.SMOKE_APIS ? JSON.parse(process.env.SMOKE_APIS) : [];
-for (const [email, apis] of [...checks, ...extra]) {
-  const cookie = await login(email);
-  for (const a of apis) {
-    const res = await fetch(`${API}${a}`, { headers: { cookie } });
-    const ok = res.status === 200;
-    if (!ok) fail++;
-    console.log(`${ok ? "OK " : "LỖI"} api ${res.status} ${email} ${a}`);
-  }
-}
-console.log(fail ? `\n${fail} lỗi` : "\nTất cả kiểm tra đạt");
+
+const nam = await login("nam@taki.demo");
+console.log(`\n40 màn (${screens.length}):`);
+for (const s of screens) await check(`${s.code} ${s.title}`, `${WEB}${s.path}`, nam);
+
+const reads = ["/me", "/badges", "/reference", "/members/picker?q=minh", "/conversations", "/conversations/cv_marketing/messages", "/documents/doc_tet_plan", "/search?q=de%20cuong%20abs", "/notifications", "/directory", "/tasks", "/projects/prj_tet2027/board", "/approvals?box=to_me", "/calendar?view=week&date=2026-11-24", "/meetings/mtg_tet_planning/minutes", "/feed", "/announcements/ann_work_rules", "/performance/goals?period=2026-11", "/performance/reviews?tab=mine", "/me/profile"];
+console.log("\nAPI đọc (Hoàng Nam):");
+for (const p of reads) await check("GET", `${API}/api/v1${p}`, nam);
+
+const huy = await login("huy@taki.demo");
+console.log("\nQuyền (quản trị kỹ thuật không đọc chat riêng, xem được quản trị):");
+await check("DM Nam-Minh Anh", `${API}/api/v1/conversations/cv_dm_nam_minhanh/messages`, huy, 404);
+await check("Bảo mật", `${API}/api/v1/admin/security`, huy, 200);
+const khoa = await login("khoa@partner.demo", "tn_taki");
+console.log("\nQuyền (khách):");
+await check("Danh bạ", `${API}/api/v1/directory`, khoa, 403);
+await check("Bảng tin", `${API}/api/v1/feed`, khoa, 403);
+
+console.log(fail ? `\n${fail} kiểm tra thất bại` : "\nTất cả đạt");
 process.exit(fail ? 1 : 0);

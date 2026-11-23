@@ -1,6 +1,8 @@
 "use client";
-import { ScreenPlaceholder } from "@/components/placeholder";
+import { useParams } from "next/navigation";
+import { DocumentViewer } from "@/components/g2-documents";
 
 export default function Page() {
-  return <ScreenPlaceholder code="M08" title="Xem tài liệu" />;
+  const { id } = useParams<{ id: string }>();
+  return <DocumentViewer key={id} id={id} />;
 }

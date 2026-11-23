@@ -1,42 +1,43 @@
-# Nhật ký quyết định kỹ thuật
+# Quyết định kiến trúc TAKI WORKSPACE
 
-Mỗi quyết định ghi bối cảnh, lựa chọn, lý do và hệ quả. Quyết định nghiệp vụ pháp lý (thuế, BH, OT) KHÔNG nằm ở đây: chúng là dữ liệu rule pack cần chuyên viên xác minh.
+Các quyết định đã chốt khi dựng bản 1.0 từ đặc tả. Mỗi mục ghi lý do và điều kiện xem xét lại.
 
-## D1. Modular monolith TypeScript, PostgreSQL là nguồn sự thật
-Bối cảnh: đặc tả yêu cầu modular monolith trước, không dựng hạ tầng thừa. Lựa chọn: pnpm monorepo, `apps/api` (Fastify 5) + `apps/web` (Next.js 16) + `apps/worker`, các package domain thuần. Lý do: cùng stack với TAKI SEO AGENT OS và TAKI ADS AI OS đã chạy, một ngôn ngữ cho engine và UI. Hệ quả: ranh giới domain là thư mục/package, chưa tách dịch vụ.
+## D1. Cùng stack với các sản phẩm TAKI khác
 
-## D2. PGlite cho demo, Postgres thật cho pilot; RLS ENABLE + FORCE
-Demo chạy không cần Docker (PGlite nhúng `.data/pglite`). Mọi bảng nghiệp vụ có `tenant_id`, policy `tenant_isolation`, runtime role `taki_app` không BYPASSRLS; transaction đặt `app.tenant_id`. Bảng append-only (log chấm công, sổ phép, dòng tính lương, quan sát ngân hàng, dòng snapshot công, audit) bị REVOKE UPDATE/DELETE ở runtime role. PGlite một kết nối: client chặn truy vấn lồng trong transaction (ném lỗi rõ thay vì treo).
+Next.js 16 (web, cổng 3850) + Fastify 5 (API `/api/v1`, cổng 3851) + PostgreSQL (PGlite nhúng cho demo, Postgres thật cho pilot) trong một pnpm monorepo, giống TAKI ADS AI OS, TAKI SEO AGENT OS, TAKI PEOPLE OS. Lý do: anh Kiểm chốt cứng stack; tái dùng hạ tầng đã kiểm thử (phiên, RLS, hàng đợi trên Postgres, outbox, idempotency).
 
-## D3. Hàng đợi job trên Postgres thay Redis
-`jobs` với SKIP LOCKED + lease + fence token; `stillOwns()` trước khi commit kết quả; outbox + inbox_receipts cho consumer idempotent. Lý do: tải pilot (≤ 10.000 nhân viên/tenant) không cần broker riêng; giao dịch nghiệp vụ và outbox cùng DB. Khi đo tải vượt ngưỡng sẽ cân nhắc broker (chưa benchmark).
+## D2. Một doanh nghiệp là một tenant, cách ly bằng RLS
 
-## D4. Engine lương thuần, Decimal 40 chữ số, làm tròn theo dòng
-`packages/domain/src/payroll.ts` không gọi mạng/LLM/đồng hồ hệ thống; input manifest + engine version → output hash (replay được). Decimal (decimal.js 10.6.0) cho mọi phép tiền; làm tròn ở stage "line" theo policy, tổng cộng từ dòng đã làm tròn nên luôn khớp. Mẫu số lương tháng là phút chuẩn theo lịch kỳ của người đó (không hằng số 26); thay lương giữa kỳ tách đoạn hiệu lực. Hàm `assemblePayrollInput` dùng chung cho fixtures và API để không lệch nhau.
+Mọi bảng nghiệp vụ có `tenant_id`, RLS `ENABLE + FORCE`, ứng dụng chạy bằng role `taki_app` không phải owner. Không gộp dữ liệu giữa các công ty cùng chủ sở hữu (đặc tả mục 1). Người thuộc nhiều doanh nghiệp chọn không gian khi đăng nhập; truy vấn membership luôn lọc thêm `tenant_id` (đã có lỗi phiên đọc nhầm membership doanh nghiệp khác khi chỉ dựa vào policy theo user, đã sửa).
 
-## D5. Rule pack là dữ liệu có phiên bản, chưa xác minh thì chặn live
-Biểu thuế, giảm trừ, tỷ lệ/trần BH, hệ số OT nằm trong `rule_packs.data` kèm nguồn, đối tượng, hiệu lực, basis (ngày trả hay kỳ hưởng), regression cases. Bản minh hoạ 2026 có `verified=false`: engine ném `RulePackUnverifiedError` ở chế độ live, chế độ demo chạy với nhãn. Không có hằng số thuế/BH trong code.
+## D3. Bản ghi chính + thẻ là cửa sổ nhìn vào bản ghi
 
-## D6. Phút là đơn vị công gốc; ghép log tuần tự, không first-in/last-out
-`attendance.ts` ghép IN/OUT theo thứ tự, thiết bị không hướng dùng luân phiên + độ tin cậy thấp, hai IN liên tiếp/thiếu OUT/khoảng bất thường tạo ngoại lệ, không tự đặt giờ ra. Ca qua đêm: business_date là ngày bắt đầu ca, phút tách theo nửa đêm địa phương và khung đêm. Một phút chỉ thuộc một loại (làm, nghỉ có lương, OT); nghỉ trùng giờ làm tạo ngoại lệ.
+Tin nhắn thẻ chỉ lưu `card_type`, `card_object_id`, `card_version`. Trạng thái và nút hành động do resolver của nhóm sở hữu tính ở server theo người xem (`lib/cards.ts`). Không lưu HTML/JS trong thẻ. Hành động gửi `expected_version`; lệch phiên bản → `CARD_STALE`/`APPROVAL_STALE`. Lý do: đặc tả mục 2 "mỗi việc có một bản ghi chính", mục 8.
 
-## D7. Sổ phép dạng ledger với khoá nguồn duy nhất
-`leave_ledger` unique (tenant, source_type, source_id, operation, revision): duyệt hai lần, huỷ hai lần, replay không ghi trùng. Số dư luôn tính từ ledger.
+## D4. Thời gian thực bằng SSE trong tiến trình
 
-## D8. Phạm vi truy cập ở server: pháp nhân × đơn vị (theo hiệu lực hôm nay) × bản thân × trường nhạy cảm
-`ctx.visibleEmploymentIds()/empFilter/assertEmploymentVisible` áp cho mọi danh sách, tìm kiếm, xuất, job, AI. Trường lương/định danh/ngân hàng bị đặt null ở server và báo `meta.redacted_fields`. IT admin và CEO không mặc nhiên xem lương cá nhân. Hồ sơ ngoài phạm vi trả 404 (không lộ tồn tại).
+`/api/v1/stream` (Server-Sent Events) qua rewrite của Next; sự kiện chỉ mang id, client tải lại bản ghi qua API (quyền kiểm tra lại). Sự kiện chỉ phát sau khi response thành công (đã commit). Mất kết nối: EventSource tự nối lại, phát "resync" để trang đồng bộ theo cursor (`after_seq`). Giới hạn: nhiều tiến trình API cần LISTEN/NOTIFY hoặc hàng đợi sự kiện (xem KNOWN_LIMITATIONS).
 
-## D9. Phê duyệt chung có hash và registry handler
-`approval_requests` + `approval_decisions` (unique theo request), `decideApproval` kiểm tra người gửi không tự duyệt, vai trò/phạm vi/uỷ quyền tại thời điểm quyết định, hash phiên bản, hạn; module đăng ký side effect theo kind. Bảng lương: maker → checker → người duyệt cuối tách biệt; approval gắn run_hash + beneficiary_hash + totals_hash; tính lại hoặc đổi người nhận làm approval cũ mất hiệu lực.
+## D5. Tin nhắn có seq theo hội thoại và client_msg_id
 
-## D10. Chi trả chế độ tệp, đối soát chính xác, unknown không retry
-Chỉ có adapter tệp ngân hàng (verified) trong bản này; API ngân hàng chưa có hợp đồng nên `not_configured`. exported/acknowledged ≠ settled; auto-match chỉ khi khớp ref + số tiền + token người nhận + loại tiền; unknown chỉ được đối soát; failed đã xác nhận mới tạo attempt mới liên kết.
+`seq` cấp bằng `UPDATE conversations SET last_seq = last_seq + 1 RETURNING` (khoá dòng). `UNIQUE (conversation_id, sender_member_id, client_msg_id)` chống trùng khi gửi lại. Trạng thái Đã nhận/Đã đọc tính từ con trỏ `last_delivered_seq`/`last_read_seq` do thiết bị người nhận gửi lên, không suy diễn.
 
-## D11. AI chỉ đề xuất, provider demo tất định
-Agent nhận context đã lọc quyền và evidence có snapshot/locator/as_of; output parse bằng zod strict + kiểm tra evidence thuộc tập được cấp + số tiền phải có trong trace xác định. Danh sách tool cấm cố định (duyệt lương, chuyển tiền, chấm dứt HĐ, đổi quyền, SQL/shell). Provider live chưa bật cho tới khi có chấp thuận gửi dữ liệu đã tối thiểu hoá và bộ đánh giá agent đạt.
+## D6. Tệp tải từng phần, kiểm tra an toàn bắt buộc trước khi phát hành
 
-## D12. Đồng hồ demo neo 09:30 02/12/2026 (giờ VN)
-Fixtures dựng quanh mốc này để bộ số liệu tái tạo được: tháng 11 vừa kết thúc, bảng công 11 đang rà soát (8 ngoại lệ), lương 11 đã tính thử chờ kiểm tra. `ctx.now()/today()` dùng đồng hồ neo; không dùng `new Date()` cho nghiệp vụ.
+Phần 5 MB, tiếp tục theo danh sách phần còn thiếu, xác minh SHA-256 khi ghép. Tệp ở `scanning` cho tới khi job quét xong; dịch vụ quét không hoạt động → giữ chờ, không phát hành. URL tải sống 5 phút và kiểm tra lại quyền ở cả lúc tạo lẫn lúc tải. Bản demo quét bằng quy tắc (đuôi thực thi, macro, mẫu EICAR); production thay bằng dịch vụ quét thật.
 
-## D13. Đăng nhập demo bằng email, step-up bằng mã demo
-SSO/MFA thật cần nhà cung cấp được chọn và xác minh; bản demo cho đăng nhập email minh hoạ (chỉ `APP_MODE=demo`) và mã xác thực lại cố định hiển thị trên màn hình. Thao tác nhạy cảm (duyệt/khoá lương, xuất tệp, đổi tài khoản nhận) bắt buộc step-up trong 15 phút gần nhất.
+## D7. AI tất định trong bản demo, mọi lần gọi được ghi nhận
+
+Gói `@taki/ai` là bộ quy tắc tất định (không gọi mạng) để tóm tắt, trích việc, trả lời từ tài liệu, lập biên bản. `withAiRun` ghi `ai_runs` (tác nhân, người uỷ quyền, phạm vi, đầu vào đã giảm dữ liệu, kết quả, thời gian, chi phí ước tính), kiểm tra nút Dừng và hạn mức tháng. Provider thật là quyết định sau (cần chính sách gửi dữ liệu và bộ đánh giá).
+
+## D8. Mật khẩu demo dùng chung, MFA demo bằng mã cố định
+
+Chỉ ở `APP_MODE=demo`: mọi tài khoản minh hoạ cùng một mật khẩu (hiển thị trên trang đăng nhập) và mã MFA cố định. Live bắt buộc SSO/MFA của nhà cung cấp đã xác minh; đăng nhập email không có ở live cho tới khi có chính sách mật khẩu và phục hồi gửi email thật.
+
+## D9. Màn điện thoại dùng chung đường dẫn
+
+8 màn mobile (M33-M40) là bố cục <768px của cùng route (shell đổi sang 5 mục dưới đáy, ngăn phải thành trang chi tiết). `/me` (M40) và `/me/performance` (M39) là route riêng vì là nhóm chức năng của mục Cá nhân trên điện thoại.
+
+## D10. Phát triển song song theo nhóm sở hữu file
+
+40 màn chia 7 nhóm (G1-G7) theo `docs/DEV_GUIDE.md`; schema, quyền, thẻ, tải tệp, realtime, AI và khung giao diện là phần dùng chung do người điều phối làm trước. Mỗi nhóm có route, fixtures, test và component riêng.

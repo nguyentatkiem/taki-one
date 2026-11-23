@@ -1,6 +1,6 @@
 "use client";
-import { ScreenPlaceholder } from "@/components/placeholder";
+import { NotificationsScreen } from "@/components/g2-notifications";
 
 export default function Page() {
-  return <ScreenPlaceholder code="M10" title="Thông báo" />;
+  return <NotificationsScreen />;
 }

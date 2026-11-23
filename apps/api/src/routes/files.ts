@@ -11,7 +11,7 @@ import { newId, searchText } from "@taki/domain";
 import { registerJobHandler, writeAudit, writeOutbox, enqueueJob } from "@taki/runtime";
 import { sendOk, iso } from "../http";
 import { withIdempotency } from "../lib/idempotency";
-import { fileReadable, objectReadable, requireConversationPost, type FileRow } from "../lib/access";
+import { fileDownloadAllowed, fileReadable, objectReadable, requireConversationPost, type FileRow } from "../lib/access";
 import { membersLite, lite } from "../lib/common";
 import { assembleChunks, demoScan, extOf, listChunks, objectExists, objectStream, previewKindOf, putObject, readObject, setObjectRoot, writeChunk } from "../lib/storage";
 import { realtime } from "../realtime";
@@ -36,6 +36,7 @@ export async function fileView(ctx: Ctx, f: any, owners?: Map<string, any>) {
   const map = owners ?? (await membersLite(ctx, [f.owner_member_id]));
   const readable = await fileReadable(ctx, f);
   const mine = f.owner_member_id === ctx.member.id;
+  const downloadable = readable && f.status === "ready" && (await fileDownloadAllowed(ctx, f));
   return {
     id: f.id,
     name: f.name,
@@ -57,7 +58,7 @@ export async function fileView(ctx: Ctx, f: any, owners?: Map<string, any>) {
     created_at: iso(f.created_at),
     ready_at: iso(f.ready_at),
     can_preview: readable && (f.status === "ready" || mine) && f.status !== "blocked" && f.status !== "revoked" && f.preview_kind !== "none",
-    can_download: readable && f.status === "ready",
+    can_download: downloadable,
     readable
   };
 }
@@ -261,6 +262,7 @@ export async function register(app: FastifyInstance, deps: ServerDeps) {
       if (f.status === "revoked") throw new DomainError("NOT_FOUND");
       if (f.status !== "ready" && f.owner_member_id !== ctx.member.id) throw new DomainError("FILE_NOT_READY");
       if (f.status !== "ready" && body.purpose === "download") throw new DomainError("FILE_NOT_READY");
+      if (body.purpose === "download" && !(await fileDownloadAllowed(ctx, f))) throw new DomainError("SCOPE_DENIED", "Bạn chỉ có quyền xem, không có quyền tải tệp này");
       const id = newId("sgn");
       const expires = new Date(ctx.now().getTime() + 5 * 60_000).toISOString();
       await ctx.tx(async (q) => {
@@ -279,6 +281,7 @@ export async function register(app: FastifyInstance, deps: ServerDeps) {
     const f = (await ctx.q<any>("SELECT * FROM files WHERE id = $1", [s.file_id]))[0];
     if (!f || !(await fileReadable(ctx, f)) || f.status === "blocked" || f.status === "revoked") throw new DomainError("NOT_FOUND");
     if (f.status !== "ready" && f.owner_member_id !== ctx.member.id) throw new DomainError("FILE_NOT_READY");
+    if (s.purpose === "download" && !(await fileDownloadAllowed(ctx, f))) throw new DomainError("NOT_FOUND");
     let mime = f.mime;
     if (!objectExists(f.storage_key)) {
       const seed = seedContent(f);
@@ -294,8 +297,10 @@ export async function register(app: FastifyInstance, deps: ServerDeps) {
     reply.header("content-type", mime);
     reply.header("content-disposition", `${inline ? "inline" : "attachment"}; filename*=UTF-8''${filename}`);
     reply.header("x-content-type-options", "nosniff");
-    // Bản xem trước không chạy macro hay mã nhúng
-    reply.header("content-security-policy", "sandbox; default-src 'none'; img-src 'self' data:; media-src 'self'; style-src 'unsafe-inline'");
+    // Bản xem trước không chạy macro hay mã nhúng. PDF không dùng "sandbox" vì trình xem PDF của trình duyệt
+    // không chạy trong ngữ cảnh sandbox; vẫn chặn script/kết nối bằng default-src 'none'.
+    const isPdf = /pdf/.test(mime);
+    reply.header("content-security-policy", `${isPdf ? "" : "sandbox; "}default-src 'none'; img-src 'self' data:; media-src 'self'; style-src 'unsafe-inline'; object-src 'self'`);
     reply.header("cache-control", "private, no-store");
     return reply.send(objectStream(f.storage_key));
   });

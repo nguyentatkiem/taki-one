@@ -1,6 +1,6 @@
 "use client";
-import { ScreenPlaceholder } from "@/components/placeholder";
+import { DirectoryScreen } from "@/components/g2-directory";
 
 export default function Page() {
-  return <ScreenPlaceholder code="M16" title="Danh bạ" />;
+  return <DirectoryScreen />;
 }

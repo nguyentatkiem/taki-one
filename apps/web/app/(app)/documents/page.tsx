@@ -1,6 +1,6 @@
 "use client";
-import { ScreenPlaceholder } from "@/components/placeholder";
+import { DocumentLibrary } from "@/components/g2-documents";
 
 export default function Page() {
-  return <ScreenPlaceholder code="M08" title="Tài liệu" />;
+  return <DocumentLibrary />;
 }

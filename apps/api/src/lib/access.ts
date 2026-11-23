@@ -134,7 +134,7 @@ export async function documentAccess(ctx: Ctx, documentId: string): Promise<{ do
   if (!doc) return null;
   const me = ctx.member.id;
   if (doc.owner_member_id === me) return { doc, access: { read: true, edit: true, download: true, manage: true, via: "owner" } };
-  const perms = await ctx.q<{ principal_type: string; principal_id: string | null; can_read: boolean; can_edit: boolean; can_download: boolean }>("SELECT principal_type, principal_id, can_read, can_edit, can_download FROM document_permissions WHERE document_id = $1 AND revoked_at IS NULL", [documentId]);
+  const perms = await ctx.q<{ principal_type: string; principal_id: string | null; can_read: boolean; can_edit: boolean; can_download: boolean; can_manage: boolean | null }>("SELECT principal_type, principal_id, can_read, can_edit, can_download, can_manage FROM document_permissions WHERE document_id = $1 AND revoked_at IS NULL", [documentId]);
   const convIds = perms.filter((p) => p.principal_type === "conversation").map((p) => p.principal_id!);
   const projIds = perms.filter((p) => p.principal_type === "project").map((p) => p.principal_id!);
   const myConvs = convIds.length ? (await ctx.q<{ conversation_id: string }>("SELECT conversation_id FROM conversation_members WHERE member_id = $1 AND left_at IS NULL AND conversation_id = ANY($2)", [me, convIds])).map((r) => r.conversation_id) : [];
@@ -148,6 +148,8 @@ export async function documentAccess(ctx: Ctx, documentId: string): Promise<{ do
       (p.principal_type === "project" && myProjs.includes(p.principal_id!)) ||
       (p.principal_type === "company" && !ctx.isGuest);
     if (!hit) continue;
+    // Quyền quản lý tài liệu cấp riêng cho một thành viên (G2): đọc, sửa, tải, đổi quyền
+    if (p.can_manage && p.principal_type === "member") Object.assign(acc, { read: true, edit: true, download: true, manage: true });
     acc.read ||= p.can_read;
     acc.edit ||= p.can_edit;
     acc.download ||= p.can_download && p.can_read;
@@ -191,9 +193,27 @@ export async function fileReadable(ctx: Ctx, f: FileRow): Promise<boolean> {
   return false;
 }
 
+/**
+ * Được TẢI tệp (khác với được xem): tệp là phiên bản của tài liệu thì cần quyền tải của tài liệu đó
+ * (người chỉ có quyền xem không tải được), trừ người tải lên.
+ */
+export async function fileDownloadAllowed(ctx: Ctx, f: FileRow): Promise<boolean> {
+  if (f.owner_member_id === ctx.member.id) return true;
+  const docs = await ctx.q<{ document_id: string }>("SELECT DISTINCT document_id FROM document_versions WHERE file_id = $1", [f.id]);
+  if (!docs.length) return fileReadable(ctx, f);
+  for (const d of docs) if ((await documentAccess(ctx, d.document_id))?.access.download) return true;
+  return false;
+}
+
 /** Đối tượng đọc được theo loại (dùng cho tệp đính kèm, tìm kiếm, thông báo). */
 export async function objectReadable(ctx: Ctx, type: string, id: string): Promise<boolean> {
   switch (type) {
+    case "message": {
+      const m = (await ctx.q<{ conversation_id: string; seq: number; recalled_at: string | null }>("SELECT conversation_id, seq::int AS seq, recalled_at FROM messages WHERE id = $1", [id]))[0];
+      if (!m || m.recalled_at) return false;
+      const a = await conversationAccess(ctx, m.conversation_id);
+      return Boolean(a?.canRead && m.seq >= a.minSeq && (a.maxSeq === null || m.seq <= a.maxSeq));
+    }
     case "conversation": {
       const a = await conversationAccess(ctx, id);
       return Boolean(a?.canRead);

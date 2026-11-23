@@ -1,6 +1,8 @@
 "use client";
-import { ScreenPlaceholder } from "@/components/placeholder";
+import { useParams } from "next/navigation";
+import { ProfileScreen } from "@/components/g2-directory";
 
 export default function Page() {
-  return <ScreenPlaceholder code="M16" title="Hồ sơ nhân viên" />;
+  const { id } = useParams<{ id: string }>();
+  return <ProfileScreen key={id} id={id} />;
 }
