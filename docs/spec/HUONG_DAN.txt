@@ -1,0 +1,14 @@
+TAKI WORKSPACE - BỘ ĐẶC TẢ VÀ GIAO DIỆN 1.0
+
+1. TAKI_WORKSPACE_DAC_TA.docx: bản Word chỉnh sửa được, 22 mục.
+2. TAKI_WORKSPACE_DAC_TA.pdf: bản đọc thuận tiện, 11 trang.
+3. TAKI_WORKSPACE_DAC_TA.md: văn bản có thể nạp cho AI và đội lập trình.
+4. TAKI_WORKSPACE_40_MAN_HINH.pdf: mục lục và 10 bảng, tổng cộng 40 màn hình.
+5. GIAO_DIEN/: 10 ảnh PNG gốc, mỗi ảnh có 4 màn hình đánh mã M01-M40.
+
+Trình tự đọc: đặc tả -> danh mục màn hình tại mục 19 -> ảnh tương ứng.
+Đây là thiết kế đề xuất, chưa phải phần mềm vận hành. Dữ liệu và nhân vật là minh họa.
+Ảnh minh họa không phải Figma, component hay giao diện lập trình sẵn.
+Một số chữ nhỏ hoặc dữ liệu trong ảnh sinh bằng AI có thể chưa khớp hoàn toàn;
+đặc tả là nguồn yêu cầu chính về chức năng, trạng thái, quyền và phép tính.
+Các trạng thái phụ, hộp thoại và lỗi được mô tả trong đặc tả, không vẽ thành từng ảnh riêng.

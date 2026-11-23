@@ -1,0 +1,6 @@
+"use client";
+import { ScreenPlaceholder } from "@/components/placeholder";
+
+export default function Page() {
+  return <ScreenPlaceholder code="M17" title="Công việc của tôi" />;
+}
