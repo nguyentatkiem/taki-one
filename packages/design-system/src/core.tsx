@@ -94,8 +94,8 @@ export function StatusBadge({ tone = "neutral", children, icon, className, title
 
 export function DemoBadge() {
   return (
-    <span className="inline-flex items-center rounded-full border border-primary/30 bg-primary-soft px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-primary" title="Số liệu là dữ liệu minh hoạ, không phải tài khoản thật">
-      Dữ liệu minh hoạ
+    <span className="inline-flex items-center rounded-full border border-primary/30 bg-primary-soft px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-primary" title="Số liệu là dữ liệu mô phỏng, không phải tài khoản thật">
+      Dữ liệu mô phỏng
     </span>
   );
 }

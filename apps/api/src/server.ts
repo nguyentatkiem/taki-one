@@ -9,7 +9,7 @@ import Fastify, { type FastifyInstance } from "fastify";
 import cookie from "@fastify/cookie";
 import type { Db } from "@taki/db";
 import type { Clock } from "@taki/domain";
-import { newId, scrubTelemetry } from "@taki/domain";
+import { newId } from "@taki/domain";
 import { redact } from "@taki/domain/hash";
 import type { AppConfig } from "./config";
 import { SESSION_COOKIE, buildCtx, flushEvents, loadSession, verifySessionCookie } from "./context";
@@ -81,7 +81,10 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
     const m = mapError(err);
     if (req.ctx) req.ctx.pendingEvents.length = 0;
     const trace = req.ctx?.traceId ?? `trc_${String(req.id).replace(/^req_?/, "")}`;
-    if (m.status >= 500) req.log.error({ err: redact(String((err as Error)?.stack ?? err)), body: scrubTelemetry(req.body) }, "Lỗi hệ thống");
+    // Chỉ lỗi ngoài dự kiến (INTERNAL) mới ghi stack; không ghi body request (có thể chứa nội dung khách hàng).
+    // Lỗi nghiệp vụ dự kiến (ví dụ 503 CONNECTOR_UNAVAILABLE, 429) chỉ ghi mã + đường dẫn.
+    if (m.code === "INTERNAL") req.log.error({ err: redact(String((err as Error)?.stack ?? err)), route: req.routeOptions?.url ?? null, body_keys: req.body && typeof req.body === "object" ? Object.keys(req.body as object).slice(0, 30) : [] }, "Lỗi hệ thống");
+    else if (m.status >= 500) req.log.warn({ code: m.code, route: req.routeOptions?.url ?? null }, "Phụ thuộc chưa sẵn sàng");
     reply.status(m.status).type("application/problem+json").send(problem(m.code, trace, m.status >= 500 ? undefined : m.detail, m.fieldErrors, m.context, m.currentVersion, String(req.id)));
   });
   app.setNotFoundHandler((req, reply) => reply.status(404).type("application/problem+json").send(problem("NOT_FOUND", `trc_${req.id}`, "Không có API này", undefined, undefined, undefined, String(req.id))));

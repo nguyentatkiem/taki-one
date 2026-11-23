@@ -35,7 +35,7 @@ export const NAV: NavItem[] = [
   { href: "/quotes", label: "Báo giá", icon: FileText, perms: ["quote.create", "quote.approve", "payment.read", "product.read"], badge: "approvals_pending", match: /^\/(quotes|approvals|products|orders|payments)/ },
   { href: "/reports", label: "Báo cáo", icon: BarChart3, perms: ["report.team", "report.org", "report.marketing", "report.self"], match: /^\/(reports|forecast)/ },
   { href: "/assistant", label: "Trợ lý AI", icon: Sparkles, perms: ["ai.use"], match: /^\/assistant/ },
-  { href: "/admin", label: "Quản trị", icon: Settings2, perms: ["admin.roles", "admin.integrations", "agent.configure", "agent.approve", "agent.propose", "pipeline.configure", "routing.manage", "scoring.manage", "audit.read"], match: /^\/(admin|agents)/ }
+  { href: "/admin", label: "Quản trị", icon: Settings2, perms: ["admin.roles", "admin.integrations", "admin.security", "admin.backup", "agent.configure", "agent.approve", "agent.propose", "pipeline.configure", "routing.manage", "scoring.manage", "audit.read", "data.export", "member.offboard", "webhook.replay"], match: /^\/(admin|agents)/ }
 ];
 
 const MOBILE_TABS: { href: string; label: string; icon: React.ComponentType<{ className?: string }>; match: RegExp; badge?: keyof Badges }[] = [

@@ -143,7 +143,7 @@ export async function register(app: FastifyInstance, deps: ServerDeps) {
     const leadsToAccept = ctx.has("lead.accept") ? (await ctx.q<{ n: number }>(`SELECT count(*)::int AS n FROM leads l WHERE l.owner_id = $1 AND l.status = 'assigned' AND l.accepted_at IS NULL AND ${leadVisibilitySql(ctx, "l", lp)}`, lp))[0]?.n ?? 0 : 0;
     const qp: unknown[] = [];
     const queue = ctx.has("lead.assign") ? (await ctx.q<{ n: number }>(`SELECT count(*)::int AS n FROM leads l WHERE l.owner_id IS NULL AND l.status IN ('new','needs_info') AND ${leadVisibilitySql(ctx, "l", qp)}`, qp))[0]?.n ?? 0 : 0;
-    const approvals = ctx.has("quote.approve") ? (await ctx.q<{ n: number }>("SELECT count(*)::int AS n FROM approval_requests WHERE status = 'pending' AND $1 = ANY(approver_member_ids) AND requested_by <> $1", [ctx.member.id]))[0]?.n ?? 0 : 0;
+    const approvals = ctx.has("quote.approve") || ctx.has("price.approve") || ctx.has("sequence.approve") ? (await ctx.q<{ n: number }>("SELECT count(*)::int AS n FROM approval_requests WHERE status = 'pending' AND $1 = ANY(approver_member_ids) AND requested_by <> $1", [ctx.member.id]))[0]?.n ?? 0 : 0;
     const ap: unknown[] = [ctx.member.id, now];
     const overdue = ctx.has("activity.use") ? (await ctx.q<{ n: number }>(`SELECT count(*)::int AS n FROM activities a WHERE a.owner_id = $1 AND a.status = 'planned' AND COALESCE(a.due_at, a.start_at) < $2 AND ${activityVisibilitySql(ctx, "a", ap)}`, ap))[0]?.n ?? 0 : 0;
     const tp: unknown[] = [];

@@ -30,6 +30,11 @@ export function scopeTeams(ctx: Ctx): string[] {
   return ctx.scope === "team" ? ctx.ledTeamIds : [];
 }
 
+/** Điều kiện SQL: bản ghi được chia sẻ cho người xem (theo người hoặc đội), còn hạn, chưa thu hồi. Dùng cho lọc "của tôi + được chia sẻ". */
+export function recordShareSql(ctx: Ctx, type: ObjType, idExpr: string, params: unknown[], access: "read" | "edit" = "read"): string {
+  return shareSql(ctx, type, idExpr, params, access);
+}
+
 function shareSql(ctx: Ctx, type: ObjType, idExpr: string, params: unknown[], access: "read" | "edit" = "read"): string {
   const me = p(params, ctx.member.id);
   const teams = p(params, ctx.teamIds);
@@ -72,6 +77,8 @@ export function opportunityVisibilitySql(ctx: Ctx, alias: string, params: unknow
 
 /** Điều kiện SQL: khách hàng alias đọc được (chủ sở hữu, đội, chia sẻ, có cơ hội/lead đọc được, bàn giao, đối soát). */
 export function customerVisibilitySql(ctx: Ctx, alias: string, params: unknown[]): string {
+  // Cùng điều kiện với customerAccess: thiếu quyền customer.read thì không đọc hồ sơ khách nào
+  if (!ctx.has("customer.read")) return "FALSE";
   if (ctx.scope === "tenant") return "TRUE";
   const parts: string[] = [shareSql(ctx, "customer", `${alias}.id`, params)];
   if (ctx.scope === "own" || ctx.scope === "team") {
@@ -96,6 +103,8 @@ export function activityVisibilitySql(ctx: Ctx, alias: string, params: unknown[]
   if (ctx.scope === "tenant") return priv;
   const parts = [
     `${alias}.owner_id = ${me}`,
+    // Người tham gia (nội bộ) thấy hoạt động không riêng tư, kể cả khi không có quyền với bản ghi liên kết
+    `(${alias}.is_private = false AND ${me} = ANY(${alias}.participant_ids))`,
     `(${alias}.opportunity_id IS NOT NULL AND EXISTS (SELECT 1 FROM opportunities ao WHERE ao.id = ${alias}.opportunity_id AND ${opportunityVisibilitySql(ctx, "ao", params)}))`,
     `(${alias}.lead_id IS NOT NULL AND EXISTS (SELECT 1 FROM leads al WHERE al.id = ${alias}.lead_id AND ${leadVisibilitySql(ctx, "al", params)}))`,
     `(${alias}.customer_id IS NOT NULL AND ${alias}.opportunity_id IS NULL AND EXISTS (SELECT 1 FROM customers ac WHERE ac.id = ${alias}.customer_id AND ${customerVisibilitySql(ctx, "ac", params)}))`

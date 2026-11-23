@@ -1,4 +1,4 @@
-/** Xoá dữ liệu PGlite demo và nạp lại fixtures. Không chạy trên DATABASE_URL thật. */
+/** Xoá dữ liệu PGlite demo và nạp lại dữ liệu mô phỏng. Không chạy trên DATABASE_URL thật. */
 import { rmSync, existsSync } from "node:fs";
 import { resolve, basename } from "node:path";
 import { openDb } from "./client";
@@ -18,4 +18,4 @@ const t0 = Date.now();
 const db = await openDb({ dataDir: dir });
 const r = await seedFixtures(db);
 await db.close();
-console.log(`Đã nạp lại dữ liệu minh hoạ: ${r.rows} dòng / ${r.tables} bảng trong ${Date.now() - t0} ms → ${dir}`);
+console.log(`Đã nạp lại dữ liệu mô phỏng: ${r.rows} dòng / ${r.tables} bảng trong ${Date.now() - t0} ms → ${dir}`);

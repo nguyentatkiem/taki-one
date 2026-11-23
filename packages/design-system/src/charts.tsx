@@ -183,6 +183,35 @@ export function HBarCompare({ rows, format, max, summary }: { rows: { label: Rea
   );
 }
 
+/** Biểu đồ cột dọc (ví dụ doanh số chốt theo tuần, ảnh M02). Luôn đặt kèm bảng dữ liệu tương đương ở trang gọi. */
+export function ColumnChart({ bars, format, summary, height = 220, color = "var(--color-primary)" }: { bars: { key: string; label: string; value: number; onClick?: () => void }[]; format: (v: number) => string; summary: string; height?: number; color?: string }) {
+  const m = Math.max(1, ...bars.map((b) => b.value));
+  return (
+    <div role="img" aria-label={summary} className="w-full">
+      <div className="flex items-end justify-around gap-3 border-b border-border px-2" style={{ height }}>
+        {bars.map((b) => {
+          const h = Math.max(b.value > 0 ? 4 : 0, Math.round((b.value / m) * (height - 36)));
+          const inner = (
+            <span className="flex h-full flex-col items-center justify-end gap-1.5">
+              <span className="text-xs font-bold tabular-nums text-navy">{format(b.value)}</span>
+              <span className="block w-full max-w-[96px] rounded-t-md" style={{ height: h, background: color }} />
+            </span>
+          );
+          return (
+            <div key={b.key} className="flex h-full min-w-0 flex-1 justify-center">
+              {b.onClick ? <button type="button" onClick={b.onClick} className="flex h-full w-full justify-center focus-visible:outline-2" aria-label={`${b.label}: ${format(b.value)}`}>{inner}</button> : inner}
+            </div>
+          );
+        })}
+      </div>
+      <div className="flex justify-around gap-3 px-2 pt-2">
+        {bars.map((b) => <span key={b.key} className="min-w-0 flex-1 truncate text-center text-xs text-muted">{b.label}</span>)}
+      </div>
+      <p className="sr-only">{summary}</p>
+    </div>
+  );
+}
+
 /** Thanh xếp chồng 100% (ví dụ cơ cấu ngân sách). */
 export function StackedBar({ parts, format, className }: { parts: { key: string; label: string; value: number; color: string }[]; format: (v: number) => string; className?: string }) {
   const total = parts.reduce((a, p) => a + p.value, 0) || 1;

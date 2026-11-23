@@ -160,3 +160,17 @@ Mỗi nhóm GN CHỈ tạo/sửa:
 - G7 thêm: `packages/ai/src/**` (AI tất định)
 
 Không sửa file dùng chung (context, server, http, lib/*, routes/core|auth|integration|index, shell, page.tsx, common.tsx, lib/* web, packages contracts/domain/db/runtime/design-system, world.ts, ids.ts). Cần bổ sung dùng chung thì ghi vào báo cáo cuối để người điều phối thêm. Không khởi động/dừng dev server, không reset DB đang chạy, không điều khiển trình duyệt, không git commit.
+
+## Ghi chú sau khi ghép 7 nhóm (23/11/2026)
+
+- Migration bổ sung: `057_g7.sql` (cột nullable cho quy trình duyệt/cấu hình Agent, sao lưu mã hoá + manifest). Thêm nội dung vào migration đã áp thì DB dev không tự cập nhật: chạy `pnpm db:reset`.
+- `lib/access.ts`: thêm `recordShareSql` (lọc "của tôi + được chia sẻ"); `customerVisibilitySql` trả FALSE khi thiếu `customer.read` (khớp `customerAccess`); `activityVisibilitySql` cho người tham gia (participant_ids) xem hoạt động không riêng tư.
+- `server.ts`: chỉ lỗi INTERNAL mới ghi stack; không ghi body request (có thể chứa nội dung khách). Lỗi nghiệp vụ dự kiến (503 CONNECTOR_UNAVAILABLE, 429) chỉ ghi mã + route.
+- Tỷ lệ thắng (G6) loại cơ hội mất với lý do `not_qualified` (lead rác), cả ở con số và drill-down (`countsInWinRate`).
+- Dòng thời gian khách (G2) chỉ hiện tóm tắt AI đã xác nhận (`ai_summary_confirmed_at`), không hiện bản nháp.
+- Trang công khai `/q/[token]` (ngoài khung ứng dụng) hiển thị phiên bản báo giá đã phát hành qua `GET /api/v1/public/quotes/:token`; link tạo ở M20 trỏ tới `/q/<token>`.
+- `/badges` đếm yêu cầu duyệt cho người có `quote.approve`, `price.approve` hoặc `sequence.approve`. Mục Quản trị hiện cho thêm `data.export`, `member.offboard`, `webhook.replay`, `admin.backup`, `admin.security`.
+- Design system thêm `ColumnChart` (cột dọc, M02). Web gửi `X-Frame-Options: SAMEORIGIN` + `frame-ancestors 'self'` (chống nhúng từ nơi khác; cho phép quét màn hình nội bộ bằng iframe).
+- Sự kiện outbox nhóm phát thêm ngoài danh mục đặc tả: LeadAccepted, LeadQualified, LeadMerged, LeadSlaBreached, CustomerCreated, CustomerMerged, OpportunityLost, OpportunityReopened, OpportunityOwnerChanged, OpportunityWonEvidenceApproved, PipelineConfigChanged, ApprovalRequested, QuoteIssued, QuoteExpired.
+- Agent `call_summary` để ở trạng thái nháp v0.9 trong dữ liệu mô phỏng (minh hoạ quy trình đề xuất → duyệt nghiệp vụ → cấu hình kỹ thuật → bật ở M30); khi chưa bật, nút tóm tắt AI ở M16 khoá kèm lý do.
+- Kiểm thử trên trình duyệt: `pnpm smoke` chỉ chứng minh trang trả 200; lỗi render chỉ lộ khi mở thật. Quét 40 màn ở 1440px và 390px sau mỗi đợt thay đổi lớn (không sửa file web trong lúc quét vì Fast Refresh tải lại trang).
