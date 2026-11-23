@@ -144,7 +144,7 @@ export function worldTables(): Record<string, Row[]> {
     seq(LE.taki, "refund", "RF-", 206), seq(LE.edu, "refund", "RFE-", 1),
     seq(LE.taki, "approval", "AP-", 306), seq(LE.edu, "approval", "AP-E", 1),
     seq(LE.taki, "dispute", "DS-", 203), seq(LE.taki, "exception", "EX-", 5), seq(LE.edu, "exception", "EXE-", 1),
-    seq(LE.taki, "import", "BATCH-", 8), seq(LE.taki, "reconciliation", "REC-", 3), seq(LE.edu, "reconciliation", "RECE-", 1),
+    seq(LE.taki, "import", "BATCH-", 8), seq(LE.taki, "reconciliation", "REC-", 3), seq(LE.edu, "reconciliation", "RECE-", 2),
     seq(LE.taki, "allocation", "AL-", 6), seq(LE.edu, "allocation", "ALE-", 2), seq(LE.taki, "reminder", "RM-", 4),
     seq(LE.taki, "invoice", "INVREQ-", 204), seq(LE.taki, "fulfillment", "OPS-", 204), seq(LE.edu, "fulfillment", "LMS-", 206), seq(LE.taki, "envelope", "ENV-", 205), seq(LE.taki, "template", "TPL-", 5),
     // Mã con theo đơn (PR-201-03, ADJ-201-02, PL-201-02): tiếp nối mã đã có trong dữ liệu minh hoạ

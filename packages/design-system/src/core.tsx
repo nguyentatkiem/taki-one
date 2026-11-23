@@ -32,10 +32,16 @@ const BTN: Record<BtnVariant, string> = {
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function Button({ variant = "secondary", size = "md", icon, loading, disabledReason, disabled, className, children, ...rest }, ref) {
   const isDisabled = Boolean(disabled || loading || disabledReason);
   const id = React.useId();
-  // Nút giãn hết chiều rộng (className có w-full) thì phần bọc cũng phải giãn theo
-  const full = /(^|\s)w-full(\s|$)/.test(className ?? "");
+  // Lớp bố cục (độ rộng, hiển thị/ẩn theo breakpoint, co giãn) áp cho phần bọc để `hidden md:inline-flex`, `w-full md:w-auto`
+  // hoạt động đúng; nút bên trong lấp đầy phần bọc. Lớp hiển thị không tiền tố thì bỏ inline-flex mặc định (tránh bị ghi đè).
+  const tokens = (className ?? "").split(/\s+/).filter(Boolean);
+  const isLayout = (t: string) => /^(?:(?:sm|md|lg|xl|2xl):)?(?:w-|min-w-|max-w-|hidden$|block$|inline-flex$|inline-block$|flex$|flex-1$|flex-auto$|flex-none$|grow|shrink|self-|order-|basis-|col-span-|justify-self-)/.test(t);
+  const layout = tokens.filter(isLayout);
+  const own = tokens.filter((t) => !isLayout(t));
+  const hasDisplay = layout.some((t) => /^(hidden|block|inline-flex|inline-block|flex)$/.test(t));
+  const hasWidth = layout.some((t) => /(^|:)(w-|flex-1|grow|basis-)/.test(t));
   return (
-    <span className={cn("relative group/btn", full ? "flex w-full" : "inline-flex")}>
+    <span className={cn("relative group/btn", hasDisplay ? "" : "inline-flex", ...layout)}>
       <button
         ref={ref}
         type={rest.type ?? "button"}
@@ -46,7 +52,8 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function 
           "inline-flex items-center justify-center gap-2 rounded-md font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-55 whitespace-nowrap",
           size === "sm" ? "h-8 px-3 text-[13px]" : size === "lg" ? "h-12 px-5 text-[15px]" : "h-10 px-4 text-sm",
           BTN[variant],
-          className
+          hasWidth && "w-full",
+          ...own
         )}
         {...rest}
       >
@@ -233,8 +240,8 @@ export function KeyValue({ items, className }: { items: { label: React.ReactNode
     <dl className={cn("divide-y divide-border", className)}>
       {items.map((it, i) => (
         <div key={i} className="flex items-start justify-between gap-4 py-2.5 text-sm">
-          <dt className="text-muted">{it.label}</dt>
-          <dd className="text-right font-semibold text-navy">{it.value}</dd>
+          <dt className="shrink-0 text-muted">{it.label}</dt>
+          <dd className="min-w-0 text-right font-semibold text-navy [overflow-wrap:anywhere]">{it.value}</dd>
         </div>
       ))}
     </dl>

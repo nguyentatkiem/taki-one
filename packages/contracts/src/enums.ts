@@ -60,7 +60,8 @@ export const FULFILLMENT_STATUS: Record<string, { label: string; tone: Tone }> =
 export const RECEIPT_STATUS: Record<string, { label: string; tone: Tone }> = {
   pending_verification: { label: "Chờ kiểm tra", tone: "pending" },
   confirmed: { label: "Đã xác nhận", tone: "success" },
-  reversed: { label: "Đã đảo", tone: "danger" }
+  reversed: { label: "Đã đảo", tone: "danger" },
+  rejected: { label: "Đã loại (không phải giao dịch thật)", tone: "neutral" }
 };
 
 export const PAYMENT_REQUEST_STATUS: Record<string, { label: string; tone: Tone }> = {

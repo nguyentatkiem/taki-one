@@ -1,40 +1,43 @@
-# Giới hạn đã biết của TAKI WORKSPACE 1.0 (bản demo)
+# Giới hạn đã biết và việc cần chốt trước production
 
-Bản này chạy được đủ 40 màn trên dữ liệu minh hoạ, API thật, quyền kiểm tra ở máy chủ, 165 test tự động. Các mục dưới đây là phần CHƯA có hoặc chỉ ở mức minh hoạ; cần xử lý trước khi thí điểm với người dùng thật.
+Bản 1.0 chạy đủ 40 màn trên dữ liệu mô phỏng DEMO-A, API thật, quyền kiểm tra ở máy chủ, bất biến tiền ở cả domain service và DB, 212 test tự động (AC01-AC40). Đây vẫn là phần mềm chạy với **adapter mô phỏng**: chưa kết nối ngân hàng, cổng thu, ký, hoá đơn, kế toán, LMS, CRM, Workspace hay People OS thật. Không dùng cho tiền thật hoặc hợp đồng thật cho tới khi xử lý các mục dưới.
+
+## Phải chốt bởi chủ quy trình (đặc tả mục 18, "Điều kiện dùng dữ liệu thật")
+
+1. Mẫu hợp đồng, điều khoản khoá, phương thức ký hợp lệ cho từng loại giao dịch (đối chiếu Luật Giao dịch điện tử hiện hành; app không kết luận tính hợp lệ của OTP/ảnh chữ ký).
+2. Thuế suất từng sản phẩm, thời điểm lập hoá đơn, cách điều chỉnh/thay thế hoá đơn (thuế 10% trong demo là MINH HOẠ, D12).
+3. Hạn mức và vai trò duyệt (bảng `approval_policies`, M31); có thêm Giám đốc vào chính sách xác nhận đơn hay không (hiện chỉ trưởng nhóm Sales/trưởng tài chính).
+4. Quy tắc phân bổ phần dư giảm giá (D04), quy tắc thác nước đợt thu (D06), ngưỡng thu để bàn giao từng loại đơn.
+5. Tài khoản nhận thật và quy trình xác minh độc lập (kênh, người); thời hạn hiệu lực yêu cầu thu.
+6. Chính sách nhắc thu (kênh, tần suất, giờ yên lặng, điều kiện dừng, bật tự động), chính sách tạm dừng nhắc/bàn giao khi tranh chấp.
+7. Thời hạn lưu trữ và legal hold chứng từ (không hardcode số năm).
+8. Ba mâu thuẫn trong bộ thiết kế (D11): trạng thái điều chỉnh DH-201, DH-203 sẵn sàng hay đã tiếp nhận, thẩm quyền người ký Bình Minh.
+9. Xác minh người thụ hưởng hoàn tiền: bản dựng coi hoàn về đúng tài khoản đã chuyển là đã xác minh; xác minh không tăng version hồ sơ hoàn để không làm mất phê duyệt đang chờ.
+
+## Kết nối (D09, docs/CONNECTORS.md)
+
+- Mọi kết nối là mô phỏng trong app (`sandbox_external`); integrations giữ "Chưa kết nối". Adapter thật cần nhà cung cấp được chọn, tài liệu chính thức hiện hành, môi trường sandbox, ma trận trạng thái và test nguồn.
+- Webhook dùng chữ ký HMAC mô phỏng; adapter thật theo cơ chế của nhà cung cấp.
+- Nhập sao kê nhận CSV/JSON đơn giản; chưa có định dạng sao kê ngân hàng cụ thể, chưa có báo cáo payout của cổng thu (payout demo là dữ liệu sẵn).
+- Gửi nhắc thu, magic link cổng khách, thông báo chỉ ghi trong app (không email/Zalo/SMS thật).
+- Doanh thu kế toán luôn "Chưa kết nối" cho tới khi có adapter đọc sổ cái.
+- CRM: đọc bảng cơ hội/báo giá mô phỏng trong app; snapshot thanh toán gửi CRM ghi vào bảng nội bộ `crm_payment_snapshots`.
+
+## Chức năng chưa có hoặc ở mức tối thiểu
+
+- Ký số và tải bản ký ngoài hệ thống báo "chưa hỗ trợ"; khách chưa ký trực tiếp trong cổng khách.
+- Đặt hiệu lực hợp đồng luôn là thao tác tay của pháp chế (kể cả quy tắc "hiệu lực khi ký đủ").
+- Chưa có tải tệp thật cho phiếu tiền mặt, bằng chứng tranh chấp, ảnh chuyển khoản (tạo bản ghi tài liệu mô phỏng); chưa quét mã độc thật; tài liệu tải về là bản kết xuất văn bản có dấu MÔ PHỎNG.
+- Chưa có lệnh huỷ yêu cầu hoá đơn, huỷ yêu cầu bàn giao; đóng/mở lại đơn (quyền `order.close` chưa gán vai trò).
+- Hoàn kèm giảm nghĩa vụ chưa tự nối sang điều chỉnh đơn (hai nghiệp vụ riêng, người dùng lập điều chỉnh ở M07); đảo khoản thu bị chặn khi đã có hoàn trên khoản đó.
+- Mở lại phiên đối soát đã chốt tạo phiên điều chỉnh kỳ mới (máy trạng thái không cho "đã chốt → mở lại" trực tiếp).
+- Trợ lý AI là bộ quy tắc tất định (không gọi mô hình thật); so sánh hợp đồng theo văn bản điều khoản, không phân tích ngữ nghĩa.
+- Báo cáo "hợp đồng đang hiệu lực" theo trạng thái hiện tại + ngày hiệu lực (chưa có lịch sử trạng thái theo thời điểm).
+- Bàn phím và trình đọc màn hình đã có nhãn, focus; chưa kiểm thử với công cụ hỗ trợ tiếp cận chuyên dụng.
 
 ## Hạ tầng
 
-1. **Thời gian thực trong một tiến trình**: SSE dùng bộ phát sự kiện trong bộ nhớ của API. Chạy nhiều tiến trình/máy chủ API cần Postgres LISTEN/NOTIFY hoặc hàng đợi sự kiện dùng chung.
-2. **Kho tệp là thư mục cục bộ** (`.data/objects`): chưa có adapter object storage (S3 tương thích) và mã hoá khi lưu. Tuỳ chọn "ảnh tối ưu dung lượng" mới ghi nhận lựa chọn, chưa nén ảnh.
-3. **Kiểm tra an toàn tệp là quy tắc demo** (đuôi thực thi, tài liệu có macro, mẫu EICAR). Production cần dịch vụ quét mã độc thật. Tệp minh hoạ được sinh khi mở (PDF chữ không dấu, ảnh SVG); tin thoại/video mẫu không có dữ liệu âm thanh/hình thật.
-4. **Tìm kiếm dùng so khớp chuỗi đã bỏ dấu** (LIKE), chưa có chỉ mục toàn văn. Đủ cho dữ liệu demo; chỉ tiêu p95 < 2 giây ở quy mô thật cần chỉ mục tìm kiếm riêng và đo tải.
-5. **Chỉ tiêu kỹ thuật mục 17 chưa đo** (500 tài khoản, 100 người đồng thời, p95 tin nhắn < 1 giây, khả dụng 99,9%).
-6. **Sao lưu và kiểm thử khôi phục là bản mô phỏng**: chép dữ liệu doanh nghiệp vào PGlite trong bộ nhớ, so số dòng, vai trò, RLS và đo RPO/RTO. Production cần sao lưu thật (pg_dump/PITR) và diễn tập định kỳ.
-
-## Đăng nhập và tích hợp
-
-7. **Mật khẩu chung và mã MFA cố định chỉ ở chế độ demo.** Chưa có SSO/MFA của nhà cung cấp; phục hồi mật khẩu không gửi email. Chế độ live tắt đăng nhập email cho tới khi tích hợp SSO.
-8. **Tích hợp Microsoft 365, Google Workspace, Jira, HRM chưa kết nối**: nút Kết nối trả "chưa hỗ trợ" kèm giải thích, chỉ chuyển trạng thái "đang đánh giá". Đồng bộ lịch ngoài chưa làm.
-9. **Liên kết chia sẻ ra ngoài** tắt mặc định; nếu bật, chưa có trang công khai `/share/:token` để người ngoài mở.
-10. **Kênh thông báo push/email**: tuỳ chọn được lưu và tôn trọng giờ yên lặng, nhưng mới gửi trong ứng dụng.
-
-## Họp và AI
-
-11. **Phòng họp chưa có hạ tầng media (SFU)**: camera, micro, chia sẻ màn hình chạy trên máy của chính mình; người khác hiển thị ô ảnh đại diện kèm trạng thái mic/cam theo thời gian thực. Bật ghi hình có thông báo và đồng ý, nhưng chưa ghi lại âm thanh/hình.
-12. **Chưa có dịch vụ bóc băng**: chỉ cuộc họp mẫu 23/11 có transcript để AI lập biên bản. Họp lặp lại chỉ được trải trên lịch, chưa tách từng buổi.
-13. **AI là bộ quy tắc tất định** (không gọi mô hình ngôn ngữ): tóm tắt, trích việc, trả lời từ tài liệu, biên bản đều có nguồn và cờ chỉ dẫn lừa AI, nhưng chất lượng ngôn ngữ hạn chế. Chi phí là ước tính để minh hoạ hạn mức. Bật nhà cung cấp thật cần chính sách gửi dữ liệu đã giảm và bộ đánh giá.
-14. **Quy tắc tự động**: chạy được quy tắc "#todo" (tạo việc nháp) và nhắc việc quá hạn 24 giờ; các loại tóm tắt chưa đọc, biên bản tự động, báo cáo theo lịch chưa chạy nên không bật được. "Chạy ngay" chỉ có cho tác tử báo cáo tuần. Hạn mức riêng từng tác tử đã chặn khi vượt; hạn mức chung theo tháng cũng chặn.
-15. **Truy cập điều tra** chỉ cấp theo từng hội thoại cụ thể, chưa có phạm vi "toàn bộ tin của một người".
-
-## Sản phẩm
-
-16. **Bản điện thoại là web responsive** (390px), chưa có ứng dụng iOS/Android; chụp ảnh dùng camera qua trình duyệt.
-17. **Tài liệu văn phòng** (docx/xlsx) chưa có trình xem; chỉ xem nội dung trích (tài liệu mẫu) hoặc tải có kiểm soát.
-18. **Không có mã hoá đầu cuối** (đúng đặc tả mục 13: mã hoá khi truyền và lưu, kiểm soát truy cập máy chủ để tìm kiếm và AI hoạt động).
-
-## Cần anh Kiểm chốt
-
-- Tên doanh nghiệp minh hoạ đang để "TAKI Academy (dữ liệu minh hoạ)" thay cho "Công ty Cổ phần TAKI Việt Nam" trong ảnh, vì cấu trúc pháp nhân TAKI chưa chốt.
-- Bộ giá trị văn hoá dùng cho Ghi nhận đồng nghiệp đang là giả định ("Tỉnh trước, tiền sau", "Chủ động", "Hợp tác", "Tận tâm với học viên", "Học hỏi mỗi ngày").
-- Bài ghi nhận đồng nghiệp đang hiện toàn công ty mà không cần quyền đăng bài toàn công ty.
-- Cửa sổ sửa/thu hồi tin nhắn 15 phút, dung lượng tệp 250 MB, giới hạn @all 2 lần/giờ là tham số đề xuất của đặc tả, chưa đo với người dùng thật.
+- Demo: PGlite một kết nối (tuần tự hoá ghi), worker nhúng, realtime SSE trong một tiến trình. Nhiều tiến trình API cần Postgres LISTEN/NOTIFY hoặc hàng đợi sự kiện.
+- Chưa có SSO/MFA thật (mã demo 246810); chưa có secret manager (biến môi trường).
+- Mục tiêu hiệu năng (100 người đồng thời, 100.000 đơn, p95 < 800 ms) và RPO 15 phút/RTO 4 giờ là MỤC TIÊU, chưa đo. Kiểm thử phục hồi tự động (`restore.test.ts`) chạy trên PGlite, chưa diễn tập trên hạ tầng thật.
+- Nội dung CSV xuất lưu trong bảng `exports` (demo); production nên dùng object storage có mã hoá.

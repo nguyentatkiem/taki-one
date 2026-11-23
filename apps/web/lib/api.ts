@@ -38,6 +38,11 @@ export interface ApiResult<T> {
 function redirectToLogin() {
   if (typeof window === "undefined") return;
   if (window.location.pathname.startsWith("/login")) return;
+  // Cổng khách có phiên và trang đăng nhập riêng, không chuyển về đăng nhập nhân viên
+  if (window.location.pathname.startsWith("/portal")) {
+    if (!window.location.pathname.startsWith("/portal/login")) window.location.href = "/portal/login";
+    return;
+  }
   const rt = encodeURIComponent(window.location.pathname + window.location.search);
   window.location.href = `/login?return_to=${rt}`;
 }

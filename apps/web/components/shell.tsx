@@ -36,7 +36,7 @@ export const NAV: NavItem[] = [
   { href: "/invoices", label: "Chứng từ", icon: ReceiptText, perms: ["invoice.request", "invoice.manage"], match: /^\/invoices/ },
   { href: "/handoff", label: "Bàn giao", icon: PackageCheck, perms: ["fulfillment.read"], match: /^\/handoff/ },
   { href: "/assistant", label: "Trợ lý AI", icon: Sparkles, perms: ["ai.use"], match: /^\/assistant/ },
-  { href: "/admin/policies", label: "Quản trị", icon: Settings2, perms: ["admin.policies", "admin.integrations", "admin.roles", "audit.read"], match: /^\/admin/ }
+  { href: "/admin/policies", label: "Quản trị", icon: Settings2, perms: ["admin.policies", "admin.integrations", "admin.roles", "audit.read", "approval.decide"], match: /^\/admin/ }
 ];
 
 const MOBILE_TABS = [

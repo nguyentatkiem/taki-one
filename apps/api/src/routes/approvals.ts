@@ -81,11 +81,18 @@ export async function register(app: FastifyInstance, _deps: ServerDeps) {
     const row = (await ctx.q<ApprovalRow>(`SELECT a.* FROM approval_requests a WHERE (a.id = $1 OR a.code = $1) AND ${visibleSql(ctx, params)}`, params))[0];
     if (!row) throw new DomainError("NOT_FOUND");
     const [p] = await present(ctx, [row]);
-    const h = handlerFor(row.object_type);
+    let h: ReturnType<typeof handlerFor> | null = null;
+    try {
+      h = handlerFor(row.object_type);
+    } catch {
+      h = null;
+    }
     let current: Record<string, unknown> | null = null;
     let stale = false;
     try {
-      const snap = await ctx.tx((q) => h.snapshot(q, row.object_id));
+      if (!h) throw new Error("no handler");
+      const hh = h;
+      const snap = await ctx.tx((q) => hh.snapshot(q, row.object_id));
       current = { version: snap.version, content_hash: snap.content_hash, amount: snap.amount, preview: snap.preview };
       stale = snap.version !== row.object_version || snap.content_hash !== row.content_hash;
     } catch {
@@ -93,7 +100,7 @@ export async function register(app: FastifyInstance, _deps: ServerDeps) {
     }
     const decisions = await ctx.q("SELECT id, decision, reason, decided_by, on_behalf_of, object_version, content_hash, step_up_at, created_at FROM approval_decisions WHERE approval_id = $1 ORDER BY created_at", [row.id]);
     const people = await membersLite(ctx, decisions.map((d: any) => d.decided_by));
-    return sendOk(reply, { ...p, link: h.link(row), type_label: h.label, current, stale, decisions: decisions.map((d: any) => ({ ...d, created_at: iso(d.created_at), step_up_at: iso(d.step_up_at), decided_by_member: lite(people, d.decided_by) })) }, ctx.meta({ as_of: ctx.nowIso(), version: row.version }));
+    return sendOk(reply, { ...p, link: h ? h.link(row) : null, type_label: h ? h.label : row.object_type, current, stale, decisions: decisions.map((d: any) => ({ ...d, created_at: iso(d.created_at), step_up_at: iso(d.step_up_at), decided_by_member: lite(people, d.decided_by) })) }, ctx.meta({ as_of: ctx.nowIso(), version: row.version }));
   });
 
   app.post("/api/v1/approvals/:id/decisions", async (req, reply) =>

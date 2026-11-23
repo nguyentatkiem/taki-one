@@ -1,6 +1,6 @@
 # Hướng dẫn phát triển TAKI Đơn hàng · Hợp đồng · Thanh toán
 
-Tài liệu cho người và agent viết module. Đọc hết trước khi code.
+Tài liệu cho người và agent viết module. Đọc hết trước khi code. Ghi chú bàn giao của từng nhóm (endpoint, quyết định, giới hạn, mục đã ghép): `docs/notes/g1.md` … `docs/notes/g6.md`.
 
 - Nguồn nghiệp vụ: `docs/spec/TAKI_DON_HANG_HOP_DONG_THANH_TOAN_DAC_TA.md` (24 mục; mục 22 danh mục 40 màn, mục 23 nghiệm thu AC01-AC40). `docs/spec/MASTER_PROMPT_TRIEN_KHAI.txt` là quy tắc bắt buộc. `docs/spec/screens.json` có dữ liệu mẫu từng màn, `docs/spec/acceptance_tests.json`, `docs/spec/demo_fixture.json` (DEMO-A).
 - Ảnh bố cục: `docs/spec/ui/Mxx.jpg` (M01-M32 máy tính 1440px, M33-M40 điện thoại 390px). Ảnh là định hướng bố cục, đặc tả là nguồn chính. Số liệu lấy từ API, KHÔNG viết cứng trong JSX.

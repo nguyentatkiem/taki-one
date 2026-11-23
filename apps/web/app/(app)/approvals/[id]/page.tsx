@@ -44,6 +44,24 @@ function Primitive({ v }: { v: unknown }) {
   return <span className="font-mono text-xs">{JSON.stringify(v)}</span>;
 }
 
+/** Nhãn tiếng Việt cho khoá preview của các nhóm (khoá lạ hiển thị nguyên văn, bỏ dấu gạch dưới). */
+const KEY_LABELS: Record<string, string> = {
+  contract_code: "Hợp đồng", title: "Tiêu đề", version: "Phiên bản", status: "Trạng thái", status_label: "Trạng thái", superseded_request: "Đã có bản mới", content_hash: "Hash nội dung",
+  document_hash: "Hash tài liệu", customer: "Khách hàng", customer_legal_name: "Tên pháp lý", order_code: "Đơn", total: "Tổng", total_label: "Tổng", currency: "Tiền tệ", template: "Mẫu",
+  requested_at: "Gửi lúc", requested_by: "Người đề nghị", issues: "Kiểm tra nội dung", changes: "Thay đổi", clause_changes: "Thay đổi điều khoản", signers: "Người ký", parties: "Các bên",
+  code: "Mã", message: "Nội dung", blocking: "Chặn gửi", authority_verified: "Đã xác minh thẩm quyền", authority_label: "Thẩm quyền", role: "Vai trò", name: "Tên", label: "Nhãn", key: "Khoá",
+  change: "Thay đổi", locked: "Điều khoản khoá", before: "Trước", after: "Sau", effective_from: "Hiệu lực từ", language: "Ngôn ngữ", change_note: "Ghi chú thay đổi", compared_with: "So với",
+  variables: "Biến", note: "Ghi chú", receipt_code: "Khoản thu", amount: "Số tiền", reason: "Lý do", receipt_available_excluding_this: "Khả dụng (không tính đề nghị này)", channel: "Kênh",
+  scheduled_at: "Thời điểm gửi", receipt_amount: "Số tiền khoản thu", beneficiary_masked: "Người thụ hưởng", beneficiary_verified: "Đã xác minh người thụ hưởng", reduce_obligation: "Kèm giảm nghĩa vụ",
+  kind_label: "Loại", period_from: "Từ ngày", period_to: "Đến ngày", opening_total: "Số đầu kỳ", closing_total: "Số cuối kỳ", matched_total: "Đã khớp", unmatched_total: "Chưa khớp", fee_total: "Phí",
+  difference: "Chênh lệch", line_count: "Số dòng", dataset: "Phạm vi dữ liệu", bank_name: "Ngân hàng", account_name: "Tên tài khoản", account_no_masked: "Số tài khoản (che)", independently_verified: "Đã xác minh độc lập",
+  verification_method: "Cách xác minh", current: "Bản đang dùng", active_requests_to_replace: "Yêu cầu thu sẽ thay thế", gate: "Điều kiện chưa đạt", obligation: "Nghĩa vụ", matches_obligation: "Khớp nghĩa vụ",
+  installments: "Các đợt", seq: "Đợt", before_amount: "Số tiền trước", after_amount: "Số tiền sau", before_due: "Hạn trước", after_due: "Hạn sau", changed: "Có thay đổi", due_date: "Hạn", allocated_net: "Đã phân bổ ròng", remaining: "Còn lại"
+};
+/** Mã nội bộ không có ý nghĩa với người duyệt. */
+const HIDDEN_KEYS = new Set(["contract_id", "version_id", "document_id", "template_id", "recipient_contact_id", "created_by", "link", "id"]);
+const labelOf = (k: string) => KEY_LABELS[k] ?? k.replace(/_/g, " ");
+
 /** "Bản cuối" do nhóm sở hữu cung cấp: hiển thị trung thực, văn bản thuần (không thực thi nội dung). */
 function PreviewView({ preview }: { preview: Record<string, unknown> }) {
   if (preview.kind === "policy_change") {
@@ -64,25 +82,25 @@ function PreviewView({ preview }: { preview: Record<string, unknown> }) {
       </div>
     );
   }
-  const entries = Object.entries(preview).filter(([k]) => k !== "kind");
+  const entries = Object.entries(preview).filter(([k]) => k !== "kind" && !HIDDEN_KEYS.has(k));
   const simple = entries.filter(([, v]) => v === null || typeof v !== "object" || (Array.isArray(v) && v.every((x) => typeof x !== "object")));
   const simpleKeys = new Set(simple.map(([k]) => k));
   const complex = entries.filter(([k]) => !simpleKeys.has(k));
   return (
-    <div className="space-y-4">
-      {simple.length ? <KeyValue items={simple.map(([k, v]) => ({ label: k.replace(/_/g, " "), value: <Primitive v={v} /> }))} /> : null}
+    <div className="min-w-0 space-y-4">
+      {simple.length ? <KeyValue items={simple.map(([k, v]) => ({ label: labelOf(k), value: <Primitive v={v} /> }))} /> : null}
       {complex.map(([k, v]) => (
         <div key={k}>
-          <p className="mb-1 text-sm font-semibold text-navy">{k.replace(/_/g, " ")}</p>
+          <p className="mb-1 text-sm font-semibold text-navy">{labelOf(k)}</p>
           {Array.isArray(v) ? (
             <div className="overflow-x-auto rounded-lg border border-border">
               <table className="w-full min-w-[360px] text-left text-sm">
-                <thead className="bg-table-head"><tr>{Object.keys((v[0] as object) ?? {}).map((h) => <th key={h} scope="col" className="px-3 py-2 font-semibold text-muted">{h.replace(/_/g, " ")}</th>)}</tr></thead>
-                <tbody className="divide-y divide-border">{(v as Record<string, unknown>[]).map((row, i) => <tr key={i}>{Object.keys((v[0] as object) ?? {}).map((h) => <td key={h} className="px-3 py-2"><Primitive v={row[h]} /></td>)}</tr>)}</tbody>
+                <thead className="bg-table-head"><tr>{Object.keys((v[0] as object) ?? {}).filter((h) => !HIDDEN_KEYS.has(h)).map((h) => <th key={h} scope="col" className="px-3 py-2 font-semibold text-muted">{labelOf(h)}</th>)}</tr></thead>
+                <tbody className="divide-y divide-border">{(v as Record<string, unknown>[]).map((row, i) => <tr key={i}>{Object.keys((v[0] as object) ?? {}).filter((h) => !HIDDEN_KEYS.has(h)).map((h) => <td key={h} className="px-3 py-2"><Primitive v={row[h]} /></td>)}</tr>)}</tbody>
               </table>
             </div>
           ) : (
-            <KeyValue items={Object.entries(v as Record<string, unknown>).map(([kk, vv]) => ({ label: kk.replace(/_/g, " "), value: <Primitive v={vv} /> }))} />
+            <KeyValue items={Object.entries(v as Record<string, unknown>).filter(([kk]) => !HIDDEN_KEYS.has(kk)).map(([kk, vv]) => ({ label: labelOf(kk), value: <Primitive v={vv} /> }))} />
           )}
         </div>
       ))}
@@ -162,7 +180,7 @@ export default function ApprovalDetailPage() {
       <PageHeader code="M36" title={title} subtitle={d ? <>Ngày {dmy(d.created_at)} · Theo quyền được cấp</> : undefined} breadcrumb={[{ href: "/approvals", label: "Trung tâm phê duyệt" }, { href: `/approvals/${id}`, label: d?.code ?? id }]} badges={d ? <DatasetBadge dataset={d.dataset === "SCENARIO" ? "SCENARIO" : null} /> : null} />
       <ApiState state={state}>
         {(d) => (
-          <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.4fr_1fr]">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
             <div className="space-y-5">
               {conflict ? <VersionConflict message={conflict} onReload={reopen}><p className="mt-1 text-navy">Quyết định chưa được ghi. Mở lại đúng bản mới trước khi quyết định.</p></VersionConflict> : null}
               {(d.stale || changedWhileViewing) && d.state === "pending" ? (
