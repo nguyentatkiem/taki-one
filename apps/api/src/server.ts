@@ -21,6 +21,8 @@ export interface ServerDeps {
   db: Db;
   clock: Clock;
   config: AppConfig;
+  /** Thu thập route (sinh OpenAPI từ route thật). */
+  onRoute?: (method: string | string[], url: string) => void;
 }
 
 const PUBLIC_ROUTES = new Set(["/api/v1/auth/session", "/api/v1/auth/mfa", "/api/v1/auth/demo-info", "/api/v1/health", "/api/v1/auth/logout", "/api/v1/auth/recover"]);
@@ -40,6 +42,7 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
     bodyLimit: 2 * 1024 * 1024,
     trustProxy: true
   });
+  if (deps.onRoute) app.addHook("onRoute", (o) => deps.onRoute!(o.method, o.url));
   app.setReplySerializer((payload) => JSON.stringify(payload, bigintReplacer));
   await app.register(cookie, { secret: deps.config.sessionSecret });
   // Giữ raw body để xác thực chữ ký webhook (HMAC trên đúng byte nhận được)

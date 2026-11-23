@@ -20,7 +20,11 @@ function visibleSql(ctx: Ctx, params: unknown[]): string {
   params.push(ctx.legalEntityIds);
   const le = params.length;
   const wide = ctx.scope === "legal_entity" && ctx.has("approval.decide") ? ` OR a.legal_entity_id = ANY($${le})` : "";
-  return `(a.requested_by = $${me} OR (a.approver_roles && $${roles}::text[] AND a.legal_entity_id = ANY($${le}))${wide})`;
+  params.push(ctx.nowIso());
+  const now = params.length;
+  // Người được uỷ quyền còn hiệu lực (đúng loại đối tượng, pháp nhân, hạn mức) thấy yêu cầu như người uỷ quyền
+  const delegated = ` OR EXISTS (SELECT 1 FROM delegations d JOIN memberships dm ON dm.member_id = d.from_member_id AND dm.status = 'active' WHERE d.to_member_id = $${me} AND d.status = 'active' AND d.starts_at <= $${now} AND d.ends_at > $${now} AND a.object_type = ANY(d.object_types) AND (d.legal_entity_id IS NULL OR d.legal_entity_id = a.legal_entity_id) AND (d.max_amount IS NULL OR a.amount IS NULL OR abs(a.amount) <= d.max_amount) AND dm.roles && a.approver_roles AND d.from_member_id <> a.requested_by)`;
+  return `(a.requested_by = $${me} OR (a.approver_roles && $${roles}::text[] AND a.legal_entity_id = ANY($${le}))${wide}${delegated})`;
 }
 
 async function present(ctx: Ctx, rows: ApprovalRow[]) {
@@ -44,8 +48,6 @@ export async function register(app: FastifyInstance, _deps: ServerDeps) {
       where += ` AND a.requested_by = $${params.length}`;
     }
     if (qy.box === "to_me") {
-      params.push(ctx.roles);
-      where += ` AND a.approver_roles && $${params.length}::text[]`;
       params.push(ctx.member.id);
       where += ` AND a.requested_by <> $${params.length}`;
     }
@@ -66,7 +68,10 @@ export async function register(app: FastifyInstance, _deps: ServerDeps) {
       where += ` AND a.dataset = $${params.length}`;
     }
     const rows = await ctx.q<ApprovalRow>(`SELECT a.* FROM approval_requests a WHERE ${where} ORDER BY (a.state = 'pending') DESC, a.due_at NULLS LAST, a.created_at DESC LIMIT 200`, params);
-    return sendOk(reply, { items: await present(ctx, rows), types: approvalTypes() }, ctx.meta({ as_of: ctx.nowIso() }));
+    let items = await present(ctx, rows);
+    // Hộp "chờ tôi duyệt": yêu cầu tôi thực sự quyết định được (vai trò hoặc uỷ quyền còn hiệu lực) + lịch sử của vai trò tôi
+    if (qy.box === "to_me") items = items.filter((i) => i.can_decide || (i.state !== "pending" && (i.approver_roles.some((r) => ctx.roles.includes(r)) || i.decided_by_member?.id === ctx.member.id)));
+    return sendOk(reply, { items, types: approvalTypes() }, ctx.meta({ as_of: ctx.nowIso() }));
   });
 
   app.get("/api/v1/approvals/:id", async (req, reply) => {

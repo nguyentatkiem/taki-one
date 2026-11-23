@@ -5,7 +5,8 @@
  *  - Trạng thái nguồn chỉ tiến (isForwardState): sự kiện đến muộn mang trạng thái lùi không ghi đè.
  *  - Receipt "Đã xác nhận" chỉ khi có bằng chứng tin cậy (connector đã xác thực / sao kê) và trạng thái nguồn thành công.
  *    Ảnh chuyển khoản, trang quay về thành công, nút "Tôi đã chuyển" KHÔNG phải bằng chứng xác nhận.
- *  - Khớp đơn chỉ theo tham chiếu đã kiểm soát (mã yêu cầu thu) + pháp nhân + tiền tệ; không gán theo tên gần giống.
+ *  - Khớp đơn chỉ theo tham chiếu đã kiểm soát (mã yêu cầu thu, kể cả yêu cầu đã thay thế/thu hồi vì tham chiếu vẫn chỉ đúng đơn)
+ *    + pháp nhân + tiền tệ; không gán theo tên gần giống.
  *    Không khớp → khoản thu giữ "chưa phân bổ" + hàng ngoại lệ (unknown_customer).
  * Gọi trong transaction (q) đã đặt tenant.
  */
@@ -72,14 +73,19 @@ export async function ingestSourceTransaction(q: Queryable, i: SourceTxnInput): 
     ptx.provider_state = state;
     stateChanged = true;
   }
-  const ev = await q.query<{ id: string }>("INSERT INTO transaction_evidence (id, tenant_id, provider_transaction_id, receipt_id, source_kind, source_ref, trusted, note, received_at) VALUES ($1,$2,$3,NULL,$4,$5,$6,$7,$8) ON CONFLICT (tenant_id, source_kind, source_ref) DO NOTHING RETURNING id", [newId("tev"), i.tenantId, ptx.id, i.evidence.source_kind, i.evidence.source_ref, i.evidence.trusted, i.evidence.note ?? null, i.at]);
-  const result: IngestResult = { provider_transaction_id: ptx.id, transaction_created: created, evidence_created: ev.rows.length > 0, state_changed: stateChanged, receipt_id: null, receipt_code: null, receipt_created: false, receipt_confirmed_now: false, matched_payment_request: null };
-  if (ptx.kind !== "payment" || ptx.direction !== "in") return result;
+  // Bằng chứng là bảng append-only: chỉ INSERT (kèm receipt_id khi đã biết), không UPDATE.
+  const insertEvidence = async (receiptId: string | null) => (await q.query<{ id: string }>("INSERT INTO transaction_evidence (id, tenant_id, provider_transaction_id, receipt_id, source_kind, source_ref, trusted, note, received_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT (tenant_id, source_kind, source_ref) DO NOTHING RETURNING id", [newId("tev"), i.tenantId, ptx.id, receiptId, i.evidence.source_kind, i.evidence.source_ref, i.evidence.trusted, i.evidence.note ?? null, i.at])).rows.length > 0;
+  const result: IngestResult = { provider_transaction_id: ptx.id, transaction_created: created, evidence_created: false, state_changed: stateChanged, receipt_id: null, receipt_code: null, receipt_created: false, receipt_confirmed_now: false, matched_payment_request: null };
+  if (ptx.kind !== "payment" || ptx.direction !== "in") {
+    result.evidence_created = await insertEvidence(null);
+    return result;
+  }
 
-  const trustedSuccess = SUCCESS.has(ptx.provider_state) && (await q.query("SELECT 1 FROM transaction_evidence WHERE provider_transaction_id = $1 AND trusted LIMIT 1", [ptx.id])).rows.length > 0;
+  const hasTrusted = i.evidence.trusted || (await q.query("SELECT 1 FROM transaction_evidence WHERE provider_transaction_id = $1 AND trusted LIMIT 1", [ptx.id])).rows.length > 0;
+  const trustedSuccess = SUCCESS.has(ptx.provider_state) && hasTrusted;
   let receipt = (await q.query<{ id: string; code: string; status: string }>("SELECT id, code, status FROM receipts WHERE provider_transaction_id = $1", [ptx.id])).rows[0];
   // Khớp tham chiếu đã kiểm soát: mã tham chiếu của yêu cầu thu đang hiệu lực, cùng pháp nhân và tiền tệ
-  const pr = ptx.reference ? (await q.query<{ id: string; code: string; order_id: string; customer_id: string }>("SELECT p.id, p.code, p.order_id, o.customer_id FROM payment_requests p JOIN orders o ON o.id = p.order_id WHERE p.reference = $1 AND p.legal_entity_id = $2 AND p.currency = $3 AND p.status IN ('active','fulfilled','expired') ORDER BY p.created_at DESC LIMIT 1", [ptx.reference, ptx.legal_entity_id, ptx.currency])).rows[0] : undefined;
+  const pr = ptx.reference ? (await q.query<{ id: string; code: string; order_id: string; customer_id: string }>("SELECT p.id, p.code, p.order_id, o.customer_id FROM payment_requests p JOIN orders o ON o.id = p.order_id WHERE p.reference = $1 AND p.legal_entity_id = $2 AND p.currency = $3 AND p.status IN ('active','fulfilled','expired','superseded','revoked') ORDER BY (p.status = 'active') DESC, p.created_at DESC LIMIT 1", [ptx.reference, ptx.legal_entity_id, ptx.currency])).rows[0] : undefined;
   if (pr) result.matched_payment_request = { id: pr.id, code: pr.code, order_id: pr.order_id };
   if (!receipt) {
     const id = newId("rcpt");
@@ -99,7 +105,7 @@ export async function ingestSourceTransaction(q: Queryable, i: SourceTxnInput): 
     receipt.status = "confirmed";
     result.receipt_confirmed_now = true;
   }
-  await q.query("UPDATE transaction_evidence SET receipt_id = $2 WHERE provider_transaction_id = $1 AND receipt_id IS NULL", [ptx.id, receipt.id]).catch(() => undefined);
+  result.evidence_created = await insertEvidence(receipt.id);
   result.receipt_id = receipt.id;
   result.receipt_code = receipt.code;
   if (result.receipt_confirmed_now) {

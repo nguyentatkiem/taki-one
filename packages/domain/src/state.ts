@@ -100,8 +100,8 @@ export function assertTransition(machine: MachineName, from: string, to: string)
   if (!canTransition(machine, from, to)) throw new TransitionError(machine, from, to);
 }
 
-/** Thứ tự tiến của trạng thái nguồn bên ngoài: sự kiện đến muộn mang trạng thái lùi không ghi đè (AC19). */
-export const PROVIDER_STATE_RANK: Record<string, number> = { pending: 1, authorized: 2, processing: 2, succeeded: 3, captured: 3, settled: 4, refunded: 5, reversed: 6, failed: 3, canceled: 3 };
+/** Thứ tự tiến của trạng thái nguồn bên ngoài: sự kiện đến muộn mang trạng thái lùi không ghi đè (AC19). Thất bại/huỷ xếp dưới thành công: thành công đến sau thất bại (thử lại) vẫn được ghi; thất bại đến muộn sau thành công bị bỏ qua. */
+export const PROVIDER_STATE_RANK: Record<string, number> = { pending: 1, authorized: 2, processing: 2, succeeded: 3, captured: 3, settled: 4, refunded: 5, reversed: 6, failed: 2, canceled: 2 };
 
 export function isForwardState(current: string | null | undefined, incoming: string): boolean {
   if (!current) return true;

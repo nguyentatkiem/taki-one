@@ -50,6 +50,8 @@ export const SCREENS: ScreenDef[] = [
 /** Mã màn theo đường dẫn hiện tại (cho footer "Mxx / M40"). Ưu tiên khớp dài nhất, desktop trước. */
 export function screenFor(path: string): ScreenDef | null {
   const pat = (p: string) => new RegExp(`^${p.split("?")[0].replace(/\/(ord|ctr|rcpt|pr|apr|rf)_[\w]+/g, "/[^/]+").replace(/\//g, "\\/")}$`);
-  const hits = SCREENS.filter((s) => s.device === "desktop" && pat(s.path).test(path));
-  return hits.sort((a, b) => b.path.length - a.path.length)[0] ?? null;
+  const exact = SCREENS.find((s) => s.path.split("?")[0] === path && s.device === "desktop") ?? SCREENS.find((s) => s.path.split("?")[0] === path);
+  if (exact) return exact;
+  const hits = SCREENS.filter((s) => pat(s.path).test(path) && !SCREENS.some((x) => x.path.split("?")[0] === path));
+  return hits.sort((a, b) => (a.device === b.device ? b.path.length - a.path.length : a.device === "desktop" ? -1 : 1))[0] ?? null;
 }

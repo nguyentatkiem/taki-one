@@ -40,3 +40,29 @@ caption.sr-only { position: static; }
 @layer base {
   :where(.overflow-x-auto, .overflow-auto) { position: relative; }
 }
+
+/* Điện thoại (M33-M40, cổng khách): chữ nội dung từ 16px, vùng chạm từ 44px (đặc tả mục 16).
+   Gốc 16px để thang rem của Tailwind không co nhỏ; chữ phụ (text-xs) tối thiểu 14px cho nhãn/huy hiệu. */
+@media (max-width: 767px) {
+  html,
+  body {
+    font-size: 16px;
+  }
+  .text-sm,
+  .text-\[13px\],
+  .text-\[14px\],
+  .text-\[15px\] {
+    font-size: 1rem;
+  }
+  .text-xs,
+  .text-\[11px\],
+  .text-\[12px\] {
+    font-size: 0.875rem;
+  }
+  main button,
+  main a[role="button"],
+  main select,
+  main input:not([type="checkbox"]):not([type="radio"]) {
+    min-height: 44px;
+  }
+}

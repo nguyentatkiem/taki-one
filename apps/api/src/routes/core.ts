@@ -104,7 +104,11 @@ export async function register(app: FastifyInstance, deps: ServerDeps) {
   app.get("/api/v1/badges", async (req, reply) => {
     const ctx = req.ctx;
     const ntf = (await ctx.q<{ n: number }>("SELECT count(*)::int AS n FROM notifications WHERE member_id = $1 AND read_at IS NULL", [ctx.member.id]))[0]?.n ?? 0;
-    const approvals = ctx.has("approval.decide") ? (await ctx.q<{ n: number }>("SELECT count(*)::int AS n FROM approval_requests WHERE state = 'pending' AND approver_roles && $1::text[] AND requested_by <> $2 AND legal_entity_id = ANY($3)", [ctx.roles, ctx.member.id, ctx.legalEntityIds]))[0]?.n ?? 0 : 0;
+    // Đếm cả yêu cầu tôi duyệt theo uỷ quyền còn hiệu lực (cùng điều kiện với GET /approvals)
+    const approvals = (await ctx.q<{ n: number }>(
+      "SELECT count(*)::int AS n FROM approval_requests a WHERE a.state = 'pending' AND a.requested_by <> $2 AND (($4 AND a.approver_roles && $1::text[] AND a.legal_entity_id = ANY($3)) OR EXISTS (SELECT 1 FROM delegations d JOIN memberships dm ON dm.member_id = d.from_member_id AND dm.status = 'active' WHERE d.to_member_id = $2 AND d.status = 'active' AND d.starts_at <= $5 AND d.ends_at > $5 AND a.object_type = ANY(d.object_types) AND (d.legal_entity_id IS NULL OR d.legal_entity_id = a.legal_entity_id) AND (d.max_amount IS NULL OR a.amount IS NULL OR abs(a.amount) <= d.max_amount) AND dm.roles && a.approver_roles AND d.from_member_id <> a.requested_by))",
+      [ctx.roles, ctx.member.id, ctx.legalEntityIds, ctx.has("approval.decide"), ctx.nowIso()]
+    ))[0]?.n ?? 0;
     const exceptions = ctx.has("exception.manage") ? (await ctx.q<{ n: number }>("SELECT count(*)::int AS n FROM recon_exceptions WHERE status IN ('open','assigned','investigating') AND legal_entity_id = ANY($1)", [ctx.legalEntityIds]))[0]?.n ?? 0 : 0;
     const pendingReceipts = ctx.has("receipt.confirm") ? (await ctx.q<{ n: number }>("SELECT count(*)::int AS n FROM receipts WHERE status = 'pending_verification' AND legal_entity_id = ANY($1)", [ctx.legalEntityIds]))[0]?.n ?? 0 : 0;
     return sendOk(reply, { notifications: ntf, approvals_pending: approvals, exceptions_open: exceptions, receipts_pending: pendingReceipts }, ctx.meta({ as_of: ctx.nowIso() }));

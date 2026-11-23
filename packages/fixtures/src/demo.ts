@@ -593,8 +593,10 @@ export function demoTables(): Record<string, Row[]> {
     approval_requests, approval_decisions, invoice_requests, invoice_documents, fulfillment_requests, fulfillment_checklist,
     portal_users, portal_grants, work_items, notifications, audit_events, ai_runs
   };
-  for (const [k, rows] of Object.entries(betaTables())) (base[k] ??= []).push(...rows);
-  return base;
+  // Sao chép mảng: buildFixtures có thể gọi nhiều lần trong một tiến trình (nhiều app test), không được cộng dồn vào mảng của module
+  const out: Record<string, Row[]> = Object.fromEntries(Object.entries(base).map(([k, rows]) => [k, rows.map((r) => ({ ...r }))]));
+  for (const [k, rows] of Object.entries(betaTables())) (out[k] ??= []).push(...rows);
+  return out;
 }
 
 /** Số liệu kỳ vọng của DEMO-A (AC38), dùng trong test và trang kiểm tra. */

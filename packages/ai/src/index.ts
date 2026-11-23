@@ -22,3 +22,7 @@ export function emptyOutput(status: AiOutput["status"] = "complete"): AiOutput {
 export function validate(out: AiOutput): AiOutput {
   return zAiOutput.parse(out);
 }
+
+export { runAgent, extractCodes, type AgentInput, type AgentResult, type AiOrder, type AiContract, type AiReceipt, type AiInstallment, type AiClause } from "./agents";
+export { scanUntrusted, filterProposals, ToolLedger, type UntrustedText, type InjectionHit, type ToolCall } from "./guard";
+export { vnd, trieu } from "./text";

@@ -38,7 +38,7 @@ export async function loadOrderAxes(q: Queryable, orderIds: string[], asOf: stri
      FROM contract_orders co JOIN contracts c ON c.id = co.contract_id LEFT JOIN contract_versions v ON v.id = c.current_version_id
      WHERE co.order_id = ANY($1) AND c.kind = 'contract' ORDER BY c.created_at`, [orderIds]
   )).rows;
-  const disputes = (await q.query<{ order_id: string; n: number }>("SELECT order_id, count(*)::int AS n FROM disputes WHERE order_id = ANY($1) AND status IN ('open','reviewing') AND pause_fulfillment", [orderIds])).rows;
+  const disputes = (await q.query<{ order_id: string; n: number }>("SELECT order_id, count(*)::int AS n FROM disputes WHERE order_id = ANY($1) AND status IN ('open','reviewing') AND pause_fulfillment GROUP BY order_id", [orderIds])).rows;
   const ful = (await q.query<{ id: string; code: string; order_id: string; status: string; order_version: number; external_id: string | null }>("SELECT DISTINCT ON (order_id) id, code, order_id, status, order_version, external_id FROM fulfillment_requests WHERE order_id = ANY($1) AND status <> 'cancelled' ORDER BY order_id, created_at DESC", [orderIds])).rows;
   for (const o of orders) {
     const m = money.get(o.id)!;
