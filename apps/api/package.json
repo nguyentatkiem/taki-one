@@ -1,0 +1,27 @@
+{
+  "name": "@taki/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch --clear-screen=false src/main.ts",
+    "start": "tsx src/main.ts",
+    "typecheck": "tsc --noEmit -p .",
+    "lint": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@fastify/cookie": "11.1.5",
+    "fastify": "5.12.8",
+    "zod": "4.6.7",
+    "@taki/contracts": "workspace:*",
+    "@taki/domain": "workspace:*",
+    "@taki/db": "workspace:*",
+    "@taki/runtime": "workspace:*",
+    "@taki/ai": "workspace:*",
+    "@taki/fixtures": "workspace:*"
+  },
+  "exports": {
+    ".": "./src/server.ts",
+    "./jobs": "./src/jobs.ts"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "taki-ocp",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--dir",
+        "/Users/nguyenkiem/projects/taki-order-contract-payment-os",
+        "dev"
+      ],
+      "port": 3890
+    }
+  ]
+}

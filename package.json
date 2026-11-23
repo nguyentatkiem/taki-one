@@ -1,0 +1,31 @@
+{
+  "name": "taki-order-contract-payment-os",
+  "private": true,
+  "version": "0.1.0",
+  "description": "TAKI Đơn hàng · Hợp đồng · Thanh toán: đơn từ CRM, hợp đồng có phiên bản và ký, lịch thu, khoản thu, phân bổ, đối soát, công nợ, hoàn tiền, hoá đơn, bàn giao, cổng khách, AI có nguồn",
+  "packageManager": "pnpm@10.32.1",
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dev:api": "pnpm --filter @taki/api dev",
+    "dev:web": "pnpm --filter @taki/web dev",
+    "build": "pnpm --filter @taki/web build",
+    "start": "node scripts/dev.mjs --prod",
+    "db:reset": "pnpm --filter @taki/db reset",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "pnpm -r --parallel typecheck",
+    "lint": "pnpm -r --parallel lint",
+    "smoke": "node scripts/smoke-routes.mjs",
+    "worker": "pnpm --filter @taki/worker start"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.6",
+    "typescript": "5.9.3",
+    "tsx": "4.23.15",
+    "vitest": "5.1.1"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
