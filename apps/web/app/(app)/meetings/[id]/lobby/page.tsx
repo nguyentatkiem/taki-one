@@ -1,6 +1,6 @@
 "use client";
-import { ScreenPlaceholder } from "@/components/placeholder";
+import { G4LobbyPage } from "@/components/g4-lobby";
 
 export default function Page() {
-  return <ScreenPlaceholder code="M22" title="Sảnh chờ" />;
+  return <G4LobbyPage />;
 }

@@ -22,7 +22,8 @@ export async function insertRows(q: Queryable, table: string, rows: Record<strin
   for (let i = 0; i < rows.length; i += batch) {
     const chunk = rows.slice(i, i + batch);
     const params: unknown[] = [];
-    const values = chunk.map((r) => `(${cols.map((c) => { params.push(toParam(r[c])); return `$${params.length}`; }).join(",")})`);
+    // Dòng không có cột (nhóm khác thêm cột vào cùng bảng) dùng DEFAULT của schema thay vì NULL
+    const values = chunk.map((r) => `(${cols.map((c) => { if (!(c in r) || r[c] === undefined) return "DEFAULT"; params.push(toParam(r[c])); return `$${params.length}`; }).join(",")})`);
     await q.query(`INSERT INTO ${table} (${cols.map((c) => `"${c}"`).join(",")}) VALUES ${values.join(",")}`, params);
   }
 }

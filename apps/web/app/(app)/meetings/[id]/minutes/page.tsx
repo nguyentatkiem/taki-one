@@ -1,6 +1,6 @@
 "use client";
-import { ScreenPlaceholder } from "@/components/placeholder";
+import { G4MinutesPage } from "@/components/g4-minutes";
 
 export default function Page() {
-  return <ScreenPlaceholder code="M24" title="Biên bản họp" />;
+  return <G4MinutesPage />;
 }

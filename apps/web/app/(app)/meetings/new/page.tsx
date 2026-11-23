@@ -1,6 +1,6 @@
 "use client";
-import { ScreenPlaceholder } from "@/components/placeholder";
+import { G4MeetingCreate } from "@/components/g4-meeting-form";
 
 export default function Page() {
-  return <ScreenPlaceholder code="M22" title="Tạo cuộc họp" />;
+  return <G4MeetingCreate />;
 }

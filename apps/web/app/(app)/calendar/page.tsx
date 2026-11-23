@@ -1,6 +1,6 @@
 "use client";
-import { ScreenPlaceholder } from "@/components/placeholder";
+import { G4CalendarScreen } from "@/components/g4-calendar";
 
 export default function Page() {
-  return <ScreenPlaceholder code="M21" title="Lịch làm việc" />;
+  return <G4CalendarScreen />;
 }

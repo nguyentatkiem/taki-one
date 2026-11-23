@@ -1,6 +1,6 @@
 "use client";
-import { ScreenPlaceholder } from "@/components/placeholder";
+import { G4RoomPage } from "@/components/g4-room";
 
 export default function Page() {
-  return <ScreenPlaceholder code="M23" title="Phòng họp" />;
+  return <G4RoomPage />;
 }
