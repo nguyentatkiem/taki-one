@@ -55,7 +55,8 @@ export async function apiFetch<T>(path: string, init: RequestInit & { idempotenc
     body = null;
   }
   if (res.status === 401) {
-    redirectToLogin();
+    // Chỉ phiên hết hạn mới chuyển về đăng nhập; STEP_UP_REQUIRED/MFA_REQUIRED để trang mở hộp xác thực lại
+    if (!body?.code || body.code === "AUTH_REQUIRED") redirectToLogin();
     throw new ApiError(401, body, requestId);
   }
   if (!res.ok && res.status !== 207) throw new ApiError(res.status, body, requestId);

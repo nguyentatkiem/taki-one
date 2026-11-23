@@ -34,6 +34,10 @@ export async function withAiRun<T>(ctx: Ctx, opts: AiRunOpts, fn: () => Promise<
   const month = ctx.nowIso().slice(0, 7);
   const budget = (await ctx.q<{ limit_vnd: string; spent_vnd: string }>("SELECT limit_vnd, spent_vnd FROM ai_budgets WHERE month = $1", [month]))[0];
   if (budget && Number(budget.spent_vnd) + est.cost_vnd > Number(budget.limit_vnd)) throw new DomainError("BUDGET_EXCEEDED", "Đã hết hạn mức chi phí AI của tháng. Quản trị viên cần điều chỉnh hạn mức.");
+  if (agent?.monthly_budget_vnd) {
+    const used = (await ctx.q<{ s: string }>("SELECT COALESCE(sum(cost_vnd), 0)::text AS s FROM ai_runs WHERE agent_id = $1 AND created_at >= $2", [agent.id, `${month}-01T00:00:00Z`]))[0];
+    if (Number(used?.s ?? 0) + est.cost_vnd > Number(agent.monthly_budget_vnd)) throw new DomainError("BUDGET_EXCEEDED", "Tác tử này đã dùng hết hạn mức chi phí riêng của tháng.");
+  }
   const id = newId("air");
   const started = ctx.nowIso();
   const t0 = Date.now();

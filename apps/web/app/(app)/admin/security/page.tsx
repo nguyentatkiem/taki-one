@@ -1,6 +1,6 @@
 "use client";
-import { ScreenPlaceholder } from "@/components/placeholder";
+import { SecurityScreen } from "@/components/g7-security";
 
 export default function Page() {
-  return <ScreenPlaceholder code="M32" title="Bảo mật và tích hợp" />;
+  return <SecurityScreen />;
 }

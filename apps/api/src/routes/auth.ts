@@ -83,6 +83,15 @@ export async function registerAuthRoutes(app: FastifyInstance, deps: ServerDeps)
     await db.system.query("INSERT INTO sessions (id, user_id, tenant_id, mfa_verified_at, device_label, user_agent, ip, platform, remember, created_at, last_seen_at, expires_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$10,$11)", [sid, userId, tenantId, mfaVerified ? clock.nowIso() : null, dev.label, dev.ua, req.ip, dev.platform, remember, clock.nowIso(), new Date(clock.now().getTime() + ttlHours * 3_600_000).toISOString()]);
     if (tenantId) {
       const m = await loadMembership(db, tenantId, userId);
+      // Đăng nhập từ thiết bị/địa chỉ chưa từng dùng (khi doanh nghiệp bật chính sách): ghi cảnh báo cho quản trị, không chặn
+      const t = (await db.system.query<{ settings: any }>("SELECT settings FROM tenants WHERE id = $1", [tenantId])).rows[0];
+      if (t?.settings?.block_anomalous_login && m) {
+        const seen = await db.system.query("SELECT 1 FROM sessions WHERE user_id = $1 AND id <> $2 AND (ip = $3 OR platform = $4) LIMIT 1", [userId, sid, req.ip, dev.platform]);
+        const any = await db.system.query("SELECT 1 FROM sessions WHERE user_id = $1 AND id <> $2 LIMIT 1", [userId, sid]);
+        if (!seen.rows.length && any.rows.length) {
+          await db.tenantTx(tenantId, (q) => q.query("INSERT INTO security_alerts (id, tenant_id, kind, member_id, detail, severity, status, created_at) VALUES ($1,$2,'anomalous_login',$3,$4,'medium','open',$5)", [newId("sal"), tenantId, m.member_id, `Đăng nhập từ thiết bị hoặc địa chỉ mới (${dev.label})`, clock.nowIso()]));
+        }
+      }
       await db.tenantTx(tenantId, (q) => writeAudit(q, { tenant_id: tenantId, actor_id: m?.member_id ?? userId, actor_name: userName, action: "session.created", object_type: "session", object_id: sid, summary: `Đăng nhập (${dev.label})`, after: { device: dev.label, ip: req.ip }, trace_id: `trc_${req.id}`, at: clock.nowIso() }));
     }
     reply.setCookie(SESSION_COOKIE, signSession(sid, config.sessionSecret), { path: "/", httpOnly: true, sameSite: "lax", secure: config.secureCookies, maxAge: ttlHours * 3600 });

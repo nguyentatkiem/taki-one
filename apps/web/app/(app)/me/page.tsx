@@ -1,6 +1,6 @@
 "use client";
-import { ScreenPlaceholder } from "@/components/placeholder";
+import { MeScreen } from "@/components/g7-me";
 
 export default function Page() {
-  return <ScreenPlaceholder code="M40" title="Cá nhân và cài đặt" />;
+  return <MeScreen />;
 }

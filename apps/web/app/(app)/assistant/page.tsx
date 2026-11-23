@@ -1,6 +1,6 @@
 "use client";
-import { ScreenPlaceholder } from "@/components/placeholder";
+import { AssistantScreen } from "@/components/g7-assistant";
 
 export default function Page() {
-  return <ScreenPlaceholder code="M29" title="Trợ lý AI doanh nghiệp" />;
+  return <AssistantScreen />;
 }

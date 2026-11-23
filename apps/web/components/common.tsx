@@ -612,7 +612,9 @@ export function useStepUp() {
   const { session, reload } = useSession();
   const [open, setOpen] = React.useState(false);
   const pending = React.useRef<(() => void) | null>(null);
-  const valid = Boolean(session?.current?.step_up_valid_until && Date.parse(session.current.step_up_valid_until) > Date.now());
+  // Bản demo neo đồng hồ máy chủ: so hạn theo giờ máy chủ (độ lệch tính từ session.now lúc tải phiên)
+  const offset = React.useMemo(() => (session?.now ? Date.parse(session.now) - Date.now() : 0), [session?.now]);
+  const valid = Boolean(session?.current?.step_up_valid_until && Date.parse(session.current.step_up_valid_until) > Date.now() + offset);
   const ensure = React.useCallback((action: () => void) => {
     if (valid) action();
     else {
