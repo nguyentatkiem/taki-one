@@ -1,6 +1,8 @@
 "use client";
-import { ScreenPlaceholder } from "@/components/placeholder";
+import { useParams } from "next/navigation";
+import { ProjectBoardScreen } from "@/components/g3-project-board";
 
 export default function Page() {
-  return <ScreenPlaceholder code="M18" title="Bảng dự án" />;
+  const { id } = useParams<{ id: string }>();
+  return <ProjectBoardScreen key={id} id={id} />;
 }

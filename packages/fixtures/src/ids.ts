@@ -30,7 +30,7 @@ export const CYCLE = { oct: "rc_2026_10", nov: "rc_2026_11" } as const;
 
 /** Kịch bản xuyên nhóm (đặc tả mục 9 luồng ví dụ, ảnh M03/M04/M17-M20/M22-M28). */
 export const TASK = {
-  /** "Hoàn thiện đề cương ABS": Minh Anh làm, Hoàng Nam giao/nghiệm thu, đang làm 60%, hạn gốc 25/11. Thẻ trong DM Nam-Minh Anh và nhóm ABS. */
+  /** "Hoàn thiện đề cương ABS": Minh Anh làm, Hoàng Nam giao/nghiệm thu, đang làm 60%, hạn 24/11/2026 11:00 giờ VN ("Hạn: Hôm nay, 11:00" ở M03). Thẻ trong DM Nam-Minh Anh và nhóm ABS. */
   absOutline: "task_abs_outline",
   /** "Triển khai chiến dịch Tết 2027": thẻ trong nhóm Marketing (3/6 đầu việc, 50%). */
   tetRollout: "task_tet_rollout",

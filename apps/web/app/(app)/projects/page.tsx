@@ -1,6 +1,6 @@
 "use client";
-import { ScreenPlaceholder } from "@/components/placeholder";
+import { ProjectsList } from "@/components/g3-projects";
 
 export default function Page() {
-  return <ScreenPlaceholder code="M18" title="Dự án" />;
+  return <ProjectsList />;
 }

@@ -231,8 +231,8 @@ export async function objectReadable(ctx: Ctx, type: string, id: string): Promis
     case "meeting":
       return meetingReadable(ctx, id);
     case "approval": {
-      const r = (await ctx.q<{ requester_member_id: string; approver_member_ids: string[] }>("SELECT requester_member_id, approver_member_ids FROM approval_requests WHERE id = $1", [id]))[0];
-      return Boolean(r && (r.requester_member_id === ctx.member.id || r.approver_member_ids.includes(ctx.member.id)));
+      const r = (await ctx.q<{ requester_member_id: string; approver_member_ids: string[]; decided_by: string | null }>("SELECT requester_member_id, approver_member_ids, decided_by FROM approval_requests WHERE id = $1", [id]))[0];
+      return Boolean(r && (r.requester_member_id === ctx.member.id || r.approver_member_ids.includes(ctx.member.id) || r.decided_by === ctx.member.id));
     }
     case "review": {
       const r = (await ctx.q<{ member_id: string; manager_member_id: string }>("SELECT member_id, manager_member_id FROM reviews WHERE id = $1", [id]))[0];

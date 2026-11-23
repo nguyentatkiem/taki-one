@@ -1,6 +1,6 @@
 "use client";
-import { ScreenPlaceholder } from "@/components/placeholder";
+import { ApprovalCenter } from "@/components/g3-approvals";
 
 export default function Page() {
-  return <ScreenPlaceholder code="M28" title="Trung tâm phê duyệt" />;
+  return <ApprovalCenter />;
 }

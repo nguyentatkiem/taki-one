@@ -1,6 +1,6 @@
 "use client";
-import { ScreenPlaceholder } from "@/components/placeholder";
+import { MyTasksScreen } from "@/components/g3-my-tasks";
 
 export default function Page() {
-  return <ScreenPlaceholder code="M17" title="Công việc của tôi" />;
+  return <MyTasksScreen />;
 }

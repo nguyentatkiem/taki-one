@@ -1,6 +1,8 @@
 "use client";
-import { ScreenPlaceholder } from "@/components/placeholder";
+import { useParams } from "next/navigation";
+import { TaskDetailScreen } from "@/components/g3-task-detail";
 
 export default function Page() {
-  return <ScreenPlaceholder code="M19" title="Chi tiết công việc" />;
+  const { id } = useParams<{ id: string }>();
+  return <TaskDetailScreen key={id} id={id} />;
 }
