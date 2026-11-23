@@ -1,6 +1,6 @@
 "use client";
-import { ScreenPlaceholder } from "@/components/placeholder";
+import { GoalsScreen } from "@/components/g6-goals";
 
 export default function Page() {
-  return <ScreenPlaceholder code="M25" title="Mục tiêu và KPI" />;
+  return <GoalsScreen />;
 }

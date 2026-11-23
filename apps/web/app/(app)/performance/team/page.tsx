@@ -1,6 +1,6 @@
 "use client";
-import { ScreenPlaceholder } from "@/components/placeholder";
+import { TeamScreen } from "@/components/g6-team";
 
 export default function Page() {
-  return <ScreenPlaceholder code="M26" title="Hiệu suất đội nhóm" />;
+  return <TeamScreen />;
 }

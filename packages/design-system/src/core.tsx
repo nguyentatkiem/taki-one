@@ -32,8 +32,10 @@ const BTN: Record<BtnVariant, string> = {
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function Button({ variant = "secondary", size = "md", icon, loading, disabledReason, disabled, className, children, ...rest }, ref) {
   const isDisabled = Boolean(disabled || loading || disabledReason);
   const id = React.useId();
+  // Nút giãn hết chiều rộng (className có w-full) thì phần bọc cũng phải giãn theo
+  const full = /(^|\s)w-full(\s|$)/.test(className ?? "");
   return (
-    <span className="relative inline-flex group/btn">
+    <span className={cn("relative group/btn", full ? "flex w-full" : "inline-flex")}>
       <button
         ref={ref}
         type={rest.type ?? "button"}

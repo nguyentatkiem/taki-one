@@ -1,6 +1,6 @@
 "use client";
-import { ScreenPlaceholder } from "@/components/placeholder";
+import { MobilePerformance } from "@/components/g6-mobile";
 
 export default function Page() {
-  return <ScreenPlaceholder code="M39" title="Hiệu suất và AI" />;
+  return <MobilePerformance />;
 }

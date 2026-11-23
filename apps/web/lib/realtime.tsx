@@ -23,7 +23,7 @@ const Ctx = React.createContext<RtCtx | null>(null);
 
 const KNOWN = [
   "ready", "message.created", "message.updated", "message.deleted", "receipt.updated", "card.updated", "file.updated", "notification.created", "notification.updated",
-  "presence.changed", "conversation.updated", "typing", "task.updated", "meeting.updated", "post.updated", "approval.updated", "ai.run_updated", "badge.changed"
+  "presence.changed", "conversation.updated", "typing", "task.updated", "meeting.updated", "post.updated", "approval.updated", "ai.run_updated", "badge.changed", "performance.updated"
 ];
 
 export function RealtimeProvider({ children }: { children: React.ReactNode }) {

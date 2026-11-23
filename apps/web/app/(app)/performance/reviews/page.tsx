@@ -1,6 +1,6 @@
 "use client";
-import { ScreenPlaceholder } from "@/components/placeholder";
+import { ReviewsScreen } from "@/components/g6-reviews";
 
 export default function Page() {
-  return <ScreenPlaceholder code="M27" title="Đánh giá định kỳ" />;
+  return <ReviewsScreen />;
 }
