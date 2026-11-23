@@ -100,7 +100,7 @@ export function DemoBadge() {
 
 export function Card({ title, subtitle, actions, children, className, bodyClassName, icon, id }: { title?: React.ReactNode; subtitle?: React.ReactNode; actions?: React.ReactNode; children?: React.ReactNode; className?: string; bodyClassName?: string; icon?: React.ReactNode; id?: string }) {
   return (
-    <section id={id} className={cn("rounded-lg border border-border bg-surface shadow-card", className)}>
+    <section id={id} className={cn("min-w-0 rounded-lg border border-border bg-surface shadow-card", className)}>
       {title || actions ? (
         <header className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-5 py-4">
           <div className="flex min-w-0 items-start gap-2.5">
@@ -194,7 +194,7 @@ export function Notice({ tone = "info", title, children, className }: { tone?: T
 export function Tabs<T extends string>({ tabs, value, onChange, className }: { tabs: { key: T; label: React.ReactNode; badge?: React.ReactNode }[]; value: T; onChange: (v: T) => void; className?: string }) {
   const refs = React.useRef<(HTMLButtonElement | null)[]>([]);
   return (
-    <div role="tablist" className={cn("flex gap-1 overflow-x-auto border-b border-border", className)}>
+    <div role="tablist" className={cn("flex max-w-full min-w-0 gap-1 overflow-x-auto border-b border-border", className)}>
       {tabs.map((t, i) => (
         <button
           key={t.key}

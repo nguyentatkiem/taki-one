@@ -172,8 +172,8 @@ export function PeriodClose() {
                 </Card>
               </div>
               <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                <Card title="Phiên bản dữ liệu" icon={<Database className="h-5 w-5" />} bodyClassName="p-0">
-                  <table className="w-full text-sm">
+                <Card title="Phiên bản dữ liệu" icon={<Database className="h-5 w-5" />} className="min-w-0" bodyClassName="p-0 overflow-x-auto">
+                  <table className="w-full min-w-[420px] text-sm">
                     <caption className="sr-only">Phiên bản dữ liệu của kỳ</caption>
                     <thead className="bg-table-head"><tr><th className="px-3 py-2 text-left">Phiên bản</th><th className="px-3 py-2 text-left">Trạng thái</th><th className="px-3 py-2 text-left">Thời điểm</th><th className="px-3 py-2 text-left">Ghi chú</th></tr></thead>
                     <tbody>

@@ -232,8 +232,8 @@ export function OffboardingScreen() {
                       <MetaBar meta={det.meta} onRefresh={reload} />
                       <Card title="Tiến trình nghỉ việc" icon={<ClipboardCheck className="h-5 w-5" />}><Steps steps={x.steps.map((s) => ({ key: s.key, label: s.label, sub: s.status === "done" ? (s.at ? d(s.at) : "Xong") : s.status === "disputed" ? "Có tranh chấp" : s.status === "in_progress" ? "Đang xử lý" : "Chờ xử lý", state: st(s) }))} /></Card>
                       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-                        <Card title="Bàn giao và thu hồi" icon={<Briefcase className="h-5 w-5" />}>
-                          <div className="overflow-x-auto">
+                        <Card title="Bàn giao và thu hồi" icon={<Briefcase className="h-5 w-5" />} className="min-w-0">
+                          <div className="relative overflow-x-auto">
                             <table className="w-full text-sm">
                               <caption className="sr-only">Việc bàn giao và thu hồi</caption>
                               <thead className="bg-table-head text-left"><tr><th className="px-2 py-2">Hạng mục</th><th className="px-2 py-2">Nội dung / phạm vi</th><th className="px-2 py-2">Trạng thái</th><th className="px-2 py-2">Ghi nhận</th><th className="px-2 py-2"><span className="sr-only">Thao tác</span></th></tr></thead>

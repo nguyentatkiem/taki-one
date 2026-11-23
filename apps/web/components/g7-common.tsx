@@ -293,11 +293,13 @@ export function ComboChart({ points, barName, lineName, barColor = "var(--color-
         {points.some((p) => p.neg) ? <span className="inline-flex items-center gap-1.5"><span className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: negColor }} />Giảm</span> : null}
         {lineName ? <span className="inline-flex items-center gap-1.5"><span className="inline-block h-0.5 w-5" style={{ background: lineColor }} />{lineName}</span> : null}
       </figcaption>
-      <table className="sr-only">
+      <div className="sr-only">
+        <table>
         <caption>{summary}</caption>
         <thead><tr><th>Kỳ</th><th>{barName}</th>{points.some((p) => p.neg) ? <th>Giảm</th> : null}{lineName ? <th>{lineName}</th> : null}</tr></thead>
         <tbody>{points.map((p) => <tr key={p.label}><td>{p.label}</td><td>{p.bar === null ? "N/A" : barFormat(p.bar)}</td>{points.some((x) => x.neg) ? <td>{p.neg ?? 0}</td> : null}{lineName ? <td>{p.line === null ? "N/A" : lineFormat ? lineFormat(p.line) : p.line}</td> : null}</tr>)}</tbody>
       </table>
+      </div>
     </figure>
   );
 }

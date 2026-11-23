@@ -27,9 +27,14 @@ for (const r of routes) {
   console.log(`${ok ? "OK " : "LỖI"} web ${res.status} ${r}`);
 }
 const checks = [
-  ["lan@example.com", ["/api/v1/me", "/api/v1/directory", "/api/v1/reference", "/api/v1/search?q=NV00", "/api/v1/notifications"]],
-  ["trang@example.com", ["/api/v1/me", "/api/v1/directory"]],
-  ["linh@example.com", ["/api/v1/me", "/api/v1/directory"]]
+  ["lan@example.com", ["/api/v1/me", "/api/v1/directory", "/api/v1/reference", "/api/v1/search?q=NV00", "/api/v1/notifications", "/api/v1/org-units", "/api/v1/employees", "/api/v1/employees/emp_nv001", "/api/v1/onboarding-cases", "/api/v1/contracts", "/api/v1/offboarding-cases", "/api/v1/approvals", "/api/v1/attendance-summary", "/api/v1/attendance-events", "/api/v1/shift-templates", "/api/v1/rosters", "/api/v1/attendance-exceptions?period=2026-11", "/api/v1/leave-balances", "/api/v1/leave-requests", "/api/v1/overtime-requests", "/api/v1/timesheets?period=2026-11", "/api/v1/time-periods?period=2026-11", "/api/v1/objectives", "/api/v1/metric-definitions", "/api/v1/scorecards", "/api/v1/performance-checkins", "/api/v1/review-cycles", "/api/v1/calibrations", "/api/v1/skills"]],
+  ["trang@example.com", ["/api/v1/compensation", "/api/v1/pay-policies", "/api/v1/rule-packs", "/api/v1/payroll-runs", "/api/v1/payroll-runs/run_2026_10_reg_1/employees/emp_nv001", "/api/v1/payroll-validations?run_id=run_2026_11_reg_1", "/api/v1/statutory-profiles", "/api/v1/variable-pay", "/api/v1/payslips"]],
+  ["minh@example.com", ["/api/v1/payment-batches", "/api/v1/payment-batches/pb_2026_11_q3"]],
+  ["hung@example.com", ["/api/v1/payroll-approval?run_id=run_2026_11_reg_1"]],
+  ["bao@example.com", ["/api/v1/overview?period=2026-11", "/api/v1/people-analytics?period=2026-11", "/api/v1/agents", "/api/v1/agent-runs"]],
+  ["huy@example.com", ["/api/v1/connectors", "/api/v1/access-policies", "/api/v1/ops/health"]],
+  ["hoa@example.com", ["/api/v1/audit-events", "/api/v1/privacy-requests"]],
+  ["linh@example.com", ["/api/v1/me", "/api/v1/directory", "/api/v1/me/portal", "/api/v1/me/payslips", "/api/v1/leave-balances", "/api/v1/scorecards"]]
 ];
 const extra = process.env.SMOKE_APIS ? JSON.parse(process.env.SMOKE_APIS) : [];
 for (const [email, apis] of [...checks, ...extra]) {
