@@ -131,3 +131,15 @@ Mỗi nhóm GN CHỈ tạo/sửa:
 - `apps/api/src/gN.test.ts`
 - `apps/web/app/(app)/<route của nhóm>/**` và `apps/web/components/gN-*.tsx`
 Không sửa file dùng chung (packages khác, context/server/http/lib, shell, page.tsx, common.tsx, lib/*). Cần bổ sung dùng chung thì ghi vào báo cáo cuối để người điều phối thêm.
+
+## Ghi chú sau khi ghép 7 nhóm (23/11/2026)
+
+- Bảng công hiện hành đọc qua view `timesheet_days_current` (tính lại chỉ ghi dòng mới cho ngày thay đổi, tăng `timesheet_version`). Đọc thẳng `timesheet_days` sẽ trùng dòng sau khi tính lại.
+- Snapshot công đã khoá: `time_periods.snapshot_id` (bản đầu `tss_<yyyy>_<mm>_locked`, khoá lại sau mở kỳ có hậu tố `_r2`; bản bị thay có `superseded_at`). Lịch chỉ đọc roster `status = 'published'` và `shift_assignments.status = 'planned'`.
+- Kỳ lương: mỗi dòng `payroll_runs` là một phiên bản; tính lại tạo dòng mới (version + 1), bản cũ `cancelled` + `superseded_by`. Đọc kỳ hiện hành với `superseded_by IS NULL`. Hash người nhận dùng chung `currentBeneficiaryHash` (apps/api/src/routes/modules/g4-calc.ts).
+- Rule pack chưa xác minh là nhãn ở demo (không chặn duyệt), là điều kiện chặn ở live (G4 + G5 thống nhất).
+- Consumer ghép nối ở `apps/api/src/routes/integration.ts`: `PayslipOpened` → phiếu "đã xem"; `BeneficiaryVersionChanged` → approval bảng lương chưa khoá mất hiệu lực, kỳ về "đã tính". G3 nhận `AttendanceEventAccepted`.
+- Lỗi từ chối quyết định duyệt: `decideApproval` ném lỗi kèm `context.denied`; route gọi `auditDenied(ctx, id, reason)` NGOÀI transaction để audit không bị rollback.
+- KPI "đủ dữ liệu" trên Tổng quan = scorecard kỳ có `score_status = 'final'` / tổng scorecard trong phạm vi (fixture 43/50 = 86%).
+- Bảng trong vùng cuộn ngang: CSS chung đặt `position: relative` cho `.overflow-x-auto` (lớp base) để phần tử `sr-only` không làm tràn trang; Card và Tabs có `min-w-0`.
+- Test xuyên nhóm: `apps/api/src/e2e.test.ts`.

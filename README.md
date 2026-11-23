@@ -2,7 +2,7 @@
 
 Nền tảng chấm công, tính lương và hiệu suất nhân sự cho doanh nghiệp nhiều pháp nhân: hồ sơ và quan hệ lao động → tổ chức và ca làm → log công và giải trình → bảng công được chốt → khoản thu nhập và khấu trừ có căn cứ → bảng lương được kiểm tra, duyệt, khoá → phiếu lương và đối soát chi trả; nhánh hiệu suất từ chiến lược → KPI/OKR → check-in → đánh giá → hiệu chỉnh → phát triển. AI chỉ thu thập, phát hiện bất thường, giải thích và đề xuất; quyết định lương, chi trả, đánh giá chính thức thuộc người có thẩm quyền.
 
-Triển khai từ bộ đặc tả `docs/spec/` (đặc tả, 40 màn hình, 8 vai trò agent, 12 playbook, 120 tình huống nghiệm thu, OpenAPI thiết kế). **Trạng thái: bản demo/pilot chạy trên dữ liệu minh hoạ, chưa phải phần mềm production.** Chưa kết nối máy chấm công, ngân hàng, thuế, BH hay ký số thật; rule pack thuế/BH là bản minh hoạ CHƯA được chuyên viên xác minh nên chế độ live bị chặn tính lương. Xem `docs/KNOWN_LIMITATIONS.md` trước khi dùng cho bất kỳ việc gì ngoài trình diễn.
+Triển khai từ bộ đặc tả `docs/spec/` (đặc tả, 40 màn hình, 8 vai trò agent, 12 playbook, 120 tình huống nghiệm thu, OpenAPI thiết kế). **Trạng thái: bản demo/pilot chạy trên dữ liệu minh hoạ, chưa phải phần mềm production.** Đủ 40 màn S01-S40 với API thật, 332 test tự động đạt ở lần chạy gần nhất (tên test phủ đủ 120 mã ca T001-T120, có test xuyên nhóm từ khoá bảng công tới phiếu lương), giao diện đã soát ở 1440px và 375px. Chưa kết nối máy chấm công, ngân hàng, thuế, BH hay ký số thật; rule pack thuế/BH là bản minh hoạ CHƯA được chuyên viên xác minh nên chế độ live bị chặn tính lương. Xem `docs/KNOWN_LIMITATIONS.md` trước khi dùng cho bất kỳ việc gì ngoài trình diễn.
 
 ## Chạy nhanh (demo)
 
