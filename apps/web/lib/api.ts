@@ -206,6 +206,7 @@ export function useUrlState(defaults: Record<string, string>): [Record<string, s
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const update = React.useCallback((patch: Record<string, string | null>) => {
+    // Cập nhật state bằng hàm thuần; ghi URL ở ngoài hàm cập nhật (Next.js theo dõi history: gọi trong lúc render sẽ lỗi)
     setState((s) => {
       const next = { ...s };
       for (const [k, v] of Object.entries(patch)) {
@@ -215,15 +216,15 @@ export function useUrlState(defaults: Record<string, string>): [Record<string, s
           else delete next[k];
         } else next[k] = v;
       }
-      const sp = new URLSearchParams(window.location.search);
-      for (const [k, v] of Object.entries(patch)) {
-        if (v === null || v === "") sp.delete(k);
-        else sp.set(k, v);
-      }
-      const qs = sp.toString();
-      window.history.replaceState(null, "", `${window.location.pathname}${qs ? `?${qs}` : ""}`);
       return next;
     });
+    const sp = new URLSearchParams(window.location.search);
+    for (const [k, v] of Object.entries(patch)) {
+      if (v === null || v === "") sp.delete(k);
+      else sp.set(k, v);
+    }
+    const q = sp.toString();
+    window.history.replaceState(window.history.state, "", `${window.location.pathname}${q ? `?${q}` : ""}`);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return [state, update];

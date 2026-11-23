@@ -1,54 +1,40 @@
-# Giới hạn đã biết và kế hoạch pilot
+# Giới hạn đã biết của TAKI WORKSPACE 1.0 (bản demo)
 
-Bản này là demo/pilot chạy trên dữ liệu minh hoạ. KHÔNG dùng để trả lương thật. Danh sách dưới đây là những gì chưa làm, đang làm tạm, hoặc mới chỉ kiểm chứng trên dữ liệu demo. Cập nhật lần cuối: 23/11/2026.
+Bản này chạy được đủ 40 màn trên dữ liệu minh hoạ, API thật, quyền kiểm tra ở máy chủ, 165 test tự động. Các mục dưới đây là phần CHƯA có hoặc chỉ ở mức minh hoạ; cần xử lý trước khi thí điểm với người dùng thật.
 
-## A. Pháp lý và quy tắc (điểm chặn trước khi chạy thật)
+## Hạ tầng
 
-1. Rule pack thuế TNCN/BH (`rp_vn_2026_h1`, `rp_vn_2026_h2`) là bản minh hoạ, `verified = false`: biểu thuế 5 bậc từ 01/07/2026, giảm trừ 15,5 triệu/6,2 triệu, tỷ lệ BH 10,5%/21,5%, trần 46,8 triệu, hệ số OT 150/200/300% + 30% đêm đều CHƯA được chuyên viên xác minh theo văn bản hiện hành, đối tượng và chuyển tiếp. Chế độ live chặn tính lương cho tới khi xác minh.
-2. Lịch nghỉ lễ 2026 là lịch minh hoạ (`verified=false`), cần đối chiếu văn bản công bố.
-3. Chưa xử lý: nghỉ không lương từ 14 ngày không đóng BH, trần BHTN theo lương tối thiểu vùng, thuế với hợp đồng dưới 3 tháng, người không cư trú ngoài thuế suất phẳng, phần OT miễn thuế theo từng trường hợp đặc thù, quyết toán thuế năm.
-4. Kỳ ngoài chu kỳ (hoa hồng quý III) dùng khấu trừ phẳng 10% và không đóng BH như một giả định minh hoạ; thực tế phải theo quy định áp dụng cho khoản đó và gộp thu nhập tháng.
-5. Golden payroll fixtures chỉ kiểm số học (NV001: 20.000.000 / 1.890.000 / 130.500 / 17.979.500). C&B chưa ký xác nhận bộ ca vàng thật; chưa chạy song song 2 kỳ với hệ thống cũ trên dữ liệu doanh nghiệp (chức năng đối chiếu song song đã có, mới chạy trên dữ liệu demo).
+1. **Thời gian thực trong một tiến trình**: SSE dùng bộ phát sự kiện trong bộ nhớ của API. Chạy nhiều tiến trình/máy chủ API cần Postgres LISTEN/NOTIFY hoặc hàng đợi sự kiện dùng chung.
+2. **Kho tệp là thư mục cục bộ** (`.data/objects`): chưa có adapter object storage (S3 tương thích) và mã hoá khi lưu. Tuỳ chọn "ảnh tối ưu dung lượng" mới ghi nhận lựa chọn, chưa nén ảnh.
+3. **Kiểm tra an toàn tệp là quy tắc demo** (đuôi thực thi, tài liệu có macro, mẫu EICAR). Production cần dịch vụ quét mã độc thật. Tệp minh hoạ được sinh khi mở (PDF chữ không dấu, ảnh SVG); tin thoại/video mẫu không có dữ liệu âm thanh/hình thật.
+4. **Tìm kiếm dùng so khớp chuỗi đã bỏ dấu** (LIKE), chưa có chỉ mục toàn văn. Đủ cho dữ liệu demo; chỉ tiêu p95 < 2 giây ở quy mô thật cần chỉ mục tìm kiếm riêng và đo tải.
+5. **Chỉ tiêu kỹ thuật mục 17 chưa đo** (500 tài khoản, 100 người đồng thời, p95 tin nhắn < 1 giây, khả dụng 99,9%).
+6. **Sao lưu và kiểm thử khôi phục là bản mô phỏng**: chép dữ liệu doanh nghiệp vào PGlite trong bộ nhớ, so số dòng, vai trò, RLS và đo RPO/RTO. Production cần sao lưu thật (pg_dump/PITR) và diễn tập định kỳ.
 
-## B. Tích hợp
+## Đăng nhập và tích hợp
 
-6. Không có kết nối thật tới máy chấm công, ngân hàng (API), ký số, thuế, BH, SSO, ERP, LMS. Máy chấm công là adapter giả lập (webhook ký HMAC với secret demo); ngân hàng chỉ ở chế độ tệp CSV chung + nhập sao kê; ký số, thuế, BH ở trạng thái `not_configured` (chỉ xuất nháp, không hiển thị "đã ký"/"đã nộp").
-7. Chưa có contract test với nhà cung cấp thật; capability registry mới là dữ liệu khai báo.
-8. Nhập CSV hồ sơ nhân sự chạy đồng bộ (≤ 1 MB, 2.000 dòng); xuất/nhập sao kê ngân hàng chạy đồng bộ; nhập log CSV chưa làm (log nhận qua webhook thiết bị và ứng dụng di động).
-9. Tệp (hợp đồng, bằng chứng, tệp ngân hàng, báo cáo xuất) lưu metadata trong DB, nội dung minh hoạ hoặc lưu trong bảng (`payment_exports`, `export_blobs`); chưa dùng object storage có mã hoá, chưa quét mã độc thật. Mỗi nhóm có route tải riêng (chưa có dịch vụ tải tệp chung).
+7. **Mật khẩu chung và mã MFA cố định chỉ ở chế độ demo.** Chưa có SSO/MFA của nhà cung cấp; phục hồi mật khẩu không gửi email. Chế độ live tắt đăng nhập email cho tới khi tích hợp SSO.
+8. **Tích hợp Microsoft 365, Google Workspace, Jira, HRM chưa kết nối**: nút Kết nối trả "chưa hỗ trợ" kèm giải thích, chỉ chuyển trạng thái "đang đánh giá". Đồng bộ lịch ngoài chưa làm.
+9. **Liên kết chia sẻ ra ngoài** tắt mặc định; nếu bật, chưa có trang công khai `/share/:token` để người ngoài mở.
+10. **Kênh thông báo push/email**: tuỳ chọn được lưu và tôn trọng giờ yên lặng, nhưng mới gửi trong ứng dụng.
 
-## C. Bảo mật và vận hành
+## Họp và AI
 
-10. Đăng nhập demo bằng email (không mật khẩu) và mã xác thực lại cố định hiển thị trên màn hình; SSO/MFA thật chưa tích hợp.
-11. Cấp quyền tạm thời (S40) đang thêm vai trò trực tiếp vào membership và scheduler thu hồi khi hết hạn; nên chuyển sang bảng grant được context đọc.
-12. RLS tenant đã có; phạm vi pháp nhân/đơn vị/bản thân và che trường kiểm ở API. Chưa có RLS theo đơn vị/trường ở database (hai lớp phòng thủ cho dữ liệu lương).
-13. Mục tiêu hiệu năng (10.000 nhân viên/tenant, 1 triệu event/ngày, tính 10.000 người trong 15 phút, p95 < 2 giây) CHƯA đo. Demo 122 người tính một kỳ trong vài giây trên PGlite.
-14. Diễn tập sao lưu/khôi phục (S40) kiểm tra toàn vẹn trong bộ nhớ trên dữ liệu demo; RPO ≤ 1 giờ / RTO ≤ 4 giờ chưa được đo trên hạ tầng thật.
-15. Hàng đợi chạy trên Postgres (không Redis); chưa đo backlog dưới tải.
-16. Kiểm thử bảo mật (pentest, quét phụ thuộc định kỳ, rà secret) chưa làm.
+11. **Phòng họp chưa có hạ tầng media (SFU)**: camera, micro, chia sẻ màn hình chạy trên máy của chính mình; người khác hiển thị ô ảnh đại diện kèm trạng thái mic/cam theo thời gian thực. Bật ghi hình có thông báo và đồng ý, nhưng chưa ghi lại âm thanh/hình.
+12. **Chưa có dịch vụ bóc băng**: chỉ cuộc họp mẫu 23/11 có transcript để AI lập biên bản. Họp lặp lại chỉ được trải trên lịch, chưa tách từng buổi.
+13. **AI là bộ quy tắc tất định** (không gọi mô hình ngôn ngữ): tóm tắt, trích việc, trả lời từ tài liệu, biên bản đều có nguồn và cờ chỉ dẫn lừa AI, nhưng chất lượng ngôn ngữ hạn chế. Chi phí là ước tính để minh hoạ hạn mức. Bật nhà cung cấp thật cần chính sách gửi dữ liệu đã giảm và bộ đánh giá.
+14. **Quy tắc tự động**: chạy được quy tắc "#todo" (tạo việc nháp) và nhắc việc quá hạn 24 giờ; các loại tóm tắt chưa đọc, biên bản tự động, báo cáo theo lịch chưa chạy nên không bật được. "Chạy ngay" chỉ có cho tác tử báo cáo tuần. Hạn mức riêng từng tác tử đã chặn khi vượt; hạn mức chung theo tháng cũng chặn.
+15. **Truy cập điều tra** chỉ cấp theo từng hội thoại cụ thể, chưa có phạm vi "toàn bộ tin của một người".
 
-## D. Nghiệp vụ còn đơn giản hoá
+## Sản phẩm
 
-17. Duyệt OT luôn duyệt bằng số phút đề nghị (chưa duyệt một phần); ngoại lệ sai ca chỉ xác nhận/bỏ qua có lý do, chưa có quy trình sửa lịch ngày đã qua.
-18. Đổi mục tiêu KPI giữa kỳ chưa chia tỷ lệ theo ngày (điểm dùng mục tiêu hiệu lực cuối kỳ); chưa có API sửa scorecard nháp; bằng chứng hiệu suất chỉ lưu mô tả; "đồng bộ nguồn" KPI đọc CRM giả lập.
-19. Thưởng KPI chưa có bảng bậc theo quy chế thật (số tiền minh hoạ theo bậc điểm 90/100/110); hoa hồng dùng dữ liệu CRM giả lập.
-20. Phiếu lương hiển thị HTML, chưa xuất PDF ký số.
-21. Hợp đồng chỉ tới trạng thái "chờ ký" (chưa ghi nhận ký tay có bản quét); chưa có API sửa định biên vị trí.
-22. Quyết toán nghỉ việc xem trước giả định đủ công tới ngày làm cuối (có nhãn giả định).
-23. Agent AI dùng provider tất định (DemoProvider); A03 lập lịch ca luôn báo thiếu dữ liệu vì chưa có nguồn nhu cầu ca; provider chưa tự xin gọi công cụ (cổng chặn công cụ đã có, mới test ở bước giao nhiệm vụ).
-24. Doanh thu chưa có nguồn: tỷ lệ chi phí nhân sự/doanh thu để trống kèm lý do. Chi phí nhân sự 06-09/2026 là số tổng hợp minh hoạ ghi rõ nguồn "nhập từ hệ thống cũ".
-25. Số trên màn Tổng quan lấy từ dữ liệu tính thật nên lệch nhẹ so với ảnh thiết kế (gross tháng 11 ≈ 2,37 tỷ so với 2,40 tỷ trên ảnh).
+16. **Bản điện thoại là web responsive** (390px), chưa có ứng dụng iOS/Android; chụp ảnh dùng camera qua trình duyệt.
+17. **Tài liệu văn phòng** (docx/xlsx) chưa có trình xem; chỉ xem nội dung trích (tài liệu mẫu) hoặc tải có kiểm soát.
+18. **Không có mã hoá đầu cuối** (đúng đặc tả mục 13: mã hoá khi truyền và lưu, kiểm soát truy cập máy chủ để tìm kiếm và AI hoạt động).
 
-## E. Kiểm thử
+## Cần anh Kiểm chốt
 
-- 332 test tự động (đơn vị engine + tích hợp API + test xuyên nhóm) đạt ở lần chạy gần nhất; tên test có đủ 120 mã ca nghiệm thu T001-T120. Một số ca chỉ kiểm được một phần trên demo: T117 (diễn tập khôi phục trên dữ liệu demo), T118 (kiểm cấu trúc form/label bằng test, kiểm 375px bằng trình duyệt thủ công), T120 (đối chiếu song song trên dữ liệu demo).
-- Giao diện đã soát trên trình duyệt ở 1440px và 375px cho 40 màn (không tràn ngang); chưa có test E2E giao diện tự động (Playwright).
-
-## Kế hoạch pilot (đề xuất)
-
-1. Chuyên viên thuế/BH xác minh rule pack 2026 và ký bộ golden payroll cases; chuyển `verified = true` qua quy trình maker/checker.
-2. Nạp dữ liệu thật đã tối thiểu hoá của một pháp nhân (sơ đồ tổ chức, hợp đồng, quy chế lương, lịch ca, export chấm công mẫu, sao kê mẫu đã che).
-3. Chạy song song ít nhất 2 kỳ với hệ thống cũ bằng màn đối chiếu song song; đóng mọi chênh lệch có giải trình và chữ ký.
-4. Tích hợp SSO/MFA, object storage có mã hoá, một adapter máy chấm công thật (contract test), tệp ngân hàng theo schema ngân hàng được chọn.
-5. Đo tải và diễn tập khôi phục trên hạ tầng mục tiêu; pentest.
-6. Chỉ mở chức năng live theo capability đã xác minh và phê duyệt của doanh nghiệp.
+- Tên doanh nghiệp minh hoạ đang để "TAKI Academy (dữ liệu minh hoạ)" thay cho "Công ty Cổ phần TAKI Việt Nam" trong ảnh, vì cấu trúc pháp nhân TAKI chưa chốt.
+- Bộ giá trị văn hoá dùng cho Ghi nhận đồng nghiệp đang là giả định ("Tỉnh trước, tiền sau", "Chủ động", "Hợp tác", "Tận tâm với học viên", "Học hỏi mỗi ngày").
+- Bài ghi nhận đồng nghiệp đang hiện toàn công ty mà không cần quyền đăng bài toàn công ty.
+- Cửa sổ sửa/thu hồi tin nhắn 15 phút, dung lượng tệp 250 MB, giới hạn @all 2 lần/giờ là tham số đề xuất của đặc tả, chưa đo với người dùng thật.

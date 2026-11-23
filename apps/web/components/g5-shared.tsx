@@ -256,8 +256,10 @@ export function RichText({ text, className, clamp }: { text: string; className?:
       while (i < lines.length && /^\s*>\s?/.test(lines[i])) items.push(lines[i++].replace(/^\s*>\s?/, ""));
       blocks.push(<blockquote key={key} className="border-l-4 border-primary/40 bg-primary-soft/50 py-1.5 pl-3 pr-2 text-navy">{items.map((t, j) => <p key={j}>{inline(t, `${key}-${j}`)}</p>)}</blockquote>);
     } else {
-      const para: string[] = [];
-      while (i < lines.length && lines[i].trim() && !/^\s*([-*•]|\d+[.)]|>)\s?/.test(lines[i])) para.push(lines[i++]);
+      // Điều kiện dừng phải trùng điều kiện nhận diện khối ở trên ("**đậm**" đầu dòng không phải danh sách),
+      // và luôn tiến ít nhất một dòng để không lặp vô hạn
+      const para: string[] = [lines[i++]];
+      while (i < lines.length && lines[i].trim() && !/^\s*[-*•]\s+/.test(lines[i]) && !/^\s*\d+[.)]\s+/.test(lines[i]) && !/^\s*>\s?/.test(lines[i])) para.push(lines[i++]);
       blocks.push(<p key={key}>{para.map((t, j) => <React.Fragment key={j}>{j ? <br /> : null}{inline(t, `${key}-${j}`)}</React.Fragment>)}</p>);
     }
   }

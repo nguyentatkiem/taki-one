@@ -149,3 +149,13 @@ Mỗi nhóm GN CHỈ tạo/sửa:
 - `apps/web/app/(app)/<route của nhóm>/**`, `apps/web/components/gN-*.tsx`
 
 Không sửa file dùng chung (context, server, http, lib/*, routes/core|files|auth|integration, shell, page.tsx, common.tsx, lib/* web, packages khác). Cần bổ sung dùng chung thì ghi vào báo cáo cuối để người điều phối thêm. Không khởi động/dừng dev server, không reset DB đang chạy, không điều khiển trình duyệt, không git commit.
+
+## Ghi chú sau khi ghép 7 nhóm (23/11/2026)
+
+- Migration bổ sung: `052_g2.sql` (quyền `can_manage` của tài liệu), `055_g5.sql` (đăng ký sự kiện), `056_g6.sql` (cột kpi_updates, `reviews.appeal`, bảng `report_requests`), `057_g7.sql` (cột nullable cho AI/quản trị). Thêm nội dung vào migration đã áp thì DB dev không tự cập nhật: chạy `pnpm db:reset`.
+- `seed.insertRows` dùng `DEFAULT` cho cột mà dòng fixture không khai báo (nhiều nhóm cùng thêm dòng vào bảng `files`).
+- Tải lại MỘT thẻ: `GET /api/v1/tasks/:id/card`, `/approvals/:id/card`, `/meetings/:id/card`.
+- Quyền tải tệp tách khỏi quyền xem: tệp là phiên bản tài liệu cần quyền tải của tài liệu (`fileDownloadAllowed` trong `lib/access.ts`). `objectReadable` có thêm loại `message`.
+- Sự kiện realtime thêm `performance.updated`. `apiFetch` chỉ chuyển về đăng nhập khi `AUTH_REQUIRED` (không khi `STEP_UP_REQUIRED`/`MFA_REQUIRED`). `useStepUp` so hạn theo giờ máy chủ.
+- `useUrlState` ghi URL ngoài hàm cập nhật state (gọi `history.replaceState` trong lúc render làm Next.js báo lỗi). Bộ hiển thị văn bản ký hiệu nhẹ (`g5-shared.tsx` RichText) phải luôn tiến dòng: một dòng mở đầu bằng `**đậm**` từng gây vòng lặp vô hạn làm sập tab.
+- Kiểm thử trên trình duyệt: smoke chỉ chứng minh trang trả 200; lỗi render chỉ lộ khi mở thật. Quét 40 màn ở 1440px và 390px sau mỗi đợt thay đổi lớn.

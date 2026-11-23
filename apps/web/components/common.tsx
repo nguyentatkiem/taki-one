@@ -518,14 +518,14 @@ export function InteractiveCard({ card, onChanged, compact }: { card: CardDto; o
       </div>
       {card.stale ? <p className="mt-2 flex items-center gap-1.5 rounded-md bg-warning-soft px-2 py-1 text-xs text-warning"><AlertTriangle className="h-3.5 w-3.5" aria-hidden />Thẻ đã có phiên bản mới; trạng thái bên dưới là mới nhất.</p> : null}
       {card.fields.length ? (
-        <dl className="mt-2.5 grid gap-1.5 text-[13px] sm:grid-cols-2">
+        <dl className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-[13px]">
           {card.fields.map((f) => {
             const FI = f.icon ? FIELD_ICON[f.icon] : null;
             return (
-              <div key={f.label} className="flex min-w-0 items-center gap-1.5">
+              <div key={f.label} className="flex min-w-0 max-w-full items-center gap-1.5">
                 {FI ? <FI className="h-3.5 w-3.5 shrink-0 text-muted" aria-hidden /> : null}
                 <dt className="shrink-0 text-muted">{f.label}:</dt>
-                <dd className={cn("truncate font-medium", f.tone === "danger" ? "text-danger" : f.tone === "warning" ? "text-warning" : f.tone === "success" ? "text-success" : "text-text")}>{f.value}</dd>
+                <dd className={cn("min-w-0 break-words font-medium", f.tone === "danger" ? "text-danger" : f.tone === "warning" ? "text-warning" : f.tone === "success" ? "text-success" : "text-text")}>{f.value}</dd>
               </div>
             );
           })}
