@@ -1,6 +1,16 @@
 "use client";
-import { ScreenPlaceholder } from "@/components/placeholder";
+import { Suspense } from "react";
+import { ChatHome } from "@/components/g1-inbox";
+
+/** M02 Hộp thư (máy tính) / M33 Hộp thư mobile. */
+function Inner() {
+  return <ChatHome />;
+}
 
 export default function Page() {
-  return <ScreenPlaceholder code="M02" title="Hộp thư chat" />;
+  return (
+    <Suspense fallback={null}>
+      <Inner />
+    </Suspense>
+  );
 }

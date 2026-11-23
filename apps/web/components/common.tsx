@@ -102,7 +102,7 @@ export function AvatarStack({ members, max = 4, size = 26 }: { members: (MemberL
 }
 
 /** Bộ chọn người: tìm theo tên có dấu/không dấu. scope="conversation:<id>" giới hạn trong hội thoại. */
-export function MemberPicker({ value, onChange, multiple, scope, placeholder = "Tìm theo tên, email…", exclude = [], label, id, invalid }: { value: MemberLite[]; onChange: (v: MemberLite[]) => void; multiple?: boolean; scope?: string; placeholder?: string; exclude?: string[]; label?: string; id?: string; invalid?: boolean }) {
+export function MemberPicker({ value, onChange, multiple, scope, placeholder = "Tìm theo tên, email…", exclude = [], label, id, invalid, includeGuests }: { value: MemberLite[]; onChange: (v: MemberLite[]) => void; multiple?: boolean; scope?: string; placeholder?: string; exclude?: string[]; label?: string; id?: string; invalid?: boolean; includeGuests?: boolean }) {
   const [q, setQ] = React.useState("");
   const [open, setOpen] = React.useState(false);
   const [items, setItems] = React.useState<MemberLite[]>([]);
@@ -110,10 +110,10 @@ export function MemberPicker({ value, onChange, multiple, scope, placeholder = "
   React.useEffect(() => {
     if (!open) return;
     const t = setTimeout(() => {
-      api.get<MemberLite[]>(`/members/picker?q=${encodeURIComponent(q)}${scope ? `&scope=${encodeURIComponent(scope)}` : ""}`).then((r) => setItems(r.data)).catch(() => setItems([]));
+      api.get<MemberLite[]>(`/members/picker?q=${encodeURIComponent(q)}${scope ? `&scope=${encodeURIComponent(scope)}` : ""}${includeGuests ? "&include_guests=1" : ""}`).then((r) => setItems(r.data)).catch(() => setItems([]));
     }, 180);
     return () => clearTimeout(t);
-  }, [q, open, scope]);
+  }, [q, open, scope, includeGuests]);
   React.useEffect(() => {
     const h = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
     document.addEventListener("mousedown", h);

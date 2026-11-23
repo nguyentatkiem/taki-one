@@ -109,14 +109,16 @@ export function parseDue(text: string, nowIso: string, timezone: string): { due_
   }
   if (/hom nay|trong ngay/.test(f)) return { due_at: at(today), reason: `Tin nhắn ghi "hôm nay"${hm ? ` lúc ${time}` : " (giờ mặc định 17:00)"}` };
   if (/ngay mai/.test(f)) return { due_at: at(addDays(today, 1)), reason: "Tin nhắn ghi \"ngày mai\"" };
-  for (const [k, dow] of Object.entries(WEEKDAYS)) {
-    if (f.includes(k)) {
+  // Khoá dài trước và so khớp nguyên từ: "thu bay" không được bắt nhầm thành "thu ba"
+  for (const [k, dow] of Object.entries(WEEKDAYS).sort((a, b) => b[0].length - a[0].length)) {
+    if (new RegExp(`(^|[^a-z0-9])${k}([^a-z0-9]|$)`).test(f)) {
       let d = today;
       for (let i = 1; i <= 7; i++) {
         d = addDays(today, i);
         if (dayOfWeek(d) === dow) break;
       }
-      return { due_at: at(d), reason: `Tin nhắn ghi "${k.replace("thu", "thứ")}" → ${d.split("-").reverse().join("/")}` };
+      const name = ["Chủ nhật", "thứ Hai", "thứ Ba", "thứ Tư", "thứ Năm", "thứ Sáu", "thứ Bảy"][dow];
+      return { due_at: at(d), reason: `Tin nhắn ghi "${name}" → ${d.split("-").reverse().join("/")}` };
     }
   }
   if (/cuoi tuan/.test(f)) {
