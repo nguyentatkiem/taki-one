@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Chạy API (3891) + web (3890) cùng lúc. --prod: build web rồi chạy bản production.
+ * Chạy API (3911) + web (3910) cùng lúc. --prod: build web rồi chạy bản production.
  * Bản demo dùng PGlite nhúng (.data/pglite), tự nạp dữ liệu minh hoạ lần đầu, worker chạy trong API.
  */
 import { spawn } from "node:child_process";

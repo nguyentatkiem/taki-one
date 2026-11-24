@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /**
  * Smoke test khi dev server đang chạy: 40 màn (apps/web/lib/screens.ts) trả 200, các API đọc chính trả 200 theo vai trò,
- * và các ca quyền (quản trị kỹ thuật không đọc tiền, Sales không thấy đơn người khác, cổng khách không gọi được API nội bộ).
- * Dùng: pnpm smoke (WEB=http://127.0.0.1:3890 API=http://127.0.0.1:3891)
+ * và các ca quyền (admin kỹ thuật không đọc nội dung, Sales không thấy tài liệu Nhân sự, doanh nghiệp khác không thấy dữ liệu TAKI).
+ * Dùng: pnpm smoke (WEB=http://127.0.0.1:3910 API=http://127.0.0.1:3911)
  */
 import { readFileSync } from "node:fs";
 
-const WEB = process.env.WEB ?? "http://127.0.0.1:3890";
-const API = process.env.API ?? "http://127.0.0.1:3891";
+const WEB = process.env.WEB ?? "http://127.0.0.1:3910";
+const API = process.env.API ?? "http://127.0.0.1:3911";
 const src = readFileSync(new URL("../apps/web/lib/screens.ts", import.meta.url), "utf8");
 const screens = [...src.matchAll(/code: "(M\d\d)", title: "([^"]+)", path: "([^"]+)"/g)].map((m) => ({ code: m[1], title: m[2], path: m[3] }));
 const fixtures = readFileSync(new URL("../packages/fixtures/src/world.ts", import.meta.url), "utf8");
@@ -27,36 +27,40 @@ async function login(email) {
 }
 
 let fail = 0;
-async function check(label, url, cookie, expect = 200) {
-  const r = await fetch(url, { headers: cookie ? { cookie } : {}, redirect: "manual" });
+async function check(label, url, cookie, expect = 200, init = {}) {
+  const r = await fetch(url, { ...init, headers: { ...(cookie ? { cookie } : {}), ...(init.headers ?? {}) }, redirect: "manual" });
   const ok = Array.isArray(expect) ? expect.includes(r.status) : r.status === expect;
   if (!ok) fail++;
   console.log(`${ok ? "✓" : "✗"} ${r.status} ${label} ${url.replace(WEB, "").replace(API, "")}`);
   return r;
 }
+const post = (body) => ({ method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 
 const lananh = await login("lananh@taki.demo");
 console.log(`\n40 màn (${screens.length}) với tài khoản Lan Anh:`);
-for (const s of screens) if (!s.path.startsWith("/portal")) await check(`${s.code} ${s.title}`, `${WEB}${s.path}`, lananh);
-for (const s of screens) if (s.path.startsWith("/portal")) await check(`${s.code} ${s.title} (cổng khách, chưa đăng nhập → trang/chuyển hướng)`, `${WEB}${s.path}`, null, [200, 307, 308]);
+for (const s of screens) await check(`${s.code} ${s.title}`, `${WEB}${s.path}`, lananh);
 
-const reads = ["/me", "/badges", "/reference", "/orders", "/orders/ord_201", "/crm/opportunities", "/contracts", "/contracts/ctr_202", "/contract-templates", "/orders/ord_201/schedule", "/payment-requests", "/payments", "/payments/rcpt_tx005", "/reconciliation", "/reconciliation/exceptions", "/receivables", "/reminders", "/refunds", "/invoices", "/handoff", "/dashboard?dataset=DEMO-A", "/my-work", "/approvals?box=to_me", "/approvals/apr_305", "/reports", "/admin/policies", "/ai/agents"];
-console.log("\nAPI đọc (Lan Anh, trưởng tài chính):");
+const reads = ["/me", "/badges", "/reference", "/library", "/collections", "/imports", "/imports/imp_001", "/duplicates", "/documents/doc_kb002", "/documents/doc_kb002/versions", "/approvals", "/releases", "/dna", "/dna/questions", "/dna/inheritance", "/sops", "/runs/run_001", "/reading", "/feedback", "/bundles", "/eval/datasets", "/dashboard", "/my-work", "/health/repository", "/admin/permissions", "/source/anc_kb002v1_s3"];
+console.log("\nAPI đọc (Lan Anh, quản trị tri thức):");
 for (const p of reads) await check("GET", `${API}/api/v1${p}`, lananh);
+await check("POST /search", `${API}/api/v1/search`, lananh, 200, post({ query: "tiếp nhận lead", filters: {} }));
+await check("POST /answers", `${API}/api/v1/answers`, lananh, 200, post({ question: "Lead thiếu thông tin thì làm gì?", scope: {} }));
 
 const huy = await login("huy@taki.demo");
-console.log("\nQuyền (quản trị kỹ thuật không đọc tiền/tài liệu):");
-await check("Đơn DH-201", `${API}/api/v1/orders/ord_201`, huy, [403, 404]);
-await check("Khoản thu", `${API}/api/v1/payments/rcpt_tx001`, huy, [403, 404]);
+console.log("\nQuyền (admin kỹ thuật không tự có quyền đọc nội dung):");
+await check("Nguồn KB-001", `${API}/api/v1/source/anc_kb001v1_s6`, huy, [403, 404]);
+await check("Đọc KB-002", `${API}/api/v1/documents/doc_kb002`, huy, [403, 404]);
 await check("Kết nối", `${API}/api/v1/admin/integrations`, huy, 200);
 
-const tuan = await login("tuan@taki.demo");
-console.log("\nQuyền (Sales chỉ thấy đơn mình):");
-await check("DH-201 của Minh Anh", `${API}/api/v1/orders/ord_201`, tuan, 404);
-await check("DH-203 của Tuấn", `${API}/api/v1/orders/ord_203`, tuan, 200);
+const minhanh = await login("minhanh@taki.demo");
+console.log("\nQuyền (Sales không đọc tài liệu Nhân sự mức Hạn chế):");
+await check("KB-003", `${API}/api/v1/documents/doc_kb003`, minhanh, 404);
+await check("Nguồn KB-003", `${API}/api/v1/source/anc_kb003v1_s2`, minhanh, 404);
+await check("KB-002", `${API}/api/v1/documents/doc_kb002`, minhanh, 200);
 
-console.log("\nCổng khách không dùng phiên nhân viên:");
-await check("Đơn qua cổng khi chưa đăng nhập", `${API}/api/v1/portal/orders`, null, [401, 403]);
+const thanh = await login("thanh@beta.demo");
+console.log("\nCách ly doanh nghiệp (Beta có mã KB-001 trùng):");
+await check("doc_kb001 của TAKI", `${API}/api/v1/documents/doc_kb001`, thanh, 404);
 
 console.log(fail ? `\n${fail} kiểm tra thất bại` : "\nTất cả đạt");
 process.exit(fail ? 1 : 0);

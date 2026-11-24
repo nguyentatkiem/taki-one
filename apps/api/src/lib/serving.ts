@@ -88,7 +88,8 @@ export async function buildGeneration(q: Queryable, tenantId: string, versionId:
 registerJobHandler("maintenance", "index.build", async (deps, job) => {
   const versionId = String(job.payload.version_id);
   const out = await deps.db.tenantTx(job.tenant_id, (q) => buildGeneration(q, job.tenant_id, versionId, deps.clock.nowIso()));
-  return { state: out.state === "failed" ? "failed" : "done", result: out, error: out.state === "failed" ? "Dựng chỉ mục lỗi" : undefined } as any;
+  if (out.state === "failed") return { state: "failed", error: "Dựng chỉ mục lỗi", result: out };
+  return { state: "done", result: out };
 });
 
 export async function enqueueIndexBuild(q: Queryable, tenantId: string, versionId: string, at: string, correlationId: string) {

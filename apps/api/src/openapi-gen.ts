@@ -1,6 +1,6 @@
 /**
  * Sinh docs/openapi.yaml từ các route THỰC SỰ đăng ký trên Fastify (không liệt kê tay). Mỗi route: method, path, nhóm (tag),
- * Idempotency-Key cho mutation nhân viên, phản hồi lỗi chung Problem Details. Endpoint chính của đặc tả mục 15 có mô tả bổ sung.
+ * Idempotency-Key cho mutation, phản hồi lỗi chung Problem Details. Endpoint chính của đặc tả mục 19 có mô tả bổ sung.
  * Chạy: pnpm --filter @taki/api openapi
  */
 import { writeFileSync } from "node:fs";
@@ -12,27 +12,33 @@ import { buildServer } from "./server";
 import "./jobs";
 
 const DESCRIPTIONS: Record<string, string> = {
-  "POST /api/v1/orders/from-opportunity": "Tạo đơn nháp từ cơ hội thắng + báo giá đã chấp nhận (snapshot). Khoá tenant + source_system + opportunity_id + won_occurrence_id: gửi lại trả cùng order_id.",
-  "POST /api/v1/orders/{id}/confirm": "Xác nhận đơn: kiểm tra tổng, thuế, báo giá còn hiệu lực, quyền; lưu snapshot bất biến + hash.",
-  "POST /api/v1/order-adjustments": "Đề nghị điều chỉnh/huỷ phần chưa thực hiện; gắn entity_version, lý do; 409 khi stale, 422 khi thiếu điều kiện.",
-  "POST /api/v1/approvals/{id}/decisions": "Quyết định duyệt gắn expected_version + content_hash; người đề nghị không tự duyệt; 409 APPROVAL_STALE khi có bản mới.",
-  "POST /api/v1/contracts/{id}/versions": "Lưu nháp hợp đồng (optimistic locking); nội dung đã gửi duyệt/ký thay đổi thì tạo phiên bản mới + hash mới.",
-  "POST /api/v1/signature-envelopes": "Tạo yêu cầu ký theo bản đã duyệt (hash khớp); timeout → Unknown, tra cứu request key trước khi tạo lại.",
-  "POST /api/v1/payment-requests": "Tạo yêu cầu thu (không tạo tiền) dùng tài khoản nhận đang hiệu lực đã xác minh.",
-  "POST /api/v1/allocations": "Ghi đề xuất/phân bổ theo quyền; khoá khoản thu; không vượt số khả dụng (kể cả giữ chỗ).",
-  "POST /api/v1/refund-requests": "Tạo yêu cầu hoàn, giữ chỗ số tiền ngay; tổng hoàn thành công + đang xử lý không vượt số có thể hoàn.",
-  "POST /api/v1/refund-requests/{id}/execute": "Thực hiện hoàn sau duyệt (người thực hiện khác người duyệt, MFA); timeout → Unknown, tra soát trước khi thử lại.",
-  "POST /api/v1/webhooks/{provider}": "Nhận webhook: xác thực chữ ký HMAC + timestamp, kiểm tra merchant account, lưu inbox trước ACK, chống trùng event_id."
+  "POST /api/v1/imports": "Nạp nguồn thành job (Idempotency-Key bắt buộc): kiểm MIME/kích thước/mã độc theo byte, cách ly khi lỗi, trích xuất + OCR đánh dấu chỗ thiếu, tạo bản nháp. Không phát hành.",
+  "POST /api/v1/imports/url": "Nạp URL trong allowlist: chặn localhost/IP nội bộ/metadata, kiểm lại IP ở từng bước chuyển hướng (SSRF).",
+  "POST /api/v1/documents": "Tạo tài liệu + phiên bản nháp v1 với metadata tối thiểu (trường chưa biết ghi Unknown) và grant ban đầu; không mở rộng quyền.",
+  "PUT /api/v1/documents/{id}/draft": "Lưu nháp theo revision (If-Match/base_revision): 409 khi xung đột, giữ cả hai nháp; sửa bản đang chờ duyệt làm lượt duyệt cũ hết hiệu lực.",
+  "POST /api/v1/versions/{id}/submit": "Gửi đúng hash để duyệt: thiếu metadata → 422; SOP phải có đồ thị hợp lệ; chụp bản bất biến.",
+  "POST /api/v1/approvals/{id}/decide": "Quyết định trên đúng bản (version_hash): 409 APPROVAL_STALE khi hash khác, 403 khi tác giả tự duyệt trái chính sách hoặc không đủ quyền.",
+  "POST /api/v1/releases": "Tạo lịch phát hành: chỉ bản đã duyệt, kiểm predecessor + chồng lấn + đồng thời; đến hạn đổi con trỏ hiện hành nguyên tử. Phát hành ≠ AI sẵn sàng.",
+  "POST /api/v1/documents/{id}/revoke": "Thu hồi: chặn cổng phục vụ ngay, ghi nhật ký (DB + ngoài DB), tăng epoch quyền, job dọn chỉ mục/cache/bản xuất có đối soát.",
+  "POST /api/v1/search": "Tìm có ACL: lọc tenant + quyền + phân loại + cổng TRƯỚC khi đọc nội dung; facet/tổng số chỉ trong quyền.",
+  "POST /api/v1/answers": "Trả lời có nguồn: khẳng định gắn anchor, kiểm nguồn hỗ trợ từng khẳng định, nêu khoảng trống/mâu thuẫn; revalidate hội thoại cũ; không thực thi lệnh trong nguồn.",
+  "POST /api/v1/sop-runs": "Tạo lượt chạy ghim version SOP + policy; retry cùng khoá trả cùng run.",
+  "POST /api/v1/runs/{id}/steps/{step}/complete": "Hoàn tất bước: kiểm đủ bằng chứng bắt buộc và expected_revision; dấu tích checklist không thay bằng chứng.",
+  "POST /api/v1/bundles/{id}/activate": "Kích hoạt gói tri thức: cần eval run đạt ngưỡng, duyệt và nguồn hợp lệ; quyền kiểm lại mỗi lần dùng.",
+  "POST /api/v1/reading-assignments/{id}/ack": "Xác nhận đã đọc đúng version đang hiển thị (nonce); không ghi Đạt kiểm tra.",
+  "GET /api/v1/source/{anchor_id}": "Đọc nguồn qua cổng kiểm quyền hiện tại + nhật ký thu hồi; bản không còn hiện hành có cảnh báo.",
+  "GET /api/v1/files/{token}": "Tải qua gateway: kiểm quyền và thu hồi ở MỖI lần tải, không chỉ dựa thời hạn link.",
+  "POST /api/v1/webhooks/{provider}": "Nhận sự kiện CRM/Workspace/People/Drive (mô phỏng): chữ ký HMAC + timestamp, inbox trước ACK, chống trùng event_id."
 };
 
-const TAGS: Record<string, string> = { orders: "Đơn hàng", "order-adjustments": "Đơn hàng", crm: "Đơn hàng", contracts: "Hợp đồng", "contract-templates": "Hợp đồng", "signature-envelopes": "Hợp đồng", "payment-requests": "Thu tiền", payments: "Thu tiền", receipts: "Thu tiền", allocations: "Thu tiền", installments: "Thu tiền", "receiving-accounts": "Thu tiền", "receiving-account-versions": "Thu tiền", reconciliation: "Đối soát", statements: "Đối soát", exceptions: "Đối soát", payouts: "Đối soát", receivables: "Công nợ", reminders: "Công nợ", refunds: "Hoàn tiền", "refund-requests": "Hoàn tiền", disputes: "Hoàn tiền", invoices: "Chứng từ", "invoice-requests": "Chứng từ", handoff: "Bàn giao", "fulfillment-requests": "Bàn giao", portal: "Cổng khách", "portal-links": "Cổng khách", approvals: "Phê duyệt", dashboard: "Tổng quan", "my-work": "Tổng quan", reports: "Báo cáo", "period-closes": "Báo cáo", exports: "Báo cáo", "agent-runs": "AI", ai: "AI", automation: "AI", admin: "Quản trị", integrations: "Quản trị", webhooks: "Webhook", auth: "Xác thực", me: "Xác thực", documents: "Tài liệu" };
+const TAGS: Record<string, string> = { library: "Kho", collections: "Kho", spaces: "Kho", imports: "Tiếp nhận", duplicates: "Tiếp nhận", connectors: "Tiếp nhận", contributions: "Tiếp nhận", documents: "Tài liệu", versions: "Tài liệu", "change-requests": "Tài liệu", approvals: "Phê duyệt", releases: "Phát hành", source: "Nguồn", files: "Nguồn", dna: "DNA", conflicts: "DNA", sops: "SOP", "sop-runs": "SOP", runs: "SOP", "sop-exceptions": "SOP", "sop-improvements": "SOP", reading: "Đọc và đào tạo", "reading-assignments": "Đọc và đào tạo", assessments: "Đọc và đào tạo", search: "Tìm kiếm và AI", answers: "Tìm kiếm và AI", conversations: "Tìm kiếm và AI", feedback: "Tìm kiếm và AI", gaps: "Tìm kiếm và AI", bundles: "Gói agent", "agent-runtime": "Gói agent", eval: "Đánh giá", "eval-runs": "Đánh giá", dashboard: "Tổng quan", "my-work": "Tổng quan", health: "Sức khoẻ kho", m: "Di động", admin: "Quản trị", audit: "Quản trị", integrations: "Quản trị", webhooks: "Sự kiện", auth: "Xác thực", me: "Xác thực", jobs: "Lõi", stream: "Lõi", members: "Lõi", reference: "Lõi", notifications: "Lõi", badges: "Lõi" };
 
 const routes = new Map<string, Set<string>>();
 const db = await openDb({});
 const config = { ...loadConfig({ APP_MODE: "demo", SESSION_SECRET: "openapi-gen-0000000000", SIGNED_URL_SECRET: "openapi-gen-0000000000", VITEST: "1" } as NodeJS.ProcessEnv), pgliteDir: null, embeddedWorkers: false };
 const app = await buildServer({
   db,
-  clock: fixedClock("2026-11-23T02:30:00Z"),
+  clock: fixedClock("2026-11-24T02:30:00Z"),
   config,
   onRoute: (method, url) => {
     if (!url.startsWith("/api/v1/")) return;
@@ -50,15 +56,14 @@ const esc = (s: string) => JSON.stringify(s);
 const lines: string[] = [
   "openapi: 3.1.0",
   "info:",
-  "  title: TAKI Đơn hàng · Hợp đồng · Thanh toán API nội bộ",
+  "  title: TAKI Kho tri thức · DNA · SOP API nội bộ (App 06)",
   "  version: 1.0.0",
-  `  description: ${esc("Hợp đồng nội bộ đề xuất (đặc tả mục 15), KHÔNG phải API của ngân hàng hay nhà cung cấp ký. Tiền là chuỗi decimal. Tenant và actor lấy từ phiên. Mutation nhận Idempotency-Key (cùng key khác payload → 409). Thay phiên bản nhận expected_version (409 khi stale, 422 khi thiếu điều kiện). Sinh tự động từ route đã đăng ký: pnpm --filter @taki/api openapi.")}`,
+  `  description: ${esc("Hợp đồng nội bộ (đặc tả mục 19, docs/spec/api_contract.yaml), KHÔNG phải API của Google Drive, CRM, Workspace hay nhà cung cấp AI. Tenant và principal lấy từ phiên; không nhận tenant_id từ body. Mutation nhận Idempotency-Key (cùng key khác payload → 409). Sửa có revision/If-Match/expected_version (409 khi stale, 422 khi thiếu điều kiện). Lỗi Problem Details có code, thông điệp tiếng Việt, trace_id (correlation) và retryable. Sinh tự động từ route đã đăng ký: pnpm --filter @taki/api openapi.")}`,
   "servers:",
-  "  - url: http://127.0.0.1:3891",
+  "  - url: http://127.0.0.1:3911",
   "components:",
   "  securitySchemes:",
-  "    staffSession: { type: apiKey, in: cookie, name: taki_ocp_sid }",
-  "    portalSession: { type: apiKey, in: cookie, name: taki_portal_sid }",
+  "    staffSession: { type: apiKey, in: cookie, name: taki_kos_sid }",
   "    webhookSignature: { type: apiKey, in: header, name: x-taki-signature }",
   "  parameters:",
   "    IdempotencyKey: { name: Idempotency-Key, in: header, required: true, schema: { type: string, minLength: 8, maxLength: 128 } }",
@@ -70,7 +75,7 @@ const lines: string[] = [
   "        type: { type: string }",
   "        title: { type: string }",
   "        status: { type: integer }",
-  "        code: { type: string, description: 'VERSION_CONFLICT, APPROVAL_STALE, SEGREGATION_VIOLATION, LIMIT_EXCEEDED, GATE_FAILED, TAX_NOT_CONFIGURED, QUOTE_NOT_ACCEPTED, SCHEDULE_MISMATCH, INSUFFICIENT_AVAILABLE, EVIDENCE_INSUFFICIENT, OUTCOME_UNKNOWN, ...' }",
+  "        code: { type: string, description: 'VERSION_CONFLICT, APPROVAL_STALE, SEGREGATION_VIOLATION, METADATA_INCOMPLETE, SOP_GRAPH_INVALID, EVIDENCE_INSUFFICIENT, FILE_REJECTED, URL_BLOCKED, OVERRIDE_FORBIDDEN, NOT_READY, RELEASE_OVERLAP, REVOKED, LEGAL_HOLD, MAINTENANCE, OUTCOME_UNKNOWN, TOOL_DENIED, ...' }",
   "        detail: { type: string }",
   "        request_id: { type: string }",
   "        trace_id: { type: string }",
@@ -93,7 +98,7 @@ for (const p of [...routes.keys()].sort()) {
   for (const m of [...routes.get(p)!].sort()) {
     const key = `${m} ${p}`;
     const seg = p.replace(/^\/api\/v1\//, "").split("/")[0];
-    const isPortal = p.startsWith("/api/v1/portal/");
+    const isPortal = false;
     const isHook = p.startsWith("/api/v1/webhooks/");
     const isPublic = /\/auth\/(session|mfa|demo-info|logout|recover)$/.test(p) || p === "/api/v1/health";
     lines.push(`    ${m.toLowerCase()}:`);
