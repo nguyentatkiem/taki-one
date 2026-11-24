@@ -1,5 +1,6 @@
 /** Tiện ích dựng fixtures tất định (cùng seed → cùng dữ liệu). Toàn bộ là dữ liệu giả định, không phải nhân sự thật. */
 import { createHash } from "node:crypto";
+import { stableStringify } from "@taki/domain/hash";
 
 /** 10:00 thứ Ba 24/11/2026 giờ Việt Nam. Bộ DEMO-A as_of 24/11/2026 (demo_fixture.json). */
 export const DEMO_ANCHOR = "2026-11-24T03:00:00.000Z";
@@ -45,8 +46,9 @@ export function vn(date: string, hhmm = "09:00"): string {
   return new Date(`${date}T${hhmm}:00+07:00`).toISOString();
 }
 
+/** Cùng cách tính với contentHash của máy chủ (khoá sắp xếp ổn định) để hash mẫu kiểm lại được. */
 export function sha(v: unknown): string {
-  return `sha256:${createHash("sha256").update(typeof v === "string" ? v : JSON.stringify(v)).digest("hex")}`;
+  return `sha256:${createHash("sha256").update(typeof v === "string" ? v : stableStringify(v)).digest("hex")}`;
 }
 
 export function shortHash(v: unknown, n = 12): string {

@@ -10,8 +10,8 @@ import { buildServer } from "./server";
 import "./jobs";
 
 const config = loadConfig();
-if (config.appMode === "live" && (!process.env.SESSION_SECRET || !process.env.SIGNED_URL_SECRET)) {
-  console.error("[api] Chế độ live bắt buộc đặt SESSION_SECRET và SIGNED_URL_SECRET (secret manager). Dừng khởi động.");
+if (config.appMode === "live" && (!process.env.SESSION_SECRET || !process.env.SIGNED_URL_SECRET || !process.env.PAYOUT_PROFILE_KEY)) {
+  console.error("[api] Chế độ live bắt buộc đặt SESSION_SECRET, SIGNED_URL_SECRET và PAYOUT_PROFILE_KEY (secret manager). Dừng khởi động.");
   process.exit(1);
 }
 const db = await openDb({ databaseUrl: config.databaseUrl, dataDir: config.pgliteDir });

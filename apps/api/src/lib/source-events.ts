@@ -104,6 +104,13 @@ async function processOne(q: Queryable, row: InboxEvent & { status: string }, at
   if (ORDERED_TYPES.has(row.event_type) && r.status !== "rejected") {
     await q.query("INSERT INTO source_aggregates (tenant_id, aggregate_id, last_version, updated_at) VALUES ($1,$2,$3,$4) ON CONFLICT (tenant_id, aggregate_id) DO UPDATE SET last_version = GREATEST(source_aggregates.last_version, EXCLUDED.last_version), updated_at = EXCLUDED.updated_at", [row.tenant_id, row.aggregate_id, row.aggregate_version, at]);
   }
+  // CommissionPosted cùng transaction với bút toán (đặc tả mục 13: outbox ghi cùng transaction nghiệp vụ); replay không phát trùng
+  const posted = (await q.query<{ id: string; code: string; type: string; amount_minor: string; partner_id: string; order_line_id: string | null; period_code: string; period_of_origin: string | null; target_after_minor: string | null }>(
+    "SELECT id, code, type, amount_minor::text amount_minor, partner_id, order_line_id, period_code, period_of_origin, target_after_minor::text target_after_minor FROM commission_entries WHERE starts_with(source_key, 'earn:' || $1 || ':') OR starts_with(source_key, 'reverse:' || $1 || ':') OR starts_with(source_key, 'recover:' || $1 || ':') ORDER BY code",
+    [row.event_id]
+  )).rows;
+  const already = (await q.query("SELECT 1 FROM outbox_events WHERE type = 'CommissionPosted' AND aggregate_type = 'source_event' AND aggregate_id = $1 LIMIT 1", [row.event_id])).rows[0];
+  if (posted.length && !already) await writeOutbox(q, { tenant_id: row.tenant_id, aggregate_type: "source_event", aggregate_id: row.event_id, type: "CommissionPosted", payload: { source_event_id: row.event_id, entries: posted }, correlation_id: `corr_${row.event_id}`, at });
   await writeOutbox(q, { tenant_id: row.tenant_id, aggregate_type: "source_event", aggregate_id: row.event_id, type: "SourceEventProcessed", payload: { event_id: row.event_id, event_type: row.event_type, status: r.status }, correlation_id: `corr_${row.event_id}`, at });
   return { status: r.status, chain: ORDERED_TYPES.has(row.event_type) };
 }

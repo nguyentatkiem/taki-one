@@ -33,8 +33,9 @@ export const MACHINES = {
     unresolved: ["locked", "none", "pending_review", "risk_review"],
     pending_review: ["locked", "none"],
     risk_review: ["locked", "none", "pending_review"],
-    locked: [],
-    none: []
+    // Đã khoá / không attribution vẫn đổi được QUA quyết định mới (revision + bút toán bù), không sửa trực tiếp
+    locked: ["locked", "none", "pending_review"],
+    none: ["locked", "pending_review"]
   },
   statement: {
     draft: ["issued", "superseded"],

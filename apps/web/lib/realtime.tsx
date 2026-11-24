@@ -22,7 +22,7 @@ interface RtCtx {
 const Ctx = React.createContext<RtCtx | null>(null);
 
 const KNOWN = [
-  "ready", "notification.created", "approval.updated", "badge.changed", "document.updated", "version.updated", "release.updated", "import.updated", "dna.updated", "sop.updated", "run.updated", "reading.updated", "answer.updated", "bundle.updated", "eval.updated", "integration.updated", "resync"];
+  "ready", "notification.created", "approval.updated", "badge.changed", "partner.updated", "application.updated", "policy.updated", "program.updated", "campaign.updated", "asset.updated", "link.updated", "lead.updated", "attribution.updated", "commission.updated", "statement.updated", "period.updated", "dispute.updated", "payout.updated", "risk.updated", "integration.updated", "resync"];
 
 export function RealtimeProvider({ children }: { children: React.ReactNode }) {
   const listeners = React.useRef(new Map<string, Set<Handler>>());

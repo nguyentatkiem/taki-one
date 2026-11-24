@@ -35,7 +35,7 @@ export const NAV: NavItem[] = [
   { href: "/payouts", label: "Chi trả", icon: FileText, perms: ["payout.read"], badge: "approvals_pending", match: /^\/payouts/ },
   { href: "/performance", label: "Chất lượng kênh", icon: BarChart3, perms: ["report.read", "risk.read"], badge: "risk_open", match: /^\/(performance|ranking|risk)/ },
   { href: "/assistant", label: "Trợ lý AI", icon: Sparkles, perms: ["ai.use"], match: /^\/assistant/ },
-  { href: "/admin/permissions", label: "Quản trị", icon: Settings2, perms: ["acl.inspect", "audit.read", "admin.integrations", "admin.ops"], match: /^\/admin/ }
+  { href: "/admin/permissions", label: "Quản trị", icon: Settings2, perms: ["acl.inspect", "audit.read", "admin.integrations", "admin.ops", "source.ingest"], match: /^\/admin/ }
 ];
 
 export interface Badges { notifications: number; applications_pending: number; approvals_pending: number; disputes_open: number; lead_cases_open: number; risk_open: number; exceptions_open: number }

@@ -14,7 +14,7 @@
  *   RefundConfirmed { refund_ref, allocations: [{ line_id, amount_minor }] }
  */
 import type { Queryable } from "@taki/db";
-import { decideAttribution, newId, type AttributionPolicy, type EvidenceCandidate } from "@taki/domain";
+import { decideAttribution, localParts, newId, type AttributionPolicy, type EvidenceCandidate } from "@taki/domain";
 import { writeOutbox } from "@taki/runtime";
 import { nextCode } from "./codes";
 import { recomputeLine, type RecomputeResult } from "./ledger";
@@ -80,19 +80,36 @@ registerSourceHandler("OrderConfirmed", async (q, ev, d) => {
   const policy = program ? await policyAt(q, program.id, confirmedAt) : null;
   const evidence = await gatherEvidence(q, p.customer_ref, confirmedAt, p.coupon_code ?? null);
   const decided = policy ? decideAttribution(evidence, confirmedAt, attributionPolicyOf(policy.rule_json)) : { state: "none" as const, rule: "none" as const, winner: null, considered: [], reason_code: "no_policy" };
+  // Tỷ lệ ghim: theo cấp đã chốt cho kỳ (partner_tiers, cấp kỳ trước áp dụng kỳ sau) nếu cấp đó CÓ tỷ lệ cấu hình; không thì theo policy
+  let rateBps: number | null = policy ? Number(policy.rule_json?.rate_bps ?? 0) : null;
+  let rateSource = policy ? `${policy.policy_code}/v${policy.version}` : null;
+  if (policy && program && decided.winner) {
+    const tier = (await q.query<{ tier: string; rate_bps: number | null }>("SELECT pt.tier, tr.rate_bps FROM partner_tiers pt JOIN tier_rules tr ON tr.program_id = pt.program_id AND tr.tier = pt.tier WHERE pt.partner_id = $1 AND pt.program_id = $2 AND pt.applies_to_period = $3 AND pt.locked_at IS NOT NULL", [decided.winner.partner_id, program.id, localParts(confirmedAt, "Asia/Ho_Chi_Minh").date.slice(0, 7)])).rows[0];
+    if (tier && tier.rate_bps !== null && tier.rate_bps !== undefined) {
+      rateBps = Number(tier.rate_bps);
+      rateSource = `${rateSource} · cấp ${tier.tier}`;
+    }
+  }
   const created: string[] = [];
   for (const l of p.lines) {
     const exists = (await q.query("SELECT 1 FROM order_lines WHERE id = $1", [l.line_id])).rows[0];
     if (exists) continue; // revision đơn sau xác nhận đi qua sự kiện khác; không ghi đè snapshot đã dùng tính hoa hồng
     await q.query(
       "INSERT INTO order_lines (id, tenant_id, order_id, line_no, source_revision, product_code, product_name, customer_ref, customer_code, eligible_value_minor, currency, order_status, confirmed_at, policy_version_id, rate_bps, attribution_state, partner_id, membership_id, service_eligible, hold_until, allocation_state, source_version, period_code, created_at, updated_at) VALUES ($1,$2,$3,$4,1,$5,$6,$7,$8,$9,'VND','confirmed',$10,$11,$12,'unresolved',NULL,NULL,$13,$14,'allocated',$15,$16,$17,$17)",
-      [l.line_id, d.tenantId, p.order_id, created.length + 1, l.product_code, l.product_name ?? l.product_code, p.customer_ref, p.customer_code ?? "KH-***", l.eligible_value_minor, confirmedAt, policy?.id ?? null, policy ? Number(policy.rule_json?.rate_bps ?? 0) : null, Boolean(l.service_eligible), l.hold_until ?? null, ev.aggregate_version, confirmedAt.slice(0, 7), d.at]
+      [l.line_id, d.tenantId, p.order_id, created.length + 1, l.product_code, l.product_name ?? l.product_code, p.customer_ref, p.customer_code ?? "KH-***", l.eligible_value_minor, confirmedAt, policy?.id ?? null, rateBps, Boolean(l.service_eligible), l.hold_until ?? null, ev.aggregate_version, localParts(confirmedAt, "Asia/Ho_Chi_Minh").date.slice(0, 7), d.at]
     );
     await writeAttribution(q, d.tenantId, l.line_id, { state: decided.state, rule: decided.rule, winner_partner_id: decided.winner?.partner_id ?? null, winner_membership_id: decided.winner?.membership_id ?? null, winner_evidence_id: decided.winner?.evidence_id ?? null, policy_version_id: policy?.id ?? null, evidence: decided.considered, reason_code: decided.reason_code, reason: decided.state === "pending_review" ? "Hai bằng chứng cùng mức ưu tiên: chờ người xét độc lập, không trả cho bên nào" : null, decided_by: "system:attribution", at: confirmedAt });
     created.push(l.line_id);
+    // Hai lead đồng hạng → tự mở hồ sơ tranh chấp lead để người xét độc lập quyết định (không chọn ngẫu nhiên)
+    if (decided.state === "pending_review" && decided.rule === "accepted_protected_lead") {
+      const tied = decided.considered.filter((c) => c.kind === "lead" && c.eligible).map((c) => c.id);
+      const refIds = (await q.query<{ id: string }>("SELECT id FROM referrals WHERE code = ANY($1)", [tied])).rows.map((r) => r.id);
+      const open = (await q.query("SELECT 1 FROM lead_cases WHERE order_line_id = $1 AND state = 'open'", [l.line_id])).rows[0];
+      if (refIds.length > 1 && !open) await q.query("INSERT INTO lead_cases (id, tenant_id, code, referral_ids, order_line_id, signal, protection_note, state, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,'open',$8)", [newId("lc"), d.tenantId, await nextCode(q, d.tenantId, "LD"), refIds, l.line_id, "Hai lead cùng mức ưu tiên của các đối tác khác nhau", "Các lead còn trong cửa sổ bảo vệ theo policy đã ghim", d.at]);
+    }
   }
   if (created.length && decided.state === "locked") await writeOutbox(q, { tenant_id: d.tenantId, aggregate_type: "order", aggregate_id: p.order_id, type: "AttributionLocked", payload: { order_id: p.order_id, lines: created, partner_id: decided.winner?.partner_id, rule: decided.rule, policy_version_id: policy?.id }, correlation_id: `corr_${ev.event_id}`, at: d.at });
-  return { status: "processed", result: { order_id: p.order_id, lines: created, attribution: decided.state, rule: decided.rule, winner: decided.winner?.partner_id ?? null, policy: policy ? `${policy.policy_code}/v${policy.version}` : null } };
+  return { status: "processed", result: { order_id: p.order_id, lines: created, attribution: decided.state, rule: decided.rule, winner: decided.winner?.partner_id ?? null, policy: rateSource, rate_bps: rateBps } };
 });
 
 registerSourceHandler("ReceiptReconciled", async (q, ev, d) => {

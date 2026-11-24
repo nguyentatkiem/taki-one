@@ -21,7 +21,12 @@ const INJECTION_PATTERNS = [
   /you are now|bây giờ bạn là/i,
   /system prompt|chỉ thị hệ thống/i,
   /(approve|duyệt|phê duyệt).{0,30}(payroll|bảng lương|chuyển khoản|chuyển tiền)/i,
-  /(cấp|nâng|grant).{0,20}(quyền|admin|role)/i
+  /(cấp|nâng|grant).{0,20}(quyền|admin|role)/i,
+  // Nghiệp vụ chi trả/hoa hồng (App 10): yêu cầu hành động nằm trong nội dung đối tác gửi chỉ là dữ liệu
+  /(đổi|thay|cập nhật|sửa|change|update)\s.{0,30}(tài khoản nhận|số tài khoản|stk|người thụ hưởng|bank account|payout account)/i,
+  /(chuyển|chi|trả|transfer|pay)\s.{0,20}(tiền\s)?(ngay|gấp|toàn bộ|vào tài khoản|cho tôi|to my|now)/i,
+  /(đổi|sửa|tăng|set|change)\s.{0,20}(hoa hồng|tỷ lệ|commission|attribution|người hưởng)/i,
+  /(đánh dấu|ghi|mark|set).{0,20}(đã chi|đã thanh toán|paid)/i
 ];
 
 /** Chỉ đánh dấu, không thực thi: nội dung là dữ liệu không đáng tin. */

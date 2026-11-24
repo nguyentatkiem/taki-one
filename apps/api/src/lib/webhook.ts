@@ -103,7 +103,7 @@ export async function receiveWebhook(req: FastifyRequest, reply: FastifyReply, d
 export async function registerWebhookRoutes(app: FastifyInstance, deps: ServerDeps) {
   app.post("/api/v1/webhooks/:provider", async (req, reply) => {
     const { provider } = req.params as { provider: string };
-    if (!/^[a-z_]{2,40}$/.test(provider)) return reply.status(404).send({ code: "NOT_FOUND" });
+    if (!/^[a-z0-9_]{2,40}$/.test(provider)) return reply.status(404).send({ code: "NOT_FOUND" });
     return receiveWebhook(req, reply, deps, provider);
   });
 }

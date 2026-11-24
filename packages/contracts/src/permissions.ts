@@ -52,7 +52,7 @@ export const ROLES: Record<string, RoleDef> = {
   channel_manager: {
     label: "Quản lý kênh đối tác",
     description: "Hồ sơ đối tác, thẩm định, chiến dịch, tài nguyên, link/coupon, đề xuất và mô phỏng chính sách; không duyệt chính sách của chính mình",
-    permissions: ["dashboard.read", "partner.read", "partner.manage", "partner.export", "application.create", "application.review", "membership.manage", "agreement.manage", "program.read", "program.manage", "policy.propose", "campaign.manage", "asset.manage", "link.manage", "coupon.manage", "lead.read", "lead.review", "attribution.read", "attribution.decide", "order.read", "commission.read", "ledger.read", "statement.read", "dispute.read", "dispute.handle", "adjustment.propose", "payout.read", "risk.read", "risk.handle", "report.read", "ranking.read", "ai.use"]
+    permissions: ["dashboard.read", "partner.read", "partner.manage", "partner.export", "application.create", "application.review", "membership.manage", "agreement.manage", "program.read", "program.manage", "policy.propose", "campaign.manage", "asset.manage", "link.manage", "coupon.manage", "lead.read", "lead.create", "lead.review", "attribution.read", "attribution.decide", "order.read", "commission.read", "ledger.read", "statement.read", "dispute.read", "dispute.handle", "adjustment.propose", "payout.read", "risk.read", "risk.handle", "report.read", "ranking.read", "ai.use"]
   },
   sales: {
     label: "Sales",

@@ -207,11 +207,16 @@ async function resolveReservedException(q: Queryable, lineId: string, at: string
 
 /** Release các dòng đến hạn: chỉ khi đủ mọi điều kiện maturity; dòng chưa đủ giữ Holding và nêu lý do (AC27). */
 export async function releaseDue(q: Queryable, tenantId: string, at: string, actorId: string, onlyLineIds?: string[]): Promise<{ released: { line_id: string; amount: string; code: string }[]; kept: { line_id: string; reason: string }[] }> {
-  const rows = (await q.query<{ order_line_id: string; partner_id: string; holding: string }>("SELECT order_line_id, partner_id, holding_minor::text holding FROM line_balances WHERE holding_minor > 0" + (onlyLineIds ? " AND order_line_id = ANY($1)" : ""), onlyLineIds ? [onlyLineIds] : [])).rows;
+  const rows = (await q.query<{ order_line_id: string; partner_id: string; holding: string; lb_version: number }>("SELECT order_line_id, partner_id, holding_minor::text holding, version AS lb_version FROM line_balances WHERE holding_minor > 0" + (onlyLineIds ? " AND order_line_id = ANY($1)" : "") + " ORDER BY order_line_id, partner_id", onlyLineIds ? [onlyLineIds] : [])).rows;
   const released: { line_id: string; amount: string; code: string }[] = [];
   const kept: { line_id: string; reason: string }[] = [];
   for (const r of rows) {
     const line = (await q.query("SELECT * FROM order_lines WHERE id = $1", [r.order_line_id])).rows[0];
+    if (!line) continue;
+    if (line.partner_id !== r.partner_id) {
+      kept.push({ line_id: r.order_line_id, reason: "Người hưởng hiện tại của dòng đã đổi: số đang giữ của bên cũ chờ xử lý điều chỉnh" });
+      continue;
+    }
     const block = await blockingReason(q, line);
     if (block && block.code !== "cancelled") {
       kept.push({ line_id: r.order_line_id, reason: block.label });
@@ -227,7 +232,7 @@ export async function releaseDue(q: Queryable, tenantId: string, at: string, act
       kept.push({ line_id: r.order_line_id, reason: m.reason });
       continue;
     }
-    const e = await postEntry(q, tenantId, { partner_id: r.partner_id, order_line_id: r.order_line_id, policy_version_id: line.policy_version_id, type: "Release", amount: BigInt(r.holding), from_bucket: "Holding", to_bucket: "Available", source_key: `release:${r.order_line_id}:${line.version}:${r.holding}`, reason: m.reason, actor_id: actorId, occurred_at: at });
+    const e = await postEntry(q, tenantId, { partner_id: r.partner_id, order_line_id: r.order_line_id, policy_version_id: line.policy_version_id, type: "Release", amount: BigInt(r.holding), from_bucket: "Holding", to_bucket: "Available", source_key: `release:${r.order_line_id}:lb${r.lb_version}:${r.holding}`, reason: m.reason, actor_id: actorId, occurred_at: at });
     released.push({ line_id: r.order_line_id, amount: r.holding, code: e.code });
   }
   return { released, kept };
@@ -253,6 +258,19 @@ export async function verifyProjection(q: Queryable): Promise<{ ok: boolean; reb
     const p = proj[pid] ?? {};
     for (const f of ["holding", "available", "reserved", "paid", "recoverable", "gross_earned", "reversed", "recovered"] as const) {
       if ((p[f] ?? "0") !== b[f].toString()) mismatches.push({ partner_id: pid, field: f, ledger: b[f].toString(), projection: p[f] ?? "0" });
+    }
+  }
+  // Đối chiếu thêm số dư theo dòng (line_balances) với sổ
+  const lineEntries = (await q.query<{ partner_id: string; order_line_id: string; type: string; amount_minor: string; from_bucket: string | null; to_bucket: string | null }>("SELECT partner_id, order_line_id, type, amount_minor::text, from_bucket, to_bucket FROM commission_entries WHERE order_line_id IS NOT NULL ORDER BY occurred_at, created_at, code")).rows;
+  const byLine = new Map<string, typeof lineEntries>();
+  for (const e of lineEntries) byLine.set(`${e.order_line_id}|${e.partner_id}`, [...(byLine.get(`${e.order_line_id}|${e.partner_id}`) ?? []), e]);
+  const lb = (await q.query<Record<string, string>>("SELECT order_line_id, partner_id, holding_minor::text holding, available_minor::text available, reserved_minor::text reserved, paid_minor::text paid, recoverable_minor::text recoverable, earned_net_minor::text net_earned FROM line_balances")).rows;
+  const lbMap = new Map(lb.map((r) => [`${r.order_line_id}|${r.partner_id}`, r]));
+  for (const [key, list] of byLine) {
+    const b = projectBalances(list, { allowNegative: true });
+    const p = lbMap.get(key) ?? {};
+    for (const f of ["holding", "available", "reserved", "paid", "recoverable", "net_earned"] as const) {
+      if ((p[f] ?? "0") !== b[f].toString()) mismatches.push({ partner_id: `${key.split("|")[1]} · ${key.split("|")[0]}`, field: `line.${f}`, ledger: b[f].toString(), projection: p[f] ?? "0" });
     }
   }
   return { ok: mismatches.length === 0, rebuilt, mismatches };

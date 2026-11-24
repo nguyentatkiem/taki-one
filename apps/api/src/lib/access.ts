@@ -81,7 +81,9 @@ export async function requireLine(ctx: Ctx, idOrOrder: string): Promise<Record<s
     return row;
   }
   if (!ctx.has("order.read")) throw new DomainError("NOT_FOUND");
-  if (row.partner_id && !(await canSeePartner(ctx, row.partner_id))) throw new DomainError("NOT_FOUND");
+  // Dòng chưa có người hưởng (none/pending_review) chỉ người có phạm vi toàn doanh nghiệp được xem; phạm vi hẹp chỉ dòng của đối tác trong phạm vi
+  const scope = await visiblePartnerIds(ctx);
+  if (scope !== "all" && (!row.partner_id || !scope.includes(row.partner_id))) throw new DomainError("NOT_FOUND");
   return row;
 }
 
@@ -100,7 +102,7 @@ export async function auditDenied(ctx: Ctx, objectType: string, objectId: string
 }
 
 /** Che khách cho đối tác: chỉ mã khách đã che, không số điện thoại/tên (AC14, M36). */
-export function maskCustomerForPartner<T extends Record<string, any>>(row: T): Omit<T, "customer_ref" | "contact_masked" | "sales_owner_member_id" | "crm_lead_ref"> {
-  const { customer_ref: _a, contact_masked: _b, sales_owner_member_id: _c, crm_lead_ref: _d, ...rest } = row;
+export function maskCustomerForPartner<T extends Record<string, any>>(row: T): Omit<T, "customer_ref" | "contact_masked" | "sales_owner_member_id" | "crm_lead_ref" | "organization" | "contact_hash" | "note"> {
+  const { customer_ref: _a, contact_masked: _b, sales_owner_member_id: _c, crm_lead_ref: _d, organization: _e, contact_hash: _f, note: _g, ...rest } = row;
   return rest;
 }
