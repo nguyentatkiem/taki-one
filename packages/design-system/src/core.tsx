@@ -92,7 +92,7 @@ const TONE_ICON: Record<Tone, React.ComponentType<{ className?: string }>> = {
 export function StatusBadge({ tone = "neutral", children, icon, className, title }: { tone?: Tone; children: React.ReactNode; icon?: React.ReactNode | false; className?: string; title?: string }) {
   const Ico = TONE_ICON[tone];
   return (
-    <span title={title} className={cn("inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-semibold", TONE_CLASS[tone], className)}>
+    <span title={title} className={cn("inline-flex max-w-full items-center gap-1 whitespace-normal rounded-full border px-2 py-0.5 text-xs font-semibold sm:whitespace-nowrap", TONE_CLASS[tone], className)}>
       {icon === false ? null : icon ?? <Ico className="h-3.5 w-3.5" aria-hidden />}
       {children}
     </span>

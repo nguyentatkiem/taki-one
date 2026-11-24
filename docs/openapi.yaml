@@ -1,0 +1,1764 @@
+openapi: 3.1.0
+info:
+  title: TAKI Đối tác · CTV · Affiliate API nội bộ (App 10)
+  version: 1.0.0
+  description: "Hợp đồng nội bộ (đặc tả mục 16, docs/spec/api_contract.yaml), KHÔNG phải API của CRM, App 05 hay ngân hàng. Tenant và principal lấy từ phiên (nhân viên) hoặc phiên cổng (đối tác, chỉ /api/v1/portal/*); không nhận tenant_id hay partner_id của phiên từ body. Mutation nhận Idempotency-Key (cùng key khác payload → 409). Sửa có revision/If-Match/expected_version (409 khi stale, 422 khi thiếu điều kiện). Lỗi Problem Details có code, thông điệp tiếng Việt, trace_id (correlation) và retryable. Sinh tự động từ route đã đăng ký: pnpm --filter @taki/api openapi."
+servers:
+  - url: http://127.0.0.1:3931
+components:
+  securitySchemes:
+    staffSession: { type: apiKey, in: cookie, name: taki_pos_sid }
+    portalSession: { type: apiKey, in: cookie, name: taki_pos_psid }
+    sourceSignature: { type: apiKey, in: header, name: X-Source-Signature }
+    webhookSignature: { type: apiKey, in: header, name: x-taki-signature }
+  parameters:
+    IdempotencyKey: { name: Idempotency-Key, in: header, required: true, schema: { type: string, minLength: 8, maxLength: 128 } }
+  schemas:
+    Problem:
+      type: object
+      required: [type, title, status, code, detail, request_id, trace_id, retryable]
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        code: { type: string, description: 'VALIDATION_FAILED, CONSENT_REQUIRED, TERMS_NOT_ACCEPTED, MEMBERSHIP_INACTIVE, URL_BLOCKED, POLICY_OVERLAP, ATTRIBUTION_LOCKED, PENDING_DATA, REFUND_EXCEEDS_BASIS, INSUFFICIENT_BALANCE, PAYOUT_BLOCKED, PROFILE_UNVERIFIED, PERIOD_LOCKED, VERSION_CONFLICT, APPROVAL_STALE, SEGREGATION_VIOLATION, IDEMPOTENCY_CONFLICT, OUTCOME_UNKNOWN, TOOL_DENIED, ...' }
+        detail: { type: string }
+        request_id: { type: string }
+        trace_id: { type: string }
+        retryable: { type: boolean }
+        field_errors: { type: object, additionalProperties: { type: string } }
+        current_version: { type: integer }
+        safe_context: { type: object }
+    Envelope:
+      type: object
+      properties:
+        data: {}
+        page: { type: object, properties: { next_cursor: { type: [string, 'null'] }, limit: { type: integer }, total: { type: [integer, 'null'] } } }
+        meta: { type: object, description: 'request_id, trace_id, mode, as_of, freshness, completeness, definition_version, scope, warnings, missing_reasons' }
+  responses:
+    Error: { description: Problem Details, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+paths:
+  "/api/v1/adjustments/{id}":
+    get:
+      tags: ["Đối soát"]
+      summary: "GET /api/v1/adjustments/{id}"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/adjustments/{id}/approve":
+    post:
+      tags: ["Đối soát"]
+      summary: "POST /api/v1/adjustments/{id}/approve"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/admin/effective-permissions":
+    get:
+      tags: ["Quản trị"]
+      summary: "GET /api/v1/admin/effective-permissions"
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/admin/flags/{key}":
+    post:
+      tags: ["Quản trị"]
+      summary: "POST /api/v1/admin/flags/{key}"
+      parameters: [{ name: key, in: path, required: true, schema: { type: string } }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/admin/integrations":
+    get:
+      tags: ["Quản trị"]
+      summary: "GET /api/v1/admin/integrations"
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/admin/permissions":
+    get:
+      tags: ["Quản trị"]
+      summary: "GET /api/v1/admin/permissions"
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/agreements":
+    get:
+      tags: ["Đối tác"]
+      summary: "GET /api/v1/agreements"
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/agreements/{code}":
+    get:
+      tags: ["Đối tác"]
+      summary: "GET /api/v1/agreements/{code}"
+      parameters: [{ name: code, in: path, required: true, schema: { type: string } }]
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/agreements/{code}/versions":
+    post:
+      tags: ["Đối tác"]
+      summary: "POST /api/v1/agreements/{code}/versions"
+      parameters: [{ name: code, in: path, required: true, schema: { type: string } }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/ai/ask":
+    post:
+      tags: ["Trợ lý AI"]
+      summary: "POST /api/v1/ai/ask"
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/ai/conversations":
+    get:
+      tags: ["Trợ lý AI"]
+      summary: "GET /api/v1/ai/conversations"
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/ai/conversations/{id}":
+    get:
+      tags: ["Trợ lý AI"]
+      summary: "GET /api/v1/ai/conversations/{id}"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/applications":
+    get:
+      tags: ["Đối tác"]
+      summary: "GET /api/v1/applications"
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/applications/{id}":
+    get:
+      tags: ["Đối tác"]
+      summary: "GET /api/v1/applications/{id}"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/applications/{id}/decisions":
+    post:
+      tags: ["Đối tác"]
+      summary: "ApplicationDecision: quyết định trên đúng expected_revision (409 khi bản cũ); hồ sơ nhạy cảm người lập không tự duyệt; duyệt hồ sơ chưa đồng nghĩa membership Active."
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/applications/{id}/terms":
+    get:
+      tags: ["Đối tác"]
+      summary: "GET /api/v1/applications/{id}/terms"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/assets":
+    get:
+      tags: ["Công cụ giới thiệu"]
+      summary: "GET /api/v1/assets"
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/assets/{id}":
+    get:
+      tags: ["Công cụ giới thiệu"]
+      summary: "GET /api/v1/assets/{id}"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/assets/{id}/revoke":
+    post:
+      tags: ["Công cụ giới thiệu"]
+      summary: "POST /api/v1/assets/{id}/revoke"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/attribution-reviews":
+    get:
+      tags: ["Lõi"]
+      summary: "GET /api/v1/attribution-reviews"
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/attribution/{order}":
+    get:
+      tags: ["Lead và ghi nhận"]
+      summary: "GET /api/v1/attribution/{order}"
+      parameters: [{ name: order, in: path, required: true, schema: { type: string } }]
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/attributions/{id}/decisions":
+    post:
+      tags: ["Lead và ghi nhận"]
+      summary: "AttributionDecision: revision mới bất biến + bút toán bù khi tiền đổi; người quyết định độc lập; expected_revision."
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/audit":
+    get:
+      tags: ["Quản trị"]
+      summary: "GET /api/v1/audit"
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/auth/demo-info":
+    get:
+      tags: ["Xác thực"]
+      summary: "GET /api/v1/auth/demo-info"
+      security: [{}]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/auth/logout":
+    post:
+      tags: ["Xác thực"]
+      summary: "POST /api/v1/auth/logout"
+      security: [{}]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/auth/mfa":
+    post:
+      tags: ["Xác thực"]
+      summary: "POST /api/v1/auth/mfa"
+      security: [{}]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/auth/recover":
+    post:
+      tags: ["Xác thực"]
+      summary: "POST /api/v1/auth/recover"
+      security: [{}]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/auth/select-tenant":
+    post:
+      tags: ["Xác thực"]
+      summary: "POST /api/v1/auth/select-tenant"
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/auth/session":
+    post:
+      tags: ["Xác thực"]
+      summary: "POST /api/v1/auth/session"
+      security: [{}]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/auth/step-up":
+    post:
+      tags: ["Xác thực"]
+      summary: "POST /api/v1/auth/step-up"
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/badges":
+    get:
+      tags: ["Lõi"]
+      summary: "GET /api/v1/badges"
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/campaigns":
+    get:
+      tags: ["Công cụ giới thiệu"]
+      summary: "GET /api/v1/campaigns"
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+    post:
+      tags: ["Công cụ giới thiệu"]
+      summary: "POST /api/v1/campaigns"
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/campaigns/{id}":
+    get:
+      tags: ["Công cụ giới thiệu"]
+      summary: "GET /api/v1/campaigns/{id}"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/campaigns/{id}/activate":
+    post:
+      tags: ["Công cụ giới thiệu"]
+      summary: "POST /api/v1/campaigns/{id}/activate"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/commission-ledger":
+    get:
+      tags: ["Đơn và hoa hồng"]
+      summary: "LedgerPage: bút toán theo quyền (partner_id, period, cursor); không đổi số dư."
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/coupons":
+    get:
+      tags: ["Công cụ giới thiệu"]
+      summary: "GET /api/v1/coupons"
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+    post:
+      tags: ["Công cụ giới thiệu"]
+      summary: "POST /api/v1/coupons"
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/dashboard":
+    get:
+      tags: ["Tổng quan"]
+      summary: "GET /api/v1/dashboard"
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/disputes":
+    get:
+      tags: ["Đối soát"]
+      summary: "GET /api/v1/disputes"
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+    post:
+      tags: ["Đối soát"]
+      summary: "DisputeCreate: 201 Open; không sửa tiền trực tiếp."
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/disputes/{id}":
+    get:
+      tags: ["Đối soát"]
+      summary: "GET /api/v1/disputes/{id}"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/disputes/{id}/assign":
+    post:
+      tags: ["Đối soát"]
+      summary: "POST /api/v1/disputes/{id}/assign"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/disputes/{id}/decide":
+    post:
+      tags: ["Đối soát"]
+      summary: "POST /api/v1/disputes/{id}/decide"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/health":
+    get:
+      tags: ["Lõi"]
+      summary: "GET /api/v1/health"
+      security: [{}]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/integrations/{kind}/simulate":
+    post:
+      tags: ["Quản trị"]
+      summary: "POST /api/v1/integrations/{kind}/simulate"
+      parameters: [{ name: kind, in: path, required: true, schema: { type: string } }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/jobs/{id}":
+    get:
+      tags: ["Lõi"]
+      summary: "GET /api/v1/jobs/{id}"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/lead-cases":
+    get:
+      tags: ["Lead và ghi nhận"]
+      summary: "GET /api/v1/lead-cases"
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+    post:
+      tags: ["Lead và ghi nhận"]
+      summary: "POST /api/v1/lead-cases"
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/lead-cases/{code}":
+    get:
+      tags: ["Lead và ghi nhận"]
+      summary: "GET /api/v1/lead-cases/{code}"
+      parameters: [{ name: code, in: path, required: true, schema: { type: string } }]
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/lead-cases/{code}/assign":
+    post:
+      tags: ["Lead và ghi nhận"]
+      summary: "POST /api/v1/lead-cases/{code}/assign"
+      parameters: [{ name: code, in: path, required: true, schema: { type: string } }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/lead-cases/{code}/decisions":
+    post:
+      tags: ["Lead và ghi nhận"]
+      summary: "POST /api/v1/lead-cases/{code}/decisions"
+      parameters: [{ name: code, in: path, required: true, schema: { type: string } }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/leads":
+    get:
+      tags: ["Lead và ghi nhận"]
+      summary: "GET /api/v1/leads"
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/leads/{code}":
+    get:
+      tags: ["Lead và ghi nhận"]
+      summary: "GET /api/v1/leads/{code}"
+      parameters: [{ name: code, in: path, required: true, schema: { type: string } }]
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/leads/{code}/decisions":
+    post:
+      tags: ["Lead và ghi nhận"]
+      summary: "POST /api/v1/leads/{code}/decisions"
+      parameters: [{ name: code, in: path, required: true, schema: { type: string } }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/ledger/verify":
+    get:
+      tags: ["Đơn và hoa hồng"]
+      summary: "GET /api/v1/ledger/verify"
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/me":
+    get:
+      tags: ["Xác thực"]
+      summary: "GET /api/v1/me"
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/me/workspaces":
+    get:
+      tags: ["Xác thực"]
+      summary: "GET /api/v1/me/workspaces"
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/members/lookup":
+    get:
+      tags: ["Lõi"]
+      summary: "GET /api/v1/members/lookup"
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/members/picker":
+    get:
+      tags: ["Lõi"]
+      summary: "GET /api/v1/members/picker"
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/memberships/{id}":
+    get:
+      tags: ["Đối tác"]
+      summary: "GET /api/v1/memberships/{id}"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/memberships/{id}/activate":
+    post:
+      tags: ["Đối tác"]
+      summary: "POST /api/v1/memberships/{id}/activate"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/memberships/{id}/reinstate":
+    post:
+      tags: ["Đối tác"]
+      summary: "POST /api/v1/memberships/{id}/reinstate"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/memberships/{id}/suspend":
+    post:
+      tags: ["Đối tác"]
+      summary: "POST /api/v1/memberships/{id}/suspend"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/memberships/{id}/terminate":
+    post:
+      tags: ["Đối tác"]
+      summary: "POST /api/v1/memberships/{id}/terminate"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/notifications":
+    get:
+      tags: ["Lõi"]
+      summary: "GET /api/v1/notifications"
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/notifications/read":
+    post:
+      tags: ["Lõi"]
+      summary: "POST /api/v1/notifications/read"
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/orders":
+    get:
+      tags: ["Đơn và hoa hồng"]
+      summary: "GET /api/v1/orders"
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/orders/{id}":
+    get:
+      tags: ["Đơn và hoa hồng"]
+      summary: "GET /api/v1/orders/{id}"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/orders/{id}/attribution-reviews":
+    post:
+      tags: ["Đơn và hoa hồng"]
+      summary: "POST /api/v1/orders/{id}/attribution-reviews"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/orders/{id}/calculation":
+    get:
+      tags: ["Đơn và hoa hồng"]
+      summary: "GET /api/v1/orders/{id}/calculation"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/orders/{id}/coupon-claims":
+    post:
+      tags: ["Đơn và hoa hồng"]
+      summary: "POST /api/v1/orders/{id}/coupon-claims"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/partner-applications":
+    post:
+      tags: ["Đối tác"]
+      summary: "ApplicationCreate (Idempotency-Key bắt buộc): tạo hồ sơ Draft; không tự Active."
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/partner-applications/{id}":
+    put:
+      tags: ["Đối tác"]
+      summary: "PUT /api/v1/partner-applications/{id}"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/partner-applications/{id}/submit":
+    post:
+      tags: ["Đối tác"]
+      summary: "POST /api/v1/partner-applications/{id}/submit"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/partners":
+    get:
+      tags: ["Đối tác"]
+      summary: "GET /api/v1/partners"
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/partners/export":
+    get:
+      tags: ["Đối tác"]
+      summary: "GET /api/v1/partners/export"
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/partners/invite":
+    post:
+      tags: ["Đối tác"]
+      summary: "POST /api/v1/partners/invite"
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/partners/{id}":
+    get:
+      tags: ["Đối tác"]
+      summary: "GET /api/v1/partners/{id}"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/payout-batches":
+    get:
+      tags: ["Chi trả"]
+      summary: "GET /api/v1/payout-batches"
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+    post:
+      tags: ["Chi trả"]
+      summary: "BatchCreate: Draft, net có thể chưa xác định, CHƯA reserve."
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/payout-batches/candidates":
+    get:
+      tags: ["Chi trả"]
+      summary: "GET /api/v1/payout-batches/candidates"
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/payout-batches/{id}":
+    get:
+      tags: ["Chi trả"]
+      summary: "GET /api/v1/payout-batches/{id}"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/payout-batches/{id}/approve":
+    post:
+      tags: ["Chi trả"]
+      summary: "BatchApprove: đúng hash, người lập không tự duyệt (maker/checker)."
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/payout-batches/{id}/cancel":
+    post:
+      tags: ["Chi trả"]
+      summary: "POST /api/v1/payout-batches/{id}/cancel"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/payout-batches/{id}/check":
+    post:
+      tags: ["Chi trả"]
+      summary: "POST /api/v1/payout-batches/{id}/check"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/payout-batches/{id}/dispatch":
+    post:
+      tags: ["Chi trả"]
+      summary: "BatchDispatch: chỉ gửi yêu cầu sang App 05 với external_ref; HTTP 200 không phải Đã chi; timeout → Unknown, tra cứu trước khi gửi lại."
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/payout-batches/{id}/retry-failed":
+    post:
+      tags: ["Chi trả"]
+      summary: "POST /api/v1/payout-batches/{id}/retry-failed"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/payout-batches/{id}/submit":
+    post:
+      tags: ["Chi trả"]
+      summary: "BatchSubmit: kiểm điều kiện (khấu trừ, chứng từ, tài khoản), reserve nguyên tử, chốt hash."
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/payout-lines/{id}/query":
+    post:
+      tags: ["Chi trả"]
+      summary: "POST /api/v1/payout-lines/{id}/query"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/payout-lines/{id}/retry":
+    post:
+      tags: ["Chi trả"]
+      summary: "POST /api/v1/payout-lines/{id}/retry"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/payout-lines/{id}/status":
+    get:
+      tags: ["Chi trả"]
+      summary: "PayoutStatus: trạng thái theo nguồn + as_of."
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/payout-profiles":
+    get:
+      tags: ["Chi trả"]
+      summary: "GET /api/v1/payout-profiles"
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/payout-profiles/{id}/verify":
+    post:
+      tags: ["Chi trả"]
+      summary: "POST /api/v1/payout-profiles/{id}/verify"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/payout-settings":
+    get:
+      tags: ["Chi trả"]
+      summary: "GET /api/v1/payout-settings"
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+    put:
+      tags: ["Chi trả"]
+      summary: "PUT /api/v1/payout-settings"
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/payout-tracking":
+    get:
+      tags: ["Lõi"]
+      summary: "GET /api/v1/payout-tracking"
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/periods":
+    get:
+      tags: ["Đối soát"]
+      summary: "GET /api/v1/periods"
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+    post:
+      tags: ["Đối soát"]
+      summary: "POST /api/v1/periods"
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/periods/{code}":
+    get:
+      tags: ["Đối soát"]
+      summary: "GET /api/v1/periods/{code}"
+      parameters: [{ name: code, in: path, required: true, schema: { type: string } }]
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/periods/{code}/close":
+    post:
+      tags: ["Đối soát"]
+      summary: "POST /api/v1/periods/{code}/close"
+      parameters: [{ name: code, in: path, required: true, schema: { type: string } }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/policies":
+    get:
+      tags: ["Chương trình"]
+      summary: "GET /api/v1/policies"
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+    post:
+      tags: ["Chương trình"]
+      summary: "POST /api/v1/policies"
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/policies/{id}":
+    get:
+      tags: ["Chương trình"]
+      summary: "GET /api/v1/policies/{id}"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+    put:
+      tags: ["Chương trình"]
+      summary: "PUT /api/v1/policies/{id}"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/policies/{id}/decide":
+    post:
+      tags: ["Chương trình"]
+      summary: "POST /api/v1/policies/{id}/decide"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/policies/{id}/publish":
+    post:
+      tags: ["Chương trình"]
+      summary: "PolicyPublish: 202 scheduled; chặn chồng hiệu lực cùng phạm vi và thiếu phê duyệt; đơn đã khoá giữ policy snapshot."
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/policies/{id}/simulate":
+    post:
+      tags: ["Chương trình"]
+      summary: "POST /api/v1/policies/{id}/simulate"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/policies/{id}/submit":
+    post:
+      tags: ["Chương trình"]
+      summary: "POST /api/v1/policies/{id}/submit"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/policies/{id}/versions":
+    post:
+      tags: ["Chương trình"]
+      summary: "POST /api/v1/policies/{id}/versions"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/policies/{id}/withdraw":
+    post:
+      tags: ["Chương trình"]
+      summary: "POST /api/v1/policies/{id}/withdraw"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/portal/agreements":
+    get:
+      tags: ["Cổng đối tác"]
+      summary: "GET /api/v1/portal/agreements"
+      security: [{ portalSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/portal/agreements/{code}/accept":
+    post:
+      tags: ["Cổng đối tác"]
+      summary: "POST /api/v1/portal/agreements/{code}/accept"
+      parameters: [{ name: code, in: path, required: true, schema: { type: string } }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ portalSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/portal/ai/ask":
+    post:
+      tags: ["Cổng đối tác"]
+      summary: "POST /api/v1/portal/ai/ask"
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ portalSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/portal/ai/conversations":
+    get:
+      tags: ["Cổng đối tác"]
+      summary: "GET /api/v1/portal/ai/conversations"
+      security: [{ portalSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/portal/ai/conversations/{id}":
+    get:
+      tags: ["Cổng đối tác"]
+      summary: "GET /api/v1/portal/ai/conversations/{id}"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      security: [{ portalSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/portal/applications":
+    get:
+      tags: ["Cổng đối tác"]
+      summary: "GET /api/v1/portal/applications"
+      security: [{ portalSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+    post:
+      tags: ["Cổng đối tác"]
+      summary: "POST /api/v1/portal/applications"
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ portalSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/portal/applications/{id}":
+    put:
+      tags: ["Cổng đối tác"]
+      summary: "PUT /api/v1/portal/applications/{id}"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ portalSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/portal/applications/{id}/submit":
+    post:
+      tags: ["Cổng đối tác"]
+      summary: "POST /api/v1/portal/applications/{id}/submit"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ portalSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/portal/assets":
+    get:
+      tags: ["Cổng đối tác"]
+      summary: "GET /api/v1/portal/assets"
+      security: [{ portalSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/portal/assets/{id}/use":
+    post:
+      tags: ["Cổng đối tác"]
+      summary: "POST /api/v1/portal/assets/{id}/use"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ portalSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/portal/attachments":
+    post:
+      tags: ["Cổng đối tác"]
+      summary: "POST /api/v1/portal/attachments"
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ portalSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/portal/auth/logout":
+    post:
+      tags: ["Cổng đối tác"]
+      summary: "POST /api/v1/portal/auth/logout"
+      security: [{}]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/portal/auth/session":
+    post:
+      tags: ["Cổng đối tác"]
+      summary: "POST /api/v1/portal/auth/session"
+      security: [{}]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/portal/auth/step-up":
+    post:
+      tags: ["Cổng đối tác"]
+      summary: "POST /api/v1/portal/auth/step-up"
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ portalSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/portal/commission":
+    get:
+      tags: ["Cổng đối tác"]
+      summary: "GET /api/v1/portal/commission"
+      security: [{ portalSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/portal/commission/lines/{id}":
+    get:
+      tags: ["Cổng đối tác"]
+      summary: "GET /api/v1/portal/commission/lines/{id}"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      security: [{ portalSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/portal/disputes":
+    get:
+      tags: ["Cổng đối tác"]
+      summary: "GET /api/v1/portal/disputes"
+      security: [{ portalSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+    post:
+      tags: ["Cổng đối tác"]
+      summary: "POST /api/v1/portal/disputes"
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ portalSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/portal/home":
+    get:
+      tags: ["Cổng đối tác"]
+      summary: "GET /api/v1/portal/home"
+      security: [{ portalSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/portal/links":
+    get:
+      tags: ["Cổng đối tác"]
+      summary: "GET /api/v1/portal/links"
+      security: [{ portalSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+    post:
+      tags: ["Cổng đối tác"]
+      summary: "POST /api/v1/portal/links"
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ portalSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/portal/me":
+    get:
+      tags: ["Cổng đối tác"]
+      summary: "GET /api/v1/portal/me"
+      security: [{ portalSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/portal/notifications":
+    get:
+      tags: ["Cổng đối tác"]
+      summary: "GET /api/v1/portal/notifications"
+      security: [{ portalSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/portal/notifications/read":
+    post:
+      tags: ["Cổng đối tác"]
+      summary: "POST /api/v1/portal/notifications/read"
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ portalSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/portal/orders/{id}":
+    get:
+      tags: ["Cổng đối tác"]
+      summary: "GET /api/v1/portal/orders/{id}"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      security: [{ portalSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/portal/payout-profile":
+    get:
+      tags: ["Cổng đối tác"]
+      summary: "GET /api/v1/portal/payout-profile"
+      security: [{ portalSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/portal/payout-profile/change-request":
+    post:
+      tags: ["Cổng đối tác"]
+      summary: "POST /api/v1/portal/payout-profile/change-request"
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ portalSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/portal/referrals":
+    get:
+      tags: ["Cổng đối tác"]
+      summary: "GET /api/v1/portal/referrals"
+      security: [{ portalSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+    post:
+      tags: ["Cổng đối tác"]
+      summary: "POST /api/v1/portal/referrals"
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ portalSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/portal/referrals/options":
+    get:
+      tags: ["Cổng đối tác"]
+      summary: "GET /api/v1/portal/referrals/options"
+      security: [{ portalSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/portal/risk/{code}/responses":
+    post:
+      tags: ["Cổng đối tác"]
+      summary: "POST /api/v1/portal/risk/{code}/responses"
+      parameters: [{ name: code, in: path, required: true, schema: { type: string } }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ portalSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/portal/statements":
+    get:
+      tags: ["Cổng đối tác"]
+      summary: "GET /api/v1/portal/statements"
+      security: [{ portalSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/portal/statements/{id}":
+    get:
+      tags: ["Cổng đối tác"]
+      summary: "GET /api/v1/portal/statements/{id}"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      security: [{ portalSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/portal/statements/{id}/responses":
+    post:
+      tags: ["Cổng đối tác"]
+      summary: "POST /api/v1/portal/statements/{id}/responses"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ portalSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/portal/stream":
+    get:
+      tags: ["Cổng đối tác"]
+      summary: "GET /api/v1/portal/stream"
+      security: [{ portalSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/portal/support":
+    get:
+      tags: ["Cổng đối tác"]
+      summary: "GET /api/v1/portal/support"
+      security: [{ portalSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/programs":
+    get:
+      tags: ["Chương trình"]
+      summary: "GET /api/v1/programs"
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+    post:
+      tags: ["Chương trình"]
+      summary: "POST /api/v1/programs"
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/programs/{id}":
+    get:
+      tags: ["Chương trình"]
+      summary: "GET /api/v1/programs/{id}"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+    put:
+      tags: ["Chương trình"]
+      summary: "PUT /api/v1/programs/{id}"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/programs/{id}/activate":
+    post:
+      tags: ["Chương trình"]
+      summary: "POST /api/v1/programs/{id}/activate"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/programs/{id}/landings":
+    post:
+      tags: ["Chương trình"]
+      summary: "POST /api/v1/programs/{id}/landings"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/r/{token}":
+    get:
+      tags: ["Công cụ giới thiệu"]
+      summary: "GET /api/v1/r/{token}"
+      parameters: [{ name: token, in: path, required: true, schema: { type: string } }]
+      security: [{}]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/recoverables":
+    get:
+      tags: ["Đơn và hoa hồng"]
+      summary: "GET /api/v1/recoverables"
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/reference":
+    get:
+      tags: ["Lõi"]
+      summary: "GET /api/v1/reference"
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/referral-links":
+    get:
+      tags: ["Công cụ giới thiệu"]
+      summary: "GET /api/v1/referral-links"
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+    post:
+      tags: ["Công cụ giới thiệu"]
+      summary: "ReferralLinkCreate: token ngẫu nhiên không PII; đích chỉ thuộc landing allowlist (chặn open redirect)."
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/referral-links/options":
+    get:
+      tags: ["Công cụ giới thiệu"]
+      summary: "GET /api/v1/referral-links/options"
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/referrals":
+    post:
+      tags: ["Lead và ghi nhận"]
+      summary: "ReferralCreate: 202 tiếp nhận; tra trùng phía máy chủ, không lộ hồ sơ hay owner trong CRM."
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/referrals/options":
+    get:
+      tags: ["Lead và ghi nhận"]
+      summary: "GET /api/v1/referrals/options"
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/refunds":
+    get:
+      tags: ["Đơn và hoa hồng"]
+      summary: "GET /api/v1/refunds"
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/refunds/{ref}":
+    get:
+      tags: ["Đơn và hoa hồng"]
+      summary: "GET /api/v1/refunds/{ref}"
+      parameters: [{ name: ref, in: path, required: true, schema: { type: string } }]
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/releases/run":
+    post:
+      tags: ["Đơn và hoa hồng"]
+      summary: "POST /api/v1/releases/run"
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/reports/performance":
+    get:
+      tags: ["Chất lượng kênh"]
+      summary: "GET /api/v1/reports/performance"
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/reports/ranking":
+    get:
+      tags: ["Chất lượng kênh"]
+      summary: "GET /api/v1/reports/ranking"
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/risk":
+    get:
+      tags: ["Chất lượng kênh"]
+      summary: "GET /api/v1/risk"
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+    post:
+      tags: ["Chất lượng kênh"]
+      summary: "POST /api/v1/risk"
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/risk/{code}":
+    get:
+      tags: ["Chất lượng kênh"]
+      summary: "GET /api/v1/risk/{code}"
+      parameters: [{ name: code, in: path, required: true, schema: { type: string } }]
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/risk/{code}/decide":
+    post:
+      tags: ["Chất lượng kênh"]
+      summary: "POST /api/v1/risk/{code}/decide"
+      parameters: [{ name: code, in: path, required: true, schema: { type: string } }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/risk/{code}/request-verification":
+    post:
+      tags: ["Chất lượng kênh"]
+      summary: "POST /api/v1/risk/{code}/request-verification"
+      parameters: [{ name: code, in: path, required: true, schema: { type: string } }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/sandbox/app05/payout-result":
+    post:
+      tags: ["Sự kiện nguồn"]
+      summary: "POST /api/v1/sandbox/app05/payout-result"
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/sandbox/source-events":
+    post:
+      tags: ["Sự kiện nguồn"]
+      summary: "POST /api/v1/sandbox/source-events"
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/search":
+    get:
+      tags: ["Tổng quan"]
+      summary: "GET /api/v1/search"
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/source-events":
+    post:
+      tags: ["Sự kiện nguồn"]
+      summary: "SourceEvent có chữ ký producer (X-Source-Signature, X-Source-Producer, X-Source-Account): tenant theo producer mapping; inbox chống trùng; sự kiện sai thứ tự chờ predecessor; 202 received, xử lý nền."
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ sourceSignature: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/source-events/inbox":
+    get:
+      tags: ["Sự kiện nguồn"]
+      summary: "GET /api/v1/source-events/inbox"
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/source-events/{id}/replay":
+    post:
+      tags: ["Sự kiện nguồn"]
+      summary: "POST /api/v1/source-events/{id}/replay"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/statements":
+    get:
+      tags: ["Đối soát"]
+      summary: "GET /api/v1/statements"
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+    post:
+      tags: ["Đối soát"]
+      summary: "StatementCreate: bảng kê Draft là snapshot bút toán + hash."
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/statements/{id}":
+    get:
+      tags: ["Đối soát"]
+      summary: "GET /api/v1/statements/{id}"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/statements/{id}/finalize":
+    post:
+      tags: ["Đối soát"]
+      summary: "POST /api/v1/statements/{id}/finalize"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/statements/{id}/issue":
+    post:
+      tags: ["Đối soát"]
+      summary: "POST /api/v1/statements/{id}/issue"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/statements/{id}/reopen":
+    post:
+      tags: ["Đối soát"]
+      summary: "POST /api/v1/statements/{id}/reopen"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/stream":
+    get:
+      tags: ["Lõi"]
+      summary: "GET /api/v1/stream"
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/tiers":
+    get:
+      tags: ["Chương trình"]
+      summary: "GET /api/v1/tiers"
+      security: [{ staffSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/tiers/compute":
+    post:
+      tags: ["Chương trình"]
+      summary: "POST /api/v1/tiers/compute"
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/tiers/rules":
+    put:
+      tags: ["Chương trình"]
+      summary: "PUT /api/v1/tiers/rules"
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/tiers/simulate":
+    post:
+      tags: ["Chương trình"]
+      summary: "POST /api/v1/tiers/simulate"
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      security: [{ staffSession: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/webhooks/app05":
+    post:
+      tags: ["Sự kiện nguồn"]
+      summary: "POST /api/v1/webhooks/app05"
+      security: [{ webhookSignature: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  "/api/v1/webhooks/{provider}":
+    post:
+      tags: ["Sự kiện nguồn"]
+      summary: "Nhận callback CRM/App 05 (mô phỏng): chữ ký HMAC + timestamp, inbox trước ACK, chống trùng event_id, kiểm version."
+      parameters: [{ name: provider, in: path, required: true, schema: { type: string } }]
+      security: [{ webhookSignature: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Envelope' } } } }
+        default: { $ref: '#/components/responses/Error' }

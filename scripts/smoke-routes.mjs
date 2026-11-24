@@ -48,7 +48,7 @@ const minhan = await loginPartner("minhan@doitac.demo");
 console.log(`\n40 màn (${screens.length}): M01-M32 với Lan Anh, M33-M40 với đối tác P-001 Minh An`);
 for (const s of screens) await check(`${s.code} ${s.title}`, `${WEB}${s.path}`, s.device === "mobile" ? minhan : lananh);
 
-const reads = ["/me", "/badges", "/reference", "/dashboard", "/partners", "/partners/P-001", "/applications", "/applications/AP-001", "/agreements/AGR-001", "/programs", "/policies/POL-01", "/tiers", "/campaigns", "/assets", "/referral-links", "/coupons", "/leads", "/lead-cases/LD-010", "/attribution/O-001", "/orders", "/orders/O-004/calculation", "/commission-ledger", "/ledger/verify", "/refunds/REF-004", "/periods/2026-11", "/statements", "/disputes", "/payout-batches", "/risk", "/reports/performance", "/reports/ranking", "/admin/permissions", "/admin/integrations", "/source-events/inbox"];
+const reads = ["/me", "/badges", "/reference", "/dashboard", "/partners", "/partners/P-001", "/applications", "/applications/AP-001", "/agreements/AGR-001", "/programs", "/policies/POL-01", "/tiers", "/campaigns", "/assets", "/referral-links", "/coupons", "/leads", "/lead-cases/LD-010", "/attribution/O-001", "/orders", "/orders/O-004/calculation", "/commission-ledger", "/ledger/verify", "/refunds/REF-004", "/periods/2026-11", "/statements", "/disputes", "/payout-batches", "/risk", "/reports/performance", "/reports/ranking", "/admin/integrations", "/source-events/inbox"];
 console.log("\nAPI đọc (Lan Anh, quản lý đối tác):");
 for (const p of reads) await check("GET", `${API}/api/v1${p}`, lananh, p === "/source-events/inbox" ? [200, 403] : 200);
 
@@ -56,6 +56,11 @@ console.log("\nCổng đối tác (P-001):");
 for (const p of ["/portal/me", "/portal/home", "/portal/links", "/portal/referrals", "/portal/commission", "/portal/statements", "/portal/payout-profile"]) await check("GET", `${API}/api/v1${p}`, minhan);
 await check("Token đối tác gọi endpoint quản trị", `${API}/api/v1/dashboard`, minhan, 401);
 await check("Đơn O-003 của P-002", `${API}/api/v1/portal/orders/O-003`, minhan, 404);
+
+const hoa = await login("hoa@taki.demo");
+console.log("\nKiểm soát nội bộ:");
+await check("Phân quyền và nhật ký", `${API}/api/v1/admin/permissions`, hoa, 200);
+await check("Phân quyền (Lan Anh không có acl.inspect)", `${API}/api/v1/admin/permissions`, lananh, 403);
 
 const huy = await login("huy@taki.demo");
 console.log("\nAdmin kỹ thuật không đọc tài khoản nhận tiền (AC03):");

@@ -151,7 +151,7 @@ function Inner({ children }: { children: React.ReactNode }) {
             const Icon = t.icon;
             return (
               <li key={t.href}>
-                <Link href={t.href} aria-current={active ? "page" : undefined} className={cn("flex h-[68px] flex-col items-center justify-center gap-1.5 text-[13px] leading-none", active ? "font-semibold text-primary" : "text-muted")}>
+                <Link href={t.href} aria-current={active ? "page" : undefined} className={cn("flex h-[68px] flex-col items-center justify-center gap-1.5 whitespace-nowrap px-0.5 text-[12px] leading-none min-[390px]:text-[13px]", active ? "font-semibold text-primary" : "text-muted")}>
                   <Icon className="h-6 w-6" aria-hidden />
                   {t.label}
                 </Link>

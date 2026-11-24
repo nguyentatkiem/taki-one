@@ -22,7 +22,7 @@ import { RealtimeProvider, useRealtime, useRealtimeStatus, useOnline } from "@/l
 import { screenFor } from "@/lib/screens";
 import { Avatar } from "./common";
 
-interface NavItem { href: string; label: string; icon: React.ComponentType<{ className?: string }>; perms?: Permission[]; badge?: keyof Badges; match: RegExp }
+interface NavItem { href: string; label: string; icon: React.ComponentType<{ className?: string }>; perms?: Permission[]; badge?: keyof Badges; match: RegExp; hrefFor?: (can: (p: Permission) => boolean) => string }
 
 export const NAV: NavItem[] = [
   { href: "/dashboard", label: "Tổng quan", icon: Home, perms: ["dashboard.read"], match: /^\/dashboard/ },
@@ -35,7 +35,7 @@ export const NAV: NavItem[] = [
   { href: "/payouts", label: "Chi trả", icon: FileText, perms: ["payout.read"], badge: "approvals_pending", match: /^\/payouts/ },
   { href: "/performance", label: "Chất lượng kênh", icon: BarChart3, perms: ["report.read", "risk.read"], badge: "risk_open", match: /^\/(performance|ranking|risk)/ },
   { href: "/assistant", label: "Trợ lý AI", icon: Sparkles, perms: ["ai.use"], match: /^\/assistant/ },
-  { href: "/admin/permissions", label: "Quản trị", icon: Settings2, perms: ["acl.inspect", "audit.read", "admin.integrations", "admin.ops", "source.ingest"], match: /^\/admin/ }
+  { href: "/admin/permissions", label: "Quản trị", icon: Settings2, perms: ["acl.inspect", "audit.read", "admin.integrations", "admin.ops", "source.ingest"], match: /^\/admin/, hrefFor: (can) => (can("acl.inspect") || can("audit.read") ? "/admin/permissions" : "/admin/integrations") }
 ];
 
 export interface Badges { notifications: number; applications_pending: number; approvals_pending: number; disputes_open: number; lead_cases_open: number; risk_open: number; exceptions_open: number }
@@ -89,7 +89,7 @@ function SideNav({ badges, compact, onNavigate }: { badges: Badges | null; compa
           return (
             <li key={i.href}>
               <Link
-                href={i.href}
+                href={i.hrefFor ? i.hrefFor(can) : i.href}
                 onClick={onNavigate}
                 aria-current={active ? "page" : undefined}
                 title={compact ? i.label : undefined}
