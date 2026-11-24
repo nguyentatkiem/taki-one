@@ -99,7 +99,7 @@ export default function AskPage() {
               </Field>
               <div className="flex flex-wrap items-center gap-2">
                 <Button type="submit" variant="primary" icon={<Send className="h-4 w-4" />} loading={ask.pending} disabledReason={disabledAsk}>Hỏi</Button>
-                {!url.conv ? SAMPLES.map((s) => <Button key={s} size="sm" variant="ghost" onClick={() => setQuestion(s)}>{s}</Button>) : null}
+                {!url.conv ? SAMPLES.map((s) => <button key={s} type="button" onClick={() => setQuestion(s)} className="min-h-9 max-w-full rounded-md px-2.5 py-1.5 text-left text-sm font-semibold text-navy hover:bg-subtle focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">{s}</button>) : null}
               </div>
             </form>
           </Card>

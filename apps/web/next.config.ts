@@ -5,6 +5,8 @@ const API_ORIGIN = process.env.API_ORIGIN ?? "http://127.0.0.1:3911";
 const config: NextConfig = {
   transpilePackages: ["@taki/design-system", "@taki/contracts", "@taki/domain"],
   poweredByHeader: false,
+  // Ẩn biểu tượng dev của Next.js (đè lên thanh tab điện thoại)
+  devIndicators: false,
   // Không sinh AGENTS.md trong apps/web
   agentRules: false,
   async rewrites() {

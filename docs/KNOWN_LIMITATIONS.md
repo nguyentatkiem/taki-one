@@ -29,3 +29,13 @@ Bản này là phần mềm chạy được trên dữ liệu MINH HOẠ (DEMO-K
 - Quyền cấp đoạn (một phần tài liệu hạn chế hơn) chưa triển khai: theo đặc tả, MVP tách tài liệu hoặc tạo bản dẫn xuất đã che.
 - Không thu hồi được nội dung người dùng đã đọc, chụp hay tải ra ngoài trước khi thu hồi.
 - Realtime dùng SSE trong một tiến trình API; nhiều instance cần pub/sub chung.
+
+## Giới hạn theo nhóm màn (chi tiết ở docs/notes/gN.md)
+
+- Nhập nguồn (G1): tải tệp gửi dạng JSON base64 (tối đa khoảng 30 MB), chưa có tải theo phần; ảnh và PDF scan được ghi THIẾU toàn trang để kiểm tra thủ công vì chưa có OCR thật; chưa có API tạo không gian; M38 chỉ lưu đồng ý thu thập và tham chiếu, không thực sự ghi âm.
+- Vòng đời (G2): AI soạn/đề xuất nội dung ở M10 chưa làm (nút khoá kèm lý do); chưa có ngày kết thúc hiệu lực và nhiều phạm vi phát hành song song; quy trình chủ sở hữu xử lý yêu cầu sửa mới ở mức tạo việc rà soát.
+- DNA (G3): "AI chuẩn hoá" chỉ dọn câu chữ theo luật cố định; xem trước ảnh hưởng dựa vào văn bản nhắc mã và tầng kế thừa, chưa phải đồ thị phụ thuộc đầy đủ.
+- SOP và đọc (G4): SLA chỉ là tham chiếu policy, chưa đếm giờ và chưa có tạm dừng/tiếp tục SLA; chưa có màn soạn và duyệt bài kiểm tra; Workspace/CRM là adapter mô phỏng.
+- AI (G5): engine chỉ dựa trên từ khoá cộng đồng nghĩa mô phỏng, không có embedding; tìm kiếm chỉ trên bản hiện hành đang phục vụ; chạy bộ eval trong request (chưa đưa sang job nền).
+- Vận hành (G6): diễn tập khôi phục chạy trên chính DB demo, không khôi phục vào bản sao riêng; bảng chỉ ghi thêm và bảng không cho xoá dòng không lùi về bản sao lưu (dòng mới hơn được giữ và báo cáo). Job xoá vật lý xoá được bytes ở kho object, chunk, cache, bản xuất nhưng nội dung phiên bản trong DB vẫn để "chờ" vì cần quy trình purge có quyền riêng, không chạy bằng vai trò ứng dụng (đối soát ghi rõ phần còn lại).
+- Sự kiện People `MembershipChanged` (tính lại đối tượng đọc và quyền khi chuyển bộ phận) chưa triển khai.

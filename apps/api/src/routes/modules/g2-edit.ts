@@ -21,6 +21,7 @@ import {
   asQ, contributorsOf, docSummary, eligibleReviewers, loadVersion, loadVersions, orgNames, peopleFor, pointerOf, requireVersion, reviewerCheck, revokedVersionIds, versionMeta, WORKING_STATES, type VersionRow
 } from "../../lib/g2-docs";
 import type { Ctx } from "../../context";
+import { cloneSopDraftForVersion } from "../../lib/g4-sop";
 
 function parseIfMatch(h: string | string[] | undefined): number | null {
   const raw = Array.isArray(h) ? h[0] : h;
@@ -52,6 +53,8 @@ async function createDraftVersion(ctx: Ctx, doc: DocRow, src: VersionRow, a: { c
       [id, ctx.tenant.id, doc.id, no, `v${no}`, src.content, hash, ctx.member.id, a.change_reason, a.restore, a.restore ? src.id : null, now]
     );
     await q.query("INSERT INTO draft_revisions (id, tenant_id, version_id, revision, content_hash, saved_by, saved_at, outcome, base_revision, content) VALUES ($1,$2,$3,1,$4,$5,$6,'saved',0,$7)", [newId("drv"), ctx.tenant.id, id, hash, ctx.member.id, now, src.content]);
+    // Ghép G4: tài liệu SOP có định nghĩa nháp đi kèm phiên bản mới (sao chép từ định nghĩa mới nhất, cùng transaction)
+    if (doc.type === "sop") await cloneSopDraftForVersion(q, { tenantId: ctx.tenant.id, documentId: doc.id, versionId: id, versionLabel: `v${no}`, actor: ctx.member.id, at: now });
     await ctx.audit(q, {
       action: a.restore ? "version.restore_draft" : "version.created",
       object_type: "document_version",

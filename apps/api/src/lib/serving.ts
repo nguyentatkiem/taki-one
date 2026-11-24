@@ -126,7 +126,8 @@ export async function switchPointer(q: Queryable, a: { tenantId: string; documen
   } else {
     await q.query("INSERT INTO current_pointers (tenant_id, document_id, scope_key, version_id, release_id, serving_generation_id, revision, updated_at) VALUES ($1,$2,$3,$4,$5,$6,1,$7)", [a.tenantId, a.documentId, scope, a.versionId, a.releaseId, genId, a.at]);
   }
-  await q.query("UPDATE documents SET current_version_id = $2, lifecycle = 'active', updated_at = $3, version = version + 1 WHERE id = $1", [a.documentId, a.versionId, a.at]);
+  // Kỳ rà soát tính lại từ ngày bản mới có hiệu lực (nếu tài liệu có chu kỳ rà soát)
+  await q.query("UPDATE documents SET current_version_id = $2, lifecycle = 'active', review_due_at = CASE WHEN review_cycle_days IS NOT NULL THEN ((($3::timestamptz AT TIME ZONE 'Asia/Ho_Chi_Minh')::date) + review_cycle_days) ELSE review_due_at END, updated_at = $3, version = version + 1 WHERE id = $1", [a.documentId, a.versionId, a.at]);
   await writeOutbox(q, { tenant_id: a.tenantId, aggregate_type: "document", aggregate_id: a.documentId, aggregate_version: revision, type: "ReleaseActivated", payload: { document_id: a.documentId, version_id: a.versionId, release_id: a.releaseId, previous_version_id: prev, ai_ready: Boolean(genId) }, correlation_id: a.correlationId, actor_ref: a.actor, at: a.at });
   return { revision, serving_generation_id: genId, previous_version_id: prev };
 }

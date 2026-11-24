@@ -21,7 +21,7 @@ import { withIdempotency } from "../../lib/idempotency";
 import { auditDenied, loadDocuments, requireDocument, visibleDocuments, type DocRow } from "../../lib/access";
 import { lite, membersLite } from "../../lib/common";
 import { nextCode, recordRevocation } from "../../lib/serving";
-import { appendJournal, objectExists, readJournal } from "../../lib/storage";
+import { appendJournal, objectExists, readJournal, deleteObject } from "../../lib/storage";
 import { applyJournal, BACKUP_TABLES, backupKey, loadBackupObject, rebuildIndex, restoreTables, snapshotTables, verifyGate, verifyPointers, writeBackupObject, type StepResult } from "../../lib/g6-restore";
 import type { Ctx } from "../../context";
 import type { ServerDeps } from "../../server";
@@ -76,6 +76,11 @@ registerJobHandler("maintenance", "retention.purge", async (deps, job) => {
       return { blocked_by_hold: hold.id };
     }
     const sources = (await q.query<{ id: string; original_object_key: string | null; extraction_object_key: string | null }>("SELECT id, original_object_key, extraction_object_key FROM source_artifacts WHERE document_id = $1", [c.document_id])).rows;
+    // Xoá bytes gốc và bản dẫn xuất ở kho object (đã kiểm giữ pháp lý ngay phía trên); đếm lại để đối soát
+    for (const s of sources) {
+      deleteObject(s.original_object_key);
+      deleteObject(s.extraction_object_key);
+    }
     const originals = sources.filter((s) => objectExists(s.original_object_key)).length;
     const derived = sources.filter((s) => objectExists(s.extraction_object_key)).length;
     await q.query("DELETE FROM chunks WHERE document_id = $1", [c.document_id]);
@@ -84,7 +89,7 @@ registerJobHandler("maintenance", "retention.purge", async (deps, job) => {
     await q.query("UPDATE source_artifacts SET tombstoned_at = COALESCE(tombstoned_at, $2) WHERE document_id = $1", [c.document_id, at]);
     const items = [
       { key: "hold_check", label: "Kiểm giữ pháp lý ngay trước khi xoá", state: "done" },
-      { key: "source_bytes", label: "Bytes nguồn gốc ở kho object", state: originals ? "pending" : "none", note: originals ? "Cần hàm xoá object có kiểm soát ở lib/storage (chưa có)" : "Không có bytes gốc do hệ quản lý" },
+      { key: "source_bytes", label: "Bytes nguồn gốc ở kho object", state: originals ? "pending" : "none", note: originals ? "Còn bytes chưa xoá được; kiểm tra quyền kho object" : sources.some((x) => x.original_object_key) ? "Đã xoá khỏi kho object" : "Không có bytes gốc do hệ quản lý" },
       { key: "derived", label: "Bản trích xuất/OCR dẫn xuất", state: derived ? "pending" : "none" },
       { key: "chunks", label: "Chunk chỉ mục", state: "done" },
       { key: "answer_cache", label: "Cache câu trả lời", state: "done" },

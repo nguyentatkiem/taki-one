@@ -33,6 +33,8 @@ export async function integrationOf(q: Queryable, kind: ConnectorKind): Promise<
 
 /** Bảo đảm có thể gọi (sandbox bật hoặc đã kết nối thật). Chưa có gì → CAPABILITY_UNAVAILABLE (không giả thành công). */
 export async function assertCallable(q: Queryable, kind: ConnectorKind): Promise<"sandbox" | "live"> {
+  const flag = (await q.query<{ enabled: boolean }>("SELECT enabled FROM service_flags WHERE key = 'connectors'")).rows[0];
+  if (flag && !flag.enabled) throw new DomainError("CAPABILITY_UNAVAILABLE", "Mọi kết nối đang tạm dừng theo runbook; trạng thái được giữ để tra cứu sau");
   const i = await integrationOf(q, kind);
   if (!i) throw new DomainError("CAPABILITY_UNAVAILABLE", `Chưa cấu hình kết nối ${kind}`);
   if (i.status === "connected") throw new DomainError("CAPABILITY_UNAVAILABLE", "Adapter thật chưa được triển khai trong bản này; cần đọc tài liệu chính thức của nhà cung cấp đã chọn");

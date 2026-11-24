@@ -8,7 +8,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Ban } from "lucide-react";
-import { AuditTimeline, Button, Card, StatusBadge, useToast } from "@taki/design-system";
+import { AuditTimeline, Button, Card, useToast } from "@taki/design-system";
 import { ApiState, MetaBar, PageHeader } from "@/components/page";
 import { DemoDataBadge, HashText, NotConnected, PersonLabel, RiskConfirm, SimpleTable } from "@/components/common";
 import { ExceptionChip, ExternalChip, OfflineNote, RunStateChip, type RunDetail } from "@/components/g4-common";
@@ -107,7 +107,7 @@ export default function RunPage() {
               </div>
               <div className="flex flex-wrap items-center gap-3">
                 <Button variant="danger" icon={<Ban className="h-4 w-4" />} disabledReason={!online ? "Đang ngoại tuyến" : data.can.cancel.ok ? null : data.can.cancel.reason} onClick={() => setCancelling(true)}>Huỷ lượt chạy</Button>
-                <StatusBadge tone="neutral">{data.note}</StatusBadge>
+                <p className="min-w-0 flex-1 basis-60 text-sm text-muted">{data.note}</p>
               </div>
               <RiskConfirm open={cancelling} onClose={() => setCancelling(false)} title={`Huỷ ${data.run.code}`} tone="danger" requireReason confirmLabel="Huỷ lượt chạy" loading={cancel.pending} items={[{ label: "Lượt chạy", value: `${data.run.code} · ${data.pinned.code}/${data.pinned.version_label}` }, { label: "Bước đang làm", value: cur?.step_title ?? "Không có" }, { label: "Việc Workspace", value: cur?.external_id ? `${cur.external_id}: cần xử lý ở Workspace, hệ này không tự huỷ` : "Chưa có" }]} onConfirm={async (reason) => { const r = await cancel.run(reason); if (r) toast.push({ tone: "success", title: `Đã huỷ ${data.run.code}` }); setCancelling(false); state.reload(); }} />
             </div>

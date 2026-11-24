@@ -39,10 +39,10 @@ export const NAV: NavItem[] = [
 ];
 
 const MOBILE_TABS = [
-  { href: "/m", label: "Trang chủ", icon: Home, match: /^\/(m$|m\/?$|dashboard|my-work)/ },
+  { href: "/m", label: "Trang chủ", icon: Home, match: /^\/(m$|m\/?$|dashboard)/ },
   { href: "/m/search", label: "Tìm kiếm", icon: Search, match: /^\/(m\/search|search)/ },
   { href: "/m/ask", label: "Hỏi AI", icon: Sparkles, match: /^\/(m\/ask|ask)/ },
-  { href: "/m/checklist/run_001", label: "Việc", icon: CheckSquare, match: /^\/(m\/(checklist|read|approve)|runs|reading)/ },
+  { href: "/my-work", label: "Việc", icon: CheckSquare, match: /^\/(my-work|m\/(checklist|read|approve)|runs|reading)/ },
   { href: "/m/me", label: "Cá nhân", icon: User, match: /^\/(m\/(me|capture|issue))/ }
 ];
 
@@ -217,10 +217,10 @@ function MobileTabs({ badges }: { badges: Badges | null }) {
         {MOBILE_TABS.map((t) => {
           const active = t.match.test(path);
           const Icon = t.icon;
-          const n = t.href === "/m/checklist/run_001" ? (badges?.reading_pending ?? 0) : 0;
+          const n = t.href === "/my-work" ? (badges?.reading_pending ?? 0) + (badges?.approvals_pending ?? 0) : 0;
           return (
             <li key={t.href}>
-              <Link href={t.href} aria-current={active ? "page" : undefined} className={cn("relative flex h-16 flex-col items-center justify-center gap-1 text-[13px]", active ? "font-semibold text-primary" : "text-muted")}>
+              <Link href={t.href} aria-current={active ? "page" : undefined} className={cn("relative flex h-16 flex-col items-center justify-center gap-1 whitespace-nowrap px-0.5 text-[12.5px] leading-none", active ? "font-semibold text-primary" : "text-muted")}>
                 <Icon className="h-6 w-6" aria-hidden />
                 {t.label}
                 {n ? <span className="absolute left-1/2 top-1.5 ml-2 min-w-[18px] rounded-full bg-primary px-1 text-center text-[10px] font-bold leading-[18px] text-white">{n}</span> : null}

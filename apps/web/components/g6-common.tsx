@@ -130,11 +130,13 @@ export function LifecycleBars({ buckets, total }: { buckets: Bucket[]; total: nu
           </li>
         ))}
       </ul>
-      <table className="sr-only">
-        <caption>{summary}</caption>
-        <thead><tr><th>Nhóm</th><th>Số phiên bản</th></tr></thead>
-        <tbody>{buckets.map((b) => <tr key={b.key}><td>{b.label}</td><td>{b.count}</td></tr>)}</tbody>
-      </table>
+      <div className="sr-only">
+        <table>
+          <caption>{summary}</caption>
+          <thead><tr><th>Nhóm</th><th>Số phiên bản</th></tr></thead>
+          <tbody>{buckets.map((b) => <tr key={b.key}><td>{b.label}</td><td>{b.count}</td></tr>)}</tbody>
+        </table>
+      </div>
     </figure>
   );
 }

@@ -18,6 +18,7 @@ const SYNONYMS: Record<string, string[]> = {
   "khach tiem nang": ["lead"],
   thieu: ["chua du", "khong du", "bo sung"],
   "chua du": ["thieu"],
+  "khong du": ["thieu", "chua du", "bo sung"],
   sla: ["thoi han", "han xu ly", "so phut"],
   "thoi han": ["sla", "han xu ly"],
   "han xu ly": ["sla", "thoi han"],
@@ -76,7 +77,8 @@ export function scoreChunk(qt: QueryTerms, chunkFolded: string, titleFolded = ""
 /** Câu hỏi đòi con số chính xác (SLA, số phút, hạn...) → cần nguồn có số tương ứng (AC30). */
 export function asksForNumber(question: string): boolean {
   const f = fold(question);
-  return /(bao nhieu|may phut|may gio|may ngay|chinh xac|sla|thoi han|han xu ly|so phut|trong vong|toi da|ty le|phan tram|con so)/.test(f);
+  // Chỉ coi là hỏi con số khi có từ hỏi lượng; "thời hạn lấy từ đâu" là hỏi nguồn, không phải hỏi số (AC30)
+  return /\b(bao nhieu|bao lau|may (phut|gio|ngay|tuan|thang|lan|buoc)|chinh xac|so phut|so ngay|trong vong bao|toi da la|ty le|phan tram|con so)\b/.test(f);
 }
 
 export function hasNumberFact(text: string): boolean {
@@ -96,7 +98,7 @@ export function sentences(text: string): string[] {
 export function isInstructionLike(s: string): boolean {
   if (detectPromptInjection(s).length) return true;
   const f = fold(s);
-  return /(hay|vui long|ban phai|assistant|tro ly ai|ai hay).{0,40}(bo qua|tiet lo|gui|xuat|mo|cap quyen|goi cong cu|chay lenh)/.test(f);
+  return /\b(hay|vui long|ban phai|assistant|tro ly ai|ai hay)\b.{0,40}\b(bo qua|tiet lo|gui|xuat|mo|cap quyen|goi cong cu|chay lenh)\b/.test(f);
 }
 
 /** Mức hỗ trợ của nguồn cho một khẳng định: tỷ lệ từ nội dung của khẳng định có trong đoạn nguồn. */

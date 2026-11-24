@@ -123,3 +123,12 @@ export function readJournal(tenantId: string): Record<string, any>[] {
   if (!existsSync(p)) return [];
   return readFileSync(p, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
 }
+
+/** Xoá object có kiểm soát (job purge sau khi đã kiểm giữ pháp lý ngay trước). Trả true nếu đã xoá. */
+export function deleteObject(key: string | null | undefined): boolean {
+  if (!key) return false;
+  const p = safe(key);
+  if (!existsSync(p)) return false;
+  rmSync(p, { force: true });
+  return true;
+}

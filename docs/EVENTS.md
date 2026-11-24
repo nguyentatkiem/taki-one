@@ -26,7 +26,14 @@ Dispatch: `packages/runtime/src/outbox.ts` (retry backoff, dead-letter sau 6 l�
 | `ReviewDue` | Đến hạn rà soát (G6) | document_id, review_due_at |
 | `ProcessRunStarted`, `StepCompleted` | Lượt chạy SOP (G4) | run_id, sop_definition_id, step_id, attempt, external_ref |
 | `ReadingAssigned`, `ReadingAcknowledged` | Đợt đọc (G4) | assignment_id, version_id, member_id |
-| `BundleSuspended` | Gói agent bị chặn (G5) | bundle_id, version_no, reason |
+| `BundleDrafted`, `BundleSubmitted`, `BundleApproved`, `BundleActivated`, `BundleSuspended`, `BundleUpdateProposed` | Vòng đời gói tri thức (G5) | bundle_id, version_no, manifest_hash, reason |
+| `FeedbackSubmitted`, `KnowledgeGapCreated` | Phản hồi / khoảng trống (G5) | feedback_id hoặc gap_id, answer_id (không câu hỏi toàn văn) |
+| `EvalRunCompleted` | Chạy xong bộ đánh giá (G5) | eval_run_id, totals (đếm), gate_passed |
+| `DocumentCreated`, `CollectionCreated`, `CollectionItemAdded`, `ImportReceived`, `ImportQuarantined`, `ImportNeedsReview`, `ImportReady`, `ImportFailed`, `ImportCancelled`, `DuplicateResolved`, `SourceCandidateCreated`, `SourceAccessLost`, `ContributionSubmitted` | Kho và tiếp nhận nguồn (G1) | document_id / import_id / duplicate_id / collection_id, version_id, mã lý do |
+| `ReleaseScheduled`, `ReleaseCancelled`, `ChangeRequested` | Phát hành hẹn giờ, huỷ, yêu cầu sửa (G2) | release_id / change_request_id, document_id, version_id |
+| `DnaAnswerSaved`, `DnaStatementProposed`, `DnaStatementVerified`, `DnaStatementRejected`, `DnaStatementConflicted`, `DnaStatementRetired`, `DnaEvidenceAdded`, `DnaChangeRequested`, `DnaChangeRequestDecided`, `DnaOverrideApplied`, `DnaExceptionProposed`, `DnaExceptionDecided`, `KnowledgeConflictResolved` | DNA (G3) | statement_id / answer_id / override_id / conflict_id, field_key, layer_id |
+| `SopDraftCreated`, `SopDefinitionSaved`, `ProcessRunResumed`, `ProcessRunCancelled`, `TaskRequested`, `RunMigrationProposed`, `RunMigrated`, `SopExceptionRaised`, `SopExceptionDecided`, `SopImprovementProposed`, `AssessmentSubmitted` | SOP, lượt chạy, đào tạo (G4) | run_id, step_id, external_ref, definition_id, exception_id, assessment_id |
+| `ServiceFlagChanged`, `LegalHoldPlaced`, `LegalHoldReleased`, `DeletionRequested`, `BackupCreated` | Runbook, lưu giữ, sao lưu (G6) | key / document_id / backup_id, trạng thái |
 
 ## Consumer
 
