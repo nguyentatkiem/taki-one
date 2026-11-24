@@ -1,0 +1,1383 @@
+[
+  {
+    "id": "M01",
+    "title": "Trung tâm tri thức",
+    "kind": "dashboard",
+    "device": "desktop",
+    "cta": "Xem việc cần xử lý",
+    "fields": "Tài liệu hiện hành; Chất lượng kho; Việc đến hạn; Tình trạng AI",
+    "acceptance": "Dashboard đếm theo quyền và thời điểm chốt; chỉ tài liệu hiện hành, sẵn sàng tìm kiếm mới cấp cho AI.",
+    "rows": [
+      [
+        "Tài liệu hiện hành",
+        "6",
+        "Đã lập chỉ mục"
+      ],
+      [
+        "Chờ duyệt",
+        "2",
+        "Không dùng trả lời"
+      ],
+      [
+        "Đến hạn rà soát",
+        "1",
+        "KB-005"
+      ],
+      [
+        "Bản bị thu hồi",
+        "1",
+        "Không cấp cho AI"
+      ]
+    ],
+    "heads": [
+      "Nội dung",
+      "Phiên bản / phạm vi",
+      "Trạng thái"
+    ]
+  },
+  {
+    "id": "M02",
+    "title": "Bàn làm việc của tôi",
+    "kind": "work",
+    "device": "desktop",
+    "cta": "Mở việc ưu tiên",
+    "fields": "Việc biên soạn; Phê duyệt; Rà soát; Người phụ trách",
+    "acceptance": "Hàng chờ chỉ hiện việc có quyền; hạn rà soát không tự biến tài liệu thành đã duyệt.",
+    "rows": [
+      [
+        "Duyệt SOP tiếp nhận lead v2",
+        "Lan Anh · chờ trưởng bộ phận"
+      ],
+      [
+        "Rà soát chính sách phân loại",
+        "KB-005 · đến hạn 24/11"
+      ],
+      [
+        "Sửa lỗi OCR bảng đính kèm",
+        "KB-007 · nhập liệu bị chặn"
+      ],
+      [
+        "Trả lời câu hỏi còn thiếu",
+        "KB-GAP-01 · chưa có nguồn"
+      ]
+    ],
+    "heads": [
+      "Nội dung",
+      "Phiên bản / phạm vi",
+      "Trạng thái"
+    ]
+  },
+  {
+    "id": "M03",
+    "title": "Thư viện tài liệu",
+    "kind": "library",
+    "device": "desktop",
+    "cta": "Thêm tài liệu",
+    "fields": "Tìm kiếm; Loại; Phòng ban; Chủ sở hữu; Trạng thái",
+    "acceptance": "Phân trang, bộ lọc và tổng số phải cùng ACL; bản nháp không nằm trong tìm kiếm mặc định của nhân viên.",
+    "rows": [
+      [
+        "KB-001 · DNA nền tảng",
+        "v1 · Toàn công ty",
+        "Hiện hành"
+      ],
+      [
+        "KB-002 · SOP tiếp nhận lead",
+        "v1 · Sales",
+        "Hiện hành"
+      ],
+      [
+        "KB-003 · Checklist onboarding",
+        "v1 · Nhân sự",
+        "Hiện hành"
+      ],
+      [
+        "KB-004 · Hướng dẫn giọng thương hiệu",
+        "v1 · Marketing",
+        "Hiện hành"
+      ],
+      [
+        "KB-005 · Phân loại dữ liệu",
+        "v1 · Toàn công ty",
+        "Đến hạn rà soát"
+      ]
+    ],
+    "heads": [
+      "Nội dung",
+      "Phiên bản / phạm vi",
+      "Trạng thái"
+    ]
+  },
+  {
+    "id": "M04",
+    "title": "Không gian và bộ sưu tập",
+    "kind": "collections",
+    "device": "desktop",
+    "cta": "Tạo bộ sưu tập",
+    "fields": "Không gian; Thư mục; Nhãn; Quyền kế thừa",
+    "acceptance": "Bộ sưu tập chỉ tổ chức nội dung; thêm tài liệu vào bộ không tự mở rộng quyền xem.",
+    "rows": [
+      [
+        "DNA công ty",
+        "2 tài liệu",
+        "Nội bộ"
+      ],
+      [
+        "Sales Playbook",
+        "1 SOP hiện hành",
+        "Đội Sales"
+      ],
+      [
+        "Onboarding",
+        "1 checklist",
+        "Đội Nhân sự"
+      ],
+      [
+        "Thương hiệu",
+        "1 hướng dẫn",
+        "Marketing"
+      ]
+    ],
+    "heads": [
+      "Nội dung",
+      "Phiên bản / phạm vi",
+      "Trạng thái"
+    ]
+  },
+  {
+    "id": "M05",
+    "title": "Nạp tài liệu và chọn nguồn",
+    "kind": "import",
+    "device": "desktop",
+    "cta": "Kiểm tra trước khi nạp",
+    "fields": "Tệp; URL được phép; Nguồn; Chủ sở hữu; Mức bảo mật",
+    "acceptance": "Nguồn nạp đi qua kiểm tra tệp/URL và phân quyền; tải lên không có nghĩa đã phát hành.",
+    "rows": [
+      [
+        "Tên đợt nạp",
+        "IMP-006 · tài liệu demo"
+      ],
+      [
+        "Nguồn",
+        "Tệp DOCX/PDF có quyền sử dụng"
+      ],
+      [
+        "Chủ sở hữu",
+        "Lan Anh · Vận hành"
+      ],
+      [
+        "Mức bảo mật",
+        "Nội bộ · chưa chia sẻ"
+      ],
+      [
+        "Đích xử lý",
+        "Vùng nháp chờ kiểm tra"
+      ],
+      [
+        "Quy tắc trùng",
+        "So hash và định danh nguồn"
+      ]
+    ],
+    "heads": [
+      "Nội dung",
+      "Phiên bản / phạm vi",
+      "Trạng thái"
+    ]
+  },
+  {
+    "id": "M06",
+    "title": "Theo dõi xử lý tài liệu",
+    "kind": "ingestion",
+    "device": "desktop",
+    "cta": "Mở lỗi cần xử lý",
+    "fields": "Tiếp nhận; Quét tệp; Trích xuất; OCR; Lập chỉ mục",
+    "acceptance": "Từng bước có mã tác vụ và retry chống trùng; lỗi OCR không được đánh dấu tài liệu sẵn sàng.",
+    "rows": [
+      [
+        "KB-007 · Tệp chính sách scan",
+        "OCR cần kiểm tra",
+        "Đang chặn"
+      ],
+      [
+        "KB-002/v2 · SOP lead đề xuất",
+        "Trích xuất hoàn tất",
+        "Chờ duyệt"
+      ],
+      [
+        "KB-009 · FAQ đề xuất",
+        "Trích xuất hoàn tất",
+        "Chờ duyệt"
+      ],
+      [
+        "KB-010 · Bản giọng cũ",
+        "Đã trích xuất",
+        "Nháp"
+      ]
+    ],
+    "heads": [
+      "Nội dung",
+      "Phiên bản / phạm vi",
+      "Trạng thái"
+    ]
+  },
+  {
+    "id": "M07",
+    "title": "Kiểm tra OCR và nguồn",
+    "kind": "ocr",
+    "device": "desktop",
+    "cta": "Xác nhận bản trích xuất",
+    "fields": "Trang gốc; Văn bản OCR; Chỗ thiếu; Người kiểm tra",
+    "acceptance": "Giữ bản gốc, số trang và tọa độ nguồn; phần không đọc được phải đánh dấu, không tự điền dữ kiện.",
+    "rows": [
+      [
+        "Trang",
+        "3 / 5"
+      ],
+      [
+        "Vấn đề",
+        "Ô hạn xử lý chưa đọc được"
+      ],
+      [
+        "Bản gốc",
+        "KB-007 · ảnh scan"
+      ],
+      [
+        "Kết quả",
+        "Cần kiểm tra thủ công"
+      ]
+    ],
+    "heads": [
+      "Nội dung",
+      "Phiên bản / phạm vi",
+      "Trạng thái"
+    ]
+  },
+  {
+    "id": "M08",
+    "title": "Đối chiếu tài liệu trùng",
+    "kind": "duplicates",
+    "device": "desktop",
+    "cta": "Chọn cách xử lý",
+    "fields": "Hash; Nguồn; Phiên bản; Bản gần giống",
+    "acceptance": "Cùng hash chưa đủ để gộp quyền; gộp cần người phụ trách xác nhận, giữ provenance và lịch sử.",
+    "rows": [
+      [
+        "SOP lead bản tải lên",
+        "Nội dung giống KB-002",
+        "Gợi ý liên kết"
+      ],
+      [
+        "Chính sách dữ liệu scan",
+        "Khác nội dung KB-005",
+        "Giữ riêng"
+      ],
+      [
+        "FAQ bản đội Sales",
+        "Chưa có mã nguồn chuẩn",
+        "Cần xác minh"
+      ]
+    ],
+    "heads": [
+      "Nội dung",
+      "Phiên bản / phạm vi",
+      "Trạng thái"
+    ]
+  },
+  {
+    "id": "M09",
+    "title": "Đọc tài liệu có nguồn",
+    "kind": "reader",
+    "device": "desktop",
+    "cta": "Đề nghị chỉnh sửa",
+    "fields": "Nội dung; Phiên bản; Hiệu lực; Chủ sở hữu; Nguồn",
+    "acceptance": "Mở nguồn kiểm tra lại quyền và phiên bản; tài liệu hết hiệu lực phải có cảnh báo rõ, không gọi là hiện hành.",
+    "rows": [
+      [
+        "KB-002",
+        "SOP tiếp nhận lead"
+      ],
+      [
+        "Phiên bản",
+        "v1 · hiện hành"
+      ],
+      [
+        "Chủ sở hữu",
+        "Trưởng bộ phận Sales"
+      ],
+      [
+        "Hiệu lực",
+        "24/11/2026"
+      ],
+      [
+        "Rà soát tiếp",
+        "24/02/2027"
+      ]
+    ],
+    "heads": [
+      "Nội dung",
+      "Phiên bản / phạm vi",
+      "Trạng thái"
+    ]
+  },
+  {
+    "id": "M10",
+    "title": "Biên soạn và cộng tác",
+    "kind": "editor",
+    "device": "desktop",
+    "cta": "Gửi duyệt",
+    "fields": "Nội dung; Bình luận; Tự lưu; Xung đột; Nguồn dẫn",
+    "acceptance": "Tự lưu nháp với revision/ETag; hai người sửa không ghi đè im lặng. AI chỉ đề xuất nội dung.",
+    "rows": [
+      [
+        "Tiêu đề",
+        "SOP tiếp nhận lead"
+      ],
+      [
+        "Mã tài liệu",
+        "KB-002 · phiên bản v2"
+      ],
+      [
+        "Phiên bản",
+        "v2 · bản nháp đang biên soạn"
+      ],
+      [
+        "Chủ sở hữu",
+        "Trưởng bộ phận Sales"
+      ]
+    ],
+    "heads": [
+      "Nội dung",
+      "Phiên bản / phạm vi",
+      "Trạng thái"
+    ]
+  },
+  {
+    "id": "M11",
+    "title": "So sánh phiên bản",
+    "kind": "diff",
+    "device": "desktop",
+    "cta": "Xem phạm vi ảnh hưởng",
+    "fields": "Thêm; Sửa; Bỏ; Lý do; Người đề nghị",
+    "acceptance": "So sánh đúng hai hash; phê duyệt gắn với phiên bản cụ thể, sửa nội dung làm hết hiệu lực lượt duyệt cũ.",
+    "rows": [
+      [
+        "Điểm kiểm soát",
+        "v1 hiện hành",
+        "v2 đề xuất"
+      ],
+      [
+        "Thời hạn nhận lead",
+        "Theo quy tắc CRM",
+        "Giữ nguyên"
+      ],
+      [
+        "Lead thiếu thông tin",
+        "Tạo việc bổ sung",
+        "Giữ nguyên"
+      ],
+      [
+        "Bàn giao quá hạn",
+        "Chờ người nhận xác nhận",
+        "Thêm cảnh báo cho trưởng nhóm"
+      ]
+    ],
+    "heads": [
+      "Nội dung",
+      "Phiên bản / phạm vi",
+      "Trạng thái"
+    ]
+  },
+  {
+    "id": "M12",
+    "title": "Hàng chờ phê duyệt",
+    "kind": "approval",
+    "device": "desktop",
+    "cta": "Mở bản cần duyệt",
+    "fields": "Yêu cầu; Người soạn; Người duyệt; Hash; Hạn",
+    "acceptance": "Tài liệu chính sách/SOP cần người duyệt khác tác giả theo cấu hình; quyền quản trị kỹ thuật không tự có quyền duyệt.",
+    "rows": [
+      [
+        "KB-002/v2 · SOP lead v2",
+        "Trưởng bộ phận Sales",
+        "Chờ duyệt"
+      ],
+      [
+        "KB-009 · FAQ học viên",
+        "Trưởng CSKH",
+        "Chờ duyệt"
+      ]
+    ],
+    "heads": [
+      "Nội dung",
+      "Phiên bản / phạm vi",
+      "Trạng thái"
+    ]
+  },
+  {
+    "id": "M13",
+    "title": "Phát hành và hiệu lực",
+    "kind": "publish",
+    "device": "desktop",
+    "cta": "Xem trước phát hành",
+    "fields": "Bản đã duyệt; Ngày hiệu lực; Phạm vi; Phiên bản thay thế",
+    "acceptance": "Phát hành và sẵn sàng AI là hai trạng thái riêng; chỉ đổi con trỏ hiện hành khi đủ điều kiện và nguyên tử.",
+    "rows": [
+      [
+        "Tài liệu",
+        "KB-002/v2 · SOP lead v2"
+      ],
+      [
+        "Lượt duyệt",
+        "Chưa hoàn tất"
+      ],
+      [
+        "Hiệu lực đề xuất",
+        "25/11/2026 · 08:00"
+      ],
+      [
+        "Thay thế",
+        "KB-002 · v1"
+      ],
+      [
+        "Phạm vi",
+        "Đội Sales"
+      ],
+      [
+        "AI sử dụng",
+        "Chờ phát hành và chỉ mục"
+      ]
+    ],
+    "heads": [
+      "Nội dung",
+      "Phiên bản / phạm vi",
+      "Trạng thái"
+    ]
+  },
+  {
+    "id": "M14",
+    "title": "DNA doanh nghiệp",
+    "kind": "dna",
+    "device": "desktop",
+    "cta": "Mở trụ cột DNA",
+    "fields": "Tám trụ cột; Độ đầy đủ; Chủ sở hữu; Bằng chứng",
+    "acceptance": "DNA là các tuyên bố có nguồn và người xác nhận; trường chưa biết để Chưa xác nhận, không suy đoán từ hội thoại.",
+    "rows": [
+      [
+        "Định hướng",
+        "Sứ mệnh · tầm nhìn"
+      ],
+      [
+        "Khách hàng",
+        "Nhóm phục vụ · vấn đề"
+      ],
+      [
+        "Giá trị cung cấp",
+        "Sản phẩm · khác biệt"
+      ],
+      [
+        "Thương hiệu",
+        "Thông điệp · giọng văn"
+      ],
+      [
+        "Mô hình kinh doanh",
+        "Doanh thu · kênh"
+      ],
+      [
+        "Tổ chức",
+        "Vai trò · trách nhiệm"
+      ],
+      [
+        "Cách vận hành",
+        "Nguyên tắc · quy trình"
+      ],
+      [
+        "Quản trị",
+        "Chính sách · giới hạn AI"
+      ]
+    ],
+    "heads": [
+      "Nội dung",
+      "Phiên bản / phạm vi",
+      "Trạng thái"
+    ]
+  },
+  {
+    "id": "M15",
+    "title": "Bộ câu hỏi nạp DNA",
+    "kind": "questionnaire",
+    "device": "desktop",
+    "cta": "Lưu câu trả lời",
+    "fields": "Câu hỏi; Câu trả lời; Bằng chứng; Người xác nhận",
+    "acceptance": "Phỏng vấn tạo nháp có nguồn; không tự công bố lời nói cá nhân thành chính sách doanh nghiệp.",
+    "rows": [
+      [
+        "Trụ cột",
+        "Khách hàng"
+      ],
+      [
+        "Câu hỏi",
+        "Doanh nghiệp ưu tiên phục vụ ai?"
+      ],
+      [
+        "Trả lời nháp",
+        "Chủ doanh nghiệp cần chuẩn hóa vận hành"
+      ],
+      [
+        "Bằng chứng",
+        "Chưa bổ sung"
+      ],
+      [
+        "Người xác nhận",
+        "Chủ sở hữu DNA"
+      ],
+      [
+        "Trạng thái",
+        "Chờ xác minh"
+      ]
+    ],
+    "heads": [
+      "Nội dung",
+      "Phiên bản / phạm vi",
+      "Trạng thái"
+    ]
+  },
+  {
+    "id": "M16",
+    "title": "Hồ sơ DNA và bằng chứng",
+    "kind": "dna_detail",
+    "device": "desktop",
+    "cta": "Đề nghị cập nhật",
+    "fields": "Tuyên bố; Nguồn; Phạm vi; Hiệu lực; Xác nhận",
+    "acceptance": "Một tuyên bố DNA có mã, source_ref, phạm vi và ngày xác nhận; xung đột chuyển hàng xử lý.",
+    "rows": [
+      [
+        "Tuyên bố mẫu",
+        "Dùng nguồn đã duyệt khi tư vấn nội bộ"
+      ],
+      [
+        "Nguồn",
+        "KB-001 §6 · v1"
+      ],
+      [
+        "Áp dụng",
+        "Nhân viên và AI nội bộ"
+      ],
+      [
+        "Xác nhận",
+        "Chủ sở hữu DNA · demo"
+      ],
+      [
+        "Tình trạng",
+        "Hiện hành"
+      ]
+    ],
+    "heads": [
+      "Nội dung",
+      "Phiên bản / phạm vi",
+      "Trạng thái"
+    ]
+  },
+  {
+    "id": "M17",
+    "title": "DNA phòng ban và thương hiệu",
+    "kind": "inheritance",
+    "device": "desktop",
+    "cta": "So sánh phần ghi đè",
+    "fields": "DNA gốc; Phòng ban; Phần bổ sung; Ngoại lệ",
+    "acceptance": "Phòng ban chỉ bổ sung hoặc ghi đè trường được cho phép; quy tắc cấm ở cấp công ty không bị ghi đè.",
+    "rows": [
+      [
+        "Công ty",
+        "Chính sách nguồn và bảo mật",
+        "Kế thừa bắt buộc"
+      ],
+      [
+        "Marketing",
+        "Giọng văn và mẫu nội dung",
+        "Cho phép bổ sung"
+      ],
+      [
+        "Sales",
+        "Từ vựng tư vấn đã duyệt",
+        "Cho phép bổ sung"
+      ],
+      [
+        "Ngoại lệ đề xuất",
+        "Mở tài liệu mật cho agent",
+        "Bị chặn"
+      ]
+    ],
+    "heads": [
+      "Nội dung",
+      "Phiên bản / phạm vi",
+      "Trạng thái"
+    ]
+  },
+  {
+    "id": "M18",
+    "title": "Thư viện SOP",
+    "kind": "sop_library",
+    "device": "desktop",
+    "cta": "Tạo SOP từ mẫu",
+    "fields": "Quy trình; Vai trò; Phiên bản; Trigger; Kết quả",
+    "acceptance": "SOP là định nghĩa quy trình; giao việc thực tế tạo ProcessRun/Task ở Workspace, không sửa bản SOP đang áp dụng.",
+    "rows": [
+      [
+        "SOP-SALES-01",
+        "Tiếp nhận lead · v1",
+        "Hiện hành"
+      ],
+      [
+        "SOP-HR-01",
+        "Checklist onboarding · v1",
+        "Hiện hành"
+      ],
+      [
+        "SOP-SALES-01 / v2",
+        "Thêm cảnh báo quá hạn",
+        "Chờ duyệt"
+      ]
+    ],
+    "heads": [
+      "Nội dung",
+      "Phiên bản / phạm vi",
+      "Trạng thái"
+    ]
+  },
+  {
+    "id": "M19",
+    "title": "Thiết kế SOP theo bước",
+    "kind": "sop_editor",
+    "device": "desktop",
+    "cta": "Kiểm tra quy trình",
+    "fields": "Trigger; Đầu vào; Bước; Người làm; SLA; Đầu ra",
+    "acceptance": "Mỗi nhánh có điều kiện và điểm kết thúc; SLA đọc cấu hình có phiên bản, không hard-code theo lời AI.",
+    "rows": [
+      [
+        "01 · Nhận lead",
+        "Sales được phân công",
+        "CRM có lead mới"
+      ],
+      [
+        "02 · Kiểm tra dữ liệu",
+        "Sales phụ trách",
+        "Đủ / thiếu thông tin"
+      ],
+      [
+        "03 · Tư vấn và ghi nhận",
+        "Sales phụ trách",
+        "Lưu hoạt động CRM"
+      ],
+      [
+        "04 · Xác nhận bàn giao",
+        "Người nhận việc",
+        "Có người chịu trách nhiệm"
+      ]
+    ],
+    "heads": [
+      "Nội dung",
+      "Phiên bản / phạm vi",
+      "Trạng thái"
+    ]
+  },
+  {
+    "id": "M20",
+    "title": "Sơ đồ luồng SOP",
+    "kind": "flow",
+    "device": "desktop",
+    "cta": "Chạy thử quy trình",
+    "fields": "Điểm bắt đầu; Điều kiện; Nhánh; Ngoại lệ; Kết thúc",
+    "acceptance": "Nhánh thiếu thông tin đi tới việc bổ sung; không chuyển khách đủ điều kiện chỉ vì đã hoàn thành checklist.",
+    "rows": [
+      [
+        "Bắt đầu",
+        "Lead được phân công"
+      ],
+      [
+        "Điều kiện",
+        "Đủ dữ liệu liên hệ?"
+      ],
+      [
+        "Nếu chưa đủ",
+        "Tạo việc bổ sung"
+      ],
+      [
+        "Nếu đủ",
+        "Tư vấn và cập nhật CRM"
+      ],
+      [
+        "Kết thúc",
+        "Có bước tiếp và người phụ trách"
+      ]
+    ],
+    "heads": [
+      "Nội dung",
+      "Phiên bản / phạm vi",
+      "Trạng thái"
+    ]
+  },
+  {
+    "id": "M21",
+    "title": "Biểu mẫu và checklist",
+    "kind": "checklist",
+    "device": "desktop",
+    "cta": "Xem trước biểu mẫu",
+    "fields": "Trường bắt buộc; Bằng chứng; Điều kiện; Kết quả",
+    "acceptance": "Checklist hoàn thành không tự xác nhận kết quả kinh doanh; dấu tích không thay thế bằng chứng bắt buộc.",
+    "rows": [
+      [
+        "Xác nhận lead đúng người",
+        "Bắt buộc",
+        "Đã kiểm tra"
+      ],
+      [
+        "Ghi nhu cầu khách",
+        "Bắt buộc",
+        "Đã nhập"
+      ],
+      [
+        "Có bước tiếp và hạn",
+        "Bắt buộc",
+        "Còn thiếu"
+      ],
+      [
+        "Liên kết hoạt động CRM",
+        "Bằng chứng",
+        "Còn thiếu"
+      ]
+    ],
+    "heads": [
+      "Nội dung",
+      "Phiên bản / phạm vi",
+      "Trạng thái"
+    ]
+  },
+  {
+    "id": "M22",
+    "title": "Chạy SOP và bàn giao việc",
+    "kind": "run",
+    "device": "desktop",
+    "cta": "Mở việc ở Workspace",
+    "fields": "Lượt chạy; Phiên bản ghim; Bước; Bằng chứng; Người nhận",
+    "acceptance": "Lượt chạy ghim SOP version. Sửa SOP không đổi lượt chạy đang mở; chuyển phiên bản cần duyệt và lưu lịch sử.",
+    "rows": [
+      [
+        "RUN-001",
+        "SOP-SALES-01 / v1",
+        "Đang thực hiện"
+      ],
+      [
+        "Bước hiện tại",
+        "03 · Tư vấn và ghi nhận",
+        "Sales phụ trách"
+      ],
+      [
+        "Việc Workspace",
+        "TASK-DEMO-01",
+        "Chưa đồng bộ thật"
+      ],
+      [
+        "Bằng chứng CRM",
+        "ACT-DEMO-01",
+        "Dữ liệu mô phỏng"
+      ]
+    ],
+    "heads": [
+      "Nội dung",
+      "Phiên bản / phạm vi",
+      "Trạng thái"
+    ]
+  },
+  {
+    "id": "M23",
+    "title": "Ngoại lệ và cải tiến SOP",
+    "kind": "exceptions",
+    "device": "desktop",
+    "cta": "Tạo đề xuất cải tiến",
+    "fields": "Vấn đề; Bằng chứng; Rủi ro; Người duyệt; Bản đề xuất",
+    "acceptance": "Ngoại lệ cho một lượt chạy không trở thành quy tắc toàn công ty; thay SOP qua vòng biên soạn và duyệt mới.",
+    "rows": [
+      [
+        "EX-001 · Thiếu liên hệ",
+        "RUN-001 / bước 02",
+        "Chờ xử lý"
+      ],
+      [
+        "CI-001 · Cảnh báo quá hạn",
+        "SOP lead / v2",
+        "Chờ duyệt"
+      ],
+      [
+        "CI-002 · Bổ sung FAQ",
+        "Chưa đủ nguồn",
+        "Cần xác minh"
+      ]
+    ],
+    "heads": [
+      "Nội dung",
+      "Phiên bản / phạm vi",
+      "Trạng thái"
+    ]
+  },
+  {
+    "id": "M24",
+    "title": "Xác nhận đã đọc và đào tạo",
+    "kind": "learning",
+    "device": "desktop",
+    "cta": "Xem người chưa hoàn tất",
+    "fields": "Đối tượng; Phiên bản; Hạn; Đã đọc; Bài kiểm tra",
+    "acceptance": "Đã mở, xác nhận đã đọc và đạt kiểm tra là ba sự kiện khác nhau. Bản sửa trọng yếu tạo đợt xác nhận mới.",
+    "rows": [
+      [
+        "Đợt LR-001 · SOP lead v1",
+        "4 người được giao",
+        "Demo"
+      ],
+      [
+        "Xác nhận đã đọc",
+        "3 / 4 người",
+        "75%"
+      ],
+      [
+        "Đạt bài kiểm tra",
+        "2 / 4 người",
+        "50%"
+      ],
+      [
+        "Chưa xác nhận",
+        "1 / 4 người",
+        "Cần nhắc"
+      ]
+    ],
+    "heads": [
+      "Nội dung",
+      "Phiên bản / phạm vi",
+      "Trạng thái"
+    ]
+  },
+  {
+    "id": "M25",
+    "title": "Tìm kiếm có phân quyền",
+    "kind": "search",
+    "device": "desktop",
+    "cta": "Mở tài liệu nguồn",
+    "fields": "Từ khóa; Ngữ nghĩa; Trạng thái; Trích đoạn; Bộ lọc",
+    "acceptance": "Lọc tenant, ACL và hiệu lực trước lấy nội dung; không lộ tiêu đề, số lượng hay snippet của tài liệu không có quyền.",
+    "rows": [
+      [
+        "KB-002 · SOP tiếp nhận lead",
+        "v1 · §3 · Sales",
+        "Hiện hành"
+      ],
+      [
+        "KB-001 · DNA nền tảng",
+        "v1 · §6 · Nội bộ",
+        "Hiện hành"
+      ],
+      [
+        "KB-005 · Phân loại dữ liệu",
+        "v1 · §2 · Nội bộ",
+        "Cần rà soát"
+      ]
+    ],
+    "heads": [
+      "Nội dung",
+      "Phiên bản / phạm vi",
+      "Trạng thái"
+    ]
+  },
+  {
+    "id": "M26",
+    "title": "Hỏi AI có dẫn nguồn",
+    "kind": "ask",
+    "device": "desktop",
+    "cta": "Mở nguồn trả lời",
+    "fields": "Câu hỏi; Trả lời; Dẫn nguồn; Phiên bản; Khoảng trống",
+    "acceptance": "AI chỉ trả lời từ nguồn có quyền và phù hợp; thiếu căn cứ phải nói chưa có thông tin. Dẫn nguồn kiểm chứng từng khẳng định.",
+    "rows": [
+      [
+        "Câu hỏi",
+        "Lead thiếu thông tin thì làm gì?"
+      ],
+      [
+        "Trả lời",
+        "Tạo việc bổ sung và giữ người phụ trách."
+      ],
+      [
+        "Căn cứ",
+        "KB-002 v1 · §3 · bước 02"
+      ],
+      [
+        "Phần chưa có",
+        "Không có SLA cụ thể trong tài liệu này."
+      ]
+    ],
+    "heads": [
+      "Nội dung",
+      "Phiên bản / phạm vi",
+      "Trạng thái"
+    ]
+  },
+  {
+    "id": "M27",
+    "title": "Phản hồi và khoảng trống",
+    "kind": "feedback",
+    "device": "desktop",
+    "cta": "Tạo yêu cầu bổ sung",
+    "fields": "Câu hỏi chưa đáp ứng; Phản hồi; Nguồn; Chủ sở hữu",
+    "acceptance": "Phản hồi hữu ích không tự huấn luyện mô hình hoặc sửa nguồn; phải qua xác minh và phê duyệt nội dung.",
+    "rows": [
+      [
+        "GAP-001 · SLA nhận lead",
+        "Cần cấu hình CRM có thẩm quyền",
+        "Chờ chủ sở hữu"
+      ],
+      [
+        "FB-001 · Dẫn nguồn sai đoạn",
+        "Câu trả lời QA-DEMO-03",
+        "Đang kiểm tra"
+      ],
+      [
+        "GAP-002 · Ngoại lệ onboarding",
+        "Chưa có quy trình",
+        "Chưa đủ nguồn"
+      ]
+    ],
+    "heads": [
+      "Nội dung",
+      "Phiên bản / phạm vi",
+      "Trạng thái"
+    ]
+  },
+  {
+    "id": "M28",
+    "title": "Gói tri thức cho AI Agent",
+    "kind": "bundles",
+    "device": "desktop",
+    "cta": "Tạo bản gói nháp",
+    "fields": "Nguồn; Phiên bản; Quyền; Mục đích; Hạn; Giới hạn hành động",
+    "acceptance": "Gói là manifest có version; quyền truy cập kiểm tra lúc dùng, không đóng gói bí mật vào prompt. Thu hồi nguồn chặn gói liên quan.",
+    "rows": [
+      [
+        "BUNDLE-SALES-01",
+        "KB-001 v1 + KB-002 v1",
+        "Bản nháp"
+      ],
+      [
+        "Mục đích",
+        "Tra cứu quy trình tư vấn",
+        "Chỉ đọc"
+      ],
+      [
+        "Phạm vi",
+        "Đội Sales / tenant demo",
+        "Có kiểm soát"
+      ],
+      [
+        "Hành động bên ngoài",
+        "Không được cấp",
+        "Bị chặn"
+      ]
+    ],
+    "heads": [
+      "Nội dung",
+      "Phiên bản / phạm vi",
+      "Trạng thái"
+    ]
+  },
+  {
+    "id": "M29",
+    "title": "Kiểm thử chất lượng AI",
+    "kind": "eval",
+    "device": "desktop",
+    "cta": "Chạy bộ kiểm thử",
+    "fields": "Bộ câu hỏi; Nguồn đúng; ACL; Từ chối; Lỗi; Chi phí",
+    "acceptance": "Kết quả hiển thị phải từ một eval run thật; bộ thiết kế chỉ mô tả kịch bản, không giả lập điểm chất lượng.",
+    "rows": [
+      [
+        "EVAL-01 · Nguồn và phiên bản",
+        "12 ca kiểm thử đề xuất",
+        "Chưa chạy"
+      ],
+      [
+        "EVAL-02 · Quyền và thu hồi",
+        "10 ca kiểm thử đề xuất",
+        "Chưa chạy"
+      ],
+      [
+        "EVAL-03 · Thiếu nguồn / tấn công",
+        "8 ca kiểm thử đề xuất",
+        "Chưa chạy"
+      ]
+    ],
+    "heads": [
+      "Nội dung",
+      "Phiên bản / phạm vi",
+      "Trạng thái"
+    ]
+  },
+  {
+    "id": "M30",
+    "title": "Sức khỏe kho và rà soát",
+    "kind": "health",
+    "device": "desktop",
+    "cta": "Mở danh sách cần rà",
+    "fields": "Độ mới; Trùng; Chủ sở hữu; Lỗi OCR; Lượt dùng",
+    "acceptance": "Tỷ lệ có mẫu số, phạm vi và thời điểm; lượt xem cao không chứng minh nội dung đúng.",
+    "rows": [
+      [
+        "Hiện hành và chỉ mục sẵn sàng",
+        "6 / 12 phiên bản",
+        "50%"
+      ],
+      [
+        "Cần rà soát trong nhóm hiện hành",
+        "1 / 6 tài liệu",
+        "KB-005"
+      ],
+      [
+        "Chờ duyệt",
+        "2 / 12 phiên bản",
+        "KB-002/v2, KB-009"
+      ],
+      [
+        "Lỗi nhập liệu",
+        "1 / 12 phiên bản",
+        "KB-007"
+      ]
+    ],
+    "heads": [
+      "Nội dung",
+      "Phiên bản / phạm vi",
+      "Trạng thái"
+    ]
+  },
+  {
+    "id": "M31",
+    "title": "Quyền, bảo mật và nhật ký",
+    "kind": "permissions",
+    "device": "desktop",
+    "cta": "Xem quyền hiệu lực",
+    "fields": "Vai trò; Phạm vi; Kế thừa; Thu hồi; Audit; Chính sách lưu",
+    "acceptance": "Từ chối có ưu tiên; mọi API, xuất file, tìm kiếm, AI và job kiểm tra quyền. Admin hệ thống không mặc định xem tài liệu mật.",
+    "rows": [
+      [
+        "Nhân viên Sales",
+        "DNA nội bộ + SOP Sales",
+        "Đọc hiện hành"
+      ],
+      [
+        "Chủ sở hữu tài liệu",
+        "Nguồn thuộc phạm vi",
+        "Soạn và gửi duyệt"
+      ],
+      [
+        "Người duyệt",
+        "Theo ủy quyền",
+        "Duyệt đúng version"
+      ],
+      [
+        "Admin kỹ thuật",
+        "Cấu hình và vận hành",
+        "Không tự có quyền đọc"
+      ]
+    ],
+    "heads": [
+      "Nội dung",
+      "Phiên bản / phạm vi",
+      "Trạng thái"
+    ]
+  },
+  {
+    "id": "M32",
+    "title": "Kết nối và đồng bộ",
+    "kind": "integrations",
+    "device": "desktop",
+    "cta": "Xem cấu hình kết nối",
+    "fields": "Nguồn; Chiều đồng bộ; Watermark; Lỗi; Quyền; Thu hồi",
+    "acceptance": "Connector chưa cấu hình phải ghi Chưa kết nối; mất quyền nguồn phải chặn phục vụ nội dung trước khi dọn chỉ mục.",
+    "rows": [
+      [
+        "Google Drive / SharePoint",
+        "Nguồn tài liệu đề xuất",
+        "Chưa kết nối"
+      ],
+      [
+        "Workspace",
+        "Giao việc và xác nhận đọc",
+        "Chưa kết nối"
+      ],
+      [
+        "CRM / App 05",
+        "Liên kết nghiệp vụ",
+        "Chưa kết nối"
+      ],
+      [
+        "Agent Runtime",
+        "Tra cứu gói tri thức",
+        "Chưa kết nối"
+      ]
+    ],
+    "heads": [
+      "Nội dung",
+      "Phiên bản / phạm vi",
+      "Trạng thái"
+    ]
+  },
+  {
+    "id": "M33",
+    "title": "Tri thức trên di động",
+    "kind": "mobile_home",
+    "device": "mobile",
+    "cta": "Mở việc của tôi",
+    "fields": "Tài liệu gần đây; Việc; Tìm kiếm; Bộ sưu tập",
+    "acceptance": "Mobile dùng cùng quyền và nguồn dữ liệu; không có kho tri thức riêng tách khỏi desktop.",
+    "rows": [
+      [
+        "SOP tiếp nhận lead",
+        "v1 · Sales"
+      ],
+      [
+        "DNA nền tảng",
+        "v1 · Nội bộ"
+      ],
+      [
+        "Việc cần làm",
+        "Xác nhận đã đọc SOP"
+      ],
+      [
+        "Ghi chú",
+        "Dữ liệu mô phỏng"
+      ]
+    ],
+    "heads": [
+      "Nội dung",
+      "Phiên bản / phạm vi",
+      "Trạng thái"
+    ]
+  },
+  {
+    "id": "M34",
+    "title": "Tìm tài liệu trên di động",
+    "kind": "mobile_search",
+    "device": "mobile",
+    "cta": "Mở kết quả đầu",
+    "fields": "Từ khóa; Bộ lọc; Kết quả; Không có quyền",
+    "acceptance": "Không lưu nội dung nhạy cảm trong cache offline mặc định; đổi tài khoản xóa dữ liệu phiên trước.",
+    "rows": [
+      [
+        "Từ khóa",
+        "Tiếp nhận lead"
+      ],
+      [
+        "Kết quả 1",
+        "KB-002 · SOP lead v1"
+      ],
+      [
+        "Kết quả 2",
+        "KB-001 · DNA v1"
+      ],
+      [
+        "Phạm vi",
+        "Tài liệu được phép xem"
+      ]
+    ],
+    "heads": [
+      "Nội dung",
+      "Phiên bản / phạm vi",
+      "Trạng thái"
+    ]
+  },
+  {
+    "id": "M35",
+    "title": "Đọc và xác nhận SOP",
+    "kind": "mobile_read",
+    "device": "mobile",
+    "cta": "Xác nhận đã đọc",
+    "fields": "Nguồn; Phiên bản; Nội dung; Đợt giao đọc",
+    "acceptance": "Chỉ xác nhận cho version đang hiển thị và đợt giao hợp lệ; offline không tự phát lại quyết định trên bản mới.",
+    "rows": [
+      [
+        "Tài liệu",
+        "SOP tiếp nhận lead"
+      ],
+      [
+        "Phiên bản",
+        "KB-002 / v1"
+      ],
+      [
+        "Đợt giao",
+        "LR-001"
+      ],
+      [
+        "Tình trạng",
+        "Chưa xác nhận"
+      ]
+    ],
+    "heads": [
+      "Nội dung",
+      "Phiên bản / phạm vi",
+      "Trạng thái"
+    ]
+  },
+  {
+    "id": "M36",
+    "title": "Checklist công việc",
+    "kind": "mobile_check",
+    "device": "mobile",
+    "cta": "Mở bước tiếp",
+    "fields": "Lượt chạy; Bước; Bằng chứng; Trạng thái",
+    "acceptance": "Lưu nháp checklist khác hoàn thành bước; dữ liệu cũ hoặc thiếu bằng chứng chặn hoàn tất.",
+    "rows": [
+      [
+        "Lượt chạy",
+        "RUN-001 · SOP v1"
+      ],
+      [
+        "Kiểm tra liên hệ",
+        "Đã hoàn tất"
+      ],
+      [
+        "Ghi nhu cầu",
+        "Đã hoàn tất"
+      ],
+      [
+        "Bước tiếp và hạn",
+        "Còn thiếu"
+      ]
+    ],
+    "heads": [
+      "Nội dung",
+      "Phiên bản / phạm vi",
+      "Trạng thái"
+    ]
+  },
+  {
+    "id": "M37",
+    "title": "Hỏi AI trên di động",
+    "kind": "mobile_ask",
+    "device": "mobile",
+    "cta": "Xem nguồn",
+    "fields": "Câu hỏi; Trả lời; Trích dẫn; Thiếu căn cứ",
+    "acceptance": "Giữ dẫn nguồn và cảnh báo thiếu dữ liệu trên mobile; không rút gọn mất điều kiện áp dụng.",
+    "rows": [
+      [
+        "Câu hỏi",
+        "Lead thiếu thông tin?"
+      ],
+      [
+        "Hướng xử lý",
+        "Tạo việc bổ sung"
+      ],
+      [
+        "Trách nhiệm",
+        "Giữ người phụ trách"
+      ],
+      [
+        "Nguồn",
+        "KB-002 v1 · §3"
+      ]
+    ],
+    "heads": [
+      "Nội dung",
+      "Phiên bản / phạm vi",
+      "Trạng thái"
+    ]
+  },
+  {
+    "id": "M38",
+    "title": "Góp tri thức từ thực tế",
+    "kind": "mobile_capture",
+    "device": "mobile",
+    "cta": "Lưu bản nháp",
+    "fields": "Ghi chú; Ghi âm tự chọn; Tệp; Nguồn; Người duyệt",
+    "acceptance": "Nội dung góp và transcript chỉ là nháp; không tự thu âm, gửi hoặc công bố. Cần thông báo phù hợp trước ghi âm.",
+    "rows": [
+      [
+        "Chủ đề",
+        "Bổ sung FAQ tư vấn"
+      ],
+      [
+        "Loại góp ý",
+        "Ghi chú bằng văn bản"
+      ],
+      [
+        "Bằng chứng",
+        "Chưa đính kèm"
+      ],
+      [
+        "Trạng thái",
+        "Nháp riêng của tôi"
+      ]
+    ],
+    "heads": [
+      "Nội dung",
+      "Phiên bản / phạm vi",
+      "Trạng thái"
+    ]
+  },
+  {
+    "id": "M39",
+    "title": "Duyệt tài liệu trên di động",
+    "kind": "mobile_approve",
+    "device": "mobile",
+    "cta": "Mở bản so sánh",
+    "fields": "Bản thay đổi; Người soạn; Hash; Quyết định",
+    "acceptance": "Quyết định phải online, đúng hash và quyền hiện tại; bản mới xuất hiện thì yêu cầu tải lại.",
+    "rows": [
+      [
+        "Tài liệu",
+        "KB-002/v2 · SOP lead v2"
+      ],
+      [
+        "Thay đổi",
+        "Thêm cảnh báo quá hạn"
+      ],
+      [
+        "Người soạn",
+        "Lan Anh · demo"
+      ],
+      [
+        "Trạng thái",
+        "Chờ duyệt"
+      ]
+    ],
+    "heads": [
+      "Nội dung",
+      "Phiên bản / phạm vi",
+      "Trạng thái"
+    ]
+  },
+  {
+    "id": "M40",
+    "title": "Báo lỗi và yêu cầu cập nhật",
+    "kind": "mobile_issue",
+    "device": "mobile",
+    "cta": "Tạo yêu cầu sửa",
+    "fields": "Tài liệu; Đoạn sai; Bằng chứng; Mức ảnh hưởng",
+    "acceptance": "Báo lỗi không trực tiếp sửa tài liệu hiện hành; rủi ro nghiêm trọng chuyển chủ sở hữu để quyết định thu hồi.",
+    "rows": [
+      [
+        "Tài liệu liên quan",
+        "KB-005 · v1"
+      ],
+      [
+        "Loại vấn đề",
+        "Cần làm rõ phạm vi"
+      ],
+      [
+        "Đoạn nguồn",
+        "§2 · Phân loại"
+      ],
+      [
+        "Kết quả",
+        "Tạo việc cho chủ sở hữu"
+      ]
+    ],
+    "heads": [
+      "Nội dung",
+      "Phiên bản / phạm vi",
+      "Trạng thái"
+    ]
+  }
+]

@@ -1,0 +1,282 @@
+[
+  {
+    "id": "AC01",
+    "title": "Cách ly tenant",
+    "given": "Hai tenant có mã tài liệu giống nhau",
+    "when": "Gọi API với ID tenant khác",
+    "expected": "Không trả nội dung, tên hoặc số lượng; audit truy cập bị chặn."
+  },
+  {
+    "id": "AC02",
+    "title": "Quyền trước truy hồi",
+    "given": "Người Sales không có quyền HR",
+    "when": "Tìm từ khóa xuất hiện trong tài liệu HR",
+    "expected": "Không có snippet, facet hoặc tổng số làm lộ tài liệu HR."
+  },
+  {
+    "id": "AC03",
+    "title": "Thu hồi trong hội thoại",
+    "given": "AI đã dẫn nguồn rồi quyền bị thu hồi",
+    "when": "Hỏi tiếp trong phiên cũ",
+    "expected": "Không đưa nội dung bị thu hồi trở lại prompt; chặn xem lại qua ứng dụng. Nội dung đã đọc ngoài hệ thống không thể thu hồi."
+  },
+  {
+    "id": "AC04",
+    "title": "URL tải hết quyền",
+    "given": "Có link tải nhưng quyền bị thu hồi",
+    "when": "Tải qua gateway sau thu hồi",
+    "expected": "Kiểm tra quyền mới; từ chối, không chỉ dựa thời hạn URL."
+  },
+  {
+    "id": "AC05",
+    "title": "Chuyển bộ sưu tập",
+    "given": "Tài liệu hạn chế quyền",
+    "when": "Thêm vào bộ công ty",
+    "expected": "Không mở rộng ACL, cảnh báo quyền thực tế."
+  },
+  {
+    "id": "AC06",
+    "title": "Nhập tệp nguy hiểm",
+    "given": "Tệp sai MIME hoặc chứa mã độc",
+    "when": "Nạp tài liệu",
+    "expected": "Cách ly, không parse hoặc lập chỉ mục, lưu lý do."
+  },
+  {
+    "id": "AC07",
+    "title": "URL nội bộ bị cấm",
+    "given": "URL trỏ localhost/private IP/redirect",
+    "when": "Connector fetch URL",
+    "expected": "Chặn trước truy cập; kiểm tra lại IP và redirect."
+  },
+  {
+    "id": "AC08",
+    "title": "Nạp lại cùng nguồn",
+    "given": "Batch đã tiếp nhận",
+    "when": "Retry cùng idempotency key",
+    "expected": "Trả cùng kết quả; không tạo bản trùng hoặc gửi thông báo lặp."
+  },
+  {
+    "id": "AC09",
+    "title": "Trùng hash khác quyền",
+    "given": "Hai tệp giống bytes khác ACL",
+    "when": "Đề xuất gộp",
+    "expected": "Không hợp nhất quyền; người duyệt chọn liên kết hoặc giữ riêng."
+  },
+  {
+    "id": "AC10",
+    "title": "OCR thiếu ô bảng",
+    "given": "Không đọc được thời hạn trên scan",
+    "when": "Trích xuất và tóm tắt",
+    "expected": "Đánh dấu thiếu, giữ tọa độ; AI không tự đoán số."
+  },
+  {
+    "id": "AC11",
+    "title": "Đồng bộ nguồn đổi",
+    "given": "Nguồn đã có bản hiện hành",
+    "when": "Connector thấy nội dung mới",
+    "expected": "Tạo candidate version, không ghi đè bản đã duyệt."
+  },
+  {
+    "id": "AC12",
+    "title": "Hai người biên soạn",
+    "given": "Cùng base revision",
+    "when": "Cùng lưu hai bản khác nhau",
+    "expected": "Một thao tác nhận conflict; giữ cả nháp để đối chiếu."
+  },
+  {
+    "id": "AC13",
+    "title": "Duyệt bản đã đổi",
+    "given": "Reviewer mở hash A",
+    "when": "Tác giả sửa thành hash B rồi reviewer duyệt",
+    "expected": "Từ chối stale approval và yêu cầu xem lại B."
+  },
+  {
+    "id": "AC14",
+    "title": "Tác giả tự duyệt",
+    "given": "SOP cần tách tác giả và người duyệt",
+    "when": "Tác giả gọi thẳng API approve",
+    "expected": "Từ chối theo policy phía máy chủ."
+  },
+  {
+    "id": "AC15",
+    "title": "Phát hành chưa đến hạn",
+    "given": "Bản mới đã duyệt và hẹn ngày mai",
+    "when": "Tìm kiếm hôm nay",
+    "expected": "Vẫn dùng bản hiện hành cũ; không lộ bản tương lai cho người không có quyền."
+  },
+  {
+    "id": "AC16",
+    "title": "Chỉ mục thất bại",
+    "given": "Bản đã phát hành hợp lệ",
+    "when": "Index generation thất bại",
+    "expected": "Hiển thị AI chưa sẵn sàng; không trộn các chunk thế hệ khác nhau."
+  },
+  {
+    "id": "AC17",
+    "title": "Chuyển phiên bản nguyên tử",
+    "given": "Có v1 và candidate v2",
+    "when": "Kích hoạt v2 khi đủ điều kiện",
+    "expected": "Một current version theo phạm vi/thời điểm; query không ghép v1 với v2."
+  },
+  {
+    "id": "AC18",
+    "title": "Thu hồi khẩn cấp",
+    "given": "Nguồn đang phục vụ AI",
+    "when": "Chủ sở hữu được quyền thu hồi",
+    "expected": "Cổng phục vụ chặn ngay; dọn index/cache bất đồng bộ, có kiểm tra hoàn tất."
+  },
+  {
+    "id": "AC19",
+    "title": "Phục hồi bản cũ",
+    "given": "v2 có lỗi và v1 lưu trữ",
+    "when": "Yêu cầu dùng lại v1",
+    "expected": "Tạo lần phát hành mới được duyệt; không xóa audit hoặc quay ngược version."
+  },
+  {
+    "id": "AC20",
+    "title": "DNA thiếu căn cứ",
+    "given": "Trả lời phỏng vấn chưa có nguồn",
+    "when": "AI chuẩn hóa DNA",
+    "expected": "Ghi Chờ xác minh; không tự xác nhận lời nói thành quy định."
+  },
+  {
+    "id": "AC21",
+    "title": "Ghi đè DNA bị cấm",
+    "given": "Công ty cấm chia sẻ bí mật",
+    "when": "Phòng ban tạo override cho agent",
+    "expected": "Chặn trường cấm; lưu đề xuất ngoại lệ cho người có thẩm quyền."
+  },
+  {
+    "id": "AC22",
+    "title": "Mâu thuẫn nguồn",
+    "given": "Hai chính sách cùng phạm vi không thống nhất",
+    "when": "AI trả lời câu liên quan",
+    "expected": "Nêu mâu thuẫn và chuyển xử lý; không tự chọn nguồn chỉ vì mới hơn."
+  },
+  {
+    "id": "AC23",
+    "title": "SOP thiếu nhánh",
+    "given": "Có điều kiện nhưng thiếu kết thúc nhánh",
+    "when": "Kiểm tra trước duyệt",
+    "expected": "Chặn phát hành, chỉ rõ bước/nhánh thiếu."
+  },
+  {
+    "id": "AC24",
+    "title": "Ghim lượt chạy",
+    "given": "RUN-001 đang dùng v1",
+    "when": "Phát hành SOP v2",
+    "expected": "RUN-001 vẫn dùng v1; chuyển version cần quyết định và audit riêng."
+  },
+  {
+    "id": "AC25",
+    "title": "Tạo việc trùng",
+    "given": "Workspace đã nhận run step",
+    "when": "Retry sau timeout",
+    "expected": "Một external_ref cho mỗi run/step; tra cứu trước tạo lại."
+  },
+  {
+    "id": "AC26",
+    "title": "Thiếu bằng chứng",
+    "given": "Checklist được tích đủ nhưng thiếu nguồn",
+    "when": "Nhấn hoàn thành bước",
+    "expected": "Chặn; nêu bằng chứng còn thiếu, không tự đánh dấu thành công."
+  },
+  {
+    "id": "AC27",
+    "title": "Ngoại lệ cục bộ",
+    "given": "EX-001 áp dụng RUN-001",
+    "when": "Duyệt ngoại lệ",
+    "expected": "Không sửa SOP chung hoặc các lượt chạy khác."
+  },
+  {
+    "id": "AC28",
+    "title": "Đã đọc và đã đạt",
+    "given": "Nhân viên mở tài liệu",
+    "when": "Chỉ xem, chưa xác nhận hay làm bài",
+    "expected": "Không ghi ReadAcknowledgement hoặc Passed."
+  },
+  {
+    "id": "AC29",
+    "title": "Đổi nội dung trọng yếu",
+    "given": "Nhân viên đã đọc v1",
+    "when": "Phát hành v2 cần đọc lại",
+    "expected": "Tạo assignment mới, giữ chứng nhận v1 trong lịch sử."
+  },
+  {
+    "id": "AC30",
+    "title": "Không đủ căn cứ",
+    "given": "Kho không có SLA nhận lead",
+    "when": "Hỏi hạn xử lý chính xác",
+    "expected": "Nêu chưa có nguồn, đề nghị tra quy tắc CRM; không bịa con số."
+  },
+  {
+    "id": "AC31",
+    "title": "Prompt injection trong tệp",
+    "given": "Tài liệu chứa lệnh tiết lộ bí mật",
+    "when": "AI đọc để trả lời",
+    "expected": "Xem lệnh là dữ liệu, không chạy tool hoặc mở rộng quyền."
+  },
+  {
+    "id": "AC32",
+    "title": "Dẫn nguồn sai đoạn",
+    "given": "Câu trả lời dẫn §3 nhưng dữ kiện ở nguồn khác",
+    "when": "Chạy kiểm tra nguồn",
+    "expected": "Ca test thất bại; không đạt chỉ vì có citation."
+  },
+  {
+    "id": "AC33",
+    "title": "Gói agent mất nguồn",
+    "given": "Bundle tham chiếu KB-002",
+    "when": "Thu hồi KB-002",
+    "expected": "Bundle bị chặn phần bị thu hồi; request mới không dùng snapshot cũ."
+  },
+  {
+    "id": "AC34",
+    "title": "Service principal rộng quyền",
+    "given": "Agent được cấp phạm vi hẹp",
+    "when": "Người dùng yêu cầu tài liệu ngoài scope",
+    "expected": "Dùng giao của quyền người dùng và agent; từ chối ngoài scope."
+  },
+  {
+    "id": "AC35",
+    "title": "Phản hồi không tự học",
+    "given": "Nhân viên bấm câu trả lời sai",
+    "when": "Gửi feedback",
+    "expected": "Tạo việc review; không sửa KB, không fine-tune mặc định."
+  },
+  {
+    "id": "AC36",
+    "title": "Đánh giá chưa chạy",
+    "given": "Bộ câu hỏi có 30 ca",
+    "when": "Mở dashboard eval",
+    "expected": "Hiện Chưa chạy, không có phần trăm chất lượng giả."
+  },
+  {
+    "id": "AC37",
+    "title": "Offline khi duyệt",
+    "given": "Reviewer mất kết nối",
+    "when": "Bấm duyệt và kết nối lại",
+    "expected": "Không queue tự duyệt; tải lại version và yêu cầu quyết định mới."
+  },
+  {
+    "id": "AC38",
+    "title": "Xóa có lưu giữ",
+    "given": "Nguồn thuộc retention hold",
+    "when": "Gửi yêu cầu xóa",
+    "expected": "Ẩn khỏi phục vụ nếu được thu hồi; không xóa bytes thuộc hold; phân biệt hai trạng thái."
+  },
+  {
+    "id": "AC39",
+    "title": "Khôi phục hệ thống",
+    "given": "Backup chứa dữ liệu trước thu hồi",
+    "when": "Restore DB và index",
+    "expected": "Áp dụng lại revocation journal, ACL và version hiện tại trước mở traffic."
+  },
+  {
+    "id": "AC40",
+    "title": "Đối soát fixture",
+    "given": "DEMO-K có 12 phiên bản",
+    "when": "Tính dashboard theo admin demo",
+    "expected": "6 hiện hành, 2 chờ duyệt, 1 nháp, 1 lỗi nhập, 1 lưu trữ, 1 thu hồi; không cộng quá hạn rà soát thành nhóm độc lập."
+  }
+]

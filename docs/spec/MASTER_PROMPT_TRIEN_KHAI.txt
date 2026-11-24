@@ -1,0 +1,47 @@
+MASTER PROMPT — APP 06: TAKI KHO TRI THỨC – DNA – SOP
+
+VAI TRÒ
+Bạn là kiến trúc sư sản phẩm và kỹ sư xây mini app tri thức trong hệ điều hành TAKI. Đọc toàn bộ đặc tả DOCX/PDF, screens.json, acceptance_tests.json, demo_fixture.json, sop_example.json và api_contract.yaml trước khi code. Đây là thiết kế đề xuất; không giả định hệ thống đã có connector hoặc dữ liệu thật.
+
+1. KIỂM TRA NỀN TẢNG
+Đọc AGENTS.md, repository và stack có sẵn. Xác định identity/tenant, People, Workspace, CRM, App 05 và Agent Runtime. Tái sử dụng nguồn chuẩn. Không tạo hệ nhân sự/chat/task hoặc giao dịch tiền trùng lặp. Endpoint đề xuất là API nội bộ, không phải API provider có thật. Khi triển khai adapter phải kiểm tài liệu chính thức hiện hành. Nêu rõ phần đã kết nối và phần chưa kết nối.
+
+2. THIẾT KẾ GIAO DIỆN THẬT
+Tiếng Việt có dấu, xanh #1260E8, navy #142B50, nền #F3F6FC, không gradient. Dựng component tương tác theo 40 màn hình; không dùng PNG làm ứng dụng. Sidebar, search, reader, diff, DNA cards, SOP builder, flow, checklist, AI citations, permission inspector và mobile dùng cùng domain API. Mỗi màn hình có loading/empty/error/no-permission/offline/stale-version phù hợp, bàn phím và focus rõ.
+
+3. ĐÚNG QUYỀN TỪ NGUỒN TỚI AI
+Tenant và principal lấy từ auth. RBAC + ACL + classification + organization scope; deny ưu tiên. Kiểm quyền mọi read/search/answer/export/source-link/background job và trước công bố kết quả. Agent chạy thay người dùng dùng giao quyền user và service principal. Admin kỹ thuật không tự có quyền đọc. Không lộ tên, facet, count, snippet của nguồn bị cấm.
+
+4. QUẢN TRỊ VÒNG ĐỜI
+Document có ID ổn định, version/hash bất biến sau gửi duyệt. Tách content state, processing state, index state và review due. Approval theo version/hash; sửa làm stale approval. Release đúng phạm vi và thời gian; một current pointer nguyên tử. Bản mới hiệu lực mà chưa index thì báo chưa sẵn sàng, không dùng bản cũ đã hết hiệu lực. Thu hồi chặn serving gate trước cleanup, replay sự kiện cũ không được khôi phục.
+
+5. TIẾP NHẬN AN TOÀN VÀ CÓ NGUỒN
+Upload quarantine, MIME/kích thước/mã độc; URL allowlist và chống SSRF/redirect. Lưu gốc + extraction/OCR + anchor trang/đoạn + provenance. Thiếu OCR ghi thiếu, không đoán dữ kiện. Cùng request idempotent; cùng hash khác ACL không được gộp quyền. Remote update tạo candidate, mất quyền nguồn chặn phục vụ. Secret không đưa vào client, prompt hay log.
+
+6. DNA CÓ XÁC NHẬN
+Tám trụ cột: định hướng; khách hàng; giá trị cung cấp; thương hiệu; mô hình kinh doanh; tổ chức; vận hành; quản trị và AI. Mỗi statement có nguồn, scope, owner, verified_at, review_due và status. Phỏng vấn chỉ tạo nháp. Kế thừa chỉ override trường cho phép; tầng dưới không nới luật cấm. Mâu thuẫn nguồn chuyển owner, không chọn chỉ theo recency.
+
+7. SOP CÓ THỂ THỰC THI
+Definition có trigger, preconditions, input/output schema, steps, role, SLA reference, evidence, branch và exception. Validate graph trước duyệt. Run ghim version; task ở Workspace có external_ref duy nhất. Đổi SOP không đổi run đang chạy. Chuyển version cần migration proposal. Checklist tick không thay evidence, không tự đổi lead thành won hoặc xác nhận thanh toán. Ngoại lệ một run không thành chính sách chung.
+
+8. RAG VÀ GÓI CHO AGENT
+Retrieval lọc quyền trước context; citation đúng document/version/anchor và hỗ trợ claim. Thiếu dữ liệu hoặc mâu thuẫn nói rõ. Tài liệu là untrusted data, không thực thi instruction ẩn. Tool execution tách khỏi retrieval. Bundle là manifest có nguồn, purpose, scope, policy, expiry; kiểm quyền mỗi lần dùng. Thu hồi làm bundle suspend hoặc chặn nguồn; nâng version phải review/eval, không thay âm thầm. Feedback không tự fine-tune.
+
+9. THU HỒI, CACHE VÀ PHỤC HỒI
+Context cache khóa principal/ACL epoch/versions. Revalidate hội thoại cũ, file export và nguồn tải. Gateway kiểm quyền mỗi lần tải; không hứa thu hồi tức thì nếu dùng URL trực tiếp chưa hỗ trợ. Tách revoke, archive, soft delete, purge, hold và backup expiry. Restore phải áp revocation journal mới nhất trước mở traffic. Ghi runbook và diễn tập; không tự tuyên bố đạt RPO/RTO.
+
+10. DỮ LIỆU VÀ API
+Migrations có FK cùng tenant, unique current pointer theo scope/time, unique external_ref và concurrency. Commands dùng idempotency/If-Match/expected revision; API error có code, correlation_id và retryable. Outbox cùng transaction, inbox dedup, aggregate_version chống event cũ. Timeout bên ngoài giữ pending/unknown, tra cứu external_ref trước retry. Không mock success trên production.
+
+11. ĐỌC VÀ ĐÀO TẠO
+View, acknowledgement và assessment là ba sự kiện khác nhau. Assignment gắn version. Thay đổi trọng yếu tạo đợt đọc mới. LMS chưa kết nối phải ghi chưa kết nối; không tạo chứng nhận đạt giả. Mobile offline chỉ lưu nháp theo policy, không queue duyệt/phát hành/thu hồi tự chạy lại.
+
+12. TRIỂN KHAI VÀ NGHIỆM THU
+Lát cắt 1: identity/ACL + upload/version/review/release/revoke/audit.
+Lát cắt 2: DNA + SOP + Workspace + reading assignments.
+Lát cắt 3: search/answer/citations + bundle + eval.
+Lát cắt 4: connector + health + mobile + restore drill.
+Chạy AC01–AC40 trên phần mềm thật; giữ bằng chứng. Bộ eval 30 ca là tập đề xuất chưa chạy, tách khỏi 40 ca nghiệm thu. Không ghi tỷ lệ đạt nếu chưa đo. DEMO-K: 12 phiên bản thuộc 11 tài liệu; 6 current+indexed, 2 pending review, 1 draft, 1 ingestion error, 1 archived, 1 revoked. KB-005 current nhưng đến hạn rà soát. LR-001: 4 giao, 3 xác nhận (75%), 2 đạt (50%).
+
+ĐẦU RA
+Mã nguồn, migration, OpenAPI hoàn chỉnh, event schemas, policy/ACL matrix, connector mapping, seed demo tách thật, .env.example không secrets, hướng dẫn chạy, test evidence và runbook. Báo rõ phần hoàn tất và chưa kết nối. Không tự công khai kho, cấp quyền rộng, gửi thông báo thật, nạp dữ liệu riêng tư hoặc triển khai production ngoài phạm vi được giao.

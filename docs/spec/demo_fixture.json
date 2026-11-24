@@ -1,0 +1,108 @@
+{
+  "name": "DEMO-K",
+  "is_demo": true,
+  "as_of": "2026-11-24",
+  "timezone": "Asia/Ho_Chi_Minh",
+  "document_versions": [
+    {
+      "document_id": "KB-001",
+      "version": "v1",
+      "status": "current",
+      "indexed": true,
+      "review_due": false
+    },
+    {
+      "document_id": "KB-002",
+      "version": "v1",
+      "status": "current",
+      "indexed": true,
+      "review_due": false
+    },
+    {
+      "document_id": "KB-003",
+      "version": "v1",
+      "status": "current",
+      "indexed": true,
+      "review_due": false
+    },
+    {
+      "document_id": "KB-004",
+      "version": "v1",
+      "status": "current",
+      "indexed": true,
+      "review_due": false
+    },
+    {
+      "document_id": "KB-005",
+      "version": "v1",
+      "status": "current",
+      "indexed": true,
+      "review_due": true
+    },
+    {
+      "document_id": "KB-006",
+      "version": "v1",
+      "status": "current",
+      "indexed": true,
+      "review_due": false
+    },
+    {
+      "document_id": "KB-007",
+      "version": "v1",
+      "status": "ingestion_error",
+      "indexed": false,
+      "review_due": false
+    },
+    {
+      "document_id": "KB-002",
+      "version": "v2",
+      "status": "pending_review",
+      "indexed": false,
+      "review_due": false
+    },
+    {
+      "document_id": "KB-009",
+      "version": "v1",
+      "status": "pending_review",
+      "indexed": false,
+      "review_due": false
+    },
+    {
+      "document_id": "KB-010",
+      "version": "v1",
+      "status": "draft",
+      "indexed": false,
+      "review_due": false
+    },
+    {
+      "document_id": "KB-011",
+      "version": "v1",
+      "status": "archived",
+      "indexed": false,
+      "review_due": false
+    },
+    {
+      "document_id": "KB-012",
+      "version": "v1",
+      "status": "revoked",
+      "indexed": false,
+      "review_due": false
+    }
+  ],
+  "reading_assignment": {
+    "id": "LR-001",
+    "assigned": 4,
+    "acknowledged": 3,
+    "passed": 2
+  },
+  "eval": {
+    "cases": 30,
+    "run_status": "not_run"
+  },
+  "process_run": {
+    "id": "RUN-001",
+    "sop": "SOP-SALES-01",
+    "version": "v1",
+    "status": "in_progress"
+  }
+}
