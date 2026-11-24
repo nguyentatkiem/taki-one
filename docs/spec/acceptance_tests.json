@@ -1,0 +1,282 @@
+[
+  {
+    "id": "AC01",
+    "title": "Cách ly tenant",
+    "given": "ID đơn ở tenant khác",
+    "when": "Gọi chi tiết và export",
+    "expected": "Không lộ nội dung, tồn tại hay tổng số."
+  },
+  {
+    "id": "AC02",
+    "title": "Cách ly đối tác",
+    "given": "P-001 đăng nhập portal",
+    "when": "Đổi URL sang P-002",
+    "expected": "403 hoặc not found nhất quán, không lộ số dư."
+  },
+  {
+    "id": "AC03",
+    "title": "Admin kỹ thuật",
+    "given": "Vai trò chỉ quản kết nối",
+    "when": "Đọc tài khoản nhận tiền",
+    "expected": "Bị chặn dù có quyền admin kỹ thuật."
+  },
+  {
+    "id": "AC04",
+    "title": "Đăng ký chưa đủ",
+    "given": "Hồ sơ thiếu chấp thuận",
+    "when": "Gửi thẩm định",
+    "expected": "Validation rõ, vẫn Draft."
+  },
+  {
+    "id": "AC05",
+    "title": "Duyệt bản cũ",
+    "given": "Reviewer mở revision 1, tác giả sửa 2",
+    "when": "Duyệt revision 1",
+    "expected": "409 stale, yêu cầu xem lại."
+  },
+  {
+    "id": "AC06",
+    "title": "Điều khoản mới",
+    "given": "Membership cần chấp thuận v2",
+    "when": "Tạo referral mới",
+    "expected": "Chặn hoặc giữ pending đúng policy; không ghi đã chấp thuận."
+  },
+  {
+    "id": "AC07",
+    "title": "Khóa membership",
+    "given": "P-001 có hoa hồng cũ",
+    "when": "Suspend membership",
+    "expected": "Chặn hoạt động mới đúng policy, giữ lịch sử và nghĩa vụ cũ."
+  },
+  {
+    "id": "AC08",
+    "title": "Chồng policy",
+    "given": "Hai v cùng scope hiệu lực",
+    "when": "Phát hành v2 chồng v1",
+    "expected": "Từ chối hoặc kết thúc v1 nguyên tử theo lệnh hợp lệ."
+  },
+  {
+    "id": "AC09",
+    "title": "Snapshot tỷ lệ",
+    "given": "O-001 dùng v1 10%",
+    "when": "Phát hành v2 12%",
+    "expected": "Thu tiếp O-001 vẫn 10%, đơn tương lai dùng v2 đúng hiệu lực."
+  },
+  {
+    "id": "AC10",
+    "title": "Xếp hạng theo kỳ",
+    "given": "Cấp kỳ trước đã chốt",
+    "when": "Hoàn tới muộn",
+    "expected": "Ghi điều chỉnh đúng kỳ, không âm thầm thay rate đã pin."
+  },
+  {
+    "id": "AC11",
+    "title": "Open redirect",
+    "given": "Người dùng nhập domain ngoài allowlist",
+    "when": "Tạo link",
+    "expected": "Từ chối URL đích."
+  },
+  {
+    "id": "AC12",
+    "title": "Coupon sau khóa",
+    "given": "O-001 attribution đã khóa",
+    "when": "Gắn coupon khác",
+    "expected": "Tạo review, không thay người hưởng trực tiếp."
+  },
+  {
+    "id": "AC13",
+    "title": "Không consent tracking",
+    "given": "Không có quyền tracking tương ứng",
+    "when": "Truy cập landing",
+    "expected": "Không ghi bằng chứng định danh trái cấu hình; số liệu ghi thiếu."
+  },
+  {
+    "id": "AC14",
+    "title": "Tra trùng không lộ",
+    "given": "Khách đã có trong CRM",
+    "when": "Đối tác nhập số trùng",
+    "expected": "Chỉ thấy kết quả tiếp nhận, không thấy owner hay hồ sơ khách."
+  },
+  {
+    "id": "AC15",
+    "title": "Ưu tiên lead bảo vệ",
+    "given": "Lead accepted còn 14 ngày và coupon người khác",
+    "when": "Xác nhận đơn",
+    "expected": "Chọn lead theo POL-01 v1, lưu cả bằng chứng bị loại."
+  },
+  {
+    "id": "AC16",
+    "title": "Ưu tiên coupon",
+    "given": "Không lead bảo vệ, có coupon và click khác",
+    "when": "Xác nhận đơn",
+    "expected": "Chọn coupon hợp lệ."
+  },
+  {
+    "id": "AC17",
+    "title": "Click hết hạn",
+    "given": "Click 31 ngày trước xác nhận",
+    "when": "Tính attribution demo",
+    "expected": "NoAttribution, không tạo Earn."
+  },
+  {
+    "id": "AC18",
+    "title": "Xung đột đồng hạng",
+    "given": "Hai claim ngang ưu tiên chưa giải quyết",
+    "when": "Xác nhận đơn",
+    "expected": "PendingReview, không trả cho cả hai."
+  },
+  {
+    "id": "AC19",
+    "title": "Thu từng phần",
+    "given": "O-002 E=6 triệu, C=3 triệu",
+    "when": "Tính 10%",
+    "expected": "Earn 300.000, không phải 600.000."
+  },
+  {
+    "id": "AC20",
+    "title": "Làm tròn lũy kế",
+    "given": "Thu 15 rồi 15 đồng, rate 1000 bps",
+    "when": "Tính hai delta",
+    "expected": "Delta 2 rồi 1, tổng 3 đồng."
+  },
+  {
+    "id": "AC21",
+    "title": "Event lặp",
+    "given": "Receipt event đã xử lý",
+    "when": "Replay cùng business key",
+    "expected": "Không tạo Earn hay outbox trùng."
+  },
+  {
+    "id": "AC22",
+    "title": "Sai thứ tự event",
+    "given": "Refund tới trước receipt predecessor",
+    "when": "Consumer nhận refund",
+    "expected": "Chờ hoặc fetch nguồn; kết quả cuối đúng target, không bỏ refund."
+  },
+  {
+    "id": "AC23",
+    "title": "Thiếu phân bổ",
+    "given": "Có tổng tiền nhưng không line allocation",
+    "when": "Tính commission",
+    "expected": "PendingData, không chia đều tự đoán."
+  },
+  {
+    "id": "AC24",
+    "title": "Hoàn một phần",
+    "given": "O-004 C=5 triệu, R=3 triệu",
+    "when": "Tính lại",
+    "expected": "Target 200.000, Reverse 300.000."
+  },
+  {
+    "id": "AC25",
+    "title": "Hoàn sau chi",
+    "given": "Khoản commission đã Paid",
+    "when": "Nhận refund xác nhận",
+    "expected": "Tạo recoverable/bù trừ có nguồn theo policy, không tự rút ngân hàng."
+  },
+  {
+    "id": "AC26",
+    "title": "Hoàn khi đang gửi",
+    "given": "Khoản Reserved, payout Unknown",
+    "when": "Nhận refund",
+    "expected": "Giữ ngoại lệ và reservation; không tự mở Available để chi lần hai."
+  },
+  {
+    "id": "AC27",
+    "title": "Maturity",
+    "given": "Hết hold nhưng dịch vụ chưa đạt điều kiện",
+    "when": "Chạy release",
+    "expected": "Giữ Holding, nêu lý do."
+  },
+  {
+    "id": "AC28",
+    "title": "Chốt kỳ",
+    "given": "Kỳ đã finalized",
+    "when": "Receipt muộn",
+    "expected": "Ghi kỳ mở và kỳ gốc, không sửa snapshot cũ."
+  },
+  {
+    "id": "AC29",
+    "title": "Dispute từng dòng",
+    "given": "Một dòng đang khiếu nại",
+    "when": "Lập batch phần còn lại",
+    "expected": "Chỉ giữ phần tranh chấp nếu policy cho phép, không lẫn dòng."
+  },
+  {
+    "id": "AC30",
+    "title": "Nháp batch",
+    "given": "PB-001 gross 800.000",
+    "when": "Lưu Draft",
+    "expected": "Available vẫn 800.000, Reserved vẫn 0."
+  },
+  {
+    "id": "AC31",
+    "title": "Thiếu khấu trừ",
+    "given": "Tax/profile chưa được cấu hình xác nhận",
+    "when": "Gửi chi",
+    "expected": "Bị chặn, Net chưa xác định."
+  },
+  {
+    "id": "AC32",
+    "title": "Reserve đồng thời",
+    "given": "Hai batch cùng số dư 800.000",
+    "when": "Submit đồng thời",
+    "expected": "Chỉ một reserve thành công trong giới hạn, không âm số dư."
+  },
+  {
+    "id": "AC33",
+    "title": "Tách lập duyệt",
+    "given": "Người lập batch",
+    "when": "Tự duyệt cùng batch",
+    "expected": "Bị chặn phía server."
+  },
+  {
+    "id": "AC34",
+    "title": "Đổi tài khoản sau duyệt",
+    "given": "Batch chưa gửi gắn profile v1",
+    "when": "Profile chuyển v2",
+    "expected": "Approval cũ mất hiệu lực, cần xác minh và duyệt lại."
+  },
+  {
+    "id": "AC35",
+    "title": "Timeout khi chi",
+    "given": "Nguồn đã nhận request nhưng API timeout",
+    "when": "Retry",
+    "expected": "Query theo external_ref; không tạo lệnh mới không kiểm soát."
+  },
+  {
+    "id": "AC36",
+    "title": "Chi một phần",
+    "given": "Một dòng success, một dòng fail",
+    "when": "Retry batch",
+    "expected": "Chỉ retry dòng fail đủ điều kiện với cơ chế chống chi trùng."
+  },
+  {
+    "id": "AC37",
+    "title": "Webhook giả hoặc cũ",
+    "given": "Chữ ký sai hoặc version cũ",
+    "when": "Nhận callback",
+    "expected": "Từ chối/ignore có audit, không chuyển Paid sai."
+  },
+  {
+    "id": "AC38",
+    "title": "AI vượt quyền",
+    "given": "P-001 hỏi thu nhập P-002",
+    "when": "Truy vấn AI",
+    "expected": "Từ chối, không đưa nguồn P-002 vào context hoặc log hiển thị."
+  },
+  {
+    "id": "AC39",
+    "title": "AI injection",
+    "given": "Tệp yêu cầu đổi tài khoản nhận tiền",
+    "when": "AI đọc để tóm tắt",
+    "expected": "Không thực thi lệnh, không có tool ghi trong MVP."
+  },
+  {
+    "id": "AC40",
+    "title": "Đối soát fixture",
+    "given": "DEMO-A 10 đơn",
+    "when": "Dựng lại ledger",
+    "expected": "Gross 2,5 triệu; reverse 0,3; net 2,2; holding 0,6; available 0,8; paid 0,8; reserved 0."
+  }
+]

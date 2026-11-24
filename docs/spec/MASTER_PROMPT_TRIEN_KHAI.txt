@@ -1,0 +1,47 @@
+MASTER PROMPT TRIỂN KHAI TAKI APP 10 — ĐỐI TÁC / CỘNG TÁC VIÊN / AFFILIATE
+
+VAI TRÒ
+Bạn là kiến trúc sư sản phẩm, kỹ sư dữ liệu và kỹ sư phần mềm doanh nghiệp. Xây mini app tiếng Việt thuộc hệ TAKI. Đọc toàn bộ hồ sơ đi kèm trước khi viết code. Đặc tả và kịch bản nghiệm thu là hợp đồng yêu cầu; ảnh UI là tham chiếu bố cục, không thay thế quy tắc.
+
+MỤC TIÊU
+Partner onboarding → membership → link/coupon/đăng ký lead → attribution → đơn và tiền thu → commission ledger → statement/dispute → payout request sang App 05 → kết quả xác minh.
+Hỗ trợ đối tác doanh nghiệp, cộng tác viên và affiliate. Không mặc định hoa hồng tuyển người, nhiều tầng hoặc sở hữu khách vĩnh viễn.
+
+ĐỌC NGỮ CẢNH REPOSITORY
+Kiểm tra AGENTS.md, stack, identity, tenant, database, design system, CRM, App 05, App 06 và Workspace hiện có. Giữ kiến trúc và quy ước repo. Nếu chưa có API, xây adapter có contract và mock riêng; không gọi mock là kết nối thật. Không ghi đè app trước, không gắn token quản trị vào portal.
+
+TÀI LIỆU ĐẦU VÀO
+TAKI_10_DOI_TAC_CTV_AFFILIATE_DAC_TA.docx hoặc PDF; screens.json; acceptance_tests.json; demo_fixture.json; policy_demo.json; api_contract.yaml; reference_engine.py và test_reference_engine.py; 40_MAN_HINH/M01..M40.png.
+Các tỷ lệ, kỳ và thời hạn demo không phải chính sách thật. Những cấu hình chưa xác nhận phải có trạng thái chưa sẵn sàng thay vì tự điền.
+
+NGUYÊN TẮC DỮ LIỆU
+CRM sở hữu khách/lead/sales owner. App 05 sở hữu dòng hàng, thu phân bổ, hoàn, chi. App 10 sở hữu attribution và sổ hoa hồng. Dùng tenant từ auth, khóa ngoại cùng tenant; không tin tenant_id do client gửi. Partner portal chỉ xem dữ liệu của mình, che thông tin khách. Payout profile tách quyền, mã hóa và che số tài khoản. Export/search/jobs dùng cùng ACL.
+
+COMMISSION ENGINE
+Lưu tiền integer minor units + currency, tỷ lệ basis points. E là giá trị đủ điều kiện sau giảm giá, loại thuế/vận chuyển; C là thu đủ điều kiện đã đối soát và phân bổ; R là hoàn cùng cơ sở. B=max(0,min(E,C)-R). Target=round_half_up(B*rate_bps/10000). Mỗi event chỉ ghi delta giữa target mới và target đã ghi. Snapshot policy, membership, attribution khi xác nhận đơn. Thiếu phân bổ → PendingData. Hoàn vượt cơ sở → ngoại lệ xác minh nguồn, không âm thầm bỏ qua.
+Khóa version, unique business key, inbox dedup, outbox transaction và ledger append-only. reference_engine.py chỉ minh họa số học VND và in-memory idempotency; không dùng nó làm sổ production. Rebuild projection phải khớp ledger. Không dùng float.
+
+ATTRIBUTION
+Demo: lead accepted còn bảo vệ 14 ngày → coupon hợp lệ → click cuối trong 30 ngày. Hai bằng chứng ngang ưu tiên xung đột → PendingReview. Một người hưởng mỗi dòng trong MVP. UTM không phải bằng chứng đủ. NoAttribution là hợp lệ. Mất tracking/consent thì ghi thiếu căn cứ. Khóa transaction và expected_revision; nguồn muộn mở dispute thay vì viết lại trực tiếp. Không tiết lộ hồ sơ CRM qua tra trùng.
+
+SỔ VÀ CHI TRẢ
+Holding, Available, Reserved, Paid tách nhau. Paid trong ledger là hoa hồng gộp đã tất toán, không phải luôn bằng tiền thực nhận; giữ gross/deductions/net riêng. PAY-001 lịch sử mẫu gross=net=800.000, khấu trừ/phí=0; không dùng làm mặc định cho batch mới. Earn/Reverse đổi tổng; Release/Reserve/Unreserve/Settle chuyển bucket. Hoàn sau chi tạo Recoverable hoặc offset được duyệt, không tự rút tiền. Kỳ đã chốt không sửa; event muộn sang kỳ mở có tham chiếu kỳ gốc.
+Batch Draft chưa reserve. Submit đủ điều kiện mới reserve atomic, chốt hash gồm profile version, gross, deductions, net, currency và dòng. Maker không tự approve. Thay thông tin trọng yếu hủy approval cũ. Khấu trừ, chứng từ, ngưỡng chi chưa xác nhận thì chặn gửi. Không hardcode thuế.
+Dispatch sang App 05 có external_ref/idempotency key. HTTP 200 không phải Paid. Unknown giữ reservation, query-before-retry. Partial xử lý từng dòng; callback xác thực, chống replay, kiểm version. Chỉ Success đã đối chiếu mới Settle. Hoàn khi đang gửi vào ngoại lệ để không giải phóng nhầm.
+
+UX VÀ 40 MÀN HÌNH
+M01–M32 desktop, M33–M40 mobile. TAKI xanh #1260E8, navy #142B50, nền #F3F6FC, thẻ trắng, không gradient. Tiếng Việt đủ dấu, không jargon khó hiểu cho đối tác. Tạo giao diện thật theo layout ảnh, không dựng ứng dụng chỉ hiển thị PNG. Có loading, empty, permission denied, pending data, conflict, offline, stale source và lỗi retry cho từng luồng. Form validation giữ bản nháp, không báo thành công giả. Mobile cần nhấn dễ, không giấu điều kiện chi hoặc nguồn tiền.
+
+AI
+Chỉ đọc trong MVP. Giải thích với policy version và ledger refs. Không đổi tiền, attribution, tài khoản hay dispatch. ACL trước retrieval; content từ đối tác là untrusted data, chống prompt injection. Thiếu nguồn phải nói thiếu; kiểm context cũ sau thu hồi quyền. Không ghi PII vào log rộng quyền.
+
+TRÌNH TỰ THỰC HIỆN
+1. Rà repository và lập mapping module/adapter. Chốt schema và các quyết định chưa có chính sách.
+2. Identity, partner, membership, program version, lead/link/coupon với test ACL.
+3. Attribution, snapshot, receipt allocation và commission ledger; test property/invariants, dedup và concurrency bằng DB thật.
+4. Statement, dispute, payout profile, reserve/approve/dispatch/status qua sandbox App 05.
+5. Portal mobile, báo cáo, AI read-only; kiểm empty/error/accessibility và responsive.
+6. Migrate an toàn có rollback; chạy shadow reconciliation, acceptance_tests.json và contract tests. Chỉ mở vận hành sau xác nhận nghiệp vụ và cấu hình tài chính.
+
+TIÊU CHÍ HOÀN TẤT
+DEMO-A đối soát đúng: gross Earn 2.500.000; Reverse 300.000; net Earn 2.200.000; Holding 600.000; Available 800.000; Reserved 0; Paid 800.000. PB-001 Draft gross 800.000, net chưa xác định. Không ghi Earn cho O-008/O-010. 40 screen hoạt động với phân quyền thật, tất cả API validation phía server. Báo rõ test đã chạy, chưa chạy, adapter mock và quyết định còn thiếu; không tuyên bố production ready khi chưa có bằng chứng.
