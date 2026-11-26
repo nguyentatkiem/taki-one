@@ -7,8 +7,9 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { GitCompareArrows, ListChecks } from "lucide-react";
-import { Button, Card, Modal, ProgressBar } from "@taki/design-system";
-import { ApiState, MetaBar, PageHeader } from "@/components/page";
+import { Card, Modal, ProgressBar } from "@taki/design-system";
+import { ApiState, MetaBar } from "@/components/page";
+import { H02Hero, H02Workspace, type H02Tab } from "@/components/h02-layout";
 import { DemoDataBadge, PersonLabel, StatTile } from "@/components/common";
 import { ConflictList, DnaRule, LabelChip, PillarIcon, type ConflictView, type PillarView } from "@/components/g3-dna";
 import { useApi, useUrlState } from "@/lib/api";
@@ -28,30 +29,49 @@ interface DnaOverview {
 export default function DnaPage() {
   const router = useRouter();
   const { session } = useSession();
-  const [url] = useUrlState({ conflict: "" });
+  const [url, setUrl] = useUrlState({ conflict: "", tab: "", pillar: "" });
   const state = useApi<DnaOverview>("/dna");
   useRealtime(["dna.updated", "resync"], () => state.reload());
   const [pick, setPick] = React.useState(false);
+  const tab: H02Tab = url.tab === "overview" || url.conflict ? "overview" : "workspace";
   React.useEffect(() => {
     if (url.conflict && state.data) document.getElementById(`conflict-${url.conflict}`)?.scrollIntoView({ block: "center" });
   }, [url.conflict, state.data]);
   return (
     <>
-      <PageHeader
-        code="M14"
-        title="DNA doanh nghiệp"
-        subtitle="Tám trụ cột · Theo quyền được cấp"
-        badges={<DemoDataBadge show={Boolean(session?.current?.tenant.is_demo)} />}
+      <H02Hero
+        tab={tab}
+        onTab={(t) => setUrl({ tab: t === "workspace" ? null : t, conflict: null })}
+        totals={state.data?.totals ?? null}
+        conflicts={state.data ? state.data.open_conflicts.length : null}
         actions={
           <>
-            <Link href="/dna/questionnaire" className="inline-flex h-10 items-center gap-2 rounded-md border border-border-strong bg-surface px-4 text-sm font-semibold text-navy hover:bg-subtle"><ListChecks className="h-4 w-4" aria-hidden />Bộ câu hỏi</Link>
-            <Link href="/dna/inheritance" className="inline-flex h-10 items-center gap-2 rounded-md border border-border-strong bg-surface px-4 text-sm font-semibold text-navy hover:bg-subtle"><GitCompareArrows className="h-4 w-4" aria-hidden />Phòng ban và thương hiệu</Link>
-            <Button variant="primary" className="w-full md:w-auto" disabledReason={state.data ? null : "Đang tải danh sách trụ cột"} onClick={() => setPick(true)}>Mở trụ cột DNA</Button>
+            <DemoDataBadge show={Boolean(session?.current?.tenant.is_demo)} />
+            <Link href="/dna/questionnaire" className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/50 bg-white/15 px-4 text-[15px] font-semibold text-white backdrop-blur hover:bg-white/25"><ListChecks className="h-5 w-5" aria-hidden />Bộ câu hỏi</Link>
+            <Link href="/dna/inheritance" className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/50 bg-white/15 px-4 text-[15px] font-semibold text-white backdrop-blur hover:bg-white/25"><GitCompareArrows className="h-5 w-5" aria-hidden />Phòng ban và thương hiệu</Link>
+            <button type="button" disabled={!state.data} title={state.data ? undefined : "Đang tải danh sách trụ cột"} onClick={() => setPick(true)} className="inline-flex h-11 items-center gap-2 rounded-xl bg-white px-4 text-[15px] font-bold text-[#0755ec] shadow-[0_8px_22px_#00205522] disabled:opacity-60">Mở trụ cột DNA</button>
           </>
         }
       />
       <ApiState state={state} skeletonRows={8}>
-        {(d) => (
+        {(d) => tab === "workspace" ? (
+          <div className="space-y-4">
+            <H02Workspace d={d} selected={url.pillar} onSelect={(k) => setUrl({ pillar: k })} />
+            <MetaBar meta={state.meta} onRefresh={state.reload} />
+            <Modal open={pick} onClose={() => setPick(false)} title="Mở trụ cột DNA" size="md">
+              <ul className="divide-y divide-border">
+                {d.pillars.map((p) => (
+                  <li key={p.key}>
+                    <button type="button" onClick={() => { setPick(false); setUrl({ pillar: p.key }); }} className="flex min-h-12 w-full items-center gap-3 px-2 py-2 text-left hover:bg-subtle">
+                      <PillarIcon pillar={p.key} className="h-5 w-5" />
+                      <span className="min-w-0 flex-1"><span className="block font-semibold text-navy">{p.code} {p.name}</span><span className="block text-xs text-muted">{p.completeness.numerator}/{p.completeness.denominator} câu hỏi · {p.state.label}</span></span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </Modal>
+          </div>
+        ) : (
           <div className="space-y-6">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
               <StatTile label="Câu hỏi có tuyên bố hiện hành" value={`${d.totals.answered}/${d.totals.questions}`} hint="Tử số: câu hỏi đã có tuyên bố được xác nhận" />

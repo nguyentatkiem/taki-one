@@ -1,23 +1,19 @@
 import type { ProductionBoard, VideoCard } from '@tva/contracts';
 import {
-  Button, Card, Checkbox, ConfirmDialog, DataTable, DemoBadge, EmptyState, ErrorState, FilterBar, formatMoney, formatRelative, Input, LoadMore, LoadingState, MetricCard,
-  MobileActionBar, PageHeader, Select, StatusBadge, useToast, type Column,
+  Button, Card, Checkbox, ConfirmDialog, DataTable, DemoBadge, EmptyState, ErrorState, FilterBar, formatMoney, formatRelative, Input, LoadMore, LoadingState,
+  MobileActionBar, Select, StatusBadge, useToast, type Column,
 } from '@tva/ui';
-import { AlertTriangle, CheckCircle2, Clapperboard, Clock, Coins, LayoutGrid, List, MoreVertical, Play, Plus } from 'lucide-react';
+import { MoreVertical, Plus } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { useNavigate } from 'react-router';
 import { api, errorText, flatPages, useApi, useApiList } from '../../lib/api';
 import { qs, useGlobalFilters, useKeepGlobal, useUrlState } from '../../lib/filters';
 import { useDenyReason } from '../../lib/session';
-import { AgentPickModal, costText, CreateVideoModal, ExecChip, mmss, STAGE_META, Thumb, useLookups } from './components';
+import { AgentPickModal, costText, CreateVideoModal, ExecChip, STAGE_META, useLookups } from './components';
+import { K02Board, K02Detail, K02Hero, K02Kpis } from './k02-layout';
 
 const NEXT_STAGE: Record<string, string> = { idea: 'script', script: 'assets', assets: 'generating', generating: 'editing', editing: 'checking' };
 const PROTECTED = new Set(['checking', 'awaiting_review', 'done']);
-
-function delta(cur: number, prev: number | null) {
-  if (prev == null || prev === 0) return null;
-  return (cur - prev) / prev;
-}
 
 function CardMenu({ card, onAction }: { card: VideoCard; onAction: (a: 'open' | 'run' | 'archive' | 'next') => void }) {
   const [open, setOpen] = useState(false);
@@ -49,33 +45,6 @@ function CardMenu({ card, onAction }: { card: VideoCard; onAction: (a: 'open' | 
   );
 }
 
-function KanbanCard({ card, onAction }: { card: VideoCard; onAction: (c: VideoCard, a: 'open' | 'run' | 'archive' | 'next') => void }) {
-  const keep = useKeepGlobal();
-  return (
-    <Link to={keep(`/production/videos/${card.id}`)} className={`block rounded-card border bg-surface p-2.5 shadow-xs transition hover:border-primary/50 focus-visible:outline-2 focus-visible:outline-primary ${card.exec_state === 'failed' || card.version.qa_blockers ? 'border-red-300' : 'border-line'}`}>
-      <div className="relative">
-        <Thumb url={card.thumbnail_url} title={card.title} />
-        {card.version.duration_ms != null && <span className="absolute right-1.5 bottom-1.5 rounded bg-black/70 px-1.5 text-[11px] font-medium text-white">{mmss(card.version.duration_ms)}</span>}
-        {card.is_demo && <DemoBadge className="absolute top-1.5 left-1.5" />}
-      </div>
-      <p className="mt-2 line-clamp-2 text-[13px] leading-snug font-semibold text-ink">{card.title}</p>
-      <dl className="mt-1.5 space-y-0.5 text-[12px] text-muted">
-        <div className="truncate"><span className="font-mono">{card.code}</span>{card.version.number ? ` · v${card.version.number}` : ''}</div>
-        <div className="truncate">Agent: {card.agent.name ?? 'Chưa gán'}</div>
-        <div className="truncate">Kênh: {card.channel.name ?? '-'}</div>
-        <div className="truncate">Chi phí: {costText(card.cost)}</div>
-      </dl>
-      <div className="mt-2 flex items-center justify-between gap-1">
-        <div className="flex min-w-0 flex-wrap gap-1">
-          <ExecChip card={card} />
-          {card.version.status && <StatusBadge kind="video_version" status={card.version.status} />}
-        </div>
-        <CardMenu card={card} onAction={(a) => onAction(card, a)} />
-      </div>
-    </Link>
-  );
-}
-
 export default function ProductionPage() {
   const toast = useToast();
   const nav = useNavigate();
@@ -90,6 +59,7 @@ export default function ProductionPage() {
   const [busy, setBusy] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [search, setSearch] = useState(f.q);
+  const [sel, setSel] = useState<string | null>(null);
   useEffect(() => {
     const t = setTimeout(() => search !== f.q && set({ q: search }), 300);
     return () => clearTimeout(t);
@@ -179,30 +149,9 @@ export default function ProductionPage() {
 
   return (
     <div>
-      <PageHeader
-        title="Xưởng sản xuất"
-        code="S16"
-        icon={<Clapperboard className="size-6" />}
-        description="Theo dõi toàn bộ pipeline sản xuất video, từ ý tưởng đến chờ duyệt đăng."
-        renderLink={(to, c) => <Link to={keep(to)} className="hover:underline">{c}</Link>}
-        actions={<Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setCreateOpen(true)} disabledReason={deny('production.run')}>Tạo video</Button>}
-      />
+      <K02Hero view={f.view === 'table' ? 'table' : 'kanban'} onView={(v) => set({ view: v })} onCreate={() => setCreateOpen(true)} createDeny={deny('production.run')} />
 
-      {f.view === 'kanban' && (
-        <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-          <MetricCard label="Video trong sản xuất" icon={<Play className="size-4" />} value={k ? k.in_production.toLocaleString('vi-VN') : null} reason={board.isPending ? 'Đang tải' : undefined} />
-          <MetricCard label={`Hoàn thành (${g.period === '24h' ? '24 giờ' : g.period.replace('d', ' ngày')})`} icon={<CheckCircle2 className="size-4" />} value={k ? k.completed.value.toLocaleString('vi-VN') : null} delta={k ? delta(k.completed.value, k.completed.previous) : null} />
-          <MetricCard label="Đang xử lý" icon={<Clock className="size-4" />} value={k ? k.processing.toLocaleString('vi-VN') : null} />
-          <MetricCard label="Lỗi / Cần xử lý" icon={<AlertTriangle className="size-4" />} value={k ? k.failing.toLocaleString('vi-VN') : null} onClick={k?.failing ? () => set({ view: 'table' }) : undefined} />
-          <MetricCard
-            label={`Chi phí (${g.period === '24h' ? '24 giờ' : g.period.replace('d', ' ngày')})`}
-            icon={<Coins className="size-4" />}
-            value={k ? (k.cost.length ? k.cost.map((c) => formatMoney(c.amount_minor, c.currency)).join(' + ') : '0đ') : null}
-            delta={costVnd ? delta(costVnd.amount_minor, costVnd.previous) : null}
-            invertDelta
-          />
-        </div>
-      )}
+      {f.view === 'kanban' && <K02Kpis board={board.data} period={g.period} loading={board.isPending} />}
 
       <Card className="mb-4 p-3">
         <FilterBar>
@@ -224,10 +173,6 @@ export default function ProductionPage() {
             </label>
           )}
           <Checkbox className="h-9" label="Hiện video đã xong" checked={f.done === '1'} onChange={(e) => set({ done: e.target.checked ? '1' : '' })} />
-          <div className="ml-auto flex overflow-hidden rounded-input border border-line" role="group" aria-label="Chế độ xem">
-            <button type="button" aria-pressed={f.view === 'kanban'} onClick={() => set({ view: 'kanban' })} className={`flex h-9 items-center gap-1.5 px-3 text-sm ${f.view === 'kanban' ? 'bg-primary text-white' : 'bg-surface text-ink hover:bg-slate-50'}`}><LayoutGrid className="size-4" /> Kanban</button>
-            <button type="button" aria-pressed={f.view === 'table'} onClick={() => set({ view: 'table' })} className={`flex h-9 items-center gap-1.5 px-3 text-sm ${f.view === 'table' ? 'bg-primary text-white' : 'bg-surface text-ink hover:bg-slate-50'}`}><List className="size-4" /> Danh sách</button>
-          </div>
         </FilterBar>
       </Card>
 
@@ -247,30 +192,27 @@ export default function ProductionPage() {
                 />
               </Card>
             ) : (
-              <div className="-mx-4 overflow-x-auto px-4 pb-3 md:mx-0 md:px-0">
-                <div className="flex gap-3" style={{ minWidth: board.data!.columns.length * 248 }}>
-                  {board.data!.columns.map((col) => (
-                    <section key={col.stage} aria-label={col.label} className="flex w-[248px] shrink-0 flex-col rounded-card border border-line bg-slate-50/70">
-                      <header className={`rounded-t-card border-b px-3 py-2.5 ${STAGE_META[col.stage]?.color ?? ''}`}>
-                        <div className="flex items-center justify-between">
-                          <h2 className="text-sm font-semibold">{col.label}</h2>
-                          <span className="rounded-full bg-white/80 px-2 text-[12px] font-semibold">{col.count}</span>
-                        </div>
-                        <p className="mt-0.5 text-[11px] opacity-80">Chi phí đã ghi nhận: {costText(col.cost, '0đ')}</p>
-                      </header>
-                      <div className="flex flex-1 flex-col gap-2.5 p-2.5">
-                        {col.items.length === 0 && <p className="py-6 text-center text-[12px] text-muted">Trống</p>}
-                        {col.items.map((c) => <KanbanCard key={c.id} card={c} onAction={act} />)}
-                        {col.count > col.items.length && (
-                          <Button size="sm" variant="ghost" onClick={() => set({ view: 'table', stage: col.stage })}>+ {col.count - col.items.length} video khác</Button>
-                        )}
-                      </div>
-                    </section>
-                  ))}
-                </div>
-              </div>
+              (() => {
+                const all = board.data!.columns.flatMap((c) => c.items);
+                const fallback = board.data!.columns.find((c) => c.stage === 'awaiting_review')?.items[0] ?? all[0] ?? null;
+                const current = all.find((c) => c.id === sel) ?? fallback;
+                return (
+                  <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_340px] 2xl:grid-cols-[minmax(0,1fr)_380px]">
+                    <div className="min-w-0">
+                      <K02Board
+                        board={board.data!}
+                        selected={current?.id ?? null}
+                        onSelect={setSel}
+                        renderMenu={(c) => <CardMenu card={c} onAction={(a) => act(c, a)} />}
+                        onMore={(stage) => set({ view: 'table', stage })}
+                        cost={k ? (k.cost.length ? k.cost.map((c) => formatMoney(c.amount_minor, c.currency)).join(' + ') : '0đ') : 'Chưa có'}
+                      />
+                    </div>
+                    <div className="hidden min-w-0 lg:block"><K02Detail id={current?.id ?? null} /></div>
+                  </div>
+                );
+              })()
             )}
-            <p className="mt-2 text-[12px] text-muted">Không kéo thẻ để bỏ qua bước: giai đoạn Kiểm tra và Chờ duyệt chỉ do hệ thống chuyển sau QA và gửi duyệt.</p>
           </>
         )
       ) : (

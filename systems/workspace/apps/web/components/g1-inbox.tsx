@@ -15,6 +15,7 @@ import { chatTime } from "@/lib/format";
 import { useChrome } from "./shell";
 import { Avatar } from "./common";
 import { ConversationView } from "./g1-conversation";
+import { G02Card, G02Hero, G02TaskPanel, useIsLg } from "./g02-layout";
 import { ackDelivered, CHAT_HEIGHT, ConvIcon, lastConversationKey, safeLocal, useIsMobile, useServerNow, type ConvListItem } from "./g1-shared";
 
 type Filter = "all" | "unread" | "dm" | "group";
@@ -159,7 +160,8 @@ export function ChatHome() {
   useChrome({ fullBleed: true, mobileTopBar: false });
   const mobile = useIsMobile();
   const router = useRouter();
-  const { me } = useSession();
+  const { me, session } = useSession();
+  const lg = useIsLg();
   const [selected, setSelected] = React.useState<string | null>(null);
   const first = useApi<{ items: ConvListItem[] }>(mobile ? null : "/conversations?filter=all");
   React.useEffect(() => {
@@ -176,6 +178,28 @@ export function ChatHome() {
       safeLocal(() => window.localStorage.setItem(lastConversationKey(me?.id), c.id), undefined);
     }
   };
+  if (lg && !mobile) {
+    return (
+      <div className={cn("flex min-h-0 w-full flex-col gap-4 bg-[#f3f6fc] p-4", CHAT_HEIGHT)}>
+        <G02Hero workspace={session?.current?.tenant.short_name ?? null} />
+        <div className="grid min-h-0 flex-1 grid-cols-[290px_minmax(0,1fr)_330px] gap-4 xl:grid-cols-[320px_minmax(0,1fr)_380px]">
+          <G02Card><InboxList selectedId={selected} onSelect={onSelect} mobile={false} /></G02Card>
+          <G02Card>
+            {selected ? (
+              <ConversationView key={selected} id={selected} embedded />
+            ) : first.data && !first.data.items.length ? (
+              <div className="flex flex-1 items-center justify-center p-8">
+                <EmptyState icon={<Users className="h-6 w-6" />} title="Chưa có cuộc trò chuyện nào" description="Nhắn tin cho đồng nghiệp hoặc tạo nhóm làm việc để bắt đầu trao đổi." action={<div className="flex gap-2"><Link href="/chat/new"><Button variant="primary">Tin nhắn mới</Button></Link><Link href="/chat/new-group"><Button>Tạo nhóm</Button></Link></div>} />
+              </div>
+            ) : (
+              <div className="flex-1 p-6"><LoadingBlock rows={6} /></div>
+            )}
+          </G02Card>
+          {selected ? <G02TaskPanel key={selected} convId={selected} /> : <G02Card><div className="p-6"><LoadingBlock rows={4} /></div></G02Card>}
+        </div>
+      </div>
+    );
+  }
   return (
     <div className={cn("flex min-h-0 w-full", CHAT_HEIGHT)}>
       <div className="h-full w-full shrink-0 md:w-[300px] md:border-r md:border-border lg:w-[320px]">

@@ -6,9 +6,10 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronRight, Database, Download, Layers3, Sparkles, Target, Users, BarChart3, CalendarDays } from "lucide-react";
+import { ChevronRight, Database, Download, Layers3, Sparkles, Target, Users, BarChart3 } from "lucide-react";
 import { Button, Card, DataTable, LineChart, MetricCard, Notice, PlatformIcon, RingProgress, SegmentedControl, Select, StatusBadge, KeyValue, type Column } from "@taki/design-system";
-import { PageHeader, ApiState, MetaBar } from "@/components/page";
+import { ApiState, MetaBar } from "@/components/page";
+import { CampaignDetail, CampaignTable, ChannelCompare, ChannelTabs, I01Hero, I01Kpis, RoasNotice, Suggestions, type CampaignList, type I01Tab, type OvData } from "@/components/i01-layout";
 import { useApi, useUrlState, qs } from "@/lib/api";
 import { money, number, percent, ratio, shortDate, signedPercent } from "@/lib/format";
 import { useSession } from "@/lib/session";
@@ -39,27 +40,28 @@ function kpiValue(k: Kpi) {
 export default function OverviewPage() {
   const router = useRouter();
   const { can } = useSession();
-  const [f, setF] = useUrlState({ period: "2026-11", basis: "business" });
+  const [f, setF] = useUrlState({ period: "2026-11", basis: "business", tab: "", channel: "" });
   const state = useApi<Overview>(`/overview${qs({ period: f.period, basis: f.basis })}`);
+  const tab: I01Tab = f.tab === "exec" ? "exec" : "workspace";
+  const camps = useApi<CampaignList>(tab === "workspace" ? `/campaigns${qs({ period: f.period, limit: "100" })}` : null);
+  const [sel, setSel] = React.useState<string | null>(null);
 
   return (
     <>
-      <PageHeader
-        title="Tổng quan điều hành"
-        subtitle="Hiệu quả kinh doanh trên Meta · TikTok · Google."
-        actions={
+      <I01Hero
+        tab={tab}
+        onTab={(t) => setF({ tab: t === "workspace" ? null : t })}
+        periodLabel={state.data?.period.label ?? PERIODS.find((p) => p.key === f.period)?.label ?? f.period}
+        controls={
           <>
             <label className="sr-only" htmlFor="period">Kỳ báo cáo</label>
-            <div className="relative">
-              <CalendarDays className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden />
-              <Select id="period" value={f.period} onChange={(e) => setF({ period: e.target.value })} className="w-52 pl-9">
-                {PERIODS.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}
-              </Select>
-            </div>
-            <Button variant="primary" icon={<Download className="h-4 w-4" />} onClick={() => router.push(`/assistant?report=overview&period=${f.period}`)} disabledReason={can("report.create") ? null : "Bạn không có quyền tạo báo cáo"}>
-              Xuất báo cáo
-            </Button>
+            <Select id="period" value={f.period} onChange={(e) => { setSel(null); setF({ period: e.target.value }); }} className="w-52">
+              {PERIODS.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}
+            </Select>
           </>
+        }
+        actions={
+          <button type="button" disabled={!can("report.create")} title={can("report.create") ? undefined : "Bạn không có quyền tạo báo cáo"} onClick={() => router.push(`/assistant?report=overview&period=${f.period}`)} className="inline-flex h-11 items-center gap-2 rounded-xl bg-white px-4 text-[15px] font-bold text-[#0755ec] shadow-[0_8px_22px_#00205522] disabled:cursor-not-allowed disabled:opacity-60"><Download className="h-5 w-5" aria-hidden />Xuất báo cáo</button>
         }
       />
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -67,7 +69,25 @@ export default function OverviewPage() {
         <MetaBar meta={state.meta} onRefresh={state.reload} />
       </div>
       <ApiState state={state}>
-        {(d) => (
+        {(d) => tab === "workspace" ? (
+          <>
+            <I01Kpis d={d as unknown as OvData} />
+            <RoasNotice contribution={d.can_view_revenue ? (d.kpis.find((k) => k.key === "contribution_after_ads")?.value as string | null) ?? null : null} />
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(340px,0.42fr)]">
+              <div className="min-w-0 space-y-5">
+                <ChannelTabs value={f.channel} onChange={(v) => { setSel(null); setF({ channel: v || null }); }} />
+                {camps.error ? <Notice tone="warning">Không đọc được danh sách chiến dịch: {camps.error.message}</Notice>
+                  : !camps.data ? <div className="h-64 animate-pulse rounded-[22px] bg-white" />
+                  : <CampaignTable items={camps.data.items} provider={f.channel} canRevenue={camps.data.can.view_revenue} selected={sel} onSelect={setSel} canCreate={can("campaign_draft.manage")} />}
+                <ChannelCompare channels={d.channels} canRevenue={d.can_view_revenue} />
+              </div>
+              <div className="min-w-0 space-y-5">
+                {sel && camps.data?.items.find((c) => c.id === sel) ? <CampaignDetail c={camps.data.items.find((c) => c.id === sel)!} canRevenue={camps.data.can.view_revenue} onClose={() => setSel(null)} /> : null}
+                <Suggestions items={d.priorities} pending={d.alerts.pending_approvals} alerts={Object.values(d.alerts.open_by_severity).reduce((a, b) => a + b, 0)} />
+              </div>
+            </div>
+          </>
+        ) : (
           <div className="space-y-5">
             {f.basis === "platform" ? (
               <Notice tone="warning" title="Đang xem cơ sở nền tảng tự ghi nhận">
