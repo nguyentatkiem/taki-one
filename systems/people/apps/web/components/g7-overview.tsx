@@ -8,7 +8,8 @@ import * as React from "react";
 import Link from "next/link";
 import { AlertCircle, BarChart3, CalendarCheck, CheckCircle2, ChevronRight, ClipboardList, Clock3, CreditCard, Database, FileText, Info, Layers, Plane, Target, Users, Zap } from "lucide-react";
 import { Card, EmptyState, Select, cn } from "@taki/design-system";
-import { ApiState, MetaBar, PageHeader } from "@/components/page";
+import { ApiState, MetaBar } from "@/components/page";
+import { F01Hero, F01Workspace, type F01Tab } from "@/components/f01-layout";
 import { useApi, useUrlState, qs } from "@/lib/api";
 import { useSession } from "@/lib/session";
 import { ComboChart, ExportButton, KpiTile, PeriodPicker, defaultPeriodFromSession, monthShort, num, pct, signedPct, ty, usePeriodOptions } from "@/components/g7-common";
@@ -57,7 +58,8 @@ function Trend({ v, unit, invert }: { v: number; unit: string; invert?: boolean 
 export function OverviewView() {
   const { session, can } = useSession();
   const periods = usePeriodOptions(12);
-  const [f, setF] = useUrlState({ period: "", unit_id: "" });
+  const [f, setF] = useUrlState({ period: "", unit_id: "", tab: "" });
+  const tab: F01Tab = f.tab === "costs" ? "costs" : "overview";
   const period = f.period || defaultPeriodFromSession(session?.now);
   const state = useApi<Overview>(session ? `/overview${qs({ period, unit_id: f.unit_id || null })}` : null);
   const ref = useApi<{ units: RefUnit[] }>(session ? "/reference" : null);
@@ -66,10 +68,11 @@ export function OverviewView() {
 
   return (
     <div className="space-y-5">
-      <PageHeader
-        title="Tổng quan nhân sự"
-        subtitle="Chấm công · Chi phí nhân sự · Hiệu suất"
-        actions={<>
+      <F01Hero
+        tab={tab}
+        onTab={(t) => setF({ tab: t === "overview" ? null : t })}
+        period={period}
+        controls={<>
           <label className="inline-flex items-center gap-2">
             <span className="sr-only">Lọc đơn vị</span>
             <Select aria-label="Lọc đơn vị" value={f.unit_id} onChange={(e) => setF({ unit_id: e.target.value || null })} className="h-10 min-w-[180px]">
@@ -83,7 +86,7 @@ export function OverviewView() {
       />
       <MetaBar meta={state.meta} onRefresh={state.reload} />
       <ApiState state={state}>
-        {(d) => (
+        {(d) => tab === "overview" ? <F01Workspace d={d} period={period} unitId={f.unit_id || null} /> : (
           <>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
               <KpiTile icon={<Users className="h-6 w-6" aria-hidden />} label="Nhân sự đang làm" value={d.headcount.value} hint={<Trend v={d.headcount.delta} unit={`người${d.headcount.change ? ` (${signedPct(d.headcount.change)})` : ""} so với tháng trước`} />} definition={{ formula: d.headcount.definition, source: "Hồ sơ nhân sự và phân công theo hiệu lực", asOf: d.headcount.as_of.split("-").reverse().join("/") }} href={`/employees${f.unit_id ? `?unit_id=${f.unit_id}` : ""}`} />
