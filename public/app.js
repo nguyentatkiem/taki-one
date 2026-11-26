@@ -367,6 +367,7 @@ window.addEventListener("message", (e) => {
   if (!d || d.type !== "taki-one:route" || typeof d.path !== "string" || !d.path.startsWith("/")) return;
   const m = modOf(d.app);
   if (!m || new URL(m.webUrl).origin !== e.origin) return;
+  if (/^\/login(?:[/?#]|$)/.test(d.path)) { autoResso(m); return; }
   state.appPath[m.id] = d.path.slice(0, 500);
   if (currentApp() === m.id) {
     history.replaceState(null, "", `#/app/${m.id}?p=${encodeURIComponent(state.appPath[m.id])}`);
@@ -374,6 +375,21 @@ window.addEventListener("message", (e) => {
     renderNav();
   }
 });
+
+/** Phiên của hệ con hết hạn (khung nhúng rơi về /login): cấp lại phiên một lần mỗi 30 giây mỗi hệ, rồi mở lại trang trước đó. */
+const resso = {};
+async function autoResso(m) {
+  const now = Date.now();
+  if (resso[m.id] && now - resso[m.id] < 30000) return;
+  resso[m.id] = now;
+  try {
+    const r = await api(`/api/one/sso/${m.id}`, { method: "POST", body: "{}" });
+    if (r?.data && r.data.ok === false) throw new Error(r.data.error ?? "SSO_FAILED");
+    const f = $("#frame");
+    if (f && currentApp() === m.id) f.src = `${m.webUrl}${state.appPath[m.id] ?? "/"}`;
+    toast(`Phiên ${m.short} đã hết hạn, TAKI ONE vừa đăng nhập lại`);
+  } catch (e) { toast(`Không tự đăng nhập lại được ${m.short}: ${e.body?.data?.error ?? e.message}`); }
+}
 
 /* ---------- L01 · Trung tâm kết nối ---------- */
 async function viewConnections(el) {
