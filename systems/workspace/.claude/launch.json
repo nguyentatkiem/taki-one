@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "taki-workspace",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--dir", "/Users/nguyenkiem/projects/taki-workspace", "dev"],
+      "port": 3850
+    }
+  ]
+}
