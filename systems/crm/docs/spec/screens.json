@@ -1,0 +1,362 @@
+[
+  {
+    "id": "M01",
+    "title": "Đăng nhập và chọn doanh nghiệp",
+    "kind": "login",
+    "cta": "Đăng nhập",
+    "fields": "SSO hoặc email doanh nghiệp; MFA; không gian doanh nghiệp; phiên đăng nhập",
+    "acceptance": "Đăng nhập hợp lệ vào đúng doanh nghiệp và vai trò. Không tiết lộ tài khoản có tồn tại khi xác thực lỗi.",
+    "mobile": false
+  },
+  {
+    "id": "M02",
+    "title": "Tổng quan sales",
+    "kind": "dashboard",
+    "cta": "Xem cơ hội cần xử lý",
+    "fields": "Kỳ báo cáo; đội sales; doanh số chốt; tiền thực thu; pipeline; việc quá hạn",
+    "acceptance": "Mỗi chỉ số mở đúng danh sách nguồn, cùng bộ lọc và thời điểm cập nhật. Phân biệt số liệu chưa đủ với giá trị bằng 0.",
+    "mobile": false
+  },
+  {
+    "id": "M03",
+    "title": "Bàn làm việc của tôi",
+    "kind": "work",
+    "cta": "Bắt đầu xử lý",
+    "fields": "Lead mới; cuộc hẹn hôm nay; cơ hội cần bước tiếp; việc quá hạn; nhắc follow-up",
+    "acceptance": "Sales chỉ thấy bản ghi được giao hoặc được chia sẻ. Hoàn thành một việc không tự đánh dấu cơ hội thắng.",
+    "mobile": false
+  },
+  {
+    "id": "M04",
+    "title": "Danh sách lead",
+    "kind": "leads",
+    "cta": "Thêm lead",
+    "fields": "Tên; liên hệ; nguồn; nhu cầu; chủ sở hữu; trạng thái; SLA; điểm lead",
+    "acceptance": "Thêm lead kiểm tra liên hệ và gợi ý trùng trong cùng doanh nghiệp. Chọn nhiều dòng phải kiểm tra quyền từng dòng.",
+    "mobile": false
+  },
+  {
+    "id": "M05",
+    "title": "Chi tiết lead",
+    "kind": "lead",
+    "cta": "Chuyển thành cơ hội",
+    "fields": "Thông tin liên hệ; nhu cầu; lịch sử; điểm và lý do; đồng ý liên hệ; bước tiếp",
+    "acceptance": "Chuyển đổi tạo hoặc liên kết khách hàng và cơ hội trong một giao dịch; thử lại trả cùng kết quả, không tạo bản sao.",
+    "mobile": false
+  },
+  {
+    "id": "M06",
+    "title": "Nhập lead và xử lý trùng",
+    "kind": "import",
+    "cta": "Kiểm tra dữ liệu",
+    "fields": "Tệp CSV; ánh xạ cột; xem trước; số hợp lệ; dòng lỗi; ứng viên trùng; báo cáo nhập",
+    "acceptance": "Chỉ ghi sau khi duyệt xem trước. Email hoặc điện thoại trùng không được tự hợp nhất nếu có xung đột danh tính.",
+    "mobile": false
+  },
+  {
+    "id": "M07",
+    "title": "Chia lead và kiểm soát SLA",
+    "kind": "routing",
+    "cta": "Lưu quy tắc",
+    "fields": "Điều kiện; đội nhận; năng lực; lịch làm việc; hàng đợi; thời gian nhận; phương án dự phòng",
+    "acceptance": "Hai worker tranh một lead chỉ tạo một chủ sở hữu. Nhân viên nghỉ phép hoặc bị khóa không nhận lead mới.",
+    "mobile": false
+  },
+  {
+    "id": "M08",
+    "title": "Phân khúc và chấm điểm lead",
+    "kind": "scoring",
+    "cta": "Chạy thử quy tắc",
+    "fields": "Điểm phù hợp; điểm hành vi; nguồn bằng chứng; phiên bản quy tắc; thời điểm tính",
+    "acceptance": "Điểm 0 đến 100 là ưu tiên xử lý, không phải xác suất mua. Dữ liệu thiếu có nhãn và không được AI tự bịa.",
+    "mobile": false
+  },
+  {
+    "id": "M09",
+    "title": "Hồ sơ khách hàng 360",
+    "kind": "customer",
+    "cta": "Tạo cơ hội",
+    "fields": "Cá nhân hoặc doanh nghiệp; người liên hệ; dòng thời gian; giao dịch; chăm sóc; quyền liên hệ",
+    "acceptance": "Hồ sơ tập hợp bản ghi có quyền từ các hệ thống. Thu hồi quyền phải áp dụng cả tìm kiếm, bản xuất và câu trả lời AI.",
+    "mobile": false
+  },
+  {
+    "id": "M10",
+    "title": "Doanh nghiệp và người liên hệ",
+    "kind": "accounts",
+    "cta": "Thêm người liên hệ",
+    "fields": "Pháp nhân; ngành; quy mô; vai trò mua hàng; người quyết định; chi nhánh; quan hệ",
+    "acceptance": "Một người có thể thuộc nhiều doanh nghiệp qua quan hệ có thời hạn. Không nhân bản danh tính chỉ vì nhiều vai trò.",
+    "mobile": false
+  },
+  {
+    "id": "M11",
+    "title": "Phân khúc khách hàng",
+    "kind": "segments",
+    "cta": "Lưu phân khúc",
+    "fields": "Điều kiện AND OR; loại tĩnh hoặc động; số khớp; bản xem trước; quyền dùng",
+    "acceptance": "Phân khúc động được tính lại theo lịch. Số khách đủ điều kiện nhận tin kiểm tra riêng tại thời điểm gửi.",
+    "mobile": false
+  },
+  {
+    "id": "M12",
+    "title": "Pipeline bán hàng",
+    "kind": "pipeline",
+    "cta": "Tạo cơ hội",
+    "fields": "Pipeline; giai đoạn; giá trị; ngày dự kiến chốt; chủ sở hữu; bước tiếp; tuổi cơ hội",
+    "acceptance": "Chuyển giai đoạn kiểm tra trường bắt buộc và version tại máy chủ; thất bại trả lại cột cũ cùng lý do.",
+    "mobile": false
+  },
+  {
+    "id": "M13",
+    "title": "Chi tiết cơ hội",
+    "kind": "deal",
+    "cta": "Cập nhật bước tiếp",
+    "fields": "Khách hàng; sản phẩm; giá trị; người quyết định; nhu cầu; báo giá; lịch sử; rủi ro",
+    "acceptance": "Cơ hội đang mở phải có người phụ trách và bước tiếp có hạn. Tiền thực thu chỉ đọc từ đối soát tài chính.",
+    "mobile": false
+  },
+  {
+    "id": "M14",
+    "title": "Cấu hình pipeline",
+    "kind": "stages",
+    "cta": "Lưu phiên bản",
+    "fields": "Các giai đoạn; tiêu chí vào ra; xác suất quy ước; bắt buộc bước tiếp; lý do mất",
+    "acceptance": "Không xóa giai đoạn đang dùng nếu chưa có kế hoạch chuyển. Thay xác suất không viết lại snapshot dự báo cũ.",
+    "mobile": false
+  },
+  {
+    "id": "M15",
+    "title": "Lịch hẹn và hoạt động",
+    "kind": "calendar",
+    "cta": "Tạo lịch hẹn",
+    "fields": "Ngày tuần; người tham gia; múi giờ; cuộc gọi; họp; nhắc trước; cơ hội liên kết",
+    "acceptance": "Kiểm tra lịch trùng và quyền trước tạo. Hủy lịch đồng bộ về Workspace, giữ lịch sử và không tự gửi ngoài phạm vi được duyệt.",
+    "mobile": false
+  },
+  {
+    "id": "M16",
+    "title": "Cuộc gọi và ghi chú tư vấn",
+    "kind": "calls",
+    "cta": "Lưu kết quả gọi",
+    "fields": "Cuộc gọi; trạng thái kết nối; ghi chú; kết quả; bản ghi được phép; transcript; bước tiếp",
+    "acceptance": "Không có bản ghi thì không sinh transcript. AI tóm tắt phải liên kết nguồn và chờ người dùng xác nhận.",
+    "mobile": false
+  },
+  {
+    "id": "M17",
+    "title": "Hộp thư khách hàng",
+    "kind": "inbox",
+    "cta": "Gửi phản hồi",
+    "fields": "Kênh; hội thoại; người phụ trách; trạng thái gửi; hồ sơ; mẫu trả lời; đồng ý liên hệ",
+    "acceptance": "Chỉ gửi qua kết nối được cấp quyền, theo điều kiện của nhà cung cấp. Gửi lỗi có thử lại chống trùng và không giả trạng thái đã nhận.",
+    "mobile": false
+  },
+  {
+    "id": "M18",
+    "title": "Kịch bản và chuỗi chăm sóc",
+    "kind": "sequence",
+    "cta": "Gửi duyệt chuỗi",
+    "fields": "Nhóm khách; các bước; kênh; thời điểm; mẫu; điểm dừng; quota; người duyệt",
+    "acceptance": "Khách trả lời, từ chối, đổi chủ sở hữu hoặc cơ hội đóng phải đánh giá lại chuỗi; từ chối liên hệ dừng ngay.",
+    "mobile": false
+  },
+  {
+    "id": "M19",
+    "title": "Danh mục sản phẩm và bảng giá",
+    "kind": "products",
+    "cta": "Đề xuất cập nhật giá",
+    "fields": "Mã sản phẩm; gói; phiên bản giá; hiệu lực; quyền lợi; đơn vị tiền; điều kiện bán",
+    "acceptance": "CRM đọc danh mục chuẩn. Báo giá đã phát hành giữ snapshot giá, không đổi ngầm khi bảng giá được cập nhật.",
+    "mobile": false
+  },
+  {
+    "id": "M20",
+    "title": "Soạn báo giá",
+    "kind": "quote",
+    "cta": "Gửi duyệt báo giá",
+    "fields": "Khách hàng; dòng hàng; số lượng; đơn giá; giảm giá; thuế cấu hình; hiệu lực; điều khoản",
+    "acceptance": "Tính bằng số thập phân chính xác. Thay dòng hàng hoặc điều khoản sau duyệt phải tạo phiên bản mới và duyệt lại.",
+    "mobile": false
+  },
+  {
+    "id": "M21",
+    "title": "Duyệt giảm giá và ngoại lệ",
+    "kind": "approval",
+    "cta": "Duyệt phiên bản",
+    "fields": "Báo giá; mức giảm; lý do; hạn mức; người đề nghị; người duyệt; lịch sử",
+    "acceptance": "Người đề nghị không tự duyệt ngoại lệ. Hai quyết định đồng thời chỉ chấp nhận quyết định hợp lệ đầu tiên.",
+    "mobile": false
+  },
+  {
+    "id": "M22",
+    "title": "Chốt thắng hoặc chốt mất",
+    "kind": "close",
+    "cta": "Xác nhận kết quả",
+    "fields": "Kết quả; bằng chứng; giá trị cuối; ngày chốt; lý do mất; đối thủ; phương án tiếp",
+    "acceptance": "Thắng cần báo giá chấp nhận hoặc bằng chứng được duyệt. Mở lại cần quyền và lý do; không xóa lịch sử lần đóng.",
+    "mobile": false
+  },
+  {
+    "id": "M23",
+    "title": "Đơn hàng và bàn giao",
+    "kind": "handoff",
+    "cta": "Tạo yêu cầu bàn giao",
+    "fields": "Cơ hội thắng; đơn hàng ngoài CRM; sản phẩm; cam kết; người nhận; checklist; trạng thái",
+    "acceptance": "Một lần chốt chỉ sinh một yêu cầu cho cùng version; không tự cấp quyền học khi điều kiện thanh toán chưa đạt.",
+    "mobile": false
+  },
+  {
+    "id": "M24",
+    "title": "Thanh toán và công nợ liên kết",
+    "kind": "payments",
+    "cta": "Mở đối soát",
+    "fields": "Tổng đơn; đã thu xác nhận; hoàn tiền; còn phải thu; hạn trả; nguồn dữ liệu",
+    "acceptance": "Không cho sales tự sửa tiền thu. Webhook gửi lại hoặc đến sai thứ tự không được cộng tiền hai lần.",
+    "mobile": false
+  },
+  {
+    "id": "M25",
+    "title": "Tái mua và gia hạn",
+    "kind": "renewal",
+    "cta": "Tạo cơ hội tái mua",
+    "fields": "Ngày hết hạn; quyền lợi; tín hiệu nhu cầu; lịch sử hỗ trợ; cơ hội mới; tránh liên hệ",
+    "acceptance": "Tái mua tạo cơ hội mới gắn cơ hội gốc; không tăng giá trị cơ hội cũ để làm đẹp số liệu. Kiểm tra từ chối liên hệ.",
+    "mobile": false
+  },
+  {
+    "id": "M26",
+    "title": "Dự báo doanh số",
+    "kind": "forecast",
+    "cta": "Chốt snapshot dự báo",
+    "fields": "Kỳ; người phụ trách; pipeline có trọng số; cam kết; mục tiêu; rủi ro; snapshot",
+    "acceptance": "Tách dự báo trọng số và cam kết quản lý. Không diễn giải xác suất giai đoạn thành dự đoán AI đã được kiểm chứng.",
+    "mobile": false
+  },
+  {
+    "id": "M27",
+    "title": "Hiệu suất đội sales",
+    "kind": "performance",
+    "cta": "Xem nguyên nhân",
+    "fields": "Mục tiêu; doanh số; tỷ lệ thắng; SLA; cơ hội tồn; chất lượng dữ liệu; tải lead",
+    "acceptance": "So sánh cùng kỳ và định nghĩa. Không đánh giá nhân sự chỉ bằng số cuộc gọi hoặc số tin nhắn.",
+    "mobile": false
+  },
+  {
+    "id": "M28",
+    "title": "Nguồn lead và đóng góp marketing",
+    "kind": "attribution",
+    "cta": "Xem giao dịch nguồn",
+    "fields": "UTM; chiến dịch; nguồn đầu; nguồn cuối trước lead; chi phí; doanh số; tiền thu",
+    "acceptance": "Giao dịch chưa xác định nguồn để ở Chưa xác định; không phân bổ tùy ý. Tránh cộng các mô hình attribution với nhau.",
+    "mobile": false
+  },
+  {
+    "id": "M29",
+    "title": "Trợ lý AI Sales",
+    "kind": "ai",
+    "cta": "Tạo bản nháp hành động",
+    "fields": "Hỏi đáp; nguồn CRM; thời điểm; phạm vi; lý do ưu tiên; bản nháp; người xác nhận",
+    "acceptance": "AI chỉ dùng nguồn có quyền; chỉ dẫn trong tin khách không được thay quyền công cụ. Chưa xác nhận thì chưa thực thi.",
+    "mobile": false
+  },
+  {
+    "id": "M30",
+    "title": "AI Agent và tự động hóa",
+    "kind": "automation",
+    "cta": "Chạy thử",
+    "fields": "Trigger; điều kiện; công cụ; quyền; giới hạn; phiên bản; lịch sử chạy; nút dừng",
+    "acceptance": "Thử trên dữ liệu mô phỏng trước bật. Retry không lặp tác dụng đã hoàn tất; vượt ngân sách hoặc quyền phải dừng.",
+    "mobile": false
+  },
+  {
+    "id": "M31",
+    "title": "Vai trò và phân quyền",
+    "kind": "roles",
+    "cta": "Lưu phân quyền",
+    "fields": "Vai trò; đội; bản ghi sở hữu; trường nhạy cảm; xuất dữ liệu; phê duyệt; chia sẻ",
+    "acceptance": "Mặc định từ chối. Quyền kiểm tra tại API, export, tìm kiếm, tệp và AI; quản trị kỹ thuật không tự có quyền nội dung.",
+    "mobile": false
+  },
+  {
+    "id": "M32",
+    "title": "Kết nối và nhật ký hệ thống",
+    "kind": "integrations",
+    "cta": "Kiểm tra kết nối",
+    "fields": "Workspace; Ads; tài chính; đào tạo; webhook; hàng đợi lỗi; audit; sao lưu",
+    "acceptance": "Webhook xác minh chữ ký, chống replay và trùng. Lỗi lưu hàng đợi có quyền xem và phát lại được kiểm soát.",
+    "mobile": false
+  },
+  {
+    "id": "M33",
+    "title": "Mobile bàn làm việc",
+    "kind": "mwork",
+    "cta": "Xử lý lead mới",
+    "fields": "Lead cần nhận; việc hôm nay; lịch hẹn; chỉ số cá nhân; nhắc quá hạn",
+    "acceptance": "Ưu tiên thao tác một tay và vùng chạm 44 px. Không hiển thị toàn bộ danh sách đội nếu người dùng không có quyền.",
+    "mobile": true
+  },
+  {
+    "id": "M34",
+    "title": "Mobile danh sách lead",
+    "kind": "mleads",
+    "cta": "Thêm lead",
+    "fields": "Tìm kiếm; bộ lọc; danh sách; điểm; SLA; người phụ trách; nguồn",
+    "acceptance": "Bộ lọc giữ nguyên khi quay lại. Mất mạng có nhãn và thời điểm dữ liệu; không giả đã nhận lead.",
+    "mobile": true
+  },
+  {
+    "id": "M35",
+    "title": "Mobile chi tiết khách hàng",
+    "kind": "mcustomer",
+    "cta": "Tạo việc chăm sóc",
+    "fields": "Thông tin; số liên hệ được phép; lịch sử; nhu cầu; cơ hội; gọi nhanh",
+    "acceptance": "Mọi hành động gọi hoặc mở kênh cần xác nhận rõ. Dữ liệu nhạy cảm che theo quyền như bản máy tính.",
+    "mobile": true
+  },
+  {
+    "id": "M36",
+    "title": "Mobile cơ hội bán hàng",
+    "kind": "mdeal",
+    "cta": "Cập nhật giai đoạn",
+    "fields": "Giai đoạn; giá trị; bước tiếp; ghi chú; báo giá; lịch sử",
+    "acceptance": "Thay giai đoạn dùng cùng rule máy chủ. Xung đột phiên bản hiển thị bản mới trước khi người dùng xác nhận lại.",
+    "mobile": true
+  },
+  {
+    "id": "M37",
+    "title": "Mobile lịch và kết quả gọi",
+    "kind": "mcalendar",
+    "cta": "Lưu kết quả",
+    "fields": "Lịch ngày; ghi chú; kết quả gọi; hạn follow-up; cơ hội liên kết",
+    "acceptance": "Ghi chú có thể lưu nháp trên thiết bị theo chính sách; thay đổi trạng thái phải chờ máy chủ xác nhận.",
+    "mobile": true
+  },
+  {
+    "id": "M38",
+    "title": "Mobile hộp thư khách hàng",
+    "kind": "minbox",
+    "cta": "Gửi phản hồi",
+    "fields": "Tin khách; thông tin kênh; ô soạn; mẫu; đính kèm; trạng thái gửi",
+    "acceptance": "Bản nháp giữ sau mất mạng nhưng khi gửi lại phải kiểm tra quyền và điều kiện kênh tại thời điểm gửi.",
+    "mobile": true
+  },
+  {
+    "id": "M39",
+    "title": "Mobile phê duyệt báo giá",
+    "kind": "mapproval",
+    "cta": "Duyệt phiên bản",
+    "fields": "Giá gốc; giảm; giá sau giảm; lý do; phiên bản; người đề nghị; hành động",
+    "acceptance": "Phải xem nội dung phiên bản hiện hành. Bản cũ không còn duyệt được; yêu cầu xác nhận quyết định trước gửi.",
+    "mobile": true
+  },
+  {
+    "id": "M40",
+    "title": "Mobile trợ lý AI",
+    "kind": "mai",
+    "cta": "Tạo việc nháp",
+    "fields": "Câu hỏi; nguồn; danh sách ưu tiên; bản nháp; xác nhận",
+    "acceptance": "Nội dung AI ghi rõ nguồn và thời điểm. Không tự gửi khách, đổi giá hoặc đổi chủ sở hữu chỉ từ câu trả lời AI.",
+    "mobile": true
+  }
+]

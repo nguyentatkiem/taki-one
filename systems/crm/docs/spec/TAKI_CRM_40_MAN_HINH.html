@@ -1,0 +1,442 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TAKI CRM & Sales OS | 40 màn hình</title>
+<style>
+:root{--blue:#1260e8;--navy:#142b50;--bg:#f3f6fc;--line:#dfe6f1;--muted:#64748b;--green:#16835c;--orange:#b86b08;--red:#c23c49}*{box-sizing:border-box}body{margin:0;background:#e7edf6;color:var(--navy);font-family:Arial,sans-serif;font-size:14px}button,input,select,textarea{font:inherit}button{cursor:pointer;border:1px solid var(--line);background:white;color:var(--navy);border-radius:8px;padding:11px 15px;font-weight:600;line-height:1.2}button:hover{border-color:var(--blue);color:var(--blue)}button.primary{background:var(--blue);border-color:var(--blue);color:white}button.small{padding:7px 11px;font-size:12px}button.danger{color:var(--red)}input,select,textarea{border:1px solid var(--line);border-radius:8px;padding:11px 12px;color:var(--navy);background:white;max-width:100%}input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid #78a7f4;outline-offset:2px}textarea{min-height:90px;width:100%;resize:vertical}a{color:var(--blue)}.gallery{height:64px;background:var(--navy);color:white;display:flex;align-items:center;gap:14px;padding:10px 24px;position:sticky;top:0;z-index:10}.gallery strong{margin-right:auto}.gallery select{width:430px}.stage{padding:24px;display:flex;justify-content:center}.app{width:1440px;height:900px;background:var(--bg);display:flex;overflow:hidden;flex-shrink:0}.sidebar{width:218px;flex-shrink:0;background:white;border-right:1px solid var(--line);padding:26px 16px;display:flex;flex-direction:column}.brand{font-size:31px;color:var(--blue);font-weight:900;letter-spacing:-1px;padding:0 14px}.brand small{display:block;font-size:10px;letter-spacing:1.7px;color:var(--navy);margin-top:4px}.workspace{margin:25px 0 18px;border:1px solid var(--line);padding:12px 10px;border-radius:9px;font-size:12px}.workspace b{display:block;margin-bottom:5px}.navlabel{font-size:10px;letter-spacing:1.3px;color:#7b8ca6;margin:7px 14px 9px}.nav{display:flex;align-items:center;gap:12px;border:0;text-align:left;font-size:13px;font-weight:500;padding:11px 13px;margin:1px 0;background:transparent}.nav.active{background:#eaf1ff;color:var(--blue);font-weight:bold}.nav i{font-style:normal;font-size:17px;width:20px;text-align:center}.navbottom{margin-top:auto;padding:17px 12px 0;border-top:1px solid var(--line);line-height:1.6;font-size:12px}.avatar{border-radius:50%;background:#dbe9ff;color:var(--blue);display:inline-flex;width:35px;height:35px;align-items:center;justify-content:center;font-weight:bold;flex-shrink:0}.avatar.big{width:64px;height:64px;font-size:23px}.main{min-width:0;flex:1;display:flex;flex-direction:column}.top{height:68px;flex-shrink:0;border-bottom:1px solid var(--line);background:white;display:flex;align-items:center;padding:0 28px;gap:18px}.top .search{width:400px;background:#f6f8fc;border:1px solid var(--line);padding:10px 15px;color:#7b8ca6;border-radius:8px;font-size:12px}.spacer{flex:1}.demo{font-size:10px;letter-spacing:.7px;background:#edf3ff;color:var(--blue);padding:7px 10px;border-radius:5px;white-space:nowrap}.content{padding:25px 28px 15px;flex:1;min-height:0;overflow:hidden}.eyebrow{font-size:10px;letter-spacing:1.5px;font-weight:bold;color:var(--blue);margin-bottom:9px}.pagehead{display:flex;align-items:center;gap:14px;margin-bottom:22px}.pagehead h1{font-size:27px;line-height:1.25;margin:0 0 7px;letter-spacing:-.5px}.pagehead p{margin:0;color:var(--muted);font-size:13px}.pagehead .actions{margin-left:auto;display:flex;gap:8px;flex-shrink:0}.row{display:flex;gap:18px;align-items:stretch;margin-bottom:18px}.row>*{min-width:0}.col{flex:1}.wide{flex:1.7}.narrow{flex:.8}.card{background:white;border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:18px}.row>.card{margin-bottom:0}.card h2{font-size:16px;margin:0 0 17px}.card h3{font-size:13px;margin:0 0 9px}.muted{color:var(--muted);font-size:12px;line-height:1.6}.metricgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:15px;margin-bottom:20px}.metric{background:white;border:1px solid var(--line);border-radius:11px;padding:18px 20px}.metric label{display:block;font-size:12px;color:var(--muted)}.metric strong{display:block;font-size:30px;letter-spacing:-.6px;margin:12px 0 8px}.metric small{font-size:11px;color:var(--muted)}.metric small.good{color:var(--green)}.pill{display:inline-block;border-radius:5px;padding:5px 8px;font-size:11px;font-weight:bold;white-space:nowrap;background:#edf3ff;color:var(--blue)}.pill.green{background:#e9f6ef;color:var(--green)}.pill.orange{background:#fff3df;color:var(--orange)}.pill.red{background:#fcecef;color:var(--red)}.pill.gray{background:#f1f4f8;color:var(--muted)}.toolbar{display:flex;gap:10px;align-items:center;margin-bottom:16px}.toolbar input{width:270px}.toolbar .count{color:var(--muted);font-size:12px;margin-left:auto}.tabs{display:flex;gap:25px;border-bottom:1px solid var(--line);margin:0 0 19px}.tab{border:none;border-radius:0;padding:0 0 13px;background:transparent;font-size:13px;color:var(--muted)}.tab.active{color:var(--blue);border-bottom:3px solid var(--blue)}table{border-collapse:collapse;width:100%;font-size:12px}th{text-align:left;color:var(--muted);font-weight:600;background:#f7f9fc;padding:12px 10px;border-bottom:1px solid var(--line);font-size:11px}td{padding:15px 10px;border-bottom:1px solid #edf1f6;line-height:1.45}tbody tr:last-child td{border-bottom:none}tbody tr:hover{background:#f7faff}td strong{font-size:12px}td small{display:block;color:var(--muted);font-size:10px;margin-top:3px}.tablefooter{display:flex;justify-content:space-between;align-items:center;padding-top:17px;color:var(--muted);font-size:11px}.notice{border:1px solid #cfe0fc;background:#edf4ff;color:#345b92;padding:12px 14px;border-radius:8px;font-size:12px;line-height:1.5;margin-bottom:16px}.notice.warn{border-color:#f2ddbb;background:#fffbf2;color:#8b5c16}.notice.error{background:#fff4f5;border-color:#f4c9cf;color:var(--red)}.listitem{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid #edf1f6;line-height:1.5}.listitem:last-child{border:0}.listitem b{font-size:13px}.listitem small{display:block;color:var(--muted);font-size:11px}.listitem .right{margin-left:auto;flex-shrink:0;text-align:right}.dot{width:9px;height:9px;border-radius:50%;background:var(--blue);flex-shrink:0}.dot.orange{background:var(--orange)}.dot.green{background:var(--green)}.progress{height:7px;border-radius:8px;background:#edf1f8;overflow:hidden;margin:9px 0}.progress span{height:100%;display:block;background:var(--blue);border-radius:8px}.fields{display:grid;grid-template-columns:1fr 1fr;gap:18px}.field label{display:block;font-size:12px;margin-bottom:8px;color:var(--muted)}.field input,.field select{width:100%}.field.full{grid-column:1/-1}.kv{display:flex;justify-content:space-between;gap:14px;font-size:12px;padding:10px 0;border-bottom:1px solid #edf1f6}.kv span{color:var(--muted)}.kv b{text-align:right;font-weight:600}.profile{width:274px;flex-shrink:0}.profile h2{font-size:21px;line-height:1.4;margin:14px 0 7px}.profile .pills{margin:14px 0 20px}.steps{display:flex;gap:6px;margin-bottom:19px}.step{flex:1;background:#e8eef8;padding:11px 6px;text-align:center;font-size:11px;border-radius:6px;color:var(--muted)}.step.done{background:#e7f4ee;color:var(--green)}.step.current{background:var(--blue);color:white}.kanban{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}.lane{background:#eaf0f8;border:1px solid var(--line);border-radius:10px;padding:12px;min-height:497px}.lanehead{font-size:12px;font-weight:bold;line-height:1.6;padding-bottom:13px}.lanehead small{display:block;font-size:11px;font-weight:normal;color:var(--muted)}.dealcard{background:white;border:1px solid var(--line);padding:15px 12px;border-radius:9px;margin-bottom:12px}.dealcard b{display:block;font-size:13px;line-height:1.5;margin-bottom:6px}.dealcard .amount{font-size:20px;font-weight:bold;margin:15px 0}.dealcard p{font-size:11px;color:var(--muted);line-height:1.6}.dealfoot{font-size:11px;display:flex;align-items:center;gap:7px;border-top:1px solid var(--line);padding-top:12px;margin-top:15px}.dealfoot .avatar{width:25px;height:25px;font-size:10px}.chart{display:flex;align-items:flex-end;gap:32px;height:210px;padding:18px 25px 0;border-bottom:1px solid var(--line);margin-bottom:30px}.bar{position:relative;flex:1;background:#2c72ed;border-radius:6px 6px 0 0;max-width:90px;min-width:20px}.bar span{position:absolute;top:-23px;left:0;right:0;text-align:center;font-size:12px;font-weight:bold}.bar small{position:absolute;bottom:-24px;left:-5px;right:-5px;text-align:center;font-size:10px;color:var(--muted)}.legend{font-size:11px;color:var(--muted);margin-top:7px}.flow{display:flex;gap:14px;align-items:center;justify-content:center;padding:20px 0}.node{border:1px solid var(--line);padding:16px;border-radius:10px;text-align:center;min-width:160px;background:#f8faff;line-height:1.7}.node b{display:block;font-size:13px}.node small{font-size:11px;color:var(--muted)}.arrow{color:var(--blue);font-size:20px}.timeline{border-left:2px solid #e3ebf6;margin-left:6px;padding-left:21px}.timeline article{position:relative;padding:0 0 22px}.timeline article:before{content:'';position:absolute;left:-28px;top:4px;width:10px;height:10px;border-radius:50%;background:var(--blue);border:1px solid white}.timeline b{font-size:13px}.timeline p{font-size:12px;line-height:1.6;color:var(--muted);margin:7px 0}.calendar{display:grid;grid-template-columns:56px repeat(5,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden}.calendar>div{background:white;min-height:81px;padding:10px;font-size:11px}.calendar .day{min-height:45px;background:#f6f9fe;text-align:center;color:var(--muted);font-weight:bold}.event{background:#eaf2ff;border-left:3px solid var(--blue);border-radius:4px;padding:8px;line-height:1.5;color:var(--blue)}.event.green{background:#edf7f2;border-color:var(--green);color:var(--green)}.bubble{background:#edf3ff;padding:15px 18px;border-radius:12px;max-width:90%;margin:12px 0;line-height:1.7;font-size:13px}.bubble.right{margin-left:auto;background:var(--blue);color:white}.composer{border:1px solid var(--line);border-radius:10px;padding:13px;color:var(--muted);display:flex;align-items:center;gap:10px;font-size:12px;margin-top:20px}.composer span{flex:1}.mailrow{padding:16px 12px;border-bottom:1px solid var(--line);font-size:12px;line-height:1.6}.mailrow.active{background:#edf3ff;border-radius:7px}.mailrow small{display:block;color:var(--muted);font-size:11px}.check{display:inline-flex;width:20px;height:20px;border:1px solid var(--line);border-radius:5px;align-items:center;justify-content:center;color:var(--green);margin-right:8px}.toggle{display:inline-block;background:var(--blue);border-radius:12px;width:34px;height:19px;position:relative}.toggle:after{content:'';position:absolute;right:3px;top:3px;width:13px;height:13px;border-radius:50%;background:white}.toggle.off{background:#c3cedf}.toggle.off:after{left:3px;right:auto}.bottomline{height:28px;padding:0 28px;color:#7c8aa2;display:flex;align-items:center;font-size:10px;justify-content:space-between;flex-shrink:0}.loginwrap{display:flex;height:100%;align-items:center;padding:60px;gap:80px}.loginsplash{flex:1;align-self:stretch;background:#eaf2ff;border-radius:18px;padding:50px;display:flex;flex-direction:column;justify-content:center}.loginsplash h1{font-size:45px;line-height:1.18;margin:35px 0 20px}.loginform{width:400px;flex-shrink:0}.loginform h1{font-size:30px;margin-bottom:12px}.loginform input{width:100%;margin-bottom:17px}.loginform label{display:block;font-size:12px;margin:12px 0 8px;color:var(--muted)}.loginform button{width:100%;margin-top:12px}.toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);max-width:650px;padding:16px 22px;background:var(--navy);color:white;border-radius:12px;z-index:100;font-size:14px;box-shadow:0 8px 28px #142b5030}.mobile{width:390px;height:844px;display:block;background:#f5f8fd;position:relative;border:0;overflow:hidden}.mobile .statusbar{height:30px;padding:9px 22px 0;display:flex;justify-content:space-between;font-size:11px;font-weight:bold;background:white}.mobile .mtop{height:56px;background:white;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 20px}.mobile .mtop b{color:var(--blue);font-size:19px}.mobile .mtop small{font-size:9px;display:block;color:var(--muted);letter-spacing:1px}.mobile .mcontent{padding:20px 18px;height:686px;overflow:hidden}.mobile h1{font-size:23px;margin:0 0 8px;line-height:1.3;letter-spacing:-.5px}.mobile .msub{color:var(--muted);font-size:12px;line-height:1.5;margin-bottom:19px}.mobile .card{padding:16px;margin-bottom:14px;border-radius:11px}.mobile .card h2{font-size:16px;margin-bottom:12px}.mobile .metricgrid{grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}.mobile .metric{padding:13px}.mobile .metric strong{font-size:25px;margin:7px 0}.mobile .metric label{font-size:11px}.mobile .metric small{font-size:10px}.mobile .listitem{padding:11px 0}.mobile .listitem b{font-size:13px}.mobile .listitem small{font-size:11px}.mobile .toolbar{gap:6px;margin-bottom:12px}.mobile .toolbar input{width:100%;font-size:13px}.mobile .tabs{gap:21px;margin-bottom:15px}.mobile .tab{font-size:12px}.mobile .notice{font-size:11px;padding:10px}.mobile .bubble{font-size:13px;max-width:96%;padding:13px}.mobile .kv{font-size:12px}.mobile .composer{padding:10px;margin-top:12px}.mobile .mbottom{height:72px;position:absolute;bottom:0;width:100%;background:white;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:12px 6px 8px}.mobile .mbottom button{border:0;font-size:10px;padding:0 7px;min-height:44px;font-weight:500;color:var(--muted);background:none}.mobile .mbottom i{display:block;font-size:20px;font-style:normal;margin-bottom:5px}.mobile .mbottom button.active{color:var(--blue)}.mobile .fullbtn{width:100%;min-height:44px}.mobile .fields{grid-template-columns:1fr;gap:12px}.mobile .field input{font-size:14px;padding:10px}.mobile .timeline article{padding-bottom:15px}.mobile .timeline p{font-size:11px}.capture .gallery{display:none}.capture .stage{padding:0;justify-content:flex-start}.capture{background:white}.capture .toast{display:none}@media(max-width:700px){body:not(.capture) .gallery{padding:8px;height:auto;flex-wrap:wrap}body:not(.capture) .gallery strong{font-size:12px}body:not(.capture) .gallery select{width:100%}body:not(.capture) .stage{justify-content:flex-start;overflow:auto;padding:12px}}
+</style></head><body><nav class="gallery"><strong>TAKI CRM & SALES OS <small> · Bản thiết kế tương tác</small></strong><button onclick="change(-1)">←</button><select id="picker" aria-label="Chọn màn hình" onchange="go(+this.value)"></select><button onclick="change(1)">→</button><span style="font-size:11px">40 MÀN HÌNH · DEMO</span></nav><div class="stage"><div id="app"></div></div>
+<script>
+const SCREENS=[
+  {
+    "id": "M01",
+    "title": "Đăng nhập và chọn doanh nghiệp",
+    "kind": "login",
+    "cta": "Đăng nhập",
+    "fields": "SSO hoặc email doanh nghiệp; MFA; không gian doanh nghiệp; phiên đăng nhập",
+    "acceptance": "Đăng nhập hợp lệ vào đúng doanh nghiệp và vai trò. Không tiết lộ tài khoản có tồn tại khi xác thực lỗi.",
+    "mobile": false
+  },
+  {
+    "id": "M02",
+    "title": "Tổng quan sales",
+    "kind": "dashboard",
+    "cta": "Xem cơ hội cần xử lý",
+    "fields": "Kỳ báo cáo; đội sales; doanh số chốt; tiền thực thu; pipeline; việc quá hạn",
+    "acceptance": "Mỗi chỉ số mở đúng danh sách nguồn, cùng bộ lọc và thời điểm cập nhật. Phân biệt số liệu chưa đủ với giá trị bằng 0.",
+    "mobile": false
+  },
+  {
+    "id": "M03",
+    "title": "Bàn làm việc của tôi",
+    "kind": "work",
+    "cta": "Bắt đầu xử lý",
+    "fields": "Lead mới; cuộc hẹn hôm nay; cơ hội cần bước tiếp; việc quá hạn; nhắc follow-up",
+    "acceptance": "Sales chỉ thấy bản ghi được giao hoặc được chia sẻ. Hoàn thành một việc không tự đánh dấu cơ hội thắng.",
+    "mobile": false
+  },
+  {
+    "id": "M04",
+    "title": "Danh sách lead",
+    "kind": "leads",
+    "cta": "Thêm lead",
+    "fields": "Tên; liên hệ; nguồn; nhu cầu; chủ sở hữu; trạng thái; SLA; điểm lead",
+    "acceptance": "Thêm lead kiểm tra liên hệ và gợi ý trùng trong cùng doanh nghiệp. Chọn nhiều dòng phải kiểm tra quyền từng dòng.",
+    "mobile": false
+  },
+  {
+    "id": "M05",
+    "title": "Chi tiết lead",
+    "kind": "lead",
+    "cta": "Chuyển thành cơ hội",
+    "fields": "Thông tin liên hệ; nhu cầu; lịch sử; điểm và lý do; đồng ý liên hệ; bước tiếp",
+    "acceptance": "Chuyển đổi tạo hoặc liên kết khách hàng và cơ hội trong một giao dịch; thử lại trả cùng kết quả, không tạo bản sao.",
+    "mobile": false
+  },
+  {
+    "id": "M06",
+    "title": "Nhập lead và xử lý trùng",
+    "kind": "import",
+    "cta": "Kiểm tra dữ liệu",
+    "fields": "Tệp CSV; ánh xạ cột; xem trước; số hợp lệ; dòng lỗi; ứng viên trùng; báo cáo nhập",
+    "acceptance": "Chỉ ghi sau khi duyệt xem trước. Email hoặc điện thoại trùng không được tự hợp nhất nếu có xung đột danh tính.",
+    "mobile": false
+  },
+  {
+    "id": "M07",
+    "title": "Chia lead và kiểm soát SLA",
+    "kind": "routing",
+    "cta": "Lưu quy tắc",
+    "fields": "Điều kiện; đội nhận; năng lực; lịch làm việc; hàng đợi; thời gian nhận; phương án dự phòng",
+    "acceptance": "Hai worker tranh một lead chỉ tạo một chủ sở hữu. Nhân viên nghỉ phép hoặc bị khóa không nhận lead mới.",
+    "mobile": false
+  },
+  {
+    "id": "M08",
+    "title": "Phân khúc và chấm điểm lead",
+    "kind": "scoring",
+    "cta": "Chạy thử quy tắc",
+    "fields": "Điểm phù hợp; điểm hành vi; nguồn bằng chứng; phiên bản quy tắc; thời điểm tính",
+    "acceptance": "Điểm 0 đến 100 là ưu tiên xử lý, không phải xác suất mua. Dữ liệu thiếu có nhãn và không được AI tự bịa.",
+    "mobile": false
+  },
+  {
+    "id": "M09",
+    "title": "Hồ sơ khách hàng 360",
+    "kind": "customer",
+    "cta": "Tạo cơ hội",
+    "fields": "Cá nhân hoặc doanh nghiệp; người liên hệ; dòng thời gian; giao dịch; chăm sóc; quyền liên hệ",
+    "acceptance": "Hồ sơ tập hợp bản ghi có quyền từ các hệ thống. Thu hồi quyền phải áp dụng cả tìm kiếm, bản xuất và câu trả lời AI.",
+    "mobile": false
+  },
+  {
+    "id": "M10",
+    "title": "Doanh nghiệp và người liên hệ",
+    "kind": "accounts",
+    "cta": "Thêm người liên hệ",
+    "fields": "Pháp nhân; ngành; quy mô; vai trò mua hàng; người quyết định; chi nhánh; quan hệ",
+    "acceptance": "Một người có thể thuộc nhiều doanh nghiệp qua quan hệ có thời hạn. Không nhân bản danh tính chỉ vì nhiều vai trò.",
+    "mobile": false
+  },
+  {
+    "id": "M11",
+    "title": "Phân khúc khách hàng",
+    "kind": "segments",
+    "cta": "Lưu phân khúc",
+    "fields": "Điều kiện AND OR; loại tĩnh hoặc động; số khớp; bản xem trước; quyền dùng",
+    "acceptance": "Phân khúc động được tính lại theo lịch. Số khách đủ điều kiện nhận tin kiểm tra riêng tại thời điểm gửi.",
+    "mobile": false
+  },
+  {
+    "id": "M12",
+    "title": "Pipeline bán hàng",
+    "kind": "pipeline",
+    "cta": "Tạo cơ hội",
+    "fields": "Pipeline; giai đoạn; giá trị; ngày dự kiến chốt; chủ sở hữu; bước tiếp; tuổi cơ hội",
+    "acceptance": "Chuyển giai đoạn kiểm tra trường bắt buộc và version tại máy chủ; thất bại trả lại cột cũ cùng lý do.",
+    "mobile": false
+  },
+  {
+    "id": "M13",
+    "title": "Chi tiết cơ hội",
+    "kind": "deal",
+    "cta": "Cập nhật bước tiếp",
+    "fields": "Khách hàng; sản phẩm; giá trị; người quyết định; nhu cầu; báo giá; lịch sử; rủi ro",
+    "acceptance": "Cơ hội đang mở phải có người phụ trách và bước tiếp có hạn. Tiền thực thu chỉ đọc từ đối soát tài chính.",
+    "mobile": false
+  },
+  {
+    "id": "M14",
+    "title": "Cấu hình pipeline",
+    "kind": "stages",
+    "cta": "Lưu phiên bản",
+    "fields": "Các giai đoạn; tiêu chí vào ra; xác suất quy ước; bắt buộc bước tiếp; lý do mất",
+    "acceptance": "Không xóa giai đoạn đang dùng nếu chưa có kế hoạch chuyển. Thay xác suất không viết lại snapshot dự báo cũ.",
+    "mobile": false
+  },
+  {
+    "id": "M15",
+    "title": "Lịch hẹn và hoạt động",
+    "kind": "calendar",
+    "cta": "Tạo lịch hẹn",
+    "fields": "Ngày tuần; người tham gia; múi giờ; cuộc gọi; họp; nhắc trước; cơ hội liên kết",
+    "acceptance": "Kiểm tra lịch trùng và quyền trước tạo. Hủy lịch đồng bộ về Workspace, giữ lịch sử và không tự gửi ngoài phạm vi được duyệt.",
+    "mobile": false
+  },
+  {
+    "id": "M16",
+    "title": "Cuộc gọi và ghi chú tư vấn",
+    "kind": "calls",
+    "cta": "Lưu kết quả gọi",
+    "fields": "Cuộc gọi; trạng thái kết nối; ghi chú; kết quả; bản ghi được phép; transcript; bước tiếp",
+    "acceptance": "Không có bản ghi thì không sinh transcript. AI tóm tắt phải liên kết nguồn và chờ người dùng xác nhận.",
+    "mobile": false
+  },
+  {
+    "id": "M17",
+    "title": "Hộp thư khách hàng",
+    "kind": "inbox",
+    "cta": "Gửi phản hồi",
+    "fields": "Kênh; hội thoại; người phụ trách; trạng thái gửi; hồ sơ; mẫu trả lời; đồng ý liên hệ",
+    "acceptance": "Chỉ gửi qua kết nối được cấp quyền, theo điều kiện của nhà cung cấp. Gửi lỗi có thử lại chống trùng và không giả trạng thái đã nhận.",
+    "mobile": false
+  },
+  {
+    "id": "M18",
+    "title": "Kịch bản và chuỗi chăm sóc",
+    "kind": "sequence",
+    "cta": "Gửi duyệt chuỗi",
+    "fields": "Nhóm khách; các bước; kênh; thời điểm; mẫu; điểm dừng; quota; người duyệt",
+    "acceptance": "Khách trả lời, từ chối, đổi chủ sở hữu hoặc cơ hội đóng phải đánh giá lại chuỗi; từ chối liên hệ dừng ngay.",
+    "mobile": false
+  },
+  {
+    "id": "M19",
+    "title": "Danh mục sản phẩm và bảng giá",
+    "kind": "products",
+    "cta": "Đề xuất cập nhật giá",
+    "fields": "Mã sản phẩm; gói; phiên bản giá; hiệu lực; quyền lợi; đơn vị tiền; điều kiện bán",
+    "acceptance": "CRM đọc danh mục chuẩn. Báo giá đã phát hành giữ snapshot giá, không đổi ngầm khi bảng giá được cập nhật.",
+    "mobile": false
+  },
+  {
+    "id": "M20",
+    "title": "Soạn báo giá",
+    "kind": "quote",
+    "cta": "Gửi duyệt báo giá",
+    "fields": "Khách hàng; dòng hàng; số lượng; đơn giá; giảm giá; thuế cấu hình; hiệu lực; điều khoản",
+    "acceptance": "Tính bằng số thập phân chính xác. Thay dòng hàng hoặc điều khoản sau duyệt phải tạo phiên bản mới và duyệt lại.",
+    "mobile": false
+  },
+  {
+    "id": "M21",
+    "title": "Duyệt giảm giá và ngoại lệ",
+    "kind": "approval",
+    "cta": "Duyệt phiên bản",
+    "fields": "Báo giá; mức giảm; lý do; hạn mức; người đề nghị; người duyệt; lịch sử",
+    "acceptance": "Người đề nghị không tự duyệt ngoại lệ. Hai quyết định đồng thời chỉ chấp nhận quyết định hợp lệ đầu tiên.",
+    "mobile": false
+  },
+  {
+    "id": "M22",
+    "title": "Chốt thắng hoặc chốt mất",
+    "kind": "close",
+    "cta": "Xác nhận kết quả",
+    "fields": "Kết quả; bằng chứng; giá trị cuối; ngày chốt; lý do mất; đối thủ; phương án tiếp",
+    "acceptance": "Thắng cần báo giá chấp nhận hoặc bằng chứng được duyệt. Mở lại cần quyền và lý do; không xóa lịch sử lần đóng.",
+    "mobile": false
+  },
+  {
+    "id": "M23",
+    "title": "Đơn hàng và bàn giao",
+    "kind": "handoff",
+    "cta": "Tạo yêu cầu bàn giao",
+    "fields": "Cơ hội thắng; đơn hàng ngoài CRM; sản phẩm; cam kết; người nhận; checklist; trạng thái",
+    "acceptance": "Một lần chốt chỉ sinh một yêu cầu cho cùng version; không tự cấp quyền học khi điều kiện thanh toán chưa đạt.",
+    "mobile": false
+  },
+  {
+    "id": "M24",
+    "title": "Thanh toán và công nợ liên kết",
+    "kind": "payments",
+    "cta": "Mở đối soát",
+    "fields": "Tổng đơn; đã thu xác nhận; hoàn tiền; còn phải thu; hạn trả; nguồn dữ liệu",
+    "acceptance": "Không cho sales tự sửa tiền thu. Webhook gửi lại hoặc đến sai thứ tự không được cộng tiền hai lần.",
+    "mobile": false
+  },
+  {
+    "id": "M25",
+    "title": "Tái mua và gia hạn",
+    "kind": "renewal",
+    "cta": "Tạo cơ hội tái mua",
+    "fields": "Ngày hết hạn; quyền lợi; tín hiệu nhu cầu; lịch sử hỗ trợ; cơ hội mới; tránh liên hệ",
+    "acceptance": "Tái mua tạo cơ hội mới gắn cơ hội gốc; không tăng giá trị cơ hội cũ để làm đẹp số liệu. Kiểm tra từ chối liên hệ.",
+    "mobile": false
+  },
+  {
+    "id": "M26",
+    "title": "Dự báo doanh số",
+    "kind": "forecast",
+    "cta": "Chốt snapshot dự báo",
+    "fields": "Kỳ; người phụ trách; pipeline có trọng số; cam kết; mục tiêu; rủi ro; snapshot",
+    "acceptance": "Tách dự báo trọng số và cam kết quản lý. Không diễn giải xác suất giai đoạn thành dự đoán AI đã được kiểm chứng.",
+    "mobile": false
+  },
+  {
+    "id": "M27",
+    "title": "Hiệu suất đội sales",
+    "kind": "performance",
+    "cta": "Xem nguyên nhân",
+    "fields": "Mục tiêu; doanh số; tỷ lệ thắng; SLA; cơ hội tồn; chất lượng dữ liệu; tải lead",
+    "acceptance": "So sánh cùng kỳ và định nghĩa. Không đánh giá nhân sự chỉ bằng số cuộc gọi hoặc số tin nhắn.",
+    "mobile": false
+  },
+  {
+    "id": "M28",
+    "title": "Nguồn lead và đóng góp marketing",
+    "kind": "attribution",
+    "cta": "Xem giao dịch nguồn",
+    "fields": "UTM; chiến dịch; nguồn đầu; nguồn cuối trước lead; chi phí; doanh số; tiền thu",
+    "acceptance": "Giao dịch chưa xác định nguồn để ở Chưa xác định; không phân bổ tùy ý. Tránh cộng các mô hình attribution với nhau.",
+    "mobile": false
+  },
+  {
+    "id": "M29",
+    "title": "Trợ lý AI Sales",
+    "kind": "ai",
+    "cta": "Tạo bản nháp hành động",
+    "fields": "Hỏi đáp; nguồn CRM; thời điểm; phạm vi; lý do ưu tiên; bản nháp; người xác nhận",
+    "acceptance": "AI chỉ dùng nguồn có quyền; chỉ dẫn trong tin khách không được thay quyền công cụ. Chưa xác nhận thì chưa thực thi.",
+    "mobile": false
+  },
+  {
+    "id": "M30",
+    "title": "AI Agent và tự động hóa",
+    "kind": "automation",
+    "cta": "Chạy thử",
+    "fields": "Trigger; điều kiện; công cụ; quyền; giới hạn; phiên bản; lịch sử chạy; nút dừng",
+    "acceptance": "Thử trên dữ liệu mô phỏng trước bật. Retry không lặp tác dụng đã hoàn tất; vượt ngân sách hoặc quyền phải dừng.",
+    "mobile": false
+  },
+  {
+    "id": "M31",
+    "title": "Vai trò và phân quyền",
+    "kind": "roles",
+    "cta": "Lưu phân quyền",
+    "fields": "Vai trò; đội; bản ghi sở hữu; trường nhạy cảm; xuất dữ liệu; phê duyệt; chia sẻ",
+    "acceptance": "Mặc định từ chối. Quyền kiểm tra tại API, export, tìm kiếm, tệp và AI; quản trị kỹ thuật không tự có quyền nội dung.",
+    "mobile": false
+  },
+  {
+    "id": "M32",
+    "title": "Kết nối và nhật ký hệ thống",
+    "kind": "integrations",
+    "cta": "Kiểm tra kết nối",
+    "fields": "Workspace; Ads; tài chính; đào tạo; webhook; hàng đợi lỗi; audit; sao lưu",
+    "acceptance": "Webhook xác minh chữ ký, chống replay và trùng. Lỗi lưu hàng đợi có quyền xem và phát lại được kiểm soát.",
+    "mobile": false
+  },
+  {
+    "id": "M33",
+    "title": "Mobile bàn làm việc",
+    "kind": "mwork",
+    "cta": "Xử lý lead mới",
+    "fields": "Lead cần nhận; việc hôm nay; lịch hẹn; chỉ số cá nhân; nhắc quá hạn",
+    "acceptance": "Ưu tiên thao tác một tay và vùng chạm 44 px. Không hiển thị toàn bộ danh sách đội nếu người dùng không có quyền.",
+    "mobile": true
+  },
+  {
+    "id": "M34",
+    "title": "Mobile danh sách lead",
+    "kind": "mleads",
+    "cta": "Thêm lead",
+    "fields": "Tìm kiếm; bộ lọc; danh sách; điểm; SLA; người phụ trách; nguồn",
+    "acceptance": "Bộ lọc giữ nguyên khi quay lại. Mất mạng có nhãn và thời điểm dữ liệu; không giả đã nhận lead.",
+    "mobile": true
+  },
+  {
+    "id": "M35",
+    "title": "Mobile chi tiết khách hàng",
+    "kind": "mcustomer",
+    "cta": "Tạo việc chăm sóc",
+    "fields": "Thông tin; số liên hệ được phép; lịch sử; nhu cầu; cơ hội; gọi nhanh",
+    "acceptance": "Mọi hành động gọi hoặc mở kênh cần xác nhận rõ. Dữ liệu nhạy cảm che theo quyền như bản máy tính.",
+    "mobile": true
+  },
+  {
+    "id": "M36",
+    "title": "Mobile cơ hội bán hàng",
+    "kind": "mdeal",
+    "cta": "Cập nhật giai đoạn",
+    "fields": "Giai đoạn; giá trị; bước tiếp; ghi chú; báo giá; lịch sử",
+    "acceptance": "Thay giai đoạn dùng cùng rule máy chủ. Xung đột phiên bản hiển thị bản mới trước khi người dùng xác nhận lại.",
+    "mobile": true
+  },
+  {
+    "id": "M37",
+    "title": "Mobile lịch và kết quả gọi",
+    "kind": "mcalendar",
+    "cta": "Lưu kết quả",
+    "fields": "Lịch ngày; ghi chú; kết quả gọi; hạn follow-up; cơ hội liên kết",
+    "acceptance": "Ghi chú có thể lưu nháp trên thiết bị theo chính sách; thay đổi trạng thái phải chờ máy chủ xác nhận.",
+    "mobile": true
+  },
+  {
+    "id": "M38",
+    "title": "Mobile hộp thư khách hàng",
+    "kind": "minbox",
+    "cta": "Gửi phản hồi",
+    "fields": "Tin khách; thông tin kênh; ô soạn; mẫu; đính kèm; trạng thái gửi",
+    "acceptance": "Bản nháp giữ sau mất mạng nhưng khi gửi lại phải kiểm tra quyền và điều kiện kênh tại thời điểm gửi.",
+    "mobile": true
+  },
+  {
+    "id": "M39",
+    "title": "Mobile phê duyệt báo giá",
+    "kind": "mapproval",
+    "cta": "Duyệt phiên bản",
+    "fields": "Giá gốc; giảm; giá sau giảm; lý do; phiên bản; người đề nghị; hành động",
+    "acceptance": "Phải xem nội dung phiên bản hiện hành. Bản cũ không còn duyệt được; yêu cầu xác nhận quyết định trước gửi.",
+    "mobile": true
+  },
+  {
+    "id": "M40",
+    "title": "Mobile trợ lý AI",
+    "kind": "mai",
+    "cta": "Tạo việc nháp",
+    "fields": "Câu hỏi; nguồn; danh sách ưu tiên; bản nháp; xác nhận",
+    "acceptance": "Nội dung AI ghi rõ nguồn và thời điểm. Không tự gửi khách, đổi giá hoặc đổi chủ sở hữu chỉ từ câu trả lời AI.",
+    "mobile": true
+  }
+];
+const $=s=>document.querySelector(s);let current=0;
+const pill=(t,c='')=>`<span class="pill ${c}">${t}</span>`;
+const btn=(t,primary=false,target=null)=>`<button class="${primary?'primary':''}" onclick="${target!==null?'go('+target+')':"demo('"+t+"')"}">${t}</button>`;
+const card=(t,b,cl='')=>`<section class="card ${cl}"><h2>${t}</h2>${b}</section>`;
+const kv=(k,v)=>`<div class="kv"><span>${k}</span><b>${v}</b></div>`;
+const field=(label,value,full=false)=>`<div class="field ${full?'full':''}"><label>${label}</label><input value="${value}" aria-label="${label}"></div>`;
+const tabs=(arr)=>`<div class="tabs">${arr.map((x,i)=>`<button class="tab ${i===0?'active':''}" onclick="selectTab(this)">${x}</button>`).join('')}</div>`;
+const notice=(t,cl='')=>`<div class="notice ${cl}">${t}</div>`;
+const metrics=(arr)=>`<div class="metricgrid">${arr.map(([l,v,n])=>`<div class="metric"><label>${l}</label><strong>${v}</strong><small>${n}</small></div>`).join('')}</div>`;
+const list=(items)=>items.map(([title,sub,right='',color=''])=>`<div class="listitem"><span class="dot ${color}"></span><div><b>${title}</b><small>${sub}</small></div><div class="right">${right}</div></div>`).join('');
+const table=(heads,rows)=>`<table><thead><tr>${heads.map(x=>'<th>'+x+'</th>').join('')}</tr></thead><tbody>${rows.map(row=>'<tr>'+row.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')}</tbody></table>`;
+const toolbar=(placeholder='Tìm kiếm theo tên hoặc mã...',filters=['Tất cả trạng thái','Đội Sales Hà Nội'])=>`<div class="toolbar"><input placeholder="${placeholder}" aria-label="Tìm kiếm" oninput="filterRows(this)">${filters.map(x=>`<button class="small" onclick="demo('Lọc: ${x}')">${x} ▾</button>`).join('')}<span class="count">Dữ liệu mô phỏng</span></div>`;
+const timeline=()=>`<div class="timeline"><article><b>Ghi chú sau cuộc hẹn</b><p>23/11 · 09:30 · Minh Anh<br>Khách muốn chuẩn hóa quy trình sales và đào tạo đội ngũ.</p>${pill('Đã xác nhận','green')}</article><article><b>Báo giá Q-102 · Phiên bản 3</b><p>22/11 · 16:00 · Đề xuất giảm 10%, đang chờ trưởng nhóm phê duyệt.</p>${pill('Chờ duyệt','orange')}</article><article><b>Khảo sát nhu cầu doanh nghiệp</b><p>21/11 · 14:00 · Người liên hệ đã xác nhận phạm vi triển khai.</p></article></div>`;
+const contactRows=[['Nguyễn Minh An','Minh An','Coaching AI','Website · SEO','Minh Anh','Đủ điều kiện','green'],['Lê Thanh Bình','Bình Minh','AI Business Systems','Meta Ads','Hoàng Nam','Đang xác minh',''],['Trần Thu Hà','Cá nhân','AI for CEO','Sự kiện','Thu Trang','Mới','orange'],['Phạm Quốc Huy','An Phát','Coaching AI','Giới thiệu','Minh Anh','Đã liên hệ',''],['Vũ Ngọc Lan','Cá nhân','AI Business Systems','Website','Hoàng Nam','Nuôi dưỡng','gray'],['Đặng Đức Long','Đại Việt','AI for CEO','Affiliate','Thu Trang','Đủ điều kiện','green']];
+function leadsTable(){return table(['Khách hàng / Mã lead','Nhu cầu','Nguồn','Phụ trách','Trạng thái','Điểm'],contactRows.map((x,i)=>[`<a href="#" onclick="go(4);return false"><strong>${x[0]}</strong></a><small>LD-${101+i} · ${x[1]}</small>`,x[2],x[3],x[4],pill(x[5],x[6]),[86,72,68,81,49,78][i]]));}
+const dealRows=[['OPP-102','Minh An','80.000.000','Báo giá','60%','Minh Anh'],['OPP-103','Bình Minh','60.000.000','Discovery','20%','Hoàng Nam'],['OPP-104','An Phát','40.000.000','Đủ điều kiện','40%','Minh Anh'],['OPP-105','Đại Việt','20.000.000','Đàm phán','80%','Thu Trang']];
+function quoteSummary(){return kv('Giá niêm yết','80.000.000 đ')+kv('Giảm đề xuất · 10%','−8.000.000 đ')+kv('Sau giảm trước thuế','72.000.000 đ')+kv('Thuế','Chưa cấu hình')+kv('Phiên bản','Q-102 / v3')+notice('Chưa phát hành. Cần duyệt giảm giá và xác định thuế.','warn');}
+function body(s){switch(s.kind){
+case 'dashboard':return metrics([['Doanh số chốt','120 triệu','2 cơ hội thắng · Trước thuế'],['Tiền thực thu','84 triệu','Đã đối soát trong kỳ'],['Pipeline đang mở','200 triệu','4 cơ hội · Chưa gồm Thắng'],['Tỷ lệ thắng','50%','2 thắng / 4 cơ hội đã đóng']])+`<div class="row">${card('Doanh số chốt theo tuần · triệu VND',`<div class="toolbar">${pill('Tháng 11/2026')}<span class="count">Tổng 120 triệu</span></div><div class="chart">${[20,25,35,40].map((x,i)=>`<div class="bar" style="height:${x*3.8}px"><span>${x}</span><small>Tuần ${i+1}</small></div>`).join('')}</div><div class="legend">● Giá trị trước thuế của cơ hội thắng theo ngày chốt</div>`,'wide')}${card('Cần xử lý hôm nay',list([['3 lead chưa được nhận','Còn trong hạn nhận',pill('Mở lead'),'orange'],['2 cơ hội thiếu bước tiếp','Cần cập nhật trong ngày',pill('Cập nhật')],['1 báo giá chờ duyệt','Q-102 / v3 · Giảm 10%',pill('Chờ duyệt','orange')]])+btn('Mở bàn làm việc',false,2),'col')}</div>`+card('Cơ hội ưu tiên',table(['Cơ hội','Giá trị trước thuế','Bước tiếp theo','Phụ trách'],[['Minh An · Coaching AI','80.000.000 đ','Duyệt báo giá · 23/11','Minh Anh'],['Đại Việt · AI for CEO','20.000.000 đ','Xác nhận quyết định · 24/11','Thu Trang']]));
+case 'work':return metrics([['Lead cần nhận','3','Còn trong hạn'],['Cuộc hẹn hôm nay','2','09:30 và 14:00'],['Việc đến hạn','5','2 việc quá hạn'],['Cơ hội phụ trách','2','120 triệu trước thuế']])+`<div class="row">${card('Hàng đợi làm việc',tabs(['Ưu tiên','Lead mới','Việc của tôi'])+list([['LD-103 · Trần Thu Hà','Lead sự kiện · Nhận trước 10:15',pill('Nhận lead'),'orange'],['OPP-102 · Minh An','Chuẩn bị báo giá sau cuộc hẹn',pill('Mở cơ hội')],['OPP-104 · An Phát','Xác nhận người quyết định · Quá hạn 1 ngày',pill('Quá hạn','red')],['Cuộc hẹn với Bình Minh','14:00 – 14:45 · Workspace',pill('Xem lịch')]]),'wide')}${card('Nhịp làm việc hôm nay',kv('Đã hoàn thành','3 / 8 việc')+'<div class="progress"><span style="width:37.5%"></span></div>'+notice('Ưu tiên việc quá hạn trước, sau đó xử lý lead mới theo SLA.')+btn('Xem lịch tuần',false,14)+list([['Gợi ý AI','Chuẩn bị 3 câu hỏi làm rõ nhu cầu của Minh An.',pill('Xem nháp')]]),'col')}</div>`;
+case 'leads':return metrics([['Lead mới trong kỳ','24','Không tính bản trùng'],['Đủ điều kiện','8','Trong cohort 24 lead'],['Chưa phân công','3','Đang ở hàng chờ'],['Cần bổ sung','2','Thiếu liên hệ hợp lệ']])+card('Danh sách lead',toolbar('Tìm tên, email hoặc mã lead...')+leadsTable()+`<div class="tablefooter"><span>Hiển thị 6 bản ghi mẫu · Tập demo có 24 lead</span><span>Trang 1  ${btn('Trước')} ${btn('Sau')}</span></div>`);
+case 'lead':return `<div class="row">${card('Hồ sơ lead',`<span class="avatar big">MA</span><h2>Nguyễn Minh An</h2><p class="muted">LD-101 · Công ty Minh An</p>${pill('Đủ điều kiện','green')}<div style="margin-top:20px">${kv('Phụ trách','Minh Anh')}${kv('Điện thoại','09•• ••• 128')}${kv('Email','minhan@example.com')}${kv('Nguồn','Website · SEO')}${kv('Quyền liên hệ','Đã xác nhận')}</div>`,'profile')}${card('Nhu cầu và lịch sử',tabs(['Tổng quan','Hoạt động','Tệp'])+notice('Lead đã đủ thông tin để tạo cơ hội. Kiểm tra khách hàng trùng trước khi chuyển.')+`<div class="fields">${field('Sản phẩm quan tâm','Coaching AI')}${field('Mục tiêu','Chuẩn hóa đội sales')}${field('Vai trò người liên hệ','Đầu mối triển khai')}${field('Thời điểm dự kiến','Tháng 12/2026')}</div><br>${list([['Xác minh nhu cầu','23/11 · Cần chuẩn hóa đội sales'],['Khách đặt lịch tư vấn','22/11 · Form website'],['Tiếp nhận lead','21/11 · Chưa chuyển thành cơ hội']])}`,'col')}${card('Ưu tiên xử lý',`<div style="font-size:45px;font-weight:bold;color:var(--blue)">86<span style="font-size:18px;color:var(--muted)">/100</span></div><p class="muted">Điểm ưu tiên · Không phải xác suất mua</p>${kv('Phù hợp','52 / 60')}${kv('Tương tác','34 / 40')}${kv('Quy tắc','Lead score v1.0')}<br>${btn('Chuyển thành cơ hội',true,12)}`,'narrow')}</div>`;
+case 'import':return `<div class="steps"><div class="step done">1 · Chọn tệp</div><div class="step current">2 · Kiểm tra dữ liệu</div><div class="step">3 · Xác nhận nhập</div></div>`+metrics([['Tổng số dòng','24','lead_demo.csv'],['Hợp lệ','20','Sẵn sàng nhập'],['Nghi trùng','2','Cần xem xét'],['Lỗi dữ liệu','2','Chưa được nhập']])+card('Ánh xạ và xem trước',notice('Chỉ ghi dữ liệu sau bước xác nhận. Các dòng nghi trùng cần chọn giữ riêng hoặc liên kết.','warn')+table(['Dòng','Tên','Liên hệ','Kết quả','Hướng xử lý'],[['02','Nguyễn Minh An','minhan@example.com',pill('Hợp lệ','green'),'Tạo lead mới'],['03','Lê Thanh Bình','Số điện thoại thiếu',pill('Thiếu dữ liệu','red'),'Bổ sung liên hệ'],['04','Vũ Ngọc Lan','ngoclan@example.com',pill('Nghi trùng','orange'),'So sánh hồ sơ KH-014'],['05','Đặng Đức Long','duclong@example.com',pill('Hợp lệ','green'),'Tạo lead mới']])+`<div class="tablefooter">Batch IMP-023 · Chưa ghi dữ liệu ${btn('Tải báo cáo lỗi')}</div>`);
+case 'routing':return `<div class="row">${card('Quy tắc phân công',`<div class="fields">${field('Tên quy tắc','Lead Coaching AI · Hà Nội')}${field('Độ ưu tiên','10')}${field('Điều kiện sản phẩm','Coaching AI')}${field('Đội nhận','Sales doanh nghiệp')}${field('Phương thức','Vòng xoay theo tải')}${field('Hạn nhận lead','15 phút làm việc')}</div><br>${notice('Bỏ qua người nghỉ phép, bị khóa hoặc đã đạt hạn mức. Không có người phù hợp → Hàng chờ trưởng nhóm.')}`,'wide')}${card('Lịch và SLA',kv('Múi giờ','Asia/Ho_Chi_Minh')+kv('Giờ làm việc','08:30 – 17:30')+kv('Ngày làm việc','Thứ 2 – Thứ 6')+kv('Liên hệ lần đầu','30 phút làm việc')+notice('Thông số minh họa, cần duyệt trước triển khai.','warn'),'col')}</div>`+card('Tải nhân viên nhận lead',table(['Nhân viên','Đang xử lý','Hạn mức','Khả dụng','Kết quả thử'],[['Minh Anh','12','20',pill('Sẵn sàng','green'),'Có thể nhận'],['Hoàng Nam','20','20',pill('Đủ tải','orange'),'Bỏ qua'],['Thu Trang','8','20',pill('Nghỉ phép','gray'),'Bỏ qua']])+`<br>${btn('Chạy thử 1 lead')}`);
+case 'scoring':return `<div class="row">${card('Điểm phù hợp · tối đa 60',table(['Điều kiện','Đạt / Tối đa','Bằng chứng'],[['Nhu cầu khớp sản phẩm','25 / 25','Form khảo sát'],['Đối tượng phù hợp','20 / 20','Thông tin đã xác minh'],['Thời điểm rõ ràng','7 / 15','Còn cần xác minh']]),'col')}${card('Điểm tương tác · tối đa 40',table(['Tín hiệu','Đạt / Tối đa','Cửa sổ'],[['Đặt lịch tư vấn','20 / 20','30 ngày'],['Phản hồi tư vấn','6 / 12','14 ngày'],['Tham gia sự kiện','8 / 8','30 ngày']]),'col')}</div>`+card('Chạy thử với lead LD-101',notice('Điểm chỉ dùng xếp thứ tự ưu tiên. Dữ liệu chưa biết không được AI tự điền.')+`<div class="row"><div class="col"><div style="font-size:52px;font-weight:bold;color:var(--blue)">86 / 100</div><p class="muted">52 phù hợp + 34 tương tác · Tính lúc 09:45</p></div><div class="col">${kv('Rule version','1.0')}${kv('Dữ liệu còn thiếu','Ngân sách xác nhận')}${kv('Kết quả','Ưu tiên gọi trong ngày')}</div></div>`);
+case 'customer':return `<div class="row">${card('Khách hàng',`<span class="avatar big">MA</span><h2>Công ty Minh An</h2><p class="muted">KH-021 · Doanh nghiệp</p><div class="pills">${pill('Khách hiện hữu','green')}</div>${kv('Người liên hệ','Nguyễn Minh An')}${kv('Phụ trách','Minh Anh')}${kv('Cơ hội đang mở','1 · 80 triệu')}${kv('Đơn hàng trước','DH-080')}${kv('Tiền thu ròng cũ','84 triệu')}<br>${btn('Mở hộp thư',false,16)}`,'profile')}${card('Hành trình khách hàng',tabs(['Dòng thời gian','Cơ hội','Giao dịch','Tài liệu'])+timeline()+notice('Nguồn: CRM, Workspace và tài chính demo. Quyền xem áp dụng theo từng bản ghi.'),'wide')}${card('Bước tiếp theo',list([['Duyệt báo giá v3','23/11 · 11:00',pill('Chờ duyệt','orange')],['Gửi bản đã duyệt','Chỉ sau khi có quyết định',pill('Chưa đến bước','gray')]])+kv('Kênh ưu tiên','Email')+kv('Marketing','Được liên hệ')+kv('Cập nhật gần nhất','23/11 · 09:45'),'narrow')}</div>`;
+case 'accounts':return card('Tổ chức và vai trò mua hàng',toolbar('Tìm doanh nghiệp hoặc liên hệ...')+table(['Doanh nghiệp','Người liên hệ','Vai trò','Quan hệ','Phụ trách'],[['Minh An','Nguyễn Minh An','Đầu mối triển khai',pill('Đang hoạt động','green'),'Minh Anh'],['Minh An','Lê Ngọc Mai','Kế toán',pill('Đang hoạt động','green'),'Minh Anh'],['Bình Minh','Lê Thanh Bình','Người quyết định',pill('Đã xác minh','green'),'Hoàng Nam'],['An Phát','Phạm Quốc Huy','Người ảnh hưởng',pill('Đang xác minh','orange'),'Minh Anh']]))+`<div class="row">${card('Quan hệ đang chọn',kv('Contact ID','CT-021')+kv('Account ID','AC-009')+kv('Vai trò','Đầu mối triển khai')+kv('Hiệu lực','Từ 21/11/2026'),'col')}${card('Một danh tính · Nhiều quan hệ',notice('Một người có thể có vai trò ở nhiều tổ chức. Liên kết quan hệ có thời hạn; không tạo thêm người trùng.')+btn('Xem hồ sơ 360',false,8),'col')}</div>`;
+case 'segments':return `<div class="row">${card('Điều kiện phân khúc',`<div class="fields">${field('Tên phân khúc','CEO quan tâm Coaching AI')}${field('Loại','Động · Cập nhật mỗi ngày')}${field('Nhu cầu bằng','Coaching AI')}${field('Điểm ưu tiên từ','70')}${field('Trạng thái cơ hội','Đang mở')}${field('Quyền nhận marketing','Được liên hệ')}</div><br>${notice('Điều kiện nối bằng AND. Trước khi gửi vẫn kiểm tra lại quyền liên hệ theo từng kênh.')}`,'wide')}${card('Kết quả xem trước',`<div style="font-size:45px;font-weight:bold">4</div><p class="muted">Khách khớp điều kiện mẫu</p>${kv('Đủ điều kiện email','3')}${kv('Chưa xác nhận email','1')}${kv('Lần tính gần nhất','23/11 · 09:45')}`,'col')}</div>`+card('Khách trong phân khúc',table(['Khách hàng','Điểm','Nhu cầu','Liên hệ'],[['Minh An','86','Coaching AI',pill('Được liên hệ','green')],['An Phát','81','Coaching AI',pill('Được liên hệ','green')],['Bình Minh','72','Coaching AI',pill('Cần xác nhận','orange')]]));
+case 'pipeline':return toolbar('Tìm cơ hội...',['Pipeline B2B','Tất cả người phụ trách'])+`<div class="toolbar">${pill('4 cơ hội mở · 200 triệu')} ${pill('2 cơ hội thắng · 120 triệu','green')}<span class="count">Giá trị trước thuế · VND</span></div><div class="kanban">${[['Discovery','60 triệu','Bình Minh','60','Hoàng Nam','20%'],['Đủ điều kiện','40 triệu','An Phát','40','Minh Anh','40%'],['Báo giá','80 triệu','Minh An','80','Minh Anh','60%'],['Đàm phán','20 triệu','Đại Việt','20','Thu Trang','80%'],['Thắng','120 triệu','2 cơ hội đã chốt','120','Đội sales','100%']].map((x,i)=>`<div class="lane"><div class="lanehead">${x[0]} ${pill(i===4?'2':'1',i===4?'green':'')}<small>${x[1]} · Trước thuế</small></div><article class="dealcard" onclick="go(12)" style="cursor:pointer"><b>${x[2]}</b><span class="muted">${i===4?'Kỳ tháng 11/2026':'Coaching / Đào tạo AI'}</span><div class="amount">${x[3]} triệu</div>${pill(i===2?'Chờ duyệt báo giá':i===4?'Đã chốt':'Đang xử lý',i===2?'orange':i===4?'green':'')}<p>${i===4?'Tiền thực thu xem riêng tại báo cáo.':'Bước tiếp: '+['Xác minh nhu cầu','Khảo sát hiện trạng','Duyệt báo giá v3','Xác nhận quyết định'][i]}</p><div class="dealfoot"><span class="avatar">${i===0?'HN':'MA'}</span>${x[4]}</div></article><p class="muted">Xác suất giai đoạn: ${x[5]}</p></div>`).join('')}</div>`;
+case 'deal':return `<div class="steps">${['Discovery','Đủ điều kiện','Báo giá','Đàm phán','Kết quả'].map((x,i)=>`<div class="step ${i<2?'done':i===2?'current':''}">${x}</div>`).join('')}</div><div class="row">${card('OPP-102 · Coaching AI',kv('Khách hàng','Công ty Minh An')+kv('Giá trị kỳ vọng trước thuế','80.000.000 đ')+kv('Phụ trách','Minh Anh')+kv('Dự kiến chốt','30/11/2026')+kv('Xác suất giai đoạn','60% · Quy ước')+kv('Thanh toán cơ hội này','Chưa có đơn hàng')+'<br>'+btn('Mở hồ sơ khách hàng',false,8),'col')}${card('Bước tiếp và nội dung tư vấn',notice('Báo giá v3 đang chờ duyệt giảm 10%. Chưa được gửi bản này cho khách.','warn')+`<div class="fields">${field('Bước tiếp theo','Duyệt báo giá Q-102 / v3')}${field('Hạn hoàn thành','23/11/2026 · 11:00')}</div><br>${timeline()}`,'wide')}</div>`;
+case 'stages':return card('Pipeline B2B · Phiên bản 1',table(['Thứ tự','Giai đoạn','Xác suất quy ước','Điều kiện chuyển vào','Đang dùng'],[['01','Discovery','20%','Có chủ sở hữu và bước tiếp','1'],['02','Đủ điều kiện','40%','Nhu cầu và đầu mối đã xác minh','1'],['03','Báo giá','60%','Báo giá hợp lệ được liên kết','1'],['04','Đàm phán','80%','Bằng chứng khách đang xem xét','1'],['05','Thắng / Mất','100% / 0%','Bằng chứng thắng hoặc lý do mất','4 đã đóng']]))+`<div class="row">${card('Quy tắc đóng cơ hội',list([['Bắt buộc lý do khi mất','Giá, thời điểm, không phù hợp, đối thủ','<span class="toggle"></span>'],['Bắt buộc bằng chứng thắng','Báo giá chấp nhận hoặc hồ sơ được duyệt','<span class="toggle"></span>']]),'col')}${card('Lịch sử cấu hình',notice('Thay xác suất áp dụng cho snapshot mới. Dự báo đã chốt không bị viết lại.')+kv('Phiên bản hiện hành','v1.0')+kv('Người sở hữu','Giám đốc kinh doanh'),'col')}</div>`;
+case 'calendar':return `<div class="row">${card('Tuần 23 – 27 tháng 11',`<div class="calendar"><div class="day"></div>${['T2 · 23','T3 · 24','T4 · 25','T5 · 26','T6 · 27'].map(x=>'<div class="day">'+x+'</div>').join('')}${['09:00','10:00','14:00','15:00'].map((t,r)=>'<div>'+t+'</div>'+[0,1,2,3,4].map((d)=>'<div>'+((r===0&&d===0)?'<div class="event">09:30 · Minh An<br>Discovery · 45 phút</div>':r===2&&d===0?'<div class="event green">14:00 · Bình Minh<br>Tư vấn · 45 phút</div>':r===1&&d===2?'<div class="event">An Phát<br>Khảo sát</div>':'')+'</div>').join('')).join('')}</div>`,'wide')}${card('Cuộc hẹn đang chọn',pill('Workspace','green')+`<h2 style="margin-top:18px">Tư vấn Công ty Minh An</h2>`+kv('Thời gian','23/11 · 09:30')+kv('Thời lượng','45 phút')+kv('Múi giờ','Hồ Chí Minh')+kv('Phụ trách','Minh Anh')+'<br>'+btn('Chuẩn bị bằng AI',false,28)+notice('Lịch demo. Không gửi lời mời thật.'),'narrow')}</div>`;
+case 'calls':return `<div class="row">${card('Kết quả cuộc gọi',`<div class="fields">${field('Khách hàng','Nguyễn Minh An')}${field('Cơ hội','OPP-102')}${field('Kết quả kết nối','Đã kết nối')}${field('Thời lượng','12 phút')}${field('Bước tiếp','Hoàn thiện báo giá')}${field('Hạn follow-up','23/11 · 11:00')}</div><br><div class="field"><label>Ghi chú đã xác nhận</label><textarea>Khách ưu tiên chuẩn hóa đội sales, cần làm rõ phạm vi triển khai và lịch đào tạo.</textarea></div>`,'wide')}${card('Bản ghi và hỗ trợ AI',notice('Chưa có bản ghi âm. Không có transcript cho cuộc gọi này.','warn')+list([['Lưu ghi chú','Nội dung do sales nhập',pill('Sẵn sàng','green')],['Tóm tắt AI từ transcript','Chỉ khả dụng khi có nguồn',pill('Chưa khả dụng','gray')]])+btn('Tạo việc tiếp theo',false,2),'col')}</div>`;
+case 'inbox':return `<div class="row">${card('Hội thoại',`<div class="mailrow active"><b>Nguyễn Minh An</b><small>Email · 09:42</small>Cho tôi thêm lịch triển khai nhé.</div><div class="mailrow"><b>Lê Thanh Bình</b><small>Kênh demo · 09:10</small>Tôi đã xem thông tin chương trình.</div><div class="mailrow"><b>Trần Thu Hà</b><small>Email · Hôm qua</small>Cảm ơn bạn đã tư vấn.</div>`,'narrow')}${card('Nguyễn Minh An · Email',`<div class="toolbar">${pill('Minh Anh phụ trách')} ${pill('Được liên hệ','green')}</div><div class="bubble">Tôi muốn xem kế hoạch triển khai cho đội sales trước khi quyết định.</div><div class="bubble right">Em đã ghi nhận nhu cầu. Em sẽ tổng hợp phạm vi và lịch dự kiến để anh xem.</div><p class="muted" style="text-align:right">Tin mô phỏng · 09:40</p><div class="bubble">Cho tôi thêm lịch triển khai nhé.</div><div class="composer"><span>Soạn bản nháp trả lời...</span>${btn('Gửi',true)}</div><p class="muted">Bản demo không gửi tin thật.</p>`,'wide')}${card('Ngữ cảnh',kv('Khách hàng','KH-021')+kv('Cơ hội','OPP-102')+kv('Báo giá','v3 · Chờ duyệt')+notice('AI có thể soạn nháp, người dùng kiểm tra trước gửi.')+btn('Mở khách hàng',false,8),'narrow')}</div>`;
+case 'sequence':return `<div class="row">${card('Chuỗi tư vấn sau sự kiện',`<div class="timeline"><article><b>1 · Chờ 1 giờ làm việc</b><p>Kiểm tra khách đủ điều kiện và chưa từ chối liên hệ.</p></article><article><b>2 · Email tài liệu đã duyệt</b><p>Mẫu EDU-01 · Cần người dùng xác nhận gửi.</p>${pill('Chờ xác nhận','orange')}</article><article><b>3 · Chờ phản hồi trong 2 ngày</b><p>Có phản hồi → dừng chuỗi và chuyển cho sales.</p></article><article><b>4 · Tạo nhiệm vụ gọi</b><p>Không phản hồi → tạo việc nội bộ, không tự gọi.</p></article></div>`,'wide')}${card('Điều kiện và giới hạn',kv('Nhóm khách','Lead sự kiện đủ điều kiện')+kv('Trạng thái','Bản nháp')+kv('Người duyệt','Trưởng nhóm Sales')+kv('Giờ liên hệ','Theo lịch đã cấu hình')+notice('Dừng khi khách từ chối, phản hồi, cơ hội đóng hoặc quyền liên hệ thay đổi.','warn')+btn('Xem trước 3 khách'),'col')}</div>`;
+case 'products':return card('Danh mục chuẩn · Chế độ đọc',toolbar('Tìm mã sản phẩm hoặc gói...', ['Bảng giá demo v1','Đang hiệu lực'])+table(['Mã','Sản phẩm','Đơn vị','Giá demo trước thuế','Phiên bản','Trạng thái'],[['PR-001','Coaching AI doanh nghiệp','Gói','80.000.000 đ','v1',pill('Đang hiệu lực','green')],['PR-002','AI Business Systems','Suất học','10.000.000 đ','v1',pill('Đang hiệu lực','green')],['PR-003','AI for CEO','Suất học','5.000.000 đ','v1',pill('Đang hiệu lực','green')]])+notice('Giá chỉ là dữ liệu thiết kế, không phải bảng giá bán chính thức. CRM đọc danh mục từ nguồn chuẩn.','warn'))+card('Quy tắc phiên bản',list([['Báo giá đã phát hành giữ giá cũ','Không cập nhật ngầm theo danh mục mới.',pill('Snapshot')],['Đề xuất cập nhật chuyển cho chủ danh mục','CRM không tự sửa bảng giá dùng chung.',pill('Cần duyệt','orange')]]));
+case 'quote':return `<div class="row">${card('Q-102 · Phiên bản 3',`<div class="fields">${field('Khách hàng','Công ty Minh An')}${field('Cơ hội','OPP-102')}${field('Tiền tệ','VND')}${field('Hiệu lực dự kiến','Đến 30/11/2026')}</div><br>`+table(['Sản phẩm','SL','Đơn giá','Thành tiền'],[['Coaching AI doanh nghiệp','1','80.000.000','80.000.000']])+`<br><div class="field"><label>Điều kiện và phạm vi</label><textarea>Phạm vi triển khai theo phụ lục đã thống nhất. Lịch và điều kiện thanh toán cần xác nhận trước phát hành.</textarea></div>`,'wide')}${card('Tổng hợp báo giá',quoteSummary()+btn('Gửi duyệt báo giá',true,20),'col')}</div>`;
+case 'approval':return `<div class="row">${card('Yêu cầu duyệt Q-102 / v3',pill('Chờ trưởng nhóm','orange')+`<h2 style="margin-top:20px">Giảm 10% cho Công ty Minh An</h2>`+kv('Người đề nghị','Minh Anh')+kv('Gửi lúc','23/11 · 09:15')+kv('Lý do','Đề xuất gói triển khai theo nhóm')+kv('Bằng chứng','Ghi chú cuộc hẹn 22/11')+notice('Chỉ duyệt phiên bản 3. Mọi sửa giá hoặc điều khoản sẽ yêu cầu duyệt lại.')+`<div class="row" style="margin-top:25px">${btn('Duyệt phiên bản',true)}${btn('Yêu cầu sửa')}${btn('Từ chối')}</div>`,'wide')}${card('Giá trị và kiểm soát',quoteSummary()+kv('Người duyệt','Trưởng nhóm được ủy quyền')+kv('Tự duyệt','Không được phép'),'col')}</div>`;
+case 'close':return `<div class="row">${card('Kết quả cơ hội OPP-102',tabs(['Chốt thắng','Chốt mất'])+notice('Cơ hội chưa đủ điều kiện chốt thắng: báo giá v3 chưa duyệt và chưa có bằng chứng khách chấp nhận.','warn')+`<div class="fields">${field('Giá trị chốt trước thuế','Chưa xác nhận')}${field('Ngày chốt','23/11/2026')}${field('Bằng chứng chấp nhận','Chưa đính kèm',true)}</div><br><p class="muted">Khi chốt mất: bắt buộc lý do, ghi chú và đối thủ nếu đã biết.</p>`,'wide')}${card('Sau khi xác nhận thắng',list([['Tạo hoặc liên kết đơn hàng','Dùng cùng business key',pill('Tự động nội bộ')],['Gửi yêu cầu bàn giao','Người nhận xác nhận',pill('Chờ nhận','orange')],['Theo dõi tiền thực thu','Đọc từ tài chính',pill('Nguồn chuẩn')]])+notice('Thắng không đồng nghĩa đã thu tiền.','warn'),'col')}</div>`;
+case 'handoff':return `<div class="steps"><div class="step done">Cơ hội thắng</div><div class="step done">Đơn hàng liên kết</div><div class="step current">Chờ bàn giao</div><div class="step">Đơn vị nhận xác nhận</div></div><div class="row">${card('Bàn giao DH-080',kv('Khách hàng','Công ty Minh An')+kv('Nguồn','Giao dịch trước của khách')+kv('Giá trị đơn','120.000.000 đ')+kv('Tiền thu ròng xác nhận','84.000.000 đ')+kv('Đơn vị nhận','Đội triển khai')+notice('Đơn DH-080 là giao dịch trước; không phải cơ hội OPP-102 đang chờ báo giá.'),'col')}${card('Checklist bàn giao',list([['Thông tin người mua đã xác minh','Hồ sơ KH-021','<span class="check">✓</span>'],['Phạm vi dịch vụ và cam kết','Phụ lục bàn giao v1','<span class="check">✓</span>'],['Lịch triển khai dự kiến','Chờ xác nhận người nhận',pill('Cần bổ sung','orange')],['Điều kiện cung cấp dịch vụ','Kiểm tra tại hệ thống đơn hàng',pill('Đang kiểm tra')]])+btn('Mở dự án bàn giao'),'wide')}</div>`;
+case 'payments':return metrics([['Giá trị đơn DH-080','120 triệu','Đơn trước của khách Minh An'],['Thu đã xác nhận','90 triệu','Nguồn tài chính demo'],['Hoàn đã xác nhận','6 triệu','Có giao dịch hoàn'],['Tiền thu ròng','84 triệu','90 − 6 = 84 triệu']])+card('Lịch sử đối soát · Chỉ đọc',table(['Giao dịch','Ngày','Loại','Số tiền','Trạng thái'],[['PAY-080-01','15/11/2026','Thu tiền','60.000.000 đ',pill('Đã xác nhận','green')],['PAY-080-02','20/11/2026','Thu tiền','30.000.000 đ',pill('Đã xác nhận','green')],['REF-080-01','21/11/2026','Hoàn tiền','6.000.000 đ',pill('Đã xác nhận','green')]])+notice('Còn phải thu demo: 36.000.000 đ. Giả định đơn không có điều chỉnh giá trị; số chính thức lấy từ tài chính.'));
+case 'renewal':return card('Khách cần xem xét tái mua',toolbar('Tìm khách hàng...',['Trong 30 ngày','Chưa tạo cơ hội'])+table(['Khách hàng','Tín hiệu','Giao dịch gốc','CSKH','Hành động'],[['Minh An','Quan tâm mở rộng đội triển khai','DH-080',pill('Đang hỗ trợ'),'Kiểm tra OPP-102 hiện có'],['Bình Minh','Đến lịch đánh giá nhu cầu mới','DH-064',pill('Ổn định','green'),'Tạo cơ hội mới'],['Đại Việt','Quyền lợi sắp hết hạn','DH-072',pill('Có yêu cầu mở','orange'),'Xử lý hỗ trợ trước']]))+`<div class="row">${card('Nguyên tắc tạo cơ hội',notice('Mỗi nhu cầu mới có một cơ hội mới, liên kết giao dịch gốc. Không tăng giá trị cơ hội cũ.')+kv('Kiểm tra trước khi tạo','Cơ hội cùng nhu cầu đang mở'),'col')}${card('Liên hệ có ngữ cảnh',list([['Kiểm tra quyền liên hệ','Theo kênh và mục đích',pill('Bắt buộc')],['Kiểm tra sự cố chưa xử lý','Theo chính sách CSKH',pill('Bắt buộc')]]),'col')}</div>`;
+case 'forecast':return metrics([['Pipeline mở','200 triệu','4 cơ hội'],['Pipeline có trọng số','92 triệu','Theo xác suất giai đoạn'],['Cam kết quản lý','80 triệu','Góc nhìn riêng, không cộng dồn'],['Mục tiêu kỳ','150 triệu','Dữ liệu minh họa']])+card('Snapshot dự báo · 23/11/2026',table(['Cơ hội','Giá trị trước thuế','Giai đoạn','Xác suất','Giá trị trọng số'],dealRows.map((x,i)=>[x[1],x[2]+' đ',x[3],x[4],['48.000.000','12.000.000','16.000.000','16.000.000'][i]+' đ']))+notice('Tổng trọng số = 48 + 12 + 16 + 16 = 92 triệu. Đây là quy ước dự báo, không phải tiền chắc chắn thu được.'));
+case 'performance':return metrics([['Doanh số chốt','120 triệu','Kỳ tháng 11/2026'],['Tỷ lệ thắng','50%','2 thắng / 4 đã đóng'],['Nhận lead đúng hạn','90%','18 / 20 lead đến hạn'],['Thiếu bước tiếp','2','Cơ hội đang mở']])+card('Hiệu suất đội sales',table(['Nhân viên','Doanh số chốt','Mục tiêu','Hoàn thành','Lead đúng hạn','Cần hỗ trợ'],[['Minh Anh','60.000.000 đ','75.000.000 đ','80%','9 / 10','Báo giá Q-102'],['Hoàng Nam','60.000.000 đ','75.000.000 đ','80%','9 / 10','Làm rõ nhu cầu']])+notice('Kết hợp kết quả, chất lượng dữ liệu và SLA. Số tin nhắn hoặc cuộc gọi không tự quy thành điểm nhân sự.'));
+case 'attribution':return metrics([['Lead hợp lệ','24','Trong kỳ và phạm vi nguồn'],['Doanh số đã gắn nguồn','100 triệu','Theo mô hình nguồn đầu'],['Chưa xác định nguồn','20 triệu','Giữ riêng để đối soát'],['CPL / CAC','Chưa đủ','Thiếu dữ liệu chi phí']])+card('Nguồn đầu tiên · Báo cáo minh họa',toolbar('Tìm chiến dịch...',['First-touch','Tháng 11/2026'])+table(['Nguồn','Lead','Đủ điều kiện','Doanh số chốt','Chi phí'],[['Meta Ads','10','3','40.000.000 đ','Chưa đồng bộ'],['Website / SEO','8','3','40.000.000 đ','Chưa phân bổ'],['Sự kiện / Giới thiệu','4','2','20.000.000 đ','Chưa phân bổ'],['Chưa xác định','2','0','20.000.000 đ','Chưa có']])+notice('Không cộng báo cáo first-touch với last-touch. Chưa có chi phí không được hiểu là chi phí bằng 0.','warn'));
+case 'ai':return `<div class="row">${card('Trợ lý AI Sales',`<div class="bubble right">Hôm nay tôi nên ưu tiên xử lý những cơ hội nào?</div><div class="bubble"><b>Ưu tiên OPP-102 và OPP-104.</b><br>Minh An có báo giá v3 chờ duyệt. An Phát có bước tiếp đã quá hạn một ngày. Tôi đề xuất tạo việc nhắc xử lý, chưa thực hiện thay đổi.</div><div class="toolbar">${pill('Nguồn: OPP-102')}${pill('Nguồn: OPP-104')}${pill('23/11 · 09:45','gray')}</div><p class="muted">Phạm vi: bản ghi được cấp quyền của Minh Anh.</p><div class="composer"><span>Hỏi về khách hàng, cơ hội hoặc bước tiếp...</span>${btn('Hỏi AI',true)}</div>`,'wide')}${card('Xem trước hành động',list([['Nhắc duyệt báo giá Q-102','Người nhận: Trưởng nhóm · 11:00',pill('Nháp','orange')],['Cập nhật bước tiếp OPP-104','Người nhận: Minh Anh · Hôm nay',pill('Nháp','orange')]])+notice('Chỉ tạo công việc nội bộ sau xác nhận. Không gửi tin khách hoặc thay giá.')+btn('Xác nhận tạo việc nháp',true),'col')}</div>`;
+case 'automation':return `<div class="row">${card('Agent phân loại lead',`<div class="flow"><div class="node"><b>Lead mới</b><small>Đã đủ liên hệ</small></div><span class="arrow">→</span><div class="node"><b>AI phân loại</b><small>Nhu cầu + lý do</small></div><span class="arrow">→</span><div class="node"><b>Sales xác nhận</b><small>Cập nhật CRM</small></div></div>`+notice('Chế độ thử nghiệm. Không cấp quyền gửi khách, đổi giá hoặc chốt cơ hội.')+table(['Lần chạy','Phiên bản','Kết quả','Hành động'],[['RUN-021','v1.0',pill('Đã tạo nháp','green'),'Chờ sales xác nhận'],['RUN-022','v1.0',pill('Thiếu dữ liệu','orange'),'Không suy đoán nhu cầu'],['RUN-023','v1.0',pill('Bị chặn quyền','red'),'Không truy xuất hồ sơ']]),'wide')}${card('Kiểm soát vận hành',kv('Trạng thái','Thử nghiệm')+kv('Quota demo','100 lượt / ngày')+kv('Đã dùng','23 lượt')+kv('Retry','Tối đa 3 lần')+kv('Chủ quy trình','Sales Operations')+'<br>'+btn('Dừng Agent')+notice('Quota là cấu hình minh họa. Mọi run có audit và nguồn dữ liệu.'),'narrow')}</div>`;
+case 'roles':return card('Ma trận vai trò',toolbar('Tìm vai trò...',['Doanh nghiệp TAKI','Theo phạm vi bản ghi'])+table(['Quyền','Sales','Trưởng nhóm','GĐ kinh doanh','Admin kỹ thuật'],[['Xem khách hàng','Được giao','Trong đội','Được cấp','Không mặc định'],['Phân công lead','Nhận lead','Trong đội','Theo phạm vi','Không mặc định'],['Duyệt ngoại lệ','Không tự duyệt','Theo hạn mức','Theo hạn mức','Không'],['Sửa tiền thu','Không','Không','Không','Không'],['Xuất dữ liệu','Quyền riêng','Quyền riêng','Quyền riêng','Không mặc định'],['Quản lý kết nối','Không','Không','Duyệt phạm vi','Được cấp']])+notice('Quyền được thực thi ở API, tìm kiếm, xuất dữ liệu, tệp và AI. Ẩn nút trên giao diện chưa đủ.'));
+case 'integrations':return `<div class="row">${card('Kết nối hệ điều hành',table(['Hệ thống','Vai trò','Trạng thái'],[['Workspace','Việc, lịch và thẻ CRM',pill('Adapter demo')],['Ads & Website','Lead, UTM và chi phí',pill('Chưa kết nối','gray')],['Tài chính','Đối soát thu và hoàn',pill('Dữ liệu mô phỏng','orange')],['Đào tạo / LMS','Yêu cầu ghi danh',pill('Chưa kết nối','gray')]]),'wide')}${card('Sức khỏe hàng đợi demo',kv('Sự kiện chờ','0')+kv('Sự kiện trùng đã bỏ','2')+kv('Lỗi cần xử lý','1')+kv('Đồng bộ gần nhất','23/11 · 09:45')+btn('Mở hàng đợi lỗi'),'col')}</div>`+card('Nhật ký kiểm soát',table(['Thời gian','Đối tượng','Hành động','Kết quả'],[['09:45','PaymentUpdated / v3','Bỏ event v2 đến muộn',pill('Đúng phiên bản','green')],['09:40','LeadCaptured / EVT-021','Nhận sự kiện lặp',pill('Không tạo trùng','green')],['09:35','Connector Ads','Kết nối chưa thiết lập',pill('Chưa khả dụng','gray')]]));
+default:return ''}}
+
+function mobileBody(s){switch(s.kind){
+case 'mwork':return metrics([['Lead cần nhận','3','Còn trong hạn'],['Việc đến hạn','5','2 việc quá hạn']])+card('Ưu tiên hôm nay',list([['Nhận lead Trần Thu Hà','LD-103 · Sự kiện',pill('Mới','orange')],['Duyệt báo giá Minh An','Q-102 / v3 · 11:00',pill('Chờ duyệt','orange')],['Cập nhật cơ hội An Phát','Bước tiếp quá hạn',pill('Quá hạn','red')]]))+card('Cuộc hẹn sắp tới',`<b>Tư vấn Công ty Bình Minh</b><p class="muted">14:00 – 14:45 · Workspace</p>${btn('Xem lịch',true,36)}`);
+case 'mleads':return `<div class="toolbar"><input placeholder="Tìm tên hoặc mã lead..." aria-label="Tìm lead"></div>`+tabs(['Tất cả','Của tôi','Chưa nhận'])+contactRows.slice(0,4).map((x,i)=>`<div class="card" onclick="go(34)" style="cursor:pointer"><div style="display:flex;justify-content:space-between;gap:8px"><b>${x[0]}</b>${pill(x[5],x[6])}</div><p class="muted">LD-${101+i} · ${x[2]}</p><div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted)"><span>${x[3]}</span><span>Điểm ${[86,72,68,81][i]}</span></div></div>`).join('');
+case 'mcustomer':return card('Công ty Minh An',`<div style="display:flex;align-items:center;gap:13px"><span class="avatar big">MA</span><div><b>Nguyễn Minh An</b><p class="muted">KH-021 · Đầu mối triển khai</p></div></div><br>${pill('Khách hiện hữu','green')}${kv('Liên hệ','09•• ••• 128')}${kv('Phụ trách','Minh Anh')}${kv('Cơ hội mới','80 triệu · OPP-102')}`)+card('Hoạt động gần đây',`<div class="timeline"><article><b>Tư vấn nhu cầu</b><p>23/11 · 09:30 · Đã xác nhận ghi chú</p></article><article><b>Báo giá v3 chờ duyệt</b><p>Giảm đề xuất 10% · Chưa phát hành</p></article></div>`)+`<button class="primary fullbtn" onclick="demo('Tạo việc chăm sóc')">Tạo việc chăm sóc</button>`;
+case 'mdeal':return card('OPP-102 · Coaching AI',pill('Báo giá')+`<div style="font-size:32px;font-weight:bold;margin:16px 0 5px">80 triệu</div><p class="muted">Giá trị kỳ vọng trước thuế · VND</p>${kv('Khách hàng','Công ty Minh An')}${kv('Ngày dự kiến chốt','30/11/2026')}${kv('Tiền thu','Chưa có đơn hàng')}`)+card('Bước tiếp theo',`<b>Duyệt báo giá Q-102 / v3</b><p class="muted">Hạn 23/11 · 11:00 · Trưởng nhóm</p>${notice('Giảm 10% đang chờ duyệt. Không gửi khách bản chưa duyệt.','warn')}`)+`<button class="primary fullbtn" onclick="demo('Cập nhật giai đoạn')">Cập nhật giai đoạn</button>`;
+case 'mcalendar':return card('Lịch hôm nay',list([['09:30 · Minh An','Tư vấn · 45 phút',pill('Đã xong','green')],['14:00 · Bình Minh','Tư vấn · 45 phút',pill('Sắp tới')]]))+card('Kết quả cuộc gọi',`<div class="fields">${field('Kết quả','Đã kết nối')}${field('Bước tiếp','Hoàn thiện báo giá')}${field('Hạn follow-up','23/11 · 11:00')}</div><p class="muted">Chưa có bản ghi âm hoặc transcript.</p>`)+`<button class="primary fullbtn" onclick="demo('Lưu kết quả')">Lưu kết quả</button>`;
+case 'minbox':return `<div class="toolbar">${pill('Nguyễn Minh An')}${pill('Email · Demo','gray')}</div><div class="bubble">Tôi muốn xem kế hoạch triển khai cho đội sales.</div><div class="bubble right">Em đã ghi nhận nhu cầu của anh và sẽ tổng hợp thông tin.</div><p class="muted" style="text-align:right">09:40 · Tin mô phỏng</p><div class="bubble">Cho tôi thêm lịch dự kiến nhé.</div>${notice('AI có thể soạn bản nháp. Kiểm tra nội dung trước gửi.')}<div class="composer"><span>Nhập câu trả lời...</span><button class="primary" onclick="demo('Gửi phản hồi')">Gửi</button></div><p class="muted">Bản demo không gửi tin thật.</p>`;
+case 'mapproval':return card('Q-102 / v3 · Minh An',pill('Chờ duyệt','orange')+`<p class="muted">Người đề nghị: Minh Anh · 23/11</p>`+quoteSummary())+card('Lý do đề xuất',`<p class="muted">Gói triển khai theo nhóm. Cần xác nhận phạm vi và điều kiện trước phát hành.</p><b style="font-size:12px">Bạn đang xem phiên bản 3</b>`)+`<div class="row" style="gap:10px"><button style="flex:1" onclick="demo('Yêu cầu sửa')">Yêu cầu sửa</button><button class="primary" style="flex:1" onclick="demo('Duyệt phiên bản 3')">Duyệt phiên bản</button></div>`;
+case 'mai':return `<div class="bubble right">Tôi cần ưu tiên việc gì hôm nay?</div><div class="bubble"><b>2 việc cần chú ý</b><br>1. Nhắc duyệt báo giá Minh An.<br>2. Cập nhật bước tiếp cho An Phát.</div><div class="toolbar">${pill('OPP-102')}${pill('OPP-104')}${pill('09:45','gray')}</div>`+card('Bản nháp công việc',list([['Nhắc duyệt Q-102 / v3','Hạn 11:00 · Trưởng nhóm'],['Cập nhật OPP-104','Hôm nay · Minh Anh']])+notice('Chưa thực hiện. Chỉ tạo việc nội bộ sau xác nhận.'))+`<button class="primary fullbtn" onclick="demo('Tạo việc nháp')">Xác nhận tạo việc nháp</button><p class="muted">AI dùng bản ghi có quyền. Không tự gửi khách.</p>`;
+}}
+
+function nav(s){const items=[['⌂','Tổng quan',1],['✓','Bàn làm việc',2],['⊕','Lead',3],['◎','Khách hàng',8],['▦','Pipeline',11],['▣','Hoạt động',14],['✉','Hộp thư',16],['▤','Báo giá',19],['▥','Báo cáo',25],['✦','Trợ lý AI',28],['⚙','Quản trị',30]];let active=current<2?1:current<3?2:current<8?3:current<11?8:current<14?11:current<16?14:current<18?16:current<25?19:current<28?25:current<30?28:30;return `<aside class="sidebar"><div class="brand">TAKI<small>CRM & SALES OS</small></div><div class="workspace"><b>TAKI Academy ▾</b><span class="muted">Không gian mô phỏng</span></div><div class="navlabel">ĐIỀU HÀNH BÁN HÀNG</div>${items.map(([i,t,n])=>`<button class="nav ${active===n?'active':''}" onclick="go(${n})"><i>${i}</i>${t}</button>`).join('')}<div class="navbottom"><span class="avatar">MA</span> &nbsp; Minh Anh<br><span class="muted">Sales doanh nghiệp</span></div></aside>`;}
+function login(){return `<div class="loginwrap"><section class="loginsplash"><div class="brand" style="padding:0">TAKI<small>CRM & SALES OS</small></div><h1>Mỗi khách hàng.<br>Một hành trình<br>được chăm sóc.</h1><p class="muted" style="font-size:16px;max-width:390px">Kết nối marketing, sales và bàn giao trên một hồ sơ khách hàng thống nhất.</p><div style="margin-top:35px">${pill('Lead')}&nbsp; ${pill('Khách hàng')}&nbsp; ${pill('Cơ hội')}&nbsp; ${pill('Bàn giao')}</div></section><section class="loginform"><div class="eyebrow">CHÀO MỪNG TRỞ LẠI</div><h1>Đăng nhập</h1><p class="muted">Chọn đúng doanh nghiệp và quyền truy cập.</p><label>Không gian doanh nghiệp</label><input value="TAKI Academy" aria-label="Doanh nghiệp"><label>Email doanh nghiệp</label><input type="email" placeholder="ten@doanhnghiep.vn" aria-label="Email"><label>Mật khẩu</label><input type="password" placeholder="Nhập mật khẩu" aria-label="Mật khẩu">${btn('Đăng nhập',true,1)}${btn('Tiếp tục với SSO',false,1)}<p class="muted" style="margin-top:24px">Thiết kế minh họa. Không nhập mật khẩu thật vào bản demo.</p></section></div>`}
+function go(n){current=Math.max(0,Math.min(39,n));const s=SCREENS[current];$('#picker').value=current;history.replaceState(null,'','#'+s.id);let root=$('#app');root.className='app'+(s.mobile?' mobile':'');if(s.mobile){root.innerHTML=`<div class="statusbar"><span>9:41</span><span>●●●  ▰</span></div><div class="mtop"><div><b>TAKI CRM</b><small>DỮ LIỆU MÔ PHỎNG</small></div><span class="avatar">MA</span></div><main class="mcontent"><div class="eyebrow">${s.id} · SALES DI ĐỘNG</div><h1>${s.title.replace('Mobile ','')}</h1><div class="msub">${['mwork','mcalendar'].includes(s.kind)?'Thứ Hai, 23 tháng 11 năm 2026':'Theo quyền và phạm vi của bạn'}</div>${mobileBody(s)}</main><nav class="mbottom">${[['⌂','Hôm nay',32],['◎','Lead',33],['▦','Cơ hội',35],['✉','Hộp thư',37],['⋯','Thêm',39]].map(([i,t,n])=>`<button class="${n===current?'active':''}" onclick="go(${n})"><i>${i}</i>${t}</button>`).join('')}</nav>`;}else if(current===0){root.innerHTML=login()}else{root.innerHTML=nav(s)+`<main class="main"><header class="top"><span class="muted">CRM / ${s.id}</span><div class="search">⌕ &nbsp; Tìm khách hàng, lead, cơ hội... <span style="float:right">⌘ K</span></div><span class="spacer"></span><span class="demo">DỮ LIỆU MÔ PHỎNG</span><span>♧</span><span class="avatar">MA</span></header><div class="content"><div class="eyebrow">TAKI CRM & SALES OS · ${s.id}</div><div class="pagehead"><div><h1>${s.title}</h1><p>${subtitle(s)}</p></div><div class="actions">${btn('23/11/2026 ▾')}${btn(s.cta,true)}</div></div>${body(s)}</div><footer class="bottomline"><span>${s.id} / M40 · THIẾT KẾ ĐỀ XUẤT 1.0</span><span>Đồng bộ giao diện TAKI Workspace · 23/11/2026</span></footer></main>`;}document.title=s.id+' · '+s.title+' | TAKI CRM';}
+function subtitle(s){const a={dashboard:'Theo dõi kết quả bán hàng, dòng tiền và những việc cần can thiệp.',pipeline:'Mỗi cơ hội có người chịu trách nhiệm và một bước tiếp theo.',customer:'Một hồ sơ, đầy đủ ngữ cảnh trong phạm vi được cấp quyền.',ai:'Đề xuất có nguồn. Xem trước và xác nhận trước khi hành động.',payments:'Tiền được đối soát từ nguồn tài chính, không nhập sửa tại CRM.',forecast:'Tách pipeline có trọng số, cam kết quản lý và mục tiêu.',approval:'Quyết định gắn với đúng phiên bản và hạn mức được cấp.'};return a[s.kind]||s.fields.split(';').slice(0,3).join(' · ')+'.';}
+function change(d){go((current+d+40)%40)}
+function demo(t){$('.toast')?.remove();let x=document.createElement('div');x.className='toast';x.textContent='Mô phỏng: '+t+'. Bản thiết kế chưa kết nối hệ thống thật.';document.body.append(x);setTimeout(()=>x.remove(),3500)}
+function selectTab(el){el.parentElement.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));el.classList.add('active');demo('Tab '+el.textContent)}
+function filterRows(el){let q=el.value.toLowerCase();el.closest('.card')?.querySelectorAll('tbody tr').forEach(r=>r.style.display=r.textContent.toLowerCase().includes(q)?'':'none')}
+$('#picker').innerHTML=SCREENS.map((s,i)=>`<option value="${i}">${s.id} · ${s.title}</option>`).join('');
+if(new URLSearchParams(location.search).has('capture'))document.body.classList.add('capture');
+go(Math.max(0,SCREENS.findIndex(s=>s.id===location.hash.slice(1))));
+document.addEventListener('keydown',e=>{if(['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName))return;if(e.key==='ArrowRight')change(1);if(e.key==='ArrowLeft')change(-1)});
+</script></body></html>
