@@ -1,0 +1,46 @@
+{
+  "name": "taki-video-agent",
+  "private": true,
+  "version": "0.1.0",
+  "description": "TAKI VIDEO AGENT: hệ thống điều hành video AI dùng chung cho các agent TikTok và Facebook",
+  "type": "module",
+  "packageManager": "pnpm@10.32.1",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "db:up": "docker compose up -d db",
+    "db:down": "docker compose stop db",
+    "db:migrate": "tsx --env-file-if-exists=.env database/migrate.ts",
+    "db:reset": "tsx --env-file-if-exists=.env database/migrate.ts --reset",
+    "db:seed": "tsx --env-file-if-exists=.env fixtures/seed.ts",
+    "dev:api": "pnpm --filter @tva/api dev",
+    "dev:worker": "pnpm --filter @tva/worker dev",
+    "dev:web": "pnpm --filter @tva/web dev",
+    "dev": "bash scripts/dev.sh",
+    "typecheck": "tsc -p tsconfig.json --noEmit && pnpm --filter @tva/web typecheck",
+    "test": "vitest run",
+    "test:unit": "vitest run packages",
+    "build:web": "pnpm --filter @tva/web build",
+    "db:seed:reset-demo": "tsx --env-file-if-exists=.env fixtures/seed.ts --reset-demo",
+    "docs:api": "tsx --env-file-if-exists=.env scripts/gen-api-doc.ts",
+    "backup": "bash scripts/backup.sh"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "@types/pg": "^8.23.1",
+    "fastify": "^5.12.8",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.8",
+    "vitest": "^5.1.1"
+  },
+  "dependencies": {
+    "@tva/adapters": "workspace:*",
+    "@tva/contracts": "workspace:*",
+    "@tva/domain": "workspace:*",
+    "@tva/workflows": "workspace:*",
+    "pg": "^8.23.1",
+    "zod": "^4.6.7"
+  }
+}
