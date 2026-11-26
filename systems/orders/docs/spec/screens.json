@@ -1,0 +1,1186 @@
+[
+  {
+    "id": "M01",
+    "title": "Tổng quan giao dịch",
+    "kind": "dashboard",
+    "cta": "Xem việc cần xử lý",
+    "fields": "Kỳ báo cáo; pháp nhân; đơn hàng; tiền thu; công nợ; cảnh báo",
+    "acceptance": "Chỉ số cùng phạm vi và ngày chốt. Giá trị đơn, thu tiền và doanh thu kế toán là ba chỉ tiêu khác nhau.",
+    "rows": [],
+    "device": "desktop"
+  },
+  {
+    "id": "M02",
+    "title": "Bàn làm việc của tôi",
+    "kind": "work",
+    "cta": "Mở hàng chờ",
+    "fields": "Việc theo vai trò; hạn xử lý; mức ưu tiên; người phụ trách",
+    "acceptance": "Không lộ yêu cầu ngoài quyền. Hoàn thành việc không tự xác nhận ký hay ghi nhận tiền.",
+    "rows": [
+      [
+        "Duyệt điều chỉnh DH-201",
+        "Lan Anh · trước 15:00",
+        "Chờ duyệt"
+      ],
+      [
+        "Xác minh giao dịch TX-006",
+        "Tài chính · trong ngày",
+        "Cần xử lý"
+      ],
+      [
+        "Kiểm tra bằng chứng ký HD-202",
+        "Pháp chế · trước 16:00",
+        "Chờ kiểm tra"
+      ],
+      [
+        "Bàn giao đơn DH-203",
+        "Vận hành · đủ điều kiện",
+        "Sẵn sàng"
+      ]
+    ],
+    "device": "desktop"
+  },
+  {
+    "id": "M03",
+    "title": "Danh sách đơn hàng",
+    "kind": "orders",
+    "cta": "Tạo đơn hàng",
+    "fields": "Mã đơn; khách hàng; tổng nghĩa vụ; đã phân bổ; còn phải thu; trạng thái",
+    "acceptance": "Lọc theo nhiều chiều độc lập. Tổng bảng phải đối soát với nguồn, có thời điểm cập nhật.",
+    "rows": [],
+    "device": "desktop"
+  },
+  {
+    "id": "M04",
+    "title": "Tạo đơn từ CRM",
+    "kind": "form",
+    "cta": "Lưu đơn nháp",
+    "fields": "Cơ hội thắng; báo giá được chấp nhận; khách; pháp nhân bán; tiền tệ; sản phẩm",
+    "acceptance": "Chỉ nhận snapshot đã được chấp nhận. Retry cùng source business key trả cùng đơn; báo giá đang chờ duyệt bị chặn.",
+    "rows": [
+      [
+        "Nguồn CRM",
+        "OPP-202 / Q-202 v2"
+      ],
+      [
+        "Khách hàng",
+        "Công ty Bình Minh"
+      ],
+      [
+        "Pháp nhân bán",
+        "TAKI Demo"
+      ],
+      [
+        "Tiền tệ",
+        "VND"
+      ],
+      [
+        "Phạm vi",
+        "Coaching AI theo giai đoạn"
+      ],
+      [
+        "Thuế",
+        "Cần kế toán xác định"
+      ]
+    ],
+    "device": "desktop"
+  },
+  {
+    "id": "M05",
+    "title": "Chi tiết đơn hàng",
+    "kind": "detail",
+    "cta": "Tạo yêu cầu thay đổi",
+    "fields": "Bốn trạng thái; dòng hàng; hồ sơ hợp đồng; lịch thu; lịch sử; bàn giao",
+    "acceptance": "DH-201 có nghĩa vụ 120 triệu, thu 90 triệu, hoàn 6 triệu và điều chỉnh giảm 6 triệu: còn phải thu 30 triệu.",
+    "rows": [
+      [
+        "Đơn thương mại",
+        "Đã xác nhận"
+      ],
+      [
+        "Hợp đồng",
+        "Đã ký đủ"
+      ],
+      [
+        "Thanh toán",
+        "Thu một phần"
+      ],
+      [
+        "Bàn giao",
+        "Đang thực hiện"
+      ],
+      [
+        "Nghĩa vụ hiện tại",
+        "114.000.000 đ"
+      ],
+      [
+        "Thu ròng phân bổ",
+        "84.000.000 đ"
+      ]
+    ],
+    "device": "desktop"
+  },
+  {
+    "id": "M06",
+    "title": "Dòng hàng và quyền lợi",
+    "kind": "lines",
+    "cta": "Lưu bản nháp",
+    "fields": "SKU; số lượng; giá; giảm; thuế; đơn vị; quyền lợi; lịch cung cấp",
+    "acceptance": "Giữ snapshot dòng hàng. Thuế chưa xác định chặn xác nhận, không mặc định 0%.",
+    "rows": [
+      [
+        "COACH-DEMO",
+        "Coaching doanh nghiệp",
+        "1 gói",
+        "Theo cấu hình"
+      ],
+      [
+        "ONBOARD-DEMO",
+        "Khởi động đội ngũ",
+        "Trong gói",
+        "1 đợt"
+      ],
+      [
+        "SUPPORT-DEMO",
+        "Hỗ trợ triển khai",
+        "Trong gói",
+        "Theo hợp đồng"
+      ]
+    ],
+    "device": "desktop"
+  },
+  {
+    "id": "M07",
+    "title": "Điều chỉnh và hủy đơn",
+    "kind": "change",
+    "cta": "Gửi duyệt thay đổi",
+    "fields": "Giá trị trước sau; lý do; phụ lục; ảnh hưởng lịch thu; quyền lợi; hoàn tiền",
+    "acceptance": "Hủy/giảm nghĩa vụ không tự chuyển tiền hoàn. Bản đã xác nhận giữ lịch sử và tạo chứng từ điều chỉnh.",
+    "rows": [
+      [
+        "Nghĩa vụ trước",
+        "120.000.000 đ"
+      ],
+      [
+        "Giảm phạm vi đã duyệt",
+        "6.000.000 đ"
+      ],
+      [
+        "Nghĩa vụ sau",
+        "114.000.000 đ"
+      ],
+      [
+        "Hoàn tiền liên quan",
+        "RF-201 · 6.000.000 đ"
+      ]
+    ],
+    "device": "desktop"
+  },
+  {
+    "id": "M08",
+    "title": "Danh sách hợp đồng",
+    "kind": "contracts",
+    "cta": "Soạn hợp đồng",
+    "fields": "Mã hợp đồng; khách; phiên bản; người ký; trạng thái; ngày hiệu lực",
+    "acceptance": "Tách Đã ký đủ với Đang hiệu lực; ngày hiệu lực và điều kiện riêng được kiểm tra.",
+    "rows": [
+      [
+        "HD-201",
+        "Minh An",
+        "v3",
+        "Đã ký đủ"
+      ],
+      [
+        "HD-202",
+        "Bình Minh",
+        "v2",
+        "Chờ khách ký"
+      ],
+      [
+        "HD-203",
+        "An Phát",
+        "v1",
+        "Đã ký đủ"
+      ],
+      [
+        "HD-204",
+        "Đại Việt",
+        "v1",
+        "Chờ duyệt"
+      ]
+    ],
+    "device": "desktop"
+  },
+  {
+    "id": "M09",
+    "title": "Thư viện mẫu hợp đồng",
+    "kind": "templates",
+    "cta": "Tạo phiên bản mẫu",
+    "fields": "Loại giao dịch; điều khoản; biến; ngôn ngữ; ngày hiệu lực; người duyệt",
+    "acceptance": "Mẫu được duyệt và version hóa; sửa mẫu không cập nhật hợp đồng đã phát hành.",
+    "rows": [
+      [
+        "B2B Coaching",
+        "Tổ chức · theo giai đoạn",
+        "v4",
+        "Đã duyệt"
+      ],
+      [
+        "Đào tạo B2C",
+        "Cá nhân · theo khóa",
+        "v3",
+        "Đã duyệt"
+      ],
+      [
+        "Triển khai AI",
+        "Tổ chức · nghiệm thu",
+        "v2",
+        "Đang sửa"
+      ],
+      [
+        "Phụ lục phạm vi",
+        "Điều chỉnh khối lượng",
+        "v2",
+        "Đã duyệt"
+      ]
+    ],
+    "device": "desktop"
+  },
+  {
+    "id": "M10",
+    "title": "Soạn và kiểm tra hợp đồng",
+    "kind": "editor",
+    "cta": "Gửi duyệt nội dung",
+    "fields": "Thông tin các bên; người đại diện; nội dung; nghĩa vụ; lịch thu; biến thiếu",
+    "acceptance": "Biến bắt buộc chưa điền chặn gửi duyệt. AI chỉ gợi ý; không tự thêm cam kết hoặc kết luận pháp lý.",
+    "rows": [
+      [
+        "Tên bên mua",
+        "Công ty Bình Minh"
+      ],
+      [
+        "Đơn hàng liên kết",
+        "DH-202"
+      ],
+      [
+        "Đại diện ký",
+        "Cần xác minh thẩm quyền"
+      ],
+      [
+        "Mẫu hợp đồng",
+        "B2B Coaching v4"
+      ],
+      [
+        "Tổng nghĩa vụ demo",
+        "80.000.000 đ"
+      ],
+      [
+        "Lịch thanh toán",
+        "40 triệu + 40 triệu"
+      ]
+    ],
+    "device": "desktop"
+  },
+  {
+    "id": "M11",
+    "title": "So sánh phiên bản hợp đồng",
+    "kind": "diff",
+    "cta": "Gửi lại phê duyệt",
+    "fields": "Điều khoản thêm sửa xóa; giá trị; ngày; người ký; người chỉnh",
+    "acceptance": "Phê duyệt gắn hash nội dung. Thay nội dung sau duyệt vô hiệu hóa duyệt cũ; giữ cả hai bản.",
+    "rows": [
+      [
+        "Lịch bàn giao",
+        "01/12/2026",
+        "05/12/2026"
+      ],
+      [
+        "Đợt thanh toán 2",
+        "30/11/2026",
+        "05/12/2026"
+      ],
+      [
+        "Đầu mối nghiệm thu",
+        "Chưa xác định",
+        "Người được ủy quyền"
+      ],
+      [
+        "Giá trị hợp đồng",
+        "80.000.000 đ",
+        "Không thay đổi"
+      ]
+    ],
+    "device": "desktop"
+  },
+  {
+    "id": "M12",
+    "title": "Trung tâm phê duyệt",
+    "kind": "approval",
+    "cta": "Mở yêu cầu duyệt",
+    "fields": "Loại yêu cầu; phiên bản; hạn mức; người đề nghị; bằng chứng; quyết định",
+    "acceptance": "Người đề nghị không tự duyệt thay đổi tiền/ngoại lệ. Bản cũ không được duyệt từ thông báo Workspace.",
+    "rows": [
+      [
+        "AP-301",
+        "Giảm nghĩa vụ DH-201",
+        "6.000.000 đ",
+        "Chờ duyệt"
+      ],
+      [
+        "AP-302",
+        "Hợp đồng HD-204",
+        "v1",
+        "Chờ pháp chế"
+      ],
+      [
+        "AP-303",
+        "Hoàn tiền RF-205",
+        "2.000.000 đ",
+        "Chờ tài chính"
+      ],
+      [
+        "AP-304",
+        "Đổi tài khoản nhận",
+        "BANK-v2",
+        "Cần xác minh"
+      ]
+    ],
+    "device": "desktop"
+  },
+  {
+    "id": "M13",
+    "title": "Thiết lập luồng ký",
+    "kind": "signsetup",
+    "cta": "Tạo yêu cầu ký",
+    "fields": "Người ký; thứ tự; phương thức; vai trò; thời hạn; tài liệu hash",
+    "acceptance": "Chỉ dùng bản đã duyệt. Xác minh thẩm quyền và kênh của người ký; không coi OTP hay ảnh chữ ký là chữ ký số mặc định.",
+    "rows": [
+      [
+        "Bước 1",
+        "Đại diện bên bán",
+        "Đã xác minh"
+      ],
+      [
+        "Bước 2",
+        "Đại diện bên mua",
+        "Cần xác minh"
+      ],
+      [
+        "Tài liệu",
+        "HD-202 v2",
+        "Đã khóa nội dung"
+      ],
+      [
+        "Kết nối ký",
+        "Môi trường demo",
+        "Chưa kết nối thật"
+      ]
+    ],
+    "device": "desktop"
+  },
+  {
+    "id": "M14",
+    "title": "Theo dõi ký và bằng chứng",
+    "kind": "signtrack",
+    "cta": "Kiểm tra trạng thái",
+    "fields": "Envelope ID; từng người ký; tài liệu; dấu thời gian; bằng chứng; lỗi",
+    "acceptance": "Chỉ đánh dấu ký đủ sau đối chiếu bản và đủ người ký. Callback muộn không phục hồi bản đã thu hồi.",
+    "rows": [
+      [
+        "Đại diện bên bán",
+        "Đã ký",
+        "22/11 · 10:14"
+      ],
+      [
+        "Đại diện bên mua",
+        "Chờ ký",
+        "Hạn 25/11"
+      ],
+      [
+        "Bản tài liệu",
+        "HD-202 v2",
+        "Hash khớp"
+      ],
+      [
+        "Bằng chứng hoàn tất",
+        "Chưa có",
+        "Chưa ký đủ"
+      ]
+    ],
+    "device": "desktop"
+  },
+  {
+    "id": "M15",
+    "title": "Phụ lục và nghĩa vụ",
+    "kind": "obligations",
+    "cta": "Tạo phụ lục",
+    "fields": "Phạm vi; điều kiện hiệu lực; mốc giao; nghĩa vụ; người chịu trách nhiệm",
+    "acceptance": "Phụ lục gắn bản gốc và điều chỉnh riêng; không sửa file đã ký. Nghĩa vụ có hạn, chủ trì và bằng chứng.",
+    "rows": [
+      [
+        "PL-201-01",
+        "Giảm phạm vi 6 triệu",
+        "Đã ký"
+      ],
+      [
+        "Khởi động",
+        "25/11/2026 · Vận hành",
+        "Đang chuẩn bị"
+      ],
+      [
+        "Nghiệm thu đợt 1",
+        "10/12/2026 · Khách hàng",
+        "Chưa tới hạn"
+      ],
+      [
+        "Thanh toán cuối",
+        "20/12/2026 · Tài chính",
+        "Chưa tới hạn"
+      ]
+    ],
+    "device": "desktop"
+  },
+  {
+    "id": "M16",
+    "title": "Lịch thu tiền nhiều đợt",
+    "kind": "schedule",
+    "cta": "Đề xuất lịch mới",
+    "fields": "Đợt; điều kiện kích hoạt; hạn; phải thu; phân bổ; số dư",
+    "acceptance": "Tổng nghĩa vụ các đợt sau điều chỉnh phải bằng tổng đơn hiện tại. Đổi lịch cần phiên bản và duyệt.",
+    "rows": [
+      [
+        "Đợt 1",
+        "20/11/2026",
+        "60.000.000",
+        "60.000.000"
+      ],
+      [
+        "Đợt 2",
+        "30/11/2026",
+        "30.000.000",
+        "24.000.000"
+      ],
+      [
+        "Đợt 3",
+        "20/12/2026",
+        "24.000.000",
+        "0"
+      ]
+    ],
+    "device": "desktop"
+  },
+  {
+    "id": "M17",
+    "title": "Yêu cầu thanh toán",
+    "kind": "requests",
+    "cta": "Tạo yêu cầu thu",
+    "fields": "Đơn; đợt thu; số tiền; tài khoản nhận; hiệu lực; kênh gửi",
+    "acceptance": "Yêu cầu thu không phải giao dịch đã thu. Thay số tiền/tài khoản phải tạo phiên bản và thu hồi liên kết cũ.",
+    "rows": [
+      [
+        "PR-201-02",
+        "Minh An · đợt 2",
+        "6.000.000 đ",
+        "Đang hiệu lực"
+      ],
+      [
+        "PR-202-01",
+        "Bình Minh · đợt 1",
+        "20.000.000 đ",
+        "Đang hiệu lực"
+      ],
+      [
+        "PR-204-01",
+        "Đại Việt · đợt 1",
+        "20.000.000 đ",
+        "Quá hạn"
+      ],
+      [
+        "PR-203-01",
+        "An Phát",
+        "40.000.000 đ",
+        "Đã thanh toán"
+      ]
+    ],
+    "device": "desktop"
+  },
+  {
+    "id": "M18",
+    "title": "Trang thanh toán của khách",
+    "kind": "checkout",
+    "cta": "Xem thông tin thu",
+    "fields": "Người thụ hưởng; mã tham chiếu; số tiền; hạn; tài liệu; trạng thái xác nhận",
+    "acceptance": "Cổng khách có phạm vi riêng. Trang quay về thành công hoặc ảnh chuyển khoản không đủ xác nhận đã thu.",
+    "rows": [
+      [
+        "Đơn hàng",
+        "DH-202 · Bình Minh"
+      ],
+      [
+        "Đợt cần thanh toán",
+        "Đợt 1 · còn 20.000.000 đ"
+      ],
+      [
+        "Người thụ hưởng",
+        "TAKI Demo"
+      ],
+      [
+        "Nội dung chuyển khoản",
+        "DEMO DH202 DOT1"
+      ],
+      [
+        "Tài khoản nhận",
+        "DEMO · không chuyển tiền"
+      ]
+    ],
+    "device": "desktop"
+  },
+  {
+    "id": "M19",
+    "title": "Giao dịch thu tiền",
+    "kind": "payments",
+    "cta": "Ghi nhận chờ kiểm tra",
+    "fields": "Mã nguồn; số tiền; thời gian; tài khoản; trạng thái; số đã phân bổ",
+    "acceptance": "Một giao dịch nguồn chỉ ghi một lần. Tiền chưa rõ khách được giữ chưa phân bổ, không cộng vào đơn tùy ý.",
+    "rows": [
+      [
+        "TX-001",
+        "DH-201",
+        "60.000.000",
+        "Đã xác nhận"
+      ],
+      [
+        "TX-002",
+        "DH-201",
+        "30.000.000",
+        "Đã xác nhận"
+      ],
+      [
+        "TX-003",
+        "DH-202",
+        "20.000.000",
+        "Đã xác nhận"
+      ],
+      [
+        "TX-004",
+        "DH-203",
+        "40.000.000",
+        "Đã xác nhận"
+      ],
+      [
+        "TX-005",
+        "Chưa phân bổ",
+        "5.000.000",
+        "Đã xác nhận"
+      ]
+    ],
+    "device": "desktop"
+  },
+  {
+    "id": "M20",
+    "title": "Phân bổ tiền vào đơn",
+    "kind": "allocation",
+    "cta": "Lưu đề xuất phân bổ",
+    "fields": "Khoản thu; số dư khả dụng; đơn đích; tiền tệ; số tiền phân bổ; lý do",
+    "acceptance": "Khóa giao dịch để hai người không cùng dùng số dư. Chuyển phân bổ dùng bút toán đảo có dấu vết.",
+    "rows": [
+      [
+        "Khoản thu TX-005",
+        "5.000.000 đ",
+        "Khả dụng"
+      ],
+      [
+        "Đơn DH-202",
+        "60.000.000 đ",
+        "Còn phải thu"
+      ],
+      [
+        "Đề xuất phân bổ",
+        "5.000.000 đ",
+        "Chưa ghi"
+      ],
+      [
+        "Còn lại sau đề xuất",
+        "0 đ",
+        "Chờ duyệt"
+      ]
+    ],
+    "device": "desktop"
+  },
+  {
+    "id": "M21",
+    "title": "Đối soát ngân hàng và cổng thu",
+    "kind": "reconcile",
+    "cta": "Duyệt khớp giao dịch",
+    "fields": "Sao kê; sổ thu; match; phí; payout; chênh lệch; bằng chứng",
+    "acceptance": "Phí cổng không giảm số tiền khách đã trả. Đối soát khoản khách trả và khoản ngân hàng nhận theo hai lớp.",
+    "rows": [
+      [
+        "Khách thanh toán",
+        "10.000.000 đ",
+        "GATE-001"
+      ],
+      [
+        "Phí cổng",
+        "200.000 đ",
+        "FEE-001"
+      ],
+      [
+        "Ngân hàng nhận",
+        "9.800.000 đ",
+        "SETTLE-001"
+      ],
+      [
+        "Chênh lệch",
+        "0 đ",
+        "Khớp tổng"
+      ]
+    ],
+    "device": "desktop"
+  },
+  {
+    "id": "M22",
+    "title": "Giao dịch chưa khớp",
+    "kind": "exceptions",
+    "cta": "Phân công xử lý",
+    "fields": "Chưa rõ khách; lệch tiền; giao dịch trùng nghi vấn; tài khoản; người xử lý",
+    "acceptance": "Không gán bằng tên gần giống. Có trạng thái Chưa xác định và quy trình tra soát với thời hạn.",
+    "rows": [
+      [
+        "TX-005",
+        "5.000.000 đ",
+        "Thiếu mã đơn",
+        "Lan Anh"
+      ],
+      [
+        "TX-006",
+        "2.000.000 đ",
+        "Chờ xác nhận nguồn",
+        "Thu Hà"
+      ],
+      [
+        "BATCH-07",
+        "1 dòng",
+        "Trùng nghi vấn",
+        "Kế toán"
+      ],
+      [
+        "GATE-009",
+        "Chưa rõ",
+        "Thiếu payout",
+        "Tích hợp"
+      ]
+    ],
+    "device": "desktop"
+  },
+  {
+    "id": "M23",
+    "title": "Công nợ và tuổi nợ",
+    "kind": "aging",
+    "cta": "Mở danh sách quá hạn",
+    "fields": "Chưa đến hạn; nhóm quá hạn; tranh chấp; khách; đơn; ngày chốt",
+    "acceptance": "Tuổi nợ tính từ hạn từng đợt và số dư tại ngày chốt. Không gọi toàn bộ dư nợ chưa đến hạn là quá hạn.",
+    "rows": [
+      [
+        "Chưa đến hạn",
+        "80.000.000 đ",
+        "DH-201 + DH-202"
+      ],
+      [
+        "Quá hạn 1–7 ngày",
+        "0 đ",
+        "Không có"
+      ],
+      [
+        "Quá hạn 8–30 ngày",
+        "30.000.000 đ",
+        "DH-202 + DH-204"
+      ],
+      [
+        "Quá hạn trên 30 ngày",
+        "0 đ",
+        "Không có"
+      ]
+    ],
+    "device": "desktop"
+  },
+  {
+    "id": "M24",
+    "title": "Nhắc thanh toán",
+    "kind": "reminders",
+    "cta": "Xem trước lịch gửi",
+    "fields": "Mẫu; người nhận; kênh; hạn; số dư; giới hạn; điều kiện dừng",
+    "acceptance": "Kiểm tra số dư và tranh chấp trước gửi. Không gửi lại tin do retry; khách trả đủ thì dừng chuỗi.",
+    "rows": [
+      [
+        "DH-204",
+        "20.000.000 đ",
+        "Quá hạn 13 ngày",
+        "Chờ duyệt"
+      ],
+      [
+        "DH-202",
+        "10.000.000 đ",
+        "Quá hạn 8 ngày",
+        "Tạm dừng"
+      ],
+      [
+        "DH-201",
+        "6.000.000 đ",
+        "Hạn 30/11",
+        "Chưa gửi"
+      ],
+      [
+        "Quy tắc kênh",
+        "Theo quyền liên hệ",
+        "Giới hạn tần suất",
+        "Đang áp dụng"
+      ]
+    ],
+    "device": "desktop"
+  },
+  {
+    "id": "M25",
+    "title": "Hoàn tiền và tranh chấp",
+    "kind": "refund",
+    "cta": "Mở hồ sơ hoàn",
+    "fields": "Giao dịch gốc; tiền khả dụng; lý do; tài khoản nhận; duyệt; trạng thái",
+    "acceptance": "Giữ chỗ số tiền khi hoàn đang xử lý; timeout phải tra soát, không tạo yêu cầu hoàn lần hai.",
+    "rows": [
+      [
+        "RF-201",
+        "TX-002 / DH-201",
+        "6.000.000 đ",
+        "Đã hoàn"
+      ],
+      [
+        "RF-205",
+        "Hồ sơ demo riêng",
+        "2.000.000 đ",
+        "Chờ duyệt"
+      ],
+      [
+        "DS-202",
+        "Tranh chấp DH-202",
+        "10.000.000 đ",
+        "Đang xem xét"
+      ]
+    ],
+    "device": "desktop"
+  },
+  {
+    "id": "M26",
+    "title": "Hóa đơn và chứng từ",
+    "kind": "invoices",
+    "cta": "Tạo yêu cầu hóa đơn",
+    "fields": "Thông tin người mua; dòng hàng; thuế; trạng thái phát hành; XML PDF; điều chỉnh",
+    "acceptance": "Đề nghị hóa đơn khác hóa đơn đã phát hành. Chỉ trạng thái từ hệ thống hóa đơn có thẩm quyền mới được hiển thị chính thức.",
+    "rows": [
+      [
+        "INVREQ-201",
+        "DH-201",
+        "Yêu cầu điều chỉnh",
+        "Chờ kế toán"
+      ],
+      [
+        "INVREQ-202",
+        "DH-202",
+        "Bổ sung thông tin",
+        "Chưa phát hành"
+      ],
+      [
+        "INVREQ-203",
+        "DH-203",
+        "Đã nhận từ nguồn",
+        "Có chứng từ"
+      ]
+    ],
+    "device": "desktop"
+  },
+  {
+    "id": "M27",
+    "title": "Bàn giao và nghiệm thu",
+    "kind": "handoff",
+    "cta": "Mở checklist bàn giao",
+    "fields": "Điều kiện ký; điều kiện thu; quyền lợi; người nhận; mốc; biên bản",
+    "acceptance": "Chỉ tạo một yêu cầu bàn giao cho cùng order version. Phản hồi thành công từ LMS/vận hành mới là đã cấp hoặc đã nhận.",
+    "rows": [
+      [
+        "DH-201",
+        "Ký đủ · thu đạt ngưỡng",
+        "Đang triển khai",
+        "OPS-201"
+      ],
+      [
+        "DH-202",
+        "Chưa ký đủ",
+        "Đang chặn",
+        "Chưa gửi"
+      ],
+      [
+        "DH-203",
+        "Thu đủ · ký đủ",
+        "Đã tiếp nhận",
+        "OPS-203"
+      ],
+      [
+        "DH-204",
+        "Chưa thu",
+        "Đang chặn",
+        "Chưa gửi"
+      ]
+    ],
+    "device": "desktop"
+  },
+  {
+    "id": "M28",
+    "title": "Cổng hồ sơ khách hàng",
+    "kind": "portal",
+    "cta": "Xem hồ sơ của tôi",
+    "fields": "Đơn của khách; hợp đồng; yêu cầu thu; chứng từ; hỗ trợ",
+    "acceptance": "Định danh khách riêng; không truy được đơn khác qua đổi ID hoặc URL. Link tải có thời hạn và kiểm tra quyền.",
+    "rows": [
+      [
+        "DH-202",
+        "80.000.000 đ",
+        "Đã trả 20 triệu"
+      ],
+      [
+        "HD-202 v2",
+        "Đang chờ khách ký",
+        "Xem tài liệu"
+      ],
+      [
+        "Đợt 1",
+        "Còn 20.000.000 đ",
+        "Xem yêu cầu thu"
+      ],
+      [
+        "Hỗ trợ",
+        "Đầu mối phụ trách",
+        "Tạo yêu cầu"
+      ]
+    ],
+    "device": "desktop"
+  },
+  {
+    "id": "M29",
+    "title": "Báo cáo thu tiền và chuyển đổi",
+    "kind": "reports",
+    "cta": "Xem giao dịch nguồn",
+    "fields": "Đơn; hợp đồng; thu; hoàn; công nợ; kỳ; nguồn; thời điểm",
+    "acceptance": "Dashboard không lấy tiền thu làm doanh thu kế toán. Không cộng giá trị hợp đồng với giá trị đơn của cùng giao dịch.",
+    "rows": [],
+    "device": "desktop"
+  },
+  {
+    "id": "M30",
+    "title": "Trợ lý AI giao dịch",
+    "kind": "ai",
+    "cta": "Tạo đề xuất xử lý",
+    "fields": "Câu hỏi; nguồn; thiếu dữ liệu; nháp; hành động; người xác nhận",
+    "acceptance": "AI không tự xác nhận tiền, ký thay, duyệt hoàn hoặc sửa người thụ hưởng. Mọi câu trả lời có nguồn và thời điểm.",
+    "rows": [
+      [
+        "Nguồn kiểm tra",
+        "DH-201 · RF-201 · PL-201-01"
+      ],
+      [
+        "Kết quả",
+        "Nghĩa vụ 114 triệu; thu ròng 84 triệu"
+      ],
+      [
+        "Còn phải thu",
+        "30 triệu, hiện chưa đến hạn"
+      ],
+      [
+        "Đề xuất",
+        "Chuẩn bị nhắc đợt 2 trước 30/11"
+      ]
+    ],
+    "device": "desktop"
+  },
+  {
+    "id": "M31",
+    "title": "Quy tắc phê duyệt và phân quyền",
+    "kind": "settings",
+    "cta": "Lưu bản cấu hình",
+    "fields": "Vai trò; hạn mức; pháp nhân; ủy quyền; ngày hiệu lực; audit",
+    "acceptance": "Quyền duyệt và thực hiện tiền tách biệt; thay tài khoản nhận phải xác minh độc lập. Admin kỹ thuật không có quyền tiền mặc định.",
+    "rows": [
+      [
+        "Giảm nghĩa vụ",
+        "Người lập + người duyệt",
+        "Không tự duyệt"
+      ],
+      [
+        "Hoàn tiền",
+        "Duyệt + thực hiện",
+        "Theo hạn mức"
+      ],
+      [
+        "Tài khoản nhận",
+        "Xác minh độc lập",
+        "MFA"
+      ],
+      [
+        "Xuất dữ liệu",
+        "Quyền riêng",
+        "Có nhật ký"
+      ]
+    ],
+    "device": "desktop"
+  },
+  {
+    "id": "M32",
+    "title": "Kết nối và nhật ký hệ thống",
+    "kind": "integrations",
+    "cta": "Kiểm tra kết nối",
+    "fields": "CRM; Workspace; ngân hàng; ký; hóa đơn; LMS; lỗi; phát lại",
+    "acceptance": "Token trong kho bí mật; webhook xác thực; outbox retry; audit bất biến. Connector chưa cấu hình hiển thị đúng trạng thái.",
+    "rows": [
+      [
+        "CRM",
+        "Mapping đã thiết kế",
+        "Chưa kết nối"
+      ],
+      [
+        "Ngân hàng / cổng thu",
+        "Chờ chọn nhà cung cấp",
+        "Chưa kết nối"
+      ],
+      [
+        "Chữ ký điện tử",
+        "Chờ cấu hình",
+        "Chưa kết nối"
+      ],
+      [
+        "Hóa đơn / kế toán",
+        "Chờ mapping",
+        "Chưa kết nối"
+      ],
+      [
+        "LMS / vận hành",
+        "Chờ cấu hình",
+        "Chưa kết nối"
+      ]
+    ],
+    "device": "desktop"
+  },
+  {
+    "id": "M33",
+    "title": "Mobile bàn làm việc",
+    "kind": "mobile",
+    "cta": "Mở việc ưu tiên",
+    "fields": "Hàng chờ cá nhân; cảnh báo; phê duyệt; hạn",
+    "acceptance": "Mobile chỉ hiển thị việc có quyền; chỉ số và trạng thái dùng cùng nguồn desktop.",
+    "rows": [
+      [
+        "3",
+        "Yêu cầu cần duyệt"
+      ],
+      [
+        "2",
+        "Giao dịch cần xác minh"
+      ],
+      [
+        "DH-204",
+        "Quá hạn 13 ngày"
+      ],
+      [
+        "HD-202",
+        "Chờ khách ký"
+      ]
+    ],
+    "device": "mobile"
+  },
+  {
+    "id": "M34",
+    "title": "Mobile danh sách đơn",
+    "kind": "mobilelist",
+    "cta": "Lọc đơn hàng",
+    "fields": "Tìm kiếm; khách; tổng; trạng thái; còn phải thu",
+    "acceptance": "Giữ bộ lọc khi quay lại; dữ liệu ngoại tuyến phải có nhãn, không giả cập nhật thành công.",
+    "rows": [
+      [
+        "DH-201 · Minh An",
+        "114 triệu · còn 30 triệu"
+      ],
+      [
+        "DH-202 · Bình Minh",
+        "80 triệu · còn 60 triệu"
+      ],
+      [
+        "DH-203 · An Phát",
+        "40 triệu · đã thu đủ"
+      ],
+      [
+        "DH-204 · Đại Việt",
+        "20 triệu · chưa thu"
+      ]
+    ],
+    "device": "mobile"
+  },
+  {
+    "id": "M35",
+    "title": "Mobile chi tiết đơn",
+    "kind": "mobiledetail",
+    "cta": "Xem lịch thu",
+    "fields": "Bốn trạng thái; nghĩa vụ; thu; hợp đồng; bàn giao",
+    "acceptance": "Không rút gọn bốn trạng thái thành một nhãn Hoàn tất gây hiểu sai.",
+    "rows": [
+      [
+        "DH-201",
+        "Công ty Minh An"
+      ],
+      [
+        "Nghĩa vụ hiện tại",
+        "114.000.000 đ"
+      ],
+      [
+        "Thu ròng phân bổ",
+        "84.000.000 đ"
+      ],
+      [
+        "Còn phải thu",
+        "30.000.000 đ"
+      ]
+    ],
+    "device": "mobile"
+  },
+  {
+    "id": "M36",
+    "title": "Mobile duyệt hợp đồng",
+    "kind": "mobileapproval",
+    "cta": "Xem bản cần duyệt",
+    "fields": "Tài liệu; version; thay đổi; người đề nghị; quyết định",
+    "acceptance": "Bản mới đến khi đang xem thì chặn quyết định trên bản cũ; mở lại tài liệu đúng hash.",
+    "rows": [
+      [
+        "HD-204 · v1",
+        "Chờ duyệt nội dung"
+      ],
+      [
+        "Khách hàng",
+        "Công ty Đại Việt"
+      ],
+      [
+        "Giá trị demo",
+        "20.000.000 đ"
+      ],
+      [
+        "Thẩm quyền ký",
+        "Cần kiểm tra hồ sơ"
+      ]
+    ],
+    "device": "mobile"
+  },
+  {
+    "id": "M37",
+    "title": "Mobile thanh toán của khách",
+    "kind": "mobilepay",
+    "cta": "Xem hướng dẫn",
+    "fields": "Đợt; số tiền; tài khoản; mã tham chiếu; trạng thái",
+    "acceptance": "Nút Tôi đã chuyển chỉ gửi thông báo chờ kiểm tra, không đổi trạng thái đã thu.",
+    "rows": [
+      [
+        "DH-202 · Đợt 1",
+        "Công ty Bình Minh"
+      ],
+      [
+        "Cần thanh toán",
+        "20.000.000 đ"
+      ],
+      [
+        "Nội dung",
+        "DEMO DH202 DOT1"
+      ],
+      [
+        "Người thụ hưởng",
+        "TAKI Demo"
+      ]
+    ],
+    "device": "mobile"
+  },
+  {
+    "id": "M38",
+    "title": "Mobile kiểm tra khoản thu",
+    "kind": "mobilecheck",
+    "cta": "Mở đối chiếu",
+    "fields": "Số tiền; nguồn; bằng chứng; đơn gợi ý; quyết định",
+    "acceptance": "Không cho xác nhận chỉ bằng ảnh chuyển khoản. Khi mất mạng không xếp hàng lệnh xác nhận tiền tự chạy lại.",
+    "rows": [
+      [
+        "TX-006",
+        "Chờ xác nhận nguồn"
+      ],
+      [
+        "Số tiền thông báo",
+        "2.000.000 đ"
+      ],
+      [
+        "Bằng chứng hiện có",
+        "Ảnh do khách cung cấp"
+      ],
+      [
+        "Kết luận",
+        "Chưa xác nhận đã thu"
+      ]
+    ],
+    "device": "mobile"
+  },
+  {
+    "id": "M39",
+    "title": "Mobile công nợ và nhắc thu",
+    "kind": "mobiledebt",
+    "cta": "Xem trước nhắc thu",
+    "fields": "Khách; đợt quá hạn; tuổi nợ; tranh chấp; kênh",
+    "acceptance": "Nhắc thu đọc số dư lại ngay trước gửi; nợ tranh chấp chuyển người xử lý.",
+    "rows": [
+      [
+        "DH-204 · Đại Việt",
+        "20 triệu · quá hạn 13 ngày"
+      ],
+      [
+        "DH-202 · Bình Minh",
+        "10 triệu · quá hạn 8 ngày"
+      ],
+      [
+        "Tổng quá hạn",
+        "30.000.000 đ"
+      ],
+      [
+        "Đang tranh chấp",
+        "DH-202 · tạm dừng nhắc"
+      ]
+    ],
+    "device": "mobile"
+  },
+  {
+    "id": "M40",
+    "title": "Mobile duyệt hoàn tiền",
+    "kind": "mobilerefund",
+    "cta": "Xem hồ sơ hoàn",
+    "fields": "Khoản gốc; số hoàn; lý do; tài khoản; duyệt; trạng thái",
+    "acceptance": "Duyệt không đồng nghĩa đã hoàn. Người thực hiện kiểm tra nguồn và kết quả; cần xác thực tăng cường.",
+    "rows": [
+      [
+        "RF-205",
+        "Yêu cầu demo riêng"
+      ],
+      [
+        "Số tiền đề xuất",
+        "2.000.000 đ"
+      ],
+      [
+        "Trạng thái",
+        "Chờ duyệt"
+      ],
+      [
+        "Kết quả chuyển tiền",
+        "Chưa thực hiện"
+      ]
+    ],
+    "device": "mobile"
+  }
+]

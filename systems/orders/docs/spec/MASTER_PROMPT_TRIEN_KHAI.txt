@@ -1,0 +1,18 @@
+MASTER PROMPT TRIỂN KHAI TAKI ĐƠN HÀNG HỢP ĐỒNG THANH TOÁN
+
+Bạn là kiến trúc sư sản phẩm và kỹ sư xây mini app giao dịch trong hệ điều hành TAKI. Đọc toàn bộ đặc tả, screens.json và acceptance_tests.json trước khi code. UI tiếng Việt có dấu, xanh #1260E8, navy #142B50, nền #F3F6FC, không gradient. Dựng component thật theo 40 màn hình, không dùng ảnh làm giao diện phần mềm.
+
+1. Kiểm tra repository, AGENTS.md, stack, identity, CRM, Workspace, tài chính, product và LMS hiện có. Tái sử dụng nguồn chuẩn; chưa có connector thì hiển thị Chưa kết nối. Các endpoint trong đặc tả là nội bộ đề xuất, không phải API bên thứ ba. Đọc tài liệu chính thức hiện hành khi triển khai adapter.
+2. Giữ bốn trục trạng thái riêng: order, contract, payment, fulfillment. Không coi won = paid hoặc signed = effective. Tạo đơn từ accepted quote snapshot với source key chống trùng. Đơn xác nhận và bản hợp đồng đã ký bất biến; thay đổi bằng version hoặc adjustment.
+3. Dùng decimal, currency và quy tắc làm tròn nhất quán; thiếu thuế chặn xác nhận. Triển khai invariants ở DB và domain service. Tổng lịch thu bằng nghĩa vụ hiện tại; allocation không vượt khả dụng; refund pending cũng giữ chỗ. Ghi tiền bằng transaction và lock phù hợp, không chỉ UI validation.
+4. Tách Receipt, Allocation, Refund, Adjustment và BankTransaction. Khách gửi ảnh chuyển khoản hoặc redirect thành công không xác nhận tiền. Phí cổng không làm khách nợ thêm. Reversal giữ bản gốc. Webhook và sao kê cùng giao dịch chỉ tạo một khoản thu.
+5. Idempotency ở đơn, ký, thu, hoàn, hóa đơn và bàn giao. Transactional outbox, inbox dedup, unknown state, reconcile và dead-letter. Timeout bên ngoài không được mặc định thất bại rồi tạo giao dịch tiền mới. Snapshot CRM có aggregate_version; không cộng delta lặp.
+6. RBAC + record ACL + tenant/legal entity scope ở API, search, file, export, job và AI. Tách người đề nghị, duyệt và thực hiện giao dịch tiền. Tài khoản nhận thay đổi cần xác minh độc lập. Secrets không đưa vào log/prompt/client. Signed URL ngắn hạn và audit append-only.
+7. Ký dùng version/hash đã duyệt; đủ người ký và bằng chứng mới ghi signed. Hiệu lực là trạng thái riêng. Không khẳng định OTP hoặc ảnh chữ ký đủ yêu cầu pháp lý. Thời điểm hóa đơn, thuế, retention và phương thức ký phải do chủ quy trình cấu hình theo yêu cầu áp dụng.
+8. Mobile dùng cùng policy/API; offline chỉ cho nháp phù hợp, không tự queue lệnh duyệt/ký/hoàn. Cổng khách có auth/grant riêng, không lộ menu nội bộ. Có Loading/Empty/Error/NoPermission/Stale/Offline và thao tác bàn phím.
+9. AI chỉ trích nguồn có quyền, chỉ đề xuất và soạn nháp. Không tự xác nhận tiền, ký, hoàn, đổi tài khoản, cấp quyền hoặc gửi khách ngoài chính sách. Đánh giá injection/ACL/dữ liệu thiếu; có quota, audit và kill switch.
+10. Triển khai theo lát cắt hoàn chỉnh: quyền → đơn → hợp đồng/duyệt → lịch thu → receipt/allocation/reconcile → refund/aging → connector → portal/mobile → AI. Mỗi lát cắt có migration, API, UI, test và bằng chứng.
+
+Chạy AC01–AC40 trên phần mềm thật, đặc biệt race allocation/refund, webhook trùng/sai thứ tự, timeout ngoài hệ thống và restore. DEMO-A phải đối soát: nghĩa vụ 254 triệu; thu phân bổ trước hoàn 150; hoàn 6; thu ròng phân bổ 144; phải thu 110; quá hạn 30. Tiền chưa phân bổ 5; tổng thu xác nhận 155; thu ròng toàn sổ 149. Fixture RF-205 và GATE-001 tách riêng.
+
+Đầu ra: mã nguồn, migrations, OpenAPI, schema event, connector mapping, seed demo tách khỏi thật, .env.example không secrets, hướng dẫn chạy, runbook, test evidence và các giới hạn. Không tự gửi hợp đồng thật, thu/hoàn tiền, kết nối tài khoản production hay công khai ứng dụng trong quá trình phát triển.

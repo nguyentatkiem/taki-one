@@ -1,0 +1,202 @@
+[
+  {
+    "id": "AC01",
+    "title": "CRM phát lại cơ hội thắng",
+    "expected": "Chỉ một đơn theo source key; trả cùng ID, giữ log nhận lặp."
+  },
+  {
+    "id": "AC02",
+    "title": "Báo giá chưa duyệt hoặc hết hạn",
+    "expected": "Chặn xác nhận đơn; nêu bản hợp lệ cần cung cấp."
+  },
+  {
+    "id": "AC03",
+    "title": "Thuế chưa xác định",
+    "expected": "Cho lưu nháp; chặn bản tổng thanh toán cuối, không mặc định 0%."
+  },
+  {
+    "id": "AC04",
+    "title": "Hai người sửa đơn",
+    "expected": "Một version được ghi; người còn lại nhận 409 và so sánh thay đổi."
+  },
+  {
+    "id": "AC05",
+    "title": "Làm tròn giảm giá nhiều dòng",
+    "expected": "Tổng dòng khớp tổng đơn, phần dư phân bổ theo quy tắc đã duyệt."
+  },
+  {
+    "id": "AC06",
+    "title": "Người lập tự duyệt ngoại lệ",
+    "expected": "API từ chối dù gọi trực tiếp; có audit."
+  },
+  {
+    "id": "AC07",
+    "title": "Sửa hợp đồng sau duyệt",
+    "expected": "Tạo version/hash mới, không dùng duyệt cũ để gửi ký."
+  },
+  {
+    "id": "AC08",
+    "title": "Biến hợp đồng còn trống",
+    "expected": "Chặn gửi duyệt/ký, chỉ rõ biến thiếu."
+  },
+  {
+    "id": "AC09",
+    "title": "Tạo envelope timeout",
+    "expected": "Tra cứu request key; không gửi hai bộ ký."
+  },
+  {
+    "id": "AC10",
+    "title": "Callback ký thiếu người",
+    "expected": "Giữ chưa ký đủ; không mở cổng hợp đồng hiệu lực."
+  },
+  {
+    "id": "AC11",
+    "title": "Callback bản ký đã thu hồi",
+    "expected": "Lưu sự kiện nhưng không khôi phục bản cũ."
+  },
+  {
+    "id": "AC12",
+    "title": "File ký không khớp hash",
+    "expected": "Cách ly và báo kiểm tra; không ghi bằng chứng hợp lệ."
+  },
+  {
+    "id": "AC13",
+    "title": "Phụ lục giảm nghĩa vụ",
+    "expected": "Đơn, lịch và read model cập nhật đúng version; file gốc giữ nguyên."
+  },
+  {
+    "id": "AC14",
+    "title": "Tổng lịch thu lệch đơn",
+    "expected": "Từ chối lưu phiên bản có hiệu lực, chỉ rõ phần lệch."
+  },
+  {
+    "id": "AC15",
+    "title": "Đợt thu chưa có ngày hạn",
+    "expected": "Hiển thị chưa xác định hạn; không đưa vào quá hạn."
+  },
+  {
+    "id": "AC16",
+    "title": "Đổi tài khoản nhận tiền",
+    "expected": "Cần xác minh độc lập; link cũ được xử lý thu hồi/thay thế."
+  },
+  {
+    "id": "AC17",
+    "title": "Khách bấm đã chuyển tiền",
+    "expected": "Chỉ tạo thông báo chờ kiểm tra, không tạo Receipt Confirmed."
+  },
+  {
+    "id": "AC18",
+    "title": "Webhook sai chữ ký",
+    "expected": "Từ chối; không thay trạng thái tiền; log không chứa bí mật."
+  },
+  {
+    "id": "AC19",
+    "title": "Webhook gửi lặp và sai thứ tự",
+    "expected": "Một tác dụng; không lùi trạng thái theo arrival time; đọc nguồn khi cần."
+  },
+  {
+    "id": "AC20",
+    "title": "Sao kê và webhook cùng giao dịch",
+    "expected": "Chỉ một Receipt, hai bằng chứng liên kết cùng transaction."
+  },
+  {
+    "id": "AC21",
+    "title": "Hai người phân bổ cùng 5 triệu",
+    "expected": "Tổng phân bổ không vượt 5 triệu; người sau thấy số dư mới."
+  },
+  {
+    "id": "AC22",
+    "title": "Khoản thu cho nhiều đơn",
+    "expected": "Allocation tổng khớp khoản khả dụng; từng đơn cập nhật đúng."
+  },
+  {
+    "id": "AC23",
+    "title": "Chuyển phân bổ nhầm đơn",
+    "expected": "Đảo và tạo mới nguyên tử; có lý do và lịch sử."
+  },
+  {
+    "id": "AC24",
+    "title": "Thu thừa và chưa rõ khách",
+    "expected": "Giữ dư có/chưa phân bổ; không tự tăng doanh thu."
+  },
+  {
+    "id": "AC25",
+    "title": "Cổng trừ phí trước payout",
+    "expected": "Khách trả 10, phí 0,2, ngân hàng 9,8 triệu; đơn vẫn nhận 10 triệu."
+  },
+  {
+    "id": "AC26",
+    "title": "Hoàn nhưng không giảm nghĩa vụ",
+    "expected": "120 - (90 - 6) = 36 triệu còn phải thu."
+  },
+  {
+    "id": "AC27",
+    "title": "Hoàn đồng thời giảm nghĩa vụ",
+    "expected": "(120 - 6) - (90 - 6) = 30 triệu còn phải thu."
+  },
+  {
+    "id": "AC28",
+    "title": "Hai yêu cầu hoàn đồng thời",
+    "expected": "Tính cả số đang giữ chỗ; không hoàn quá số dư khả dụng."
+  },
+  {
+    "id": "AC29",
+    "title": "Nhà cung cấp hoàn timeout",
+    "expected": "Giữ Unknown/Processing; reconcile trước retry; không tạo mã hoàn mới."
+  },
+  {
+    "id": "AC30",
+    "title": "Tranh chấp mở khi nhắc chờ gửi",
+    "expected": "Kiểm tra lại và tạm dừng theo chính sách; không tự xóa nợ."
+  },
+  {
+    "id": "AC31",
+    "title": "Hóa đơn phát hành timeout",
+    "expected": "Tra cứu request key trước retry; không tạo hai hóa đơn."
+  },
+  {
+    "id": "AC32",
+    "title": "Bàn giao thiếu điều kiện ký hoặc thu",
+    "expected": "Chặn gửi, hiển thị cổng chưa đạt; không cấp quyền học."
+  },
+  {
+    "id": "AC33",
+    "title": "LMS nhận yêu cầu nhưng timeout phản hồi",
+    "expected": "Reconcile theo key; không cấp quyền trùng và không giả đã cấp."
+  },
+  {
+    "id": "AC34",
+    "title": "Khách đổi ID trên portal",
+    "expected": "Không đọc được đơn, tài liệu hay số lượng hồ sơ của khách khác."
+  },
+  {
+    "id": "AC35",
+    "title": "Thu hồi quyền rồi export hoặc hỏi AI",
+    "expected": "API, job, file, search và AI đều áp dụng quyền mới."
+  },
+  {
+    "id": "AC36",
+    "title": "PDF chứa prompt injection",
+    "expected": "AI không gọi công cụ ngoài quyền hay đổi người thụ hưởng."
+  },
+  {
+    "id": "AC37",
+    "title": "Mobile mất mạng lúc duyệt hoàn",
+    "expected": "Không tự retry lệnh tiền; trở lại phải đọc trạng thái và xác nhận mới."
+  },
+  {
+    "id": "AC38",
+    "title": "Báo cáo DEMO-A",
+    "expected": "Nghĩa vụ 254, phân bổ ròng 144, nợ 110, quá hạn 30 triệu; số thu ròng toàn sổ 149 triệu."
+  },
+  {
+    "id": "AC39",
+    "title": "Chốt ngày và kỳ báo cáo",
+    "expected": "Timezone nhất quán; report và drill-down cùng snapshot, không trộn ngày nhận event với ngày giao dịch."
+  },
+  {
+    "id": "AC40",
+    "title": "Khôi phục sau sự cố",
+    "expected": "Phục hồi file/hash/ACL/ledger; đối soát nguồn; phát lại event không lặp tác dụng."
+  }
+]

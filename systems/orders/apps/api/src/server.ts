@@ -1,0 +1,106 @@
+/**
+ * Fastify app. API nội bộ /api/v1 của TAKI Đơn hàng · Hợp đồng · Thanh toán (hợp đồng nội bộ đề xuất, không phải API bên thứ ba).
+ * - Nhân viên: phiên cookie + membership kiểm tra mỗi request → req.ctx.
+ * - Cổng khách (/api/v1/portal/*): định danh riêng, cookie riêng, grant theo đơn; KHÔNG dùng vai trò nhân viên.
+ * - Webhook (/api/v1/webhooks/*): xác thực chữ ký trên raw body, lưu inbox trước ACK.
+ * Sự kiện thời gian thực chỉ phát sau khi response thành công. Log không chứa cookie, token, secret hay số tài khoản.
+ */
+import Fastify, { type FastifyInstance } from "fastify";
+import cookie from "@fastify/cookie";
+import type { Db } from "@taki/db";
+import type { Clock } from "@taki/domain";
+import { newId, scrubTelemetry } from "@taki/domain";
+import { redact } from "@taki/domain/hash";
+import type { AppConfig } from "./config";
+import { SESSION_COOKIE, buildCtx, flushEvents, loadSession, verifySessionCookie } from "./context";
+import { bigintReplacer, mapError, problem } from "./http";
+import { registerAuthRoutes } from "./routes/auth";
+import { registerModuleRoutes } from "./routes";
+
+export interface ServerDeps {
+  db: Db;
+  clock: Clock;
+  config: AppConfig;
+  /** Thu thập route (sinh OpenAPI từ route thật). */
+  onRoute?: (method: string | string[], url: string) => void;
+}
+
+const PUBLIC_ROUTES = new Set(["/api/v1/auth/session", "/api/v1/auth/mfa", "/api/v1/auth/demo-info", "/api/v1/health", "/api/v1/auth/logout", "/api/v1/auth/recover"]);
+const PUBLIC_PREFIXES = ["/api/v1/webhooks/", "/api/v1/portal/"];
+const SESSION_ONLY_ROUTES = new Set(["/api/v1/me", "/api/v1/me/workspaces", "/api/v1/auth/select-tenant"]);
+
+declare module "fastify" {
+  interface FastifyRequest {
+    rawBody?: string;
+  }
+}
+
+export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
+  const app = Fastify({
+    logger: { level: process.env.LOG_LEVEL ?? "warn", redact: ["req.headers.cookie", "req.headers.authorization", "req.headers[\"x-signature\"]"] },
+    genReqId: () => newId("req"),
+    bodyLimit: 2 * 1024 * 1024,
+    trustProxy: true
+  });
+  if (deps.onRoute) app.addHook("onRoute", (o) => deps.onRoute!(o.method, o.url));
+  app.setReplySerializer((payload) => JSON.stringify(payload, bigintReplacer));
+  await app.register(cookie, { secret: deps.config.sessionSecret });
+  // Giữ raw body để xác thực chữ ký webhook (HMAC trên đúng byte nhận được)
+  app.addContentTypeParser("application/json", { parseAs: "string" }, (req, body, done) => {
+    const raw = String(body ?? "");
+    req.rawBody = raw;
+    try {
+      done(null, raw.length ? JSON.parse(raw) : {});
+    } catch (e) {
+      (e as { statusCode?: number }).statusCode = 400;
+      done(e as Error, undefined);
+    }
+  });
+  // Sao kê CSV tải lên dạng văn bản
+  app.addContentTypeParser(["text/csv", "text/plain"], { parseAs: "string", bodyLimit: 5 * 1024 * 1024 }, (req, body, done) => {
+    req.rawBody = String(body ?? "");
+    done(null, req.rawBody);
+  });
+  app.decorateRequest("ctx", null as any);
+  app.decorateRequest("sessionInfo", null as any);
+
+  app.addHook("onRequest", async (req, reply) => {
+    reply.header("x-request-id", req.id);
+    reply.header("cache-control", "no-store");
+    const path = req.url.split("?")[0];
+    if (!path.startsWith("/api/v1/") || PUBLIC_ROUTES.has(path) || PUBLIC_PREFIXES.some((p) => path.startsWith(p))) return;
+    const trace = `trc_${String(req.id).replace(/^req_?/, "")}`;
+    const sid = verifySessionCookie(req.cookies[SESSION_COOKIE], deps.config.sessionSecret);
+    const session = sid ? await loadSession(deps.db, deps.clock, sid, deps.config.sessionIdleMinutes) : null;
+    if (!session) return reply.status(401).type("application/problem+json").send(problem("AUTH_REQUIRED", trace, undefined, undefined, undefined, undefined, String(req.id)));
+    req.sessionInfo = session;
+    await deps.db.system.query("UPDATE sessions SET last_seen_at = $2 WHERE id = $1", [session.id, deps.clock.nowIso()]);
+    if (SESSION_ONLY_ROUTES.has(path)) return;
+    if (!session.tenant_id) return reply.status(403).type("application/problem+json").send(problem("SCOPE_DENIED", trace, "Chưa chọn doanh nghiệp", undefined, undefined, undefined, String(req.id)));
+    try {
+      req.ctx = await buildCtx(req, deps, session);
+    } catch (e) {
+      const m = mapError(e);
+      return reply.status(m.status).type("application/problem+json").send(problem(m.code, trace, m.detail, undefined, undefined, undefined, String(req.id)));
+    }
+  });
+
+  app.addHook("onResponse", async (req, reply) => {
+    if (req.ctx && reply.statusCode < 400 && req.ctx.pendingEvents.length) await flushEvents(req.ctx).catch(() => undefined);
+  });
+
+  app.setErrorHandler((err, req, reply) => {
+    const m = mapError(err);
+    if (req.ctx) req.ctx.pendingEvents.length = 0;
+    const trace = req.ctx?.traceId ?? `trc_${String(req.id).replace(/^req_?/, "")}`;
+    if (m.status >= 500) req.log.error({ err: redact(String((err as Error)?.stack ?? err)), body: scrubTelemetry(req.body) }, "Lỗi hệ thống");
+    reply.status(m.status).type("application/problem+json").send(problem(m.code, trace, m.status >= 500 ? undefined : m.detail, m.fieldErrors, m.context, m.currentVersion, String(req.id)));
+  });
+  app.setNotFoundHandler((req, reply) => reply.status(404).type("application/problem+json").send(problem("NOT_FOUND", `trc_${req.id}`, "Không có API này", undefined, undefined, undefined, String(req.id))));
+
+  app.get("/api/v1/health", async () => ({ data: { ok: true, mode: deps.config.appMode, db: deps.db.kind, now: deps.clock.nowIso(), ai_provider: deps.config.aiProvider } }));
+
+  await registerAuthRoutes(app, deps);
+  await registerModuleRoutes(app, deps);
+  return app;
+}

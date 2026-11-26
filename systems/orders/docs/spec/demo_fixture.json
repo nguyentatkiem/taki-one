@@ -1,0 +1,117 @@
+{
+  "name": "DEMO-A",
+  "is_demo": true,
+  "currency": "VND",
+  "as_of": "2026-11-23",
+  "timezone": "Asia/Ho_Chi_Minh",
+  "orders": [
+    {
+      "id": "DH-201",
+      "customer": "Minh An",
+      "original": "120000000",
+      "adjustment": "-6000000",
+      "gross_allocated": "90000000",
+      "refunded": "6000000",
+      "milestones": [
+        [
+          "2026-11-20",
+          "60000000",
+          "60000000"
+        ],
+        [
+          "2026-11-30",
+          "30000000",
+          "24000000"
+        ],
+        [
+          "2026-12-20",
+          "24000000",
+          "0"
+        ]
+      ],
+      "obligation": "114000000",
+      "net_allocated": "84000000",
+      "receivable": "30000000",
+      "overdue": "0"
+    },
+    {
+      "id": "DH-202",
+      "customer": "Bình Minh",
+      "original": "80000000",
+      "adjustment": "0",
+      "gross_allocated": "20000000",
+      "refunded": "0",
+      "milestones": [
+        [
+          "2026-11-15",
+          "30000000",
+          "20000000"
+        ],
+        [
+          "2026-11-30",
+          "10000000",
+          "0"
+        ],
+        [
+          "2026-12-05",
+          "40000000",
+          "0"
+        ]
+      ],
+      "obligation": "80000000",
+      "net_allocated": "20000000",
+      "receivable": "60000000",
+      "overdue": "10000000"
+    },
+    {
+      "id": "DH-203",
+      "customer": "An Phát",
+      "original": "40000000",
+      "adjustment": "0",
+      "gross_allocated": "40000000",
+      "refunded": "0",
+      "milestones": [
+        [
+          "2026-11-20",
+          "40000000",
+          "40000000"
+        ]
+      ],
+      "obligation": "40000000",
+      "net_allocated": "40000000",
+      "receivable": "0",
+      "overdue": "0"
+    },
+    {
+      "id": "DH-204",
+      "customer": "Đại Việt",
+      "original": "20000000",
+      "adjustment": "0",
+      "gross_allocated": "0",
+      "refunded": "0",
+      "milestones": [
+        [
+          "2026-11-10",
+          "20000000",
+          "0"
+        ]
+      ],
+      "obligation": "20000000",
+      "net_allocated": "0",
+      "receivable": "20000000",
+      "overdue": "20000000"
+    }
+  ],
+  "confirmed_unallocated": "5000000",
+  "pending_unconfirmed": "2000000",
+  "totals": {
+    "obligation": "254000000",
+    "net_allocated": "144000000",
+    "receivable": "110000000",
+    "overdue": "30000000"
+  },
+  "separate_fixtures": [
+    "RF-205",
+    "GATE-001"
+  ]
+}
