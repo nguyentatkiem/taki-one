@@ -1,0 +1,35 @@
+{
+  "date": "2026-11-24",
+  "artifact_type": "design_handoff_not_production",
+  "spec_pages": 25,
+  "ui_pdf_pages": 40,
+  "png_screens": 40,
+  "desktop": 32,
+  "mobile": 8,
+  "visual_review": "All specification pages and all 40 screens reviewed; selected screens also inspected at full resolution.",
+  "reference_unit_tests": {
+    "passed": 12,
+    "failed": 0
+  },
+  "gallery": {
+    "screens": 40,
+    "mobile": 8,
+    "allImageReferences": "passed",
+    "staticNavigation": "passed",
+    "accentSearch": "passed",
+    "wrap": "passed",
+    "emptyState": "passed",
+    "browserTested": false
+  },
+  "api_paths": 16,
+  "acceptance_scenarios": {
+    "documented": 40,
+    "executed_end_to_end": 0
+  },
+  "limitations": [
+    "No live CRM, payment, bank or social integration.",
+    "No real transaction or payout executed.",
+    "Reference calculator does not implement production concurrency, full ledger, post-payment recovery or authorization.",
+    "Browser rendering and end-to-end application tests not executed."
+  ]
+}

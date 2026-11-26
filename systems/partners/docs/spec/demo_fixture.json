@@ -1,0 +1,208 @@
+{
+  "id": "DEMO-A",
+  "as_of": "2026-11-24T10:00:00+07:00",
+  "timezone": "Asia/Ho_Chi_Minh",
+  "synthetic": true,
+  "partners": [
+    {
+      "id": "P-001",
+      "name": "Minh An",
+      "type": "Cộng tác viên",
+      "active": true
+    },
+    {
+      "id": "P-002",
+      "name": "An Phát",
+      "type": "Đối tác doanh nghiệp",
+      "active": true
+    },
+    {
+      "id": "P-003",
+      "name": "Thu Hà",
+      "type": "Affiliate",
+      "active": true
+    },
+    {
+      "id": "P-004",
+      "name": "Hoàng Nam",
+      "type": "Affiliate",
+      "active": true
+    }
+  ],
+  "orders": [
+    {
+      "id": "O-001",
+      "line_id": "O-001-L1",
+      "partner_id": "P-001",
+      "eligible_value": 10000000,
+      "collected": 10000000,
+      "refunded": 0,
+      "attribution": "locked",
+      "maturity": "matured",
+      "paid": 800000,
+      "currency": "VND",
+      "policy_version": "POL-01/v1"
+    },
+    {
+      "id": "O-002",
+      "line_id": "O-002-L1",
+      "partner_id": "P-001",
+      "eligible_value": 6000000,
+      "collected": 3000000,
+      "refunded": 0,
+      "attribution": "locked",
+      "maturity": "holding",
+      "paid": 0,
+      "currency": "VND",
+      "policy_version": "POL-01/v1"
+    },
+    {
+      "id": "O-003",
+      "line_id": "O-003-L1",
+      "partner_id": "P-002",
+      "eligible_value": 4000000,
+      "collected": 4000000,
+      "refunded": 0,
+      "attribution": "locked",
+      "maturity": "matured",
+      "paid": 0,
+      "currency": "VND",
+      "policy_version": "POL-01/v1"
+    },
+    {
+      "id": "O-004",
+      "line_id": "O-004-L1",
+      "partner_id": "P-002",
+      "eligible_value": 5000000,
+      "collected": 5000000,
+      "refunded": 3000000,
+      "attribution": "locked",
+      "maturity": "matured",
+      "paid": 0,
+      "currency": "VND",
+      "policy_version": "POL-01/v1"
+    },
+    {
+      "id": "O-005",
+      "line_id": "O-005-L1",
+      "partner_id": "P-003",
+      "eligible_value": 3000000,
+      "collected": 3000000,
+      "refunded": 0,
+      "attribution": "locked",
+      "maturity": "holding",
+      "paid": 0,
+      "currency": "VND",
+      "policy_version": "POL-01/v1"
+    },
+    {
+      "id": "O-006",
+      "line_id": "O-006-L1",
+      "partner_id": "P-003",
+      "eligible_value": 2000000,
+      "collected": 0,
+      "refunded": 0,
+      "attribution": "locked",
+      "maturity": "holding",
+      "paid": 0,
+      "currency": "VND",
+      "policy_version": "POL-01/v1"
+    },
+    {
+      "id": "O-007",
+      "line_id": "O-007-L1",
+      "partner_id": null,
+      "eligible_value": 2000000,
+      "collected": 2000000,
+      "refunded": 0,
+      "attribution": "none",
+      "maturity": "holding",
+      "paid": 0,
+      "currency": "VND",
+      "policy_version": "POL-01/v1"
+    },
+    {
+      "id": "O-008",
+      "line_id": "O-008-L1",
+      "partner_id": "P-004",
+      "eligible_value": 1000000,
+      "collected": 1000000,
+      "refunded": 0,
+      "attribution": "risk_review",
+      "maturity": "holding",
+      "paid": 0,
+      "currency": "VND",
+      "policy_version": "POL-01/v1"
+    },
+    {
+      "id": "O-009",
+      "line_id": "O-009-L1",
+      "partner_id": "P-001",
+      "eligible_value": 2000000,
+      "collected": 0,
+      "refunded": 0,
+      "attribution": "cancelled",
+      "maturity": "holding",
+      "paid": 0,
+      "currency": "VND",
+      "policy_version": "POL-01/v1"
+    },
+    {
+      "id": "O-010",
+      "line_id": "O-010-L1",
+      "partner_id": "P-004",
+      "eligible_value": 1500000,
+      "collected": 1500000,
+      "refunded": 0,
+      "attribution": "pending_review",
+      "maturity": "holding",
+      "paid": 0,
+      "currency": "VND",
+      "policy_version": "POL-01/v1"
+    }
+  ],
+  "draft_batch": {
+    "id": "PB-001",
+    "status": "Draft",
+    "gross": 800000,
+    "net": null,
+    "reserved": 0,
+    "lines": [
+      {
+        "partner_id": "P-001",
+        "gross": 200000
+      },
+      {
+        "partner_id": "P-002",
+        "gross": 600000
+      }
+    ],
+    "blocking": [
+      "tax_not_configured",
+      "payout_eligibility_not_confirmed"
+    ]
+  },
+  "expected": {
+    "gross_earned": 2500000,
+    "reversed": 300000,
+    "net_earned": 2200000,
+    "holding": 600000,
+    "available": 800000,
+    "reserved": 0,
+    "paid": 800000,
+    "commissionable_collected": 25000000,
+    "commissionable_refunded": 3000000
+  },
+  "historical_payment": {
+    "id": "PAY-001",
+    "partner_id": "P-001",
+    "order_id": "O-001",
+    "gross_settled": 800000,
+    "deductions": 0,
+    "fees": 0,
+    "net_paid": 800000,
+    "currency": "VND",
+    "status": "demo_confirmed",
+    "note": "Historical synthetic record only; does not configure deductions for new batches."
+  }
+}

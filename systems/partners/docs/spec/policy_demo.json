@@ -1,0 +1,34 @@
+{
+  "id": "POL-01",
+  "version": 1,
+  "status": "demo_only",
+  "currency": "VND",
+  "commission_type": "percentage",
+  "rate_bps": 1000,
+  "rounding": "half_up_cumulative",
+  "snapshot_at": "order_confirmed_at",
+  "exclude": [
+    "tax",
+    "shipping",
+    "ineligible_lines"
+  ],
+  "attribution_priority": [
+    "accepted_protected_lead",
+    "valid_coupon",
+    "last_eligible_click"
+  ],
+  "lead_protection_days": 14,
+  "click_window_days": 30,
+  "max_recipients_per_line": 1,
+  "tier_policy": "previous_period_for_next_period",
+  "hold_days": null,
+  "maturity_requires": [
+    "confirmed_receipt_allocation",
+    "service_eligibility",
+    "configured_hold_elapsed",
+    "no_blocking_case"
+  ],
+  "tax_configuration": null,
+  "payout_minimum": null,
+  "note": "Tất cả giá trị là ví dụ thiết kế; chưa phải chính sách TAKI chính thức."
+}

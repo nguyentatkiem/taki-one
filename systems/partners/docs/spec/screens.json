@@ -1,0 +1,362 @@
+[
+  {
+    "id": "M01",
+    "title": "Tổng quan kênh đối tác",
+    "kind": "dashboard",
+    "cta": "Xem đối soát",
+    "fields": "Hoa hồng ròng; Tiền thu; Số dư; Cảnh báo",
+    "acceptance": "Tổng ròng 2,2 triệu = giữ 0,6 + khả dụng 0,8 + đã chi 0,8; nháp không reserve.",
+    "device": "desktop"
+  },
+  {
+    "id": "M02",
+    "title": "Danh sách đối tác",
+    "kind": "partners",
+    "cta": "Mời đối tác",
+    "fields": "Loại; Chương trình; Chủ quản; Trạng thái",
+    "acceptance": "Danh sách và export chỉ trong phạm vi; một chủ thể có nhiều membership.",
+    "device": "desktop"
+  },
+  {
+    "id": "M03",
+    "title": "Hồ sơ đăng ký hợp tác",
+    "kind": "application",
+    "cta": "Lưu bản nháp",
+    "fields": "Thông tin; Kênh; Mục đích; Chấp thuận",
+    "acceptance": "Thiếu chấp thuận hoặc trường bắt buộc không được gửi; bản nháp không kích hoạt.",
+    "device": "desktop"
+  },
+  {
+    "id": "M04",
+    "title": "Thẩm định và phê duyệt",
+    "kind": "review",
+    "cta": "Mở hồ sơ duyệt",
+    "fields": "Bằng chứng; Trùng; Điều khoản; Quyết định",
+    "acceptance": "Duyệt đúng revision; người lập không tự duyệt hồ sơ nhạy cảm theo policy.",
+    "device": "desktop"
+  },
+  {
+    "id": "M05",
+    "title": "Hồ sơ đối tác 360",
+    "kind": "profile",
+    "cta": "Xem bảng kê",
+    "fields": "Membership; Thỏa thuận; Đơn; Số dư",
+    "acceptance": "Khóa hợp tác không tự xóa hoa hồng đã phát sinh; dữ liệu nhận tiền có quyền riêng.",
+    "device": "desktop"
+  },
+  {
+    "id": "M06",
+    "title": "Thỏa thuận hợp tác",
+    "kind": "agreement",
+    "cta": "Xem phiên bản",
+    "fields": "Điều khoản; Hash; Chấp thuận; Hiệu lực",
+    "acceptance": "Chấp thuận gắn đúng phiên bản, chủ thể và bằng chứng; thay trọng yếu cần lại.",
+    "device": "desktop"
+  },
+  {
+    "id": "M07",
+    "title": "Chương trình affiliate",
+    "kind": "programs",
+    "cta": "Tạo chương trình",
+    "fields": "Sản phẩm; Đối tượng; Thời gian; Trạng thái",
+    "acceptance": "Không cho hai policy hiệu lực chồng nhau cùng phạm vi.",
+    "device": "desktop"
+  },
+  {
+    "id": "M08",
+    "title": "Quy tắc tính hoa hồng",
+    "kind": "policy",
+    "cta": "Mô phỏng quy tắc",
+    "fields": "Cơ sở; Tỷ lệ; Trần; Hiệu lực",
+    "acceptance": "Đơn khóa dùng policy snapshot; thay tỷ lệ không viết lại sổ cũ.",
+    "device": "desktop"
+  },
+  {
+    "id": "M09",
+    "title": "Cấp bậc và thưởng mốc",
+    "kind": "tiers",
+    "cta": "Xem mô phỏng",
+    "fields": "Kỳ; Chỉ tiêu; Cấp; Thưởng",
+    "acceptance": "Cấp kỳ trước áp dụng kỳ sau; không có thưởng tuyển người mặc định.",
+    "device": "desktop"
+  },
+  {
+    "id": "M10",
+    "title": "Chiến dịch đối tác",
+    "kind": "campaign",
+    "cta": "Mở tài nguyên",
+    "fields": "Landing; Sản phẩm; Đối tượng; Lịch",
+    "acceptance": "Chiến dịch chỉ dùng landing được phép và nội dung còn hiệu lực.",
+    "device": "desktop"
+  },
+  {
+    "id": "M11",
+    "title": "Kho nội dung bán hàng",
+    "kind": "assets",
+    "cta": "Xem tài nguyên",
+    "fields": "Ảnh; Video; FAQ; Phiên bản",
+    "acceptance": "Nguồn App 06; nội dung thu hồi chặn tải mới và báo người đang sử dụng.",
+    "device": "desktop"
+  },
+  {
+    "id": "M12",
+    "title": "Link giới thiệu và QR",
+    "kind": "links",
+    "cta": "Tạo link",
+    "fields": "Đích đến; Token; UTM; Hết hạn",
+    "acceptance": "Link ký không chứa PII; không chấp nhận URL redirect tùy ý.",
+    "device": "desktop"
+  },
+  {
+    "id": "M13",
+    "title": "Mã ưu đãi và giới thiệu",
+    "kind": "coupons",
+    "cta": "Tạo mã",
+    "fields": "Coupon; Chủ thể; Hạn mức; Điều kiện",
+    "acceptance": "Giảm giá và attribution riêng; coupon sau khóa chỉ tạo yêu cầu xét lại.",
+    "device": "desktop"
+  },
+  {
+    "id": "M14",
+    "title": "Đăng ký khách giới thiệu",
+    "kind": "lead",
+    "cta": "Gửi kiểm tra lead",
+    "fields": "Liên hệ; Nhu cầu; Consent; Bằng chứng",
+    "acceptance": "Kiểm tra trùng không tiết lộ khách hiện hữu; sales owner khác partner attribution.",
+    "device": "desktop"
+  },
+  {
+    "id": "M15",
+    "title": "Xử lý trùng và tranh chấp lead",
+    "kind": "dedup",
+    "cta": "Xem bằng chứng",
+    "fields": "Lead; Dấu trùng; Bảo vệ; Quyết định",
+    "acceptance": "Không gộp khách hay đổi người hưởng chỉ từ điện thoại trùng.",
+    "device": "desktop"
+  },
+  {
+    "id": "M16",
+    "title": "Dòng thời gian ghi nhận",
+    "kind": "attribution",
+    "cta": "Xem quyết định",
+    "fields": "Lead; Coupon; Click; Quy tắc; Khóa",
+    "acceptance": "Áp đúng thứ tự ưu tiên; hai ứng viên ngang nhau chuyển PendingReview.",
+    "device": "desktop"
+  },
+  {
+    "id": "M17",
+    "title": "Đơn hàng từ đối tác",
+    "kind": "orders",
+    "cta": "Mở chi tiết đơn",
+    "fields": "Đơn; Thu; Hoàn; Attribution",
+    "acceptance": "Đơn chưa thu hoặc chưa đủ bằng chứng không thành hoa hồng đã duyệt.",
+    "device": "desktop"
+  },
+  {
+    "id": "M18",
+    "title": "Chi tiết tính hoa hồng",
+    "kind": "calculation",
+    "cta": "Xem bút toán",
+    "fields": "Dòng hàng; Thu; Hoàn; Policy; Phép tính",
+    "acceptance": "Dùng target lũy kế và delta; không tính trùng khi thu nhiều đợt.",
+    "device": "desktop"
+  },
+  {
+    "id": "M19",
+    "title": "Sổ hoa hồng",
+    "kind": "ledger",
+    "cta": "Xem lịch sử",
+    "fields": "Earn; Reverse; Release; Reserve; Settle",
+    "acceptance": "Bút toán bất biến; balance dựng lại từ entry, không sửa số dư trực tiếp.",
+    "device": "desktop"
+  },
+  {
+    "id": "M20",
+    "title": "Hoàn hủy và thu hồi",
+    "kind": "refund",
+    "cta": "Xem ảnh hưởng",
+    "fields": "Refund; Khoản gốc; Sau chi; Điều chỉnh",
+    "acceptance": "Hoàn sau chi tạo Recoverable theo chính sách, không tự rút tài khoản.",
+    "device": "desktop"
+  },
+  {
+    "id": "M21",
+    "title": "Kỳ đối soát",
+    "kind": "reconcile",
+    "cta": "Mở kỳ đối soát",
+    "fields": "Cut off; Ngoại lệ; Chênh lệch; Khóa",
+    "acceptance": "Sự kiện muộn ghi kỳ mở với kỳ gốc; không sửa kỳ đã chốt.",
+    "device": "desktop"
+  },
+  {
+    "id": "M22",
+    "title": "Bảng kê hoa hồng",
+    "kind": "statement",
+    "cta": "Xem từng khoản",
+    "fields": "Đầu kỳ; Tăng; Giảm; Giữ; Khả dụng",
+    "acceptance": "Bảng kê snapshot có hash; sửa trọng yếu làm approval cũ hết hiệu lực.",
+    "device": "desktop"
+  },
+  {
+    "id": "M23",
+    "title": "Khiếu nại hoa hồng",
+    "kind": "dispute",
+    "cta": "Phân công xử lý",
+    "fields": "Loại; Bằng chứng; Người xử lý; Kết luận",
+    "acceptance": "Không tự sửa đơn hoặc ledger; quyết định đổi tiền tạo bút toán bù có duyệt.",
+    "device": "desktop"
+  },
+  {
+    "id": "M24",
+    "title": "Lập đợt chi trả",
+    "kind": "batch",
+    "cta": "Kiểm tra điều kiện",
+    "fields": "Khoản đủ chi; Khấu trừ; Net; Tài khoản",
+    "acceptance": "Chưa cấu hình khấu trừ không gửi; batch nháp chưa reserve.",
+    "device": "desktop"
+  },
+  {
+    "id": "M25",
+    "title": "Phê duyệt lệnh chi",
+    "kind": "payout_review",
+    "cta": "Xem nội dung duyệt",
+    "fields": "Hash; Profile; Số tiền; Người duyệt",
+    "acceptance": "Thay tài khoản, net hoặc dòng chi sau duyệt phải duyệt lại; chặn tự duyệt.",
+    "device": "desktop"
+  },
+  {
+    "id": "M26",
+    "title": "Theo dõi kết quả chi trả",
+    "kind": "payout_status",
+    "cta": "Đối chiếu trạng thái",
+    "fields": "External ref; Processing; Unknown; Kết quả",
+    "acceptance": "Timeout không được retry trả tiền mù; query nguồn trước.",
+    "device": "desktop"
+  },
+  {
+    "id": "M27",
+    "title": "Gian lận và tạm giữ",
+    "kind": "risk",
+    "cta": "Mở hồ sơ kiểm tra",
+    "fields": "Tín hiệu; Nguồn; Phạm vi giữ; Quyết định",
+    "acceptance": "AI hoặc chung IP không đủ kết luận; có người xét và cơ chế phản hồi.",
+    "device": "desktop"
+  },
+  {
+    "id": "M28",
+    "title": "Hiệu quả theo đối tác",
+    "kind": "performance",
+    "cta": "Xem theo chương trình",
+    "fields": "Đơn; Cơ sở ròng; Hoa hồng; Hoàn",
+    "acceptance": "Số liệu có mẫu số, kỳ, currency và as_of; không trộn đơn với tiền thu.",
+    "device": "desktop"
+  },
+  {
+    "id": "M29",
+    "title": "Bảng xếp hạng chất lượng",
+    "kind": "ranking",
+    "cta": "Xem tiêu chí",
+    "fields": "Cohort; Chỉ số; Phạm vi; Hiển thị",
+    "acceptance": "Không công khai tiền hoa hồng cá nhân nếu chưa được phép.",
+    "device": "desktop"
+  },
+  {
+    "id": "M30",
+    "title": "Trợ lý AI cho đối tác",
+    "kind": "ai",
+    "cta": "Xem nguồn giải thích",
+    "fields": "Câu hỏi; Phép tính; Nguồn; Thiếu dữ liệu",
+    "acceptance": "AI đọc đúng quyền, không tự thay attribution, tài khoản hoặc gửi chi.",
+    "device": "desktop"
+  },
+  {
+    "id": "M31",
+    "title": "Phân quyền và nhật ký",
+    "kind": "permissions",
+    "cta": "Xem quyền hiệu lực",
+    "fields": "Vai trò; Phạm vi; Tách nhiệm vụ; Audit",
+    "acceptance": "Đối tác không đọc chéo; admin kỹ thuật không mặc định có quyền tài chính.",
+    "device": "desktop"
+  },
+  {
+    "id": "M32",
+    "title": "Kết nối và chất lượng dữ liệu",
+    "kind": "integrations",
+    "cta": "Xem cấu hình",
+    "fields": "CRM; App 05; App 06; Inbox; Lỗi",
+    "acceptance": "Chưa cấu hình hiển thị rõ; replay cùng key không tạo tiền trùng.",
+    "device": "desktop"
+  },
+  {
+    "id": "M33",
+    "title": "Trang chủ đối tác",
+    "kind": "mobile_home",
+    "cta": "Xem hoa hồng",
+    "fields": "Khả dụng; Đang giữ; Đã chi; Việc",
+    "acceptance": "Chỉ hiển thị đối tác đang đăng nhập; số dư cùng nguồn desktop.",
+    "device": "mobile"
+  },
+  {
+    "id": "M34",
+    "title": "Đăng ký trên di động",
+    "kind": "mobile_join",
+    "cta": "Lưu đăng ký",
+    "fields": "Loại; Kênh; Liên hệ; Chấp thuận",
+    "acceptance": "Thông tin định danh nhạy cảm không đưa vào link hay bộ nhớ dùng chung.",
+    "device": "mobile"
+  },
+  {
+    "id": "M35",
+    "title": "Chia sẻ link giới thiệu",
+    "kind": "mobile_link",
+    "cta": "Sao chép link",
+    "fields": "Chương trình; Landing; Link; Hạn",
+    "acceptance": "Sao chép không đồng nghĩa đã đăng; link mô phỏng không có tracking thật.",
+    "device": "mobile"
+  },
+  {
+    "id": "M36",
+    "title": "Khách và đơn giới thiệu",
+    "kind": "mobile_referrals",
+    "cta": "Xem đơn O 002",
+    "fields": "Mã khách; Đơn; Trạng thái; Tiền thu",
+    "acceptance": "Che thông tin khách, không cấp số điện thoại đầy đủ chỉ từ attribution.",
+    "device": "mobile"
+  },
+  {
+    "id": "M37",
+    "title": "Hoa hồng của tôi",
+    "kind": "mobile_commission",
+    "cta": "Xem nguồn tính",
+    "fields": "Gross; Hoàn; Giữ; Khả dụng; Đã chi",
+    "acceptance": "Các bucket loại trừ nhau; không cộng gross với số đã phân bổ.",
+    "device": "mobile"
+  },
+  {
+    "id": "M38",
+    "title": "Xác nhận bảng kê",
+    "kind": "mobile_statement",
+    "cta": "Xem bảng kê",
+    "fields": "Phiên bản; Tổng; Dòng; Phản hồi",
+    "acceptance": "Quyết định cần online và đúng hash; không queue duyệt offline.",
+    "device": "mobile"
+  },
+  {
+    "id": "M39",
+    "title": "Tài khoản nhận tiền",
+    "kind": "mobile_bank",
+    "cta": "Đề nghị thay đổi",
+    "fields": "Tài khoản che; Xác minh; Lịch sử",
+    "acceptance": "Đổi cần xác thực và duyệt độc lập; không tự dùng tài khoản mới cho batch cũ.",
+    "device": "mobile"
+  },
+  {
+    "id": "M40",
+    "title": "Hỗ trợ và khiếu nại",
+    "kind": "mobile_support",
+    "cta": "Lưu yêu cầu",
+    "fields": "Đơn; Loại vấn đề; Nội dung; Tệp",
+    "acceptance": "Đối tác chỉ đính kèm nguồn của mình; gửi yêu cầu không sửa ngay hoa hồng.",
+    "device": "mobile"
+  }
+]
