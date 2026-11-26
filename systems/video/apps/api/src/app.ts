@@ -5,6 +5,7 @@ import { configureStorage, DomainError, type Pool } from '@tva/domain';
 import { loadSession } from './context';
 import { coreRoutes } from './core-routes';
 import { genRequestId, installErrorHandling } from './http';
+import { takiOneRoutes, TAKI_ONE_PREFIX } from './taki-one';
 import g1 from './modules/g1/index';
 import g2 from './modules/g2/index';
 import g3 from './modules/g3/index';
@@ -29,6 +30,8 @@ export async function buildApp({ pool, logger = false, onRoute }: AppOptions): P
 
   // Chống CSRF cho mọi mutation: yêu cầu header tự đặt (trình duyệt khác origin không gửi được khi không có CORS)
   app.addHook('onRequest', async (req) => {
+    // Cầu nối TAKI ONE tự xác thực bằng HMAC: không đọc phiên, không đòi header CSRF.
+    if (req.url.startsWith(TAKI_ONE_PREFIX)) return;
     req.session = await loadSession(pool, req);
     const mutating = !['GET', 'HEAD', 'OPTIONS'].includes(req.method);
     if (mutating && req.headers['x-tva-client'] !== 'web' && !req.url.startsWith('/api/v1/auth/login')) {
@@ -52,5 +55,6 @@ export async function buildApp({ pool, logger = false, onRoute }: AppOptions): P
     },
     { prefix: '/api/v1' },
   );
+  await app.register(takiOneRoutes, { pool, prefix: '/api/taki/v1' });
   return app;
 }

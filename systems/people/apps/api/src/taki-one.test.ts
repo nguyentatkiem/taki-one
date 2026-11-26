@@ -1,0 +1,120 @@
+/** Test cầu nối TAKI ONE: SSO + summary + 404 khi không có khoá. */
+import { createHmac, randomBytes } from "node:crypto";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { createTestApp, type TestApp } from "./testkit";
+
+const SECRET = randomBytes(40).toString("hex");
+let t: TestApp;
+
+function assertion(over: Record<string, unknown> = {}, secret = SECRET): string {
+  const now = Math.floor(Date.now() / 1000);
+  const payload = { v: 1, aud: "people", email: "bao@example.com", iat: now, exp: now + 60, jti: randomBytes(12).toString("hex"), ...over };
+  const p = Buffer.from(JSON.stringify(payload)).toString("base64url");
+  return `${p}.${createHmac("sha256", secret).update(p).digest("base64url")}`;
+}
+const sso = (a: string) => t.app.inject({ method: "POST", url: "/api/taki/v1/sso", payload: { assertion: a } });
+const token = createHmac("sha256", SECRET).update("summary:people").digest("hex");
+
+beforeAll(async () => {
+  process.env.TAKI_ONE_SECRET = SECRET;
+  t = await createTestApp();
+});
+afterEach(() => { process.env.TAKI_ONE_SECRET = SECRET; });
+afterAll(async () => {
+  delete process.env.TAKI_ONE_SECRET;
+  await t.close();
+});
+
+describe("TAKI ONE SSO", () => {
+  it("assertion hợp lệ tạo phiên, cookie gọi được /api/v1/me", async () => {
+    const r = await sso(assertion());
+    expect(r.statusCode).toBe(200);
+    expect(r.json().data).toMatchObject({ ok: true, user: { email: "bao@example.com" }, tenant_id: "tn_taki" });
+    const c = r.cookies.find((x) => x.name === "taki_people_sid");
+    expect(c).toBeTruthy();
+    const me = await t.app.inject({ method: "GET", url: "/api/v1/me", headers: { cookie: `taki_people_sid=${c!.value}` } });
+    expect(me.statusCode).toBe(200);
+    expect(me.json().data.user.email).toBe("bao@example.com");
+    expect(me.json().data.current.roles).toEqual(["ceo"]);
+    const audit = await t.db.tq<{ summary: string }>("tn_taki", "SELECT summary FROM audit_events WHERE action = 'session.created' ORDER BY occurred_at DESC LIMIT 1");
+    expect(audit[0].summary).toContain("TAKI ONE SSO");
+  });
+  it("email không phân biệt hoa thường", async () => {
+    expect((await sso(assertion({ email: "BAO@Example.com" }))).statusCode).toBe(200);
+  });
+  it("chữ ký sai, sai khoá bị từ chối", async () => {
+    expect((await sso(assertion({}, randomBytes(40).toString("hex")))).statusCode).toBe(401);
+    const a = assertion();
+    expect((await sso(a.slice(0, -2) + "xx")).statusCode).toBe(401);
+  });
+  it("sai aud, hết hạn, sống quá 120 giây bị từ chối", async () => {
+    const now = Math.floor(Date.now() / 1000);
+    expect((await sso(assertion({ aud: "crm" }))).statusCode).toBe(401);
+    expect((await sso(assertion({ iat: now - 200, exp: now - 100 }))).statusCode).toBe(401);
+    expect((await sso(assertion({ iat: now, exp: now + 600 }))).statusCode).toBe(401);
+    expect((await sso(assertion({ v: 2 }))).statusCode).toBe(401);
+  });
+  it("jti dùng lại bị từ chối", async () => {
+    const a = assertion();
+    expect((await sso(a)).statusCode).toBe(200);
+    expect((await sso(a)).statusCode).toBe(401);
+  });
+  it("email không tồn tại hoặc tài khoản dịch vụ trả 403 SSO_USER_NOT_FOUND", async () => {
+    for (const email of ["khong-co@example.com", "ai-service@demo.taki.invalid"]) {
+      const r = await sso(assertion({ email }));
+      expect(r.statusCode).toBe(403);
+      expect(r.json()).toEqual({ error: "SSO_USER_NOT_FOUND" });
+    }
+  });
+});
+
+describe("TAKI ONE summary", () => {
+  const get = (headers: Record<string, string>) => t.app.inject({ method: "GET", url: "/api/taki/v1/summary", headers });
+  it("sai hoặc thiếu token trả 401", async () => {
+    expect((await get({})).statusCode).toBe(401);
+    expect((await get({ authorization: "Bearer deadbeef" })).statusCode).toBe(401);
+  });
+  it("đúng token trả đúng schema với số thật", async () => {
+    const r = await get({ authorization: `Bearer ${token}` });
+    expect(r.statusCode).toBe(200);
+    const j = r.json();
+    expect(j).toMatchObject({ schemaVersion: "1.0", moduleId: "people", tenantId: "tn_taki" });
+    expect(typeof j.tenantName).toBe("string");
+    expect(Number.isNaN(Date.parse(j.updatedAt))).toBe(false);
+    expect(j.metrics.length).toBeGreaterThanOrEqual(4);
+    expect(j.metrics.length).toBeLessThanOrEqual(8);
+    const keys = new Set<string>();
+    for (const m of j.metrics) {
+      expect(m.key).toMatch(/^[a-z][a-z0-9_]*$/);
+      expect(keys.has(m.key)).toBe(false);
+      keys.add(m.key);
+      expect(m.label.length).toBeLessThanOrEqual(120);
+      expect(Number.isFinite(m.value)).toBe(true);
+      expect(["VND", "count", "percent"]).toContain(m.unit);
+    }
+    const active = j.metrics.find((m: { key: string }) => m.key === "active_employees").value;
+    const real = await t.db.tq<{ n: string }>("tn_taki", "SELECT count(*)::text AS n FROM employments WHERE status = 'active'");
+    expect(active).toBe(Number(real[0].n));
+    expect(active).toBeGreaterThan(0);
+    const gross = j.metrics.find((m: { key: string }) => m.key === "latest_payroll_gross");
+    expect(Number.isInteger(gross.value) && gross.value > 0).toBe(true);
+    expect(j.links.length).toBeGreaterThanOrEqual(3);
+    for (const l of j.links) expect(l.path.startsWith("/")).toBe(true);
+    expect(JSON.stringify(j)).not.toMatch(/net|salary|iban|bank_account/i);
+  });
+  it("X-Taki-One-Email chọn doanh nghiệp của người dùng", async () => {
+    const r = await get({ authorization: `Bearer ${token}`, "x-taki-one-email": "thanh@example.com" });
+    expect(r.statusCode).toBe(200);
+    expect(r.json().tenantId).not.toBe("tn_taki");
+  });
+});
+
+describe("Không có TAKI_ONE_SECRET", () => {
+  it("mọi route /api/taki/v1/* trả 404", async () => {
+    delete process.env.TAKI_ONE_SECRET;
+    expect((await sso(assertion())).statusCode).toBe(404);
+    expect((await t.app.inject({ method: "GET", url: "/api/taki/v1/summary", headers: { authorization: `Bearer ${token}` } })).statusCode).toBe(404);
+    process.env.TAKI_ONE_SECRET = "ngan";
+    expect((await sso(assertion())).statusCode).toBe(404);
+  });
+});

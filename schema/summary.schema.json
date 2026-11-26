@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "TAKI ONE Summary Contract v1",
+  "type": "object",
+  "required": ["schemaVersion", "moduleId", "tenantId", "updatedAt", "metrics"],
+  "properties": {
+    "schemaVersion": {"const": "1.0"},
+    "moduleId": {"enum": ["crm", "orders", "partners", "people", "workspace", "knowledge", "ads", "seo", "video"]},
+    "tenantId": {"type": "string", "minLength": 1},
+    "updatedAt": {"type": "string", "format": "date-time"},
+    "metrics": {"type": "array", "maxItems": 20, "items": {
+      "type": "object", "required": ["key", "label", "value", "unit"],
+      "properties": {
+        "key": {"type": "string", "pattern": "^[-a-z0-9_]{1,60}$"},
+        "label": {"type": "string", "minLength": 1, "maxLength": 120},
+        "value": {"type": "number"},
+        "unit": {"enum": ["VND", "count", "percent"]}
+      }
+    }}
+  }
+}

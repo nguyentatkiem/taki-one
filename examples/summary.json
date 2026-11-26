@@ -1,0 +1,9 @@
+{
+  "schemaVersion": "1.0",
+  "moduleId": "crm",
+  "tenantId": "demo-taki",
+  "updatedAt": "2026-11-25T00:00:00Z",
+  "metrics": [
+    {"key": "new_customers", "label": "Khách hàng mới — MẪU", "value": 1248, "unit": "count"}
+  ]
+}

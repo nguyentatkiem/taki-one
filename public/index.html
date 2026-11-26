@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>TAKI ONE · Enterprise OS</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230755ec'/%3E%3Ctext x='32' y='45' font-size='40' font-family='Arial' font-weight='900' fill='white' text-anchor='middle'%3ET%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/app.css" />
+</head>
+<body>
+  <div id="login" class="login" hidden>
+    <form id="login-form" class="login-card" autocomplete="on">
+      <div class="brand big"><div class="logo">T</div><div><strong>TAKI ONE</strong><small>ENTERPRISE OS</small></div></div>
+      <h1>Đăng nhập một lần</h1>
+      <p class="sub">Một tài khoản mở cả 9 hệ thống: CRM, Đơn hàng, Đối tác, Nhân sự, Workspace, Tri thức, Ads, SEO, Video.</p>
+      <label>Email<input name="email" type="email" required autocomplete="username" /></label>
+      <label>Mật khẩu<input name="password" type="password" required autocomplete="current-password" /></label>
+      <button class="primary" type="submit">Đăng nhập</button>
+      <p id="login-error" class="error" role="alert"></p>
+      <p class="hint">Tài khoản quản trị nằm trong file <code>.env</code> của thư mục taki-one (tạo bằng <code>npm run setup</code>).</p>
+    </form>
+  </div>
+
+  <div id="shell" class="shell" hidden>
+    <aside class="sidebar" id="sidebar">
+      <div class="brand"><div class="logo">T</div><div><strong>TAKI ONE</strong><small>ENTERPRISE OS</small></div></div>
+      <nav id="nav" class="nav"></nav>
+      <div class="sidefoot">
+        <div class="avatar" id="me-avatar">?</div>
+        <div class="me"><strong id="me-name"></strong><small id="me-email"></small></div>
+        <button class="icon-btn" id="logout" title="Đăng xuất khỏi cả 9 hệ thống" aria-label="Đăng xuất">⎋</button>
+      </div>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <button class="icon-btn mobile-toggle" id="menu" aria-label="Mở menu">☰</button>
+        <button class="search" id="search-open">⌕ Tìm ứng dụng, trang, chỉ số… <kbd>⌘K</kbd></button>
+        <span id="live-badge" class="badge"></span>
+      </header>
+      <section id="view" class="view"></section>
+    </main>
+  </div>
+
+  <dialog id="palette" class="palette">
+    <input id="palette-input" placeholder="Gõ tên ứng dụng hoặc trang (vd: pipeline, kỳ lương, hoa hồng)…" />
+    <ul id="palette-list"></ul>
+  </dialog>
+  <div id="toast" class="toast" role="status"></div>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

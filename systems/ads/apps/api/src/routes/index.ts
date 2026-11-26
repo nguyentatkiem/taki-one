@@ -20,10 +20,11 @@ import * as experiments from "./experiments";
 import * as creatives from "./creatives";
 import * as builder from "./builder";
 import * as assistant from "./assistant";
+import * as takiOne from "./taki-one";
 
 /** Mỗi module một file, tự đăng ký route của mình dưới /api/v1. */
 export async function registerModuleRoutes(app: FastifyInstance, deps: ServerDeps) {
-  for (const m of [overview, recommendations, organization, knowledge, products, onboarding, settings, accounts, data, campaigns, goals, revenue, alerts, allocation, automation, operations, experiments, creatives, builder, assistant]) {
+  for (const m of [overview, recommendations, organization, knowledge, products, onboarding, settings, accounts, data, campaigns, goals, revenue, alerts, allocation, automation, operations, experiments, creatives, builder, assistant, takiOne]) {
     await m.register(app, deps);
   }
 }

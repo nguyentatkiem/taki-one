@@ -4,7 +4,7 @@
  * Cookie httpOnly ký HMAC; rate limit theo email; không tiết lộ tài khoản tồn tại; return_to chỉ nhận đường dẫn nội bộ.
  * Đổi pháp nhân: server luôn kiểm tra pháp nhân thuộc phạm vi membership; client tải lại trang để xoá cache dữ liệu cũ.
  */
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { DomainError, ROLES, permissionsForRoles, zLogin, zSelectEntity, zSelectTenant } from "@taki/contracts";
 import { localParts, newId } from "@taki/domain";
@@ -23,7 +23,8 @@ export function safeReturnTo(v: string | undefined | null): string {
 /** Mã xác thực lại dùng trong bản demo (hiển thị trên màn hình xác thực). Live: OTP/WebAuthn của nhà cung cấp. */
 export const DEMO_STEP_UP_CODE = "246810";
 
-export async function registerAuthRoutes(app: FastifyInstance, deps: ServerDeps) {
+/** Hàm dùng chung cho đăng nhập demo và cầu nối TAKI ONE SSO (cùng bảng sessions, cùng cookie, cùng audit). */
+export function authHelpers(deps: ServerDeps) {
   const { db, clock, config } = deps;
   const roleLabel = (r: string) => ROLES[r]?.label ?? r;
 
@@ -51,6 +52,26 @@ export async function registerAuthRoutes(app: FastifyInstance, deps: ServerDeps)
     return (await entitiesOf(tenantId, m))[0]?.id ?? null;
   }
 
+  type Ws = { tenant_id: string; name: string; is_demo: boolean; roles: string[] };
+  /** Tạo phiên + cookie + audit. Một không gian thì gắn luôn, nhiều thì để trống cho người dùng chọn. */
+  async function issueSession(req: FastifyRequest, reply: FastifyReply, user: { id: string; name: string }, ws: Ws[], auditSummary: string) {
+    const sid = newId("ses");
+    const tenantId = ws.length === 1 ? ws[0].tenant_id : null;
+    const entityId = tenantId ? await firstEntity(tenantId, user.id) : null;
+    await db.system.query("INSERT INTO sessions (id, user_id, tenant_id, legal_entity_id, created_at, last_seen_at, expires_at) VALUES ($1,$2,$3,$4,$5,$5,$6)", [sid, user.id, tenantId, entityId, clock.nowIso(), new Date(clock.now().getTime() + 12 * 3_600_000).toISOString()]);
+    if (tenantId) await db.tenantTx(tenantId, (q) => writeAudit(q, { tenant_id: tenantId, actor_id: user.id, actor_name: user.name, action: "session.created", object_type: "session", object_id: sid, summary: auditSummary, trace_id: `trc_${req.id}`, at: clock.nowIso() }));
+    reply.setCookie(SESSION_COOKIE, signSession(sid, config.sessionSecret), { path: "/", httpOnly: true, sameSite: "lax", secure: config.secureCookies, maxAge: 12 * 3600 });
+    return { tenantId };
+  }
+
+  return { workspacesOf, membership, entitiesOf, firstEntity, issueSession };
+}
+
+export async function registerAuthRoutes(app: FastifyInstance, deps: ServerDeps) {
+  const { db, clock, config } = deps;
+  const { workspacesOf, membership, entitiesOf, firstEntity, issueSession } = authHelpers(deps);
+  const roleLabel = (r: string) => ROLES[r]?.label ?? r;
+
   app.get("/api/v1/auth/demo-users", async () => ({ data: { mode: config.appMode, users: config.appMode === "demo" ? DEMO_LOGINS : [], sso: { enabled: false, reason: "Chưa cấu hình nhà cung cấp SSO; bật ở môi trường doanh nghiệp sau khi xác minh" }, step_up_demo_code: config.appMode === "demo" ? DEMO_STEP_UP_CODE : null } }));
 
   app.post("/api/v1/auth/session", async (req, reply) => {
@@ -70,12 +91,7 @@ export async function registerAuthRoutes(app: FastifyInstance, deps: ServerDeps)
       await failed();
       throw new DomainError("AUTH_REQUIRED", "Không đăng nhập được. Kiểm tra lại email hoặc liên hệ quản trị doanh nghiệp.");
     }
-    const sid = newId("ses");
-    const tenantId = ws.length === 1 ? ws[0].tenant_id : null;
-    const entityId = tenantId ? await firstEntity(tenantId, user.id) : null;
-    await db.system.query("INSERT INTO sessions (id, user_id, tenant_id, legal_entity_id, created_at, last_seen_at, expires_at) VALUES ($1,$2,$3,$4,$5,$5,$6)", [sid, user.id, tenantId, entityId, clock.nowIso(), new Date(clock.now().getTime() + 12 * 3_600_000).toISOString()]);
-    if (tenantId) await db.tenantTx(tenantId, (q) => writeAudit(q, { tenant_id: tenantId, actor_id: user.id, actor_name: user.name, action: "session.created", object_type: "session", object_id: sid, summary: "Đăng nhập (demo)", trace_id: `trc_${req.id}`, at: clock.nowIso() }));
-    reply.setCookie(SESSION_COOKIE, signSession(sid, config.sessionSecret), { path: "/", httpOnly: true, sameSite: "lax", secure: config.secureCookies, maxAge: 12 * 3600 });
+    const { tenantId } = await issueSession(req, reply, user, ws, "Đăng nhập (demo)");
     return { data: { needs_workspace: !tenantId, workspaces: ws, return_to: safeReturnTo(body.return_to) } };
   });
 

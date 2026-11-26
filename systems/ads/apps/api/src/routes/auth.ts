@@ -18,10 +18,7 @@ export function safeReturnTo(v: string | undefined | null): string {
   return v;
 }
 
-export async function registerAuthRoutes(app: FastifyInstance, deps: ServerDeps) {
-  const { db, clock, config } = deps;
-
-  async function workspacesOf(userId: string) {
+export async function workspacesOfUser(db: ServerDeps["db"], userId: string) {
     const r = await db.userTx(userId, (q) =>
       q.query<{ tenant_id: string; roles: string[]; status: string }>("SELECT tenant_id, roles, status FROM memberships WHERE user_id = $1 AND status = 'active'", [userId])
     );
@@ -32,7 +29,29 @@ export async function registerAuthRoutes(app: FastifyInstance, deps: ServerDeps)
         return t && t.status === "active" ? { tenant_id: t.id, name: t.name, sector: t.sector, is_demo: t.is_demo, roles: m.roles.map((x) => (ROLES as Record<string, { label: string }>)[x]?.label ?? x) } : null;
       })
       .filter(Boolean);
-  }
+}
+
+/** Tạo phiên đăng nhập (bảng sessions + audit + cookie). Dùng chung cho đăng nhập demo và SSO TAKI ONE. */
+export async function issueSession(
+  deps: ServerDeps,
+  req: { id: unknown },
+  reply: { setCookie: (name: string, value: string, opts: Record<string, unknown>) => unknown },
+  user: { id: string; name: string },
+  ws: { tenant_id: string }[],
+  auditSummary: string
+): Promise<string | null> {
+  const { db, clock, config } = deps;
+  const sid = newId("ses");
+  const tenantId = ws.length === 1 ? ws[0]!.tenant_id : null;
+  await db.system.query("INSERT INTO sessions (id, user_id, tenant_id, created_at, expires_at) VALUES ($1,$2,$3,$4,$5)", [sid, user.id, tenantId, clock.nowIso(), new Date(clock.now().getTime() + 12 * 3_600_000).toISOString()]);
+  if (tenantId) await db.tenantTx(tenantId, (q) => writeAudit(q, { tenant_id: tenantId, actor: user.id, actor_name: user.name, action: "session.created", object_type: "session", object_id: sid, summary: auditSummary, correlation_id: `corr_${req.id}`, request_id: String(req.id), at: clock.nowIso() }));
+  reply.setCookie(SESSION_COOKIE, signSession(sid, config.sessionSecret), { path: "/", httpOnly: true, sameSite: "lax", secure: config.secureCookies, maxAge: 12 * 3600 });
+  return tenantId;
+}
+
+export async function registerAuthRoutes(app: FastifyInstance, deps: ServerDeps) {
+  const { db, clock, config } = deps;
+  const workspacesOf = (userId: string) => workspacesOfUser(db, userId);
 
   app.get("/api/v1/auth/demo-users", async () => ({ data: { mode: config.appMode, users: config.appMode === "demo" ? DEMO_LOGINS : [], sso: { enabled: false, reason: "Chưa cấu hình nhà cung cấp SSO trong bản demo" } } }));
 
@@ -50,11 +69,7 @@ export async function registerAuthRoutes(app: FastifyInstance, deps: ServerDeps)
       // Thông điệp chung, không tiết lộ email có tồn tại hay không
       throw new DomainError("UNAUTHENTICATED", "Không đăng nhập được. Kiểm tra lại email hoặc liên hệ quản trị doanh nghiệp.");
     }
-    const sid = newId("ses");
-    const tenantId = ws.length === 1 ? ws[0]!.tenant_id : null;
-    await db.system.query("INSERT INTO sessions (id, user_id, tenant_id, created_at, expires_at) VALUES ($1,$2,$3,$4,$5)", [sid, user.id, tenantId, clock.nowIso(), new Date(clock.now().getTime() + 12 * 3_600_000).toISOString()]);
-    if (tenantId) await db.tenantTx(tenantId, (q) => writeAudit(q, { tenant_id: tenantId, actor: user.id, actor_name: user.name, action: "session.created", object_type: "session", object_id: sid, summary: "Đăng nhập (demo)", correlation_id: `corr_${req.id}`, request_id: String(req.id), at: clock.nowIso() }));
-    reply.setCookie(SESSION_COOKIE, signSession(sid, config.sessionSecret), { path: "/", httpOnly: true, sameSite: "lax", secure: config.secureCookies, maxAge: 12 * 3600 });
+    const tenantId = await issueSession(deps, req, reply, user, ws as { tenant_id: string }[], "Đăng nhập (demo)");
     return { data: { needs_workspace: !tenantId, workspaces: ws, return_to: safeReturnTo(body.return_to) } };
   });
 

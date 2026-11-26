@@ -1,0 +1,136 @@
+/**
+ * Cầu nối TAKI ONE (docs/BRIDGE_CONTRACT.md v1): SSO một lần + số liệu tóm tắt. Chỉ bật khi có TAKI_ONE_SECRET (>= 32 ký tự),
+ * không có thì mọi route /api/taki/v1/* trả 404. Route nằm ngoài /api/v1 nên không đi qua hook phiên của server.ts.
+ * SSO tái dùng đúng createSession của đăng nhập mật khẩu (cùng bảng sessions, cookie, thời hạn, audit), bỏ bước mật khẩu/MFA.
+ */
+import type { FastifyInstance } from "fastify";
+import { createHmac, timingSafeEqual } from "node:crypto";
+import type { ServerDeps } from "../server";
+import type { registerAuthRoutes } from "./auth";
+
+const MODULE_ID = "crm";
+const SSO_LABEL = "TAKI ONE SSO";
+const LINKS = [
+  { label: "Tổng quan", path: "/dashboard" },
+  { label: "Lead", path: "/leads" },
+  { label: "Khách hàng", path: "/customers" },
+  { label: "Pipeline", path: "/pipeline" },
+  { label: "Báo giá", path: "/quotes" },
+  { label: "Đơn hàng", path: "/orders" },
+  { label: "Thanh toán", path: "/payments" },
+  { label: "Dự báo", path: "/forecast" }
+];
+
+type AuthApi = Awaited<ReturnType<typeof registerAuthRoutes>>;
+
+function secret(): string | null {
+  const s = process.env.TAKI_ONE_SECRET;
+  return s && s.length >= 32 ? s : null;
+}
+const b64u = (b: Buffer | string) => Buffer.from(b).toString("base64url");
+function safeEq(a: string, b: string): boolean {
+  const x = Buffer.from(a);
+  const y = Buffer.from(b);
+  return x.length === y.length && timingSafeEqual(x, y);
+}
+
+export async function registerTakiOneRoutes(app: FastifyInstance, deps: ServerDeps, auth: AuthApi) {
+  const { db, clock } = deps;
+  const usedJti = new Map<string, number>(); // jti -> exp (giây)
+  const hits = new Map<string, { n: number; reset: number }>();
+
+  const rateLimited = (ip: string) => {
+    const now = Date.now();
+    const h = hits.get(ip);
+    if (!h || h.reset < now) {
+      if (hits.size > 2000) hits.clear();
+      hits.set(ip, { n: 1, reset: now + 60_000 });
+      return false;
+    }
+    return ++h.n > 30;
+  };
+
+  app.post("/api/taki/v1/sso", async (req, reply) => {
+    const key = secret();
+    if (!key) return reply.status(404).send({ error: "NOT_FOUND" });
+    if (rateLimited(req.ip)) return reply.status(429).send({ error: "RATE_LIMITED" });
+    const assertion = (req.body as any)?.assertion;
+    const bad = (code = "SSO_INVALID") => reply.status(401).send({ error: code });
+    if (typeof assertion !== "string" || assertion.length > 4096) return bad();
+    const parts = assertion.split(".");
+    if (parts.length !== 2) return bad();
+    const [p, s] = parts;
+    const expected = b64u(createHmac("sha256", key).update(p).digest());
+    if (!safeEq(s, expected)) return bad();
+    let payload: any;
+    try {
+      payload = JSON.parse(Buffer.from(p, "base64url").toString("utf8"));
+    } catch {
+      return bad();
+    }
+    const nowSec = Math.floor(Date.now() / 1000); // giờ thật, không theo đồng hồ demo
+    if (!payload || payload.v !== 1 || payload.aud !== MODULE_ID || typeof payload.email !== "string" || typeof payload.jti !== "string" || !payload.jti) return bad();
+    if (!Number.isFinite(payload.exp) || !Number.isFinite(payload.iat) || payload.exp <= nowSec || payload.exp - payload.iat > 120) return bad();
+    for (const [j, e] of usedJti) if (e <= nowSec) usedJti.delete(j);
+    if (usedJti.has(payload.jti)) return bad();
+    usedJti.set(payload.jti, payload.exp);
+
+    const user = (await db.system.query<{ id: string; name: string; email: string }>("SELECT id, name, email FROM users WHERE lower(email) = lower($1) AND status = 'active' AND is_service = false", [payload.email])).rows[0];
+    const ws = user ? await auth.workspacesOf(user.id) : [];
+    if (!user || !ws.length) return reply.status(403).send({ error: "SSO_USER_NOT_FOUND" });
+    const tenantId = ws.length === 1 ? ws[0].tenant_id : null;
+    await auth.createSession(req, reply, user.id, user.name, tenantId, false, false, SSO_LABEL);
+    return { data: { ok: true, user: { email: user.email, name: user.name }, tenant_id: tenantId } };
+  });
+
+  app.get("/api/taki/v1/summary", async (req, reply) => {
+    const key = secret();
+    if (!key) return reply.status(404).send({ error: "NOT_FOUND" });
+    const given = String(req.headers.authorization ?? "").replace(/^Bearer\s+/i, "");
+    const want = createHmac("sha256", key).update(`summary:${MODULE_ID}`).digest("hex");
+    if (!given || !safeEq(given, want)) return reply.status(401).send({ error: "UNAUTHORIZED" });
+
+    let tenantId: string | null = null;
+    const email = String(req.headers["x-taki-one-email"] ?? "").trim();
+    if (email) {
+      const u = (await db.system.query<{ id: string }>("SELECT id FROM users WHERE lower(email) = lower($1) AND status = 'active' AND is_service = false", [email])).rows[0];
+      if (u) tenantId = (await auth.workspacesOf(u.id)).map((w) => w.tenant_id).sort()[0] ?? null;
+    }
+    if (!tenantId) tenantId = (await db.system.query<{ id: string }>("SELECT id FROM tenants WHERE status = 'active' ORDER BY id LIMIT 1")).rows[0]?.id ?? null;
+    if (!tenantId) return reply.status(404).send({ error: "NO_TENANT" });
+    const tenant = (await db.system.query<{ name: string }>("SELECT name FROM tenants WHERE id = $1", [tenantId])).rows[0];
+
+    const one = async (sql: string): Promise<number> => {
+      const r = (await db.tq<{ v: string | number | null }>(tenantId!, sql))[0];
+      const n = Number(r?.v ?? 0);
+      return Number.isFinite(n) ? n : 0;
+    };
+    const openLeads = await one("SELECT count(*)::text AS v FROM leads WHERE status IN ('needs_info','new','assigned','verifying','qualified','nurturing')");
+    const customers = await one("SELECT count(*)::text AS v FROM customers WHERE lifecycle = 'customer' AND merged_into_id IS NULL AND is_test = false");
+    const openOpps = await one("SELECT count(*)::text AS v FROM opportunities WHERE status = 'open' AND is_test = false");
+    const pipelineValue = await one("SELECT coalesce(sum(amount),0)::text AS v FROM opportunities WHERE status = 'open' AND is_test = false AND currency = 'VND'");
+    const wonValue = await one("SELECT coalesce(sum(coalesce(agreed_amount, amount)),0)::text AS v FROM opportunities WHERE status = 'won' AND is_test = false AND currency = 'VND'");
+    const won = await one("SELECT count(*)::text AS v FROM opportunities WHERE status = 'won' AND is_test = false");
+    const lost = await one("SELECT count(*)::text AS v FROM opportunities WHERE status = 'lost' AND is_test = false");
+    const received = await one("SELECT coalesce(sum(net_received),0)::text AS v FROM payment_snapshots");
+    const winRate = won + lost > 0 ? Math.round((won / (won + lost)) * 1000) / 10 : 0;
+
+    return {
+      schemaVersion: "1.0",
+      moduleId: MODULE_ID,
+      tenantId,
+      tenantName: tenant?.name ?? tenantId,
+      updatedAt: clock.nowIso(),
+      metrics: [
+        { key: "open_leads", label: "Lead đang mở", value: openLeads, unit: "count" },
+        { key: "customers", label: "Khách hàng đang hoạt động", value: customers, unit: "count" },
+        { key: "open_opportunities", label: "Cơ hội đang mở", value: openOpps, unit: "count" },
+        { key: "pipeline_value", label: "Giá trị pipeline đang mở", value: Math.round(pipelineValue), unit: "VND" },
+        { key: "won_value", label: "Doanh số đã chốt", value: Math.round(wonValue), unit: "VND" },
+        { key: "win_rate", label: "Tỷ lệ thắng cơ hội", value: winRate, unit: "percent" },
+        { key: "payments_received", label: "Tiền đã thu thực (ròng)", value: Math.round(received), unit: "VND" }
+      ],
+      links: LINKS
+    };
+  });
+}

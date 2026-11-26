@@ -76,14 +76,15 @@ export async function registerAuthRoutes(app: FastifyInstance, deps: ServerDeps)
       .filter(Boolean) as { tenant_id: string; name: string; short_name: string; is_demo: boolean; kind: string; roles: string[]; mfa_required: boolean }[];
   }
 
-  async function createSession(req: FastifyRequest, reply: any, userId: string, userName: string, tenantId: string | null, remember: boolean, mfaVerified: boolean) {
+  async function createSession(req: FastifyRequest, reply: any, userId: string, userName: string, tenantId: string | null, remember: boolean, mfaVerified: boolean, via?: string) {
     const sid = newId("ses");
     const dev = deviceOf(req);
+    if (via) dev.label = `${via} · ${dev.platform}`;
     const ttlHours = remember ? 24 * 14 : 12;
     await db.system.query("INSERT INTO sessions (id, user_id, tenant_id, mfa_verified_at, device_label, user_agent, ip, platform, remember, created_at, last_seen_at, expires_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$10,$11)", [sid, userId, tenantId, mfaVerified ? clock.nowIso() : null, dev.label, dev.ua, req.ip, dev.platform, remember, clock.nowIso(), new Date(clock.now().getTime() + ttlHours * 3_600_000).toISOString()]);
     if (tenantId) {
       const m = await loadMembership(db, tenantId, userId);
-      await db.tenantTx(tenantId, (q) => writeAudit(q, { tenant_id: tenantId, actor_id: m?.member_id ?? userId, actor_name: userName, action: "session.created", object_type: "session", object_id: sid, summary: `Đăng nhập (${dev.label})`, after: { device: dev.label }, trace_id: `trc_${req.id}`, at: clock.nowIso() }));
+      await db.tenantTx(tenantId, (q) => writeAudit(q, { tenant_id: tenantId, actor_id: m?.member_id ?? userId, actor_name: userName, action: "session.created", object_type: "session", object_id: sid, summary: via ? `Đăng nhập một lần qua ${via} (${dev.label})` : `Đăng nhập (${dev.label})`, after: { device: dev.label }, trace_id: `trc_${req.id}`, at: clock.nowIso() }));
     }
     reply.setCookie(SESSION_COOKIE, signSession(sid, config.sessionSecret), { path: "/", httpOnly: true, sameSite: "lax", secure: config.secureCookies, maxAge: ttlHours * 3600 });
     return sid;
@@ -214,4 +215,5 @@ export async function registerAuthRoutes(app: FastifyInstance, deps: ServerDeps)
     }
     return { data: { user, workspaces: ws, current, mode: config.appMode, now: clock.nowIso(), session_id: s.id } };
   });
+  return { createSession, workspacesOf };
 }

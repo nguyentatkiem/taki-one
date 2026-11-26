@@ -1,0 +1,122 @@
+/** Test cầu nối TAKI ONE: SSO, summary, trạng thái tắt khi không có TAKI_ONE_SECRET. */
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { createHmac, randomBytes } from "node:crypto";
+import { createTestApp, type TestApp } from "./testkit";
+
+const SECRET = "ab".repeat(40);
+let t: TestApp;
+beforeAll(async () => {
+  process.env.TAKI_ONE_SECRET = SECRET;
+  t = await createTestApp();
+});
+afterAll(async () => {
+  delete process.env.TAKI_ONE_SECRET;
+  await t.close();
+});
+beforeEach(() => {
+  process.env.TAKI_ONE_SECRET = SECRET;
+});
+
+function sign(over: Record<string, unknown> = {}, key = SECRET) {
+  const now = Math.floor(Date.now() / 1000);
+  const payload = { v: 1, aud: "orders", email: "trung@taki.demo", iat: now, exp: now + 60, jti: randomBytes(8).toString("hex"), ...over };
+  const p = Buffer.from(JSON.stringify(payload)).toString("base64url");
+  return `${p}.${createHmac("sha256", key).update(p).digest("base64url")}`;
+}
+const sso = (assertion: string, ip = "10.0.0.1") => t.app.inject({ method: "POST", url: "/api/taki/v1/sso", payload: { assertion }, remoteAddress: ip });
+const bearer = (key = SECRET) => `Bearer ${createHmac("sha256", key).update("summary:orders").digest("hex")}`;
+
+describe("TAKI ONE SSO", () => {
+  it("assertion hợp lệ tạo phiên, cookie gọi được /api/v1/me", async () => {
+    const r = await sso(sign());
+    expect(r.statusCode).toBe(200);
+    expect(r.json().data.ok).toBe(true);
+    expect(r.json().data.user.email).toBe("trung@taki.demo");
+    expect(r.json().data.tenant_id).toBe("tn_taki");
+    const c = r.cookies.find((x) => x.name === "taki_ocp_sid")!;
+    expect(c).toBeTruthy();
+    const me = await t.app.inject({ method: "GET", url: "/api/v1/me", headers: { cookie: `taki_ocp_sid=${c.value}` } });
+    expect(me.statusCode).toBe(200);
+    expect(me.json().data.user.email).toBe("trung@taki.demo");
+    expect(me.json().data.current.roles).toEqual(["director"]);
+    const audit = await t.db.tenantTx("tn_taki", (q) => q.query("SELECT summary FROM audit_events WHERE action = 'session.created' AND summary LIKE '%TAKI ONE SSO%'"));
+    expect(audit.rows.length).toBeGreaterThan(0);
+  });
+  it("email không phân biệt hoa thường", async () => {
+    expect((await sso(sign({ email: "LanAnh@TAKI.demo" }))).statusCode).toBe(200);
+  });
+  it("chữ ký sai bị từ chối", async () => {
+    expect((await sso(sign({}, "cd".repeat(40)))).statusCode).toBe(401);
+  });
+  it("sai aud bị từ chối", async () => {
+    expect((await sso(sign({ aud: "crm" }))).statusCode).toBe(401);
+  });
+  it("hết hạn và TTL quá dài bị từ chối", async () => {
+    const now = Math.floor(Date.now() / 1000);
+    expect((await sso(sign({ iat: now - 200, exp: now - 100 }))).statusCode).toBe(401);
+    expect((await sso(sign({ iat: now, exp: now + 600 }))).statusCode).toBe(401);
+  });
+  it("jti dùng lại bị từ chối", async () => {
+    const a = sign({ jti: "dung-lai-1" });
+    expect((await sso(a)).statusCode).toBe(200);
+    expect((await sso(a)).statusCode).toBe(401);
+  });
+  it("email không tồn tại và khách cổng khách bị 403", async () => {
+    const r = await sso(sign({ email: "khongco@taki.demo" }));
+    expect(r.statusCode).toBe(403);
+    expect(r.json()).toEqual({ error: "SSO_USER_NOT_FOUND" });
+    expect((await sso(sign({ email: "binh@binhminh.demo" }))).statusCode).toBe(403);
+  });
+  it("không có TAKI_ONE_SECRET hoặc quá ngắn thì 404", async () => {
+    delete process.env.TAKI_ONE_SECRET;
+    expect((await sso(sign())).statusCode).toBe(404);
+    expect((await t.app.inject({ method: "GET", url: "/api/taki/v1/summary", headers: { authorization: bearer() } })).statusCode).toBe(404);
+    process.env.TAKI_ONE_SECRET = "ngan";
+    expect((await sso(sign())).statusCode).toBe(404);
+  });
+  it("giới hạn tốc độ theo IP", async () => {
+    let last = 0;
+    for (let i = 0; i < 35; i++) last = (await sso("x.y", "10.9.9.9")).statusCode;
+    expect(last).toBe(429);
+  });
+});
+
+describe("TAKI ONE summary", () => {
+  it("sai hoặc thiếu token trả 401", async () => {
+    expect((await t.app.inject({ method: "GET", url: "/api/taki/v1/summary" })).statusCode).toBe(401);
+    expect((await t.app.inject({ method: "GET", url: "/api/taki/v1/summary", headers: { authorization: bearer("cd".repeat(40)) } })).statusCode).toBe(401);
+  });
+  it("token đúng trả đúng schema, số khớp DEMO-A", async () => {
+    const r = await t.app.inject({ method: "GET", url: "/api/taki/v1/summary", headers: { authorization: bearer(), "x-taki-one-email": "lananh@taki.demo" } });
+    expect(r.statusCode).toBe(200);
+    const b = r.json();
+    expect(b.schemaVersion).toBe("1.0");
+    expect(b.moduleId).toBe("orders");
+    expect(b.tenantId).toBe("tn_taki");
+    expect(typeof b.tenantName).toBe("string");
+    expect(Number.isNaN(Date.parse(b.updatedAt))).toBe(false);
+    expect(b.metrics.length).toBeGreaterThanOrEqual(4);
+    expect(b.metrics.length).toBeLessThanOrEqual(8);
+    const keys = new Set<string>();
+    for (const m of b.metrics) {
+      expect(m.key).toMatch(/^[a-z][a-z0-9_]*$/);
+      expect(keys.has(m.key)).toBe(false);
+      keys.add(m.key);
+      expect(m.label.length).toBeLessThanOrEqual(120);
+      expect(Number.isFinite(m.value)).toBe(true);
+      expect(["VND", "count", "percent"]).toContain(m.unit);
+      if (m.unit === "VND") expect(Number.isInteger(m.value)).toBe(true);
+    }
+    const v = (k: string) => b.metrics.find((m: any) => m.key === k).value;
+    expect(v("confirmed_orders")).toBe(4);
+    expect(v("order_obligation_vnd")).toBe(254_000_000);
+    expect(v("receivable_vnd")).toBe(110_000_000);
+    expect(b.links.length).toBeGreaterThanOrEqual(3);
+    for (const l of b.links) expect(l.path.startsWith("/")).toBe(true);
+  });
+  it("email lạ rơi về doanh nghiệp đầu tiên", async () => {
+    const r = await t.app.inject({ method: "GET", url: "/api/taki/v1/summary", headers: { authorization: bearer(), "x-taki-one-email": "thanh@beta.demo" } });
+    expect(r.statusCode).toBe(200);
+    expect(r.json().tenantId).toBe("tn_beta");
+  });
+});

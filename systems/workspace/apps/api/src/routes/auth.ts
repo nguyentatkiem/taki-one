@@ -76,9 +76,9 @@ export async function registerAuthRoutes(app: FastifyInstance, deps: ServerDeps)
       .filter(Boolean) as { tenant_id: string; name: string; short_name: string; is_demo: boolean; kind: string; roles: string[]; mfa_required: boolean }[];
   }
 
-  async function createSession(req: FastifyRequest, reply: any, userId: string, userName: string, tenantId: string | null, remember: boolean, mfaVerified: boolean) {
+  async function createSession(req: FastifyRequest, reply: any, userId: string, userName: string, tenantId: string | null, remember: boolean, mfaVerified: boolean, source?: string) {
     const sid = newId("ses");
-    const dev = deviceOf(req);
+    const dev = source ? { ...deviceOf(req), label: source } : deviceOf(req);
     const ttlHours = remember ? 24 * 14 : 12;
     await db.system.query("INSERT INTO sessions (id, user_id, tenant_id, mfa_verified_at, device_label, user_agent, ip, platform, remember, created_at, last_seen_at, expires_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$10,$11)", [sid, userId, tenantId, mfaVerified ? clock.nowIso() : null, dev.label, dev.ua, req.ip, dev.platform, remember, clock.nowIso(), new Date(clock.now().getTime() + ttlHours * 3_600_000).toISOString()]);
     if (tenantId) {
@@ -226,4 +226,5 @@ export async function registerAuthRoutes(app: FastifyInstance, deps: ServerDeps)
     }
     return { data: { user, workspaces: ws, current, mode: config.appMode, now: clock.nowIso(), session_id: s.id } };
   });
+  return { createSession, workspacesOf };
 }

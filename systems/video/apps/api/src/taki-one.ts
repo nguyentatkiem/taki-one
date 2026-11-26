@@ -1,0 +1,152 @@
+import { createHmac, timingSafeEqual } from 'node:crypto';
+import type { FastifyInstance, FastifyReply } from 'fastify';
+import { audit, one, q, type Pool } from '@tva/domain';
+import { newToken, SESSION_TTL_DAYS, setSessionCookie, tokenHash } from './context';
+
+/**
+ * Cầu nối TAKI ONE v1 (docs/BRIDGE_CONTRACT.md): SSO + summary. Chỉ bật khi có TAKI_ONE_SECRET (>= 32 ký tự),
+ * nếu không mọi route /api/taki/v1/* trả 404 như chưa từng tồn tại.
+ */
+export const TAKI_ONE_ID = 'video';
+export const TAKI_ONE_PREFIX = '/api/taki/v1/';
+
+const secret = () => {
+  const s = process.env.TAKI_ONE_SECRET;
+  return s && s.length >= 32 ? s : null;
+};
+
+const b64u = (b: Buffer | string) => Buffer.from(b).toString('base64url');
+const safeEq = (a: string, b: string) => {
+  const x = Buffer.from(a);
+  const y = Buffer.from(b);
+  return x.length === y.length && timingSafeEqual(x, y);
+};
+
+const usedJti = new Map<string, number>();
+const hits = new Map<string, { n: number; reset: number }>();
+
+function rateLimited(ip: string) {
+  const now = Date.now();
+  const h = hits.get(ip);
+  if (!h || h.reset < now) {
+    hits.set(ip, { n: 1, reset: now + 60_000 });
+    return false;
+  }
+  h.n += 1;
+  return h.n > 30;
+}
+
+function verifyAssertion(assertion: unknown, key: string): { email: string } | null {
+  if (typeof assertion !== 'string') return null;
+  const parts = assertion.split('.');
+  if (parts.length !== 2) return null;
+  const [p, s] = parts;
+  const expected = createHmac('sha256', key).update(p).digest('base64url');
+  if (!safeEq(s, expected)) return null;
+  let d: any;
+  try {
+    d = JSON.parse(Buffer.from(p, 'base64url').toString('utf8'));
+  } catch {
+    return null;
+  }
+  const now = Math.floor(Date.now() / 1000);
+  if (!d || d.v !== 1 || d.aud !== TAKI_ONE_ID) return null;
+  if (!Number.isFinite(d.exp) || !Number.isFinite(d.iat) || d.exp <= now || d.exp - d.iat > 120) return null;
+  if (typeof d.jti !== 'string' || !d.jti || typeof d.email !== 'string' || !d.email) return null;
+  for (const [j, e] of usedJti) if (e <= now) usedJti.delete(j);
+  if (usedJti.has(d.jti)) return null;
+  usedJti.set(d.jti, d.exp);
+  return { email: d.email };
+}
+
+export async function takiOneRoutes(app: FastifyInstance, { pool }: { pool: Pool }) {
+  const notFound = (reply: FastifyReply) => reply.status(404).send({ error: 'NOT_FOUND' });
+
+  app.post('/sso', async (req, reply) => {
+    const key = secret();
+    if (!key) return notFound(reply);
+    if (rateLimited(req.ip)) return reply.status(429).send({ error: 'RATE_LIMITED' });
+    const a = verifyAssertion((req.body as any)?.assertion, key);
+    if (!a) return reply.status(401).send({ error: 'SSO_INVALID' });
+    const user = await one<any>(pool, `select id, email, name from users where lower(email) = $1 and disabled_at is null`, [a.email.toLowerCase()]);
+    if (!user) return reply.status(403).send({ error: 'SSO_USER_NOT_FOUND' });
+    // Giống đăng nhập mật khẩu: ưu tiên workspace thật, rồi tới demo.
+    const m = await one<{ workspace_id: string }>(
+      pool,
+      `select m.workspace_id from memberships m join workspaces w on w.id = m.workspace_id where m.user_id = $1 order by w.is_demo asc, m.created_at asc limit 1`,
+      [user.id],
+    );
+    const token = newToken();
+    await q(pool, `insert into sessions (user_id, workspace_id, token_hash, expires_at) values ($1,$2,$3, now() + make_interval(days => $4))`, [user.id, m?.workspace_id ?? null, tokenHash(token), SESSION_TTL_DAYS]);
+    await audit(pool, { workspace_id: m?.workspace_id ?? null, actor_id: user.id, action: 'auth.login', entity_type: 'user', entity_id: user.id, after: { source: 'TAKI ONE SSO' }, request_id: req.id });
+    setSessionCookie(reply, token);
+    return reply.send({ data: { ok: true, user: { email: user.email, name: user.name }, tenant_id: m?.workspace_id ?? null } });
+  });
+
+  app.get('/summary', async (req, reply) => {
+    const key = secret();
+    if (!key) return notFound(reply);
+    const given = String(req.headers.authorization ?? '').replace(/^Bearer\s+/i, '');
+    const want = createHmac('sha256', key).update(`summary:${TAKI_ONE_ID}`).digest('hex');
+    if (!given || !safeEq(given, want)) return reply.status(401).send({ error: 'UNAUTHORIZED' });
+
+    const email = String(req.headers['x-taki-one-email'] ?? '').trim().toLowerCase();
+    let ws: { id: string; name: string } | null = null;
+    if (email) {
+      ws = await one<any>(
+        pool,
+        `select w.id, w.name from memberships m join users u on u.id = m.user_id join workspaces w on w.id = m.workspace_id
+          where lower(u.email) = $1 and u.disabled_at is null order by w.id limit 1`,
+        [email],
+      );
+    }
+    ws ??= await one<any>(pool, `select id, name from workspaces order by id limit 1`);
+    if (!ws) return reply.status(404).send({ error: 'NO_TENANT' });
+
+    const n = async (sql: string) => Number((await one<any>(pool, sql, [ws!.id]))?.n ?? 0);
+    const [channels, inProd, awaiting, approvals, scheduled, published7, views7, failedJobs] = await Promise.all([
+      n(`select count(*)::int n from channels where workspace_id = $1 and status = 'active'`),
+      n(`select count(*)::int n from videos where workspace_id = $1 and archived_at is null and stage not in ('done','awaiting_review')`),
+      n(`select count(*)::int n from videos where workspace_id = $1 and archived_at is null and stage = 'awaiting_review'`),
+      n(`select count(*)::int n from approvals where workspace_id = $1 and decision = 'pending'`),
+      n(`select count(*)::int n from publications where workspace_id = $1 and status = 'scheduled'`),
+      n(`select count(*)::int n from publications where workspace_id = $1 and status = 'published' and published_at >= now() - interval '7 days'`),
+      n(
+        `select coalesce(sum(v),0)::bigint n from (
+           select distinct on (ms.publication_id) coalesce((ms.metrics->>'views')::numeric, 0) v
+             from metric_snapshots ms join publications p on p.id = ms.publication_id and p.workspace_id = ms.workspace_id
+            where ms.workspace_id = $1 and p.status = 'published' and p.published_at >= now() - interval '7 days'
+            order by ms.publication_id, ms.observed_at desc) t`,
+      ),
+      n(`select count(*)::int n from jobs where workspace_id = $1 and status in ('failed','dead')`),
+    ]);
+
+    return reply.send({
+      schemaVersion: '1.0',
+      moduleId: TAKI_ONE_ID,
+      tenantId: ws.id,
+      tenantName: ws.name,
+      updatedAt: new Date().toISOString(),
+      metrics: [
+        { key: 'active_channels', label: 'Kênh đang quản lý', value: channels, unit: 'count' },
+        { key: 'videos_in_production', label: 'Video đang sản xuất', value: inProd, unit: 'count' },
+        { key: 'videos_awaiting_review', label: 'Video chờ duyệt', value: awaiting, unit: 'count' },
+        { key: 'approvals_pending', label: 'Yêu cầu duyệt đang chờ', value: approvals, unit: 'count' },
+        { key: 'publications_scheduled', label: 'Bài đã lên lịch đăng', value: scheduled, unit: 'count' },
+        { key: 'published_7d', label: 'Bài đã đăng 7 ngày qua', value: published7, unit: 'count' },
+        { key: 'views_7d', label: 'Lượt xem 7 ngày qua (bài mới đăng)', value: views7, unit: 'count' },
+        { key: 'failed_jobs', label: 'Tác vụ nền lỗi', value: failedJobs, unit: 'count' },
+      ],
+      links: [
+        { label: 'Tổng quan', path: '/overview' },
+        { label: 'Sản xuất video', path: '/production' },
+        { label: 'Duyệt', path: '/approvals' },
+        { label: 'Lịch đăng', path: '/calendar' },
+        { label: 'Kênh', path: '/channels' },
+        { label: 'Phân tích', path: '/analytics' },
+        { label: 'Cơ hội nội dung', path: '/opportunities' },
+        { label: 'Agent', path: '/agents' },
+      ],
+    });
+  });
+}

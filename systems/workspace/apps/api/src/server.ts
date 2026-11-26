@@ -13,6 +13,7 @@ import type { AppConfig } from "./config";
 import { SESSION_COOKIE, buildCtx, flushEvents, loadSession, verifySessionCookie } from "./context";
 import { bigintReplacer, mapError, problem } from "./http";
 import { registerAuthRoutes } from "./routes/auth";
+import { registerTakiOneRoutes } from "./routes/taki-one";
 import { registerModuleRoutes } from "./routes";
 
 export interface ServerDeps {
@@ -77,7 +78,8 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
 
   app.get("/api/v1/health", async () => ({ data: { ok: true, mode: deps.config.appMode, db: deps.db.kind, now: deps.clock.nowIso(), ai_provider: deps.config.aiProvider } }));
 
-  await registerAuthRoutes(app, deps);
+  const authApi = await registerAuthRoutes(app, deps);
+  await registerTakiOneRoutes(app, deps, authApi);
   await registerModuleRoutes(app, deps);
   return app;
 }

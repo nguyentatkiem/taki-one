@@ -14,6 +14,7 @@ import { SESSION_COOKIE, buildCtx, loadSession, verifySessionCookie } from "./co
 import { bigintReplacer, mapError, problem } from "./http";
 import { registerAuthRoutes } from "./routes/auth";
 import { registerModuleRoutes } from "./routes";
+import { registerTakiOneRoutes } from "./routes/taki-one";
 
 export interface ServerDeps {
   db: Db;
@@ -63,5 +64,6 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
 
   await registerAuthRoutes(app, deps);
   await registerModuleRoutes(app, deps);
+  await registerTakiOneRoutes(app, deps);
   return app;
 }

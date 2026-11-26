@@ -1,0 +1,81 @@
+openapi: 3.0.3
+info:
+  title: TAKI ONE Gateway
+  version: 0.1.0
+  description: Read-only module gateway and isolated demo approvals. No production write adapters or SSO.
+servers:
+  - url: http://127.0.0.1:4173
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: taki_session
+security:
+  - session: []
+paths:
+  /api/session:
+    get:
+      security: []
+      summary: Current authentication state
+      responses:
+        '200': {description: authenticated and localMode booleans}
+  /api/login:
+    post:
+      security: []
+      summary: Create an eight-hour admin session; same-origin required
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              properties:
+                password: {type: string, format: password}
+      responses:
+        '200': {description: Session cookie issued}
+        '401': {description: Invalid password}
+        '403': {description: Origin rejected}
+        '429': {description: Rate limited}
+  /api/logout:
+    post:
+      summary: Revoke the current session; same-origin required
+      responses:
+        '200': {description: Session revoked}
+  /api/catalog:
+    get:
+      summary: Nine apps and public configuration; never returns API tokens
+      responses:
+        '200': {description: modules and sourceAudit}
+  /api/dashboard:
+    get:
+      summary: Validated module summaries; 15-second cache, no demo fallback
+      responses:
+        '200': {description: "Per-module results with status connected, not_configured or error"}
+  /api/demo/approvals:
+    get:
+      summary: Synthetic approvals only
+      responses:
+        '200': {description: mode demo and items}
+  /api/demo/approvals/{id}:
+    post:
+      summary: Persist a synthetic decision; same-origin required
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: string, enum: [demo-1, demo-2, demo-3]}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: {type: string, enum: [approved, rejected]}
+      responses:
+        '200': {description: Demo decision saved}
+        '400': {description: Invalid decision}
+        '409': {description: Already reviewed}

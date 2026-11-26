@@ -1,0 +1,66 @@
+[
+  {
+    "id": "A01",
+    "title": "CEO Command Center"
+  },
+  {
+    "id": "A02",
+    "title": "Finance Cockpit"
+  },
+  {
+    "id": "B01",
+    "title": "Application Hub"
+  },
+  {
+    "id": "B05",
+    "title": "Approval Command"
+  },
+  {
+    "id": "C03",
+    "title": "Customer 360"
+  },
+  {
+    "id": "D03",
+    "title": "Payments Reconciliation"
+  },
+  {
+    "id": "E03",
+    "title": "Partner Commission"
+  },
+  {
+    "id": "F01",
+    "title": "People Performance"
+  },
+  {
+    "id": "G02",
+    "title": "Workspace Collaboration"
+  },
+  {
+    "id": "H02",
+    "title": "Enterprise DNA Knowledge"
+  },
+  {
+    "id": "I01",
+    "title": "Ads Marketing Cockpit"
+  },
+  {
+    "id": "J02",
+    "title": "SEO Keyword Intelligence"
+  },
+  {
+    "id": "K02",
+    "title": "Video Production Board"
+  },
+  {
+    "id": "L01",
+    "title": "Integration Control Plane"
+  },
+  {
+    "id": "M03",
+    "title": "AI Agent Trace"
+  },
+  {
+    "id": "N02",
+    "title": "Access Permission Matrix"
+  }
+]

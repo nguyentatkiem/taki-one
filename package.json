@@ -1,0 +1,17 @@
+{
+  "name": "taki-one",
+  "version": "1.0.0",
+  "private": true,
+  "description": "TAKI ONE · phần mềm quản trị doanh nghiệp hợp nhất 9 hệ thống TAKI",
+  "type": "module",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "up": "node scripts/up.mjs",
+    "down": "node scripts/down.mjs",
+    "shell": "node shell/server.mjs",
+    "test": "node --test test/",
+    "test:all": "node scripts/test-all.mjs",
+    "check": "node --check shell/server.mjs && node --check shell/bridge.mjs && node --check public/app.js && node --check scripts/up.mjs"
+  }
+}

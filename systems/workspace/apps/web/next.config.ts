@@ -2,6 +2,12 @@ import type { NextConfig } from "next";
 
 const API_ORIGIN = process.env.API_ORIGIN ?? "http://127.0.0.1:3851";
 
+// Cầu nối TAKI ONE: có TAKI_ONE_ORIGIN thì cho phép nhúng khung từ vỏ; không có thì giữ chặn như cũ (tính lúc build)
+const TAKI_ONE_ORIGINS = (process.env.TAKI_ONE_ORIGIN ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+const frameHeaders = TAKI_ONE_ORIGINS.length
+  ? [{ key: "Content-Security-Policy", value: `frame-ancestors 'self' ${TAKI_ONE_ORIGINS.join(" ")}` }]
+  : [{ key: "X-Frame-Options", value: "DENY" }];
+
 const config: NextConfig = {
   transpilePackages: ["@taki/design-system", "@taki/contracts", "@taki/domain"],
   poweredByHeader: false,
@@ -21,7 +27,7 @@ const config: NextConfig = {
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "same-origin" },
-          { key: "X-Frame-Options", value: "DENY" },
+          ...frameHeaders,
           { key: "Permissions-Policy", value: "camera=(self), microphone=(self), display-capture=(self), geolocation=()" }
         ]
       }

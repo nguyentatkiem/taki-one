@@ -1,0 +1,14 @@
+{
+  "_note": "Tài khoản dùng trong từng hệ thống khi đăng nhập một lần. Đây là tài khoản DEMO của dữ liệu seed, chọn tài khoản quyền cao nhất có đúng 1 doanh nghiệp để vào thẳng không phải chọn. Khi chạy dữ liệu thật: đổi sang email thật hoặc gán riêng từng người trong .data/users.json (trường map).",
+  "default": {
+    "crm": "trung@taki.demo",
+    "orders": "trung@taki.demo",
+    "partners": "hoa@taki.demo",
+    "people": "bao@example.com",
+    "workspace": "trung@taki.demo",
+    "knowledge": "trung@taki.demo",
+    "ads": "minhanh@example.com",
+    "seo": "ha@example.com",
+    "video": "owner@taki-video-agent.local"
+  }
+}

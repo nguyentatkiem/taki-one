@@ -1,0 +1,118 @@
+import { createHmac, randomBytes } from "node:crypto";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { createTestApp, type TestApp } from "./testkit";
+
+const SECRET = "ab".repeat(40);
+let t: TestApp;
+beforeAll(async () => {
+  t = await createTestApp();
+});
+afterAll(async () => t?.close());
+afterEach(() => {
+  process.env.TAKI_ONE_SECRET = SECRET;
+});
+
+const b64 = (s: string | Buffer) => Buffer.from(s).toString("base64url");
+function assertion(over: Record<string, unknown> = {}, key = SECRET) {
+  const now = Math.floor(Date.now() / 1000);
+  const p = b64(JSON.stringify({ v: 1, aud: "ads", email: "nguyenkhanh@example.com", iat: now, exp: now + 60, jti: randomBytes(8).toString("hex"), ...over }));
+  return `${p}.${createHmac("sha256", key).update(p).digest("base64url")}`;
+}
+const sso = (a: string) => t.app.inject({ method: "POST", url: "/api/taki/v1/sso", payload: { assertion: a } });
+const bearer = (key = SECRET) => `Bearer ${createHmac("sha256", key).update("summary:ads").digest("hex")}`;
+
+describe("Cầu nối TAKI ONE: SSO", () => {
+  it("hợp lệ tạo phiên, cookie gọi được /api/v1/me", async () => {
+    process.env.TAKI_ONE_SECRET = SECRET;
+    const r = await sso(assertion({ email: "LYTHANH@example.com" }));
+    expect(r.statusCode).toBe(200);
+    const j = r.json().data;
+    expect(j.ok).toBe(true);
+    expect(j.user.email).toBe("lythanh@example.com");
+    expect(j.tenant_id).toBeTruthy();
+    const c = r.cookies.find((x) => x.name === "taki_sid")!;
+    expect(c.path).toBe("/");
+    const me = await t.app.inject({ method: "GET", url: "/api/v1/me", headers: { cookie: `taki_sid=${c.value}` } });
+    expect(me.statusCode).toBe(200);
+    expect(me.json().data.user.email).toBe("lythanh@example.com");
+    expect(me.json().data.current.tenant.id).toBe(j.tenant_id);
+  });
+  it("user nhiều doanh nghiệp: tenant_id null, vẫn có phiên", async () => {
+    const r = await sso(assertion());
+    expect(r.statusCode).toBe(200);
+    expect(r.json().data.tenant_id).toBeNull();
+    const me = await t.app.inject({ method: "GET", url: "/api/v1/me", headers: { cookie: `taki_sid=${r.cookies.find((x) => x.name === "taki_sid")!.value}` } });
+    expect(me.statusCode).toBe(200);
+  });
+  it("chữ ký sai bị từ chối", async () => {
+    expect((await sso(assertion({}, "cd".repeat(40)))).statusCode).toBe(401);
+  });
+  it("sai aud bị từ chối", async () => {
+    expect((await sso(assertion({ aud: "crm" }))).statusCode).toBe(401);
+  });
+  it("hết hạn bị từ chối", async () => {
+    const now = Math.floor(Date.now() / 1000);
+    expect((await sso(assertion({ iat: now - 200, exp: now - 100 }))).statusCode).toBe(401);
+  });
+  it("TTL quá 120 giây bị từ chối", async () => {
+    const now = Math.floor(Date.now() / 1000);
+    expect((await sso(assertion({ iat: now, exp: now + 600 }))).statusCode).toBe(401);
+  });
+  it("jti dùng lại bị từ chối", async () => {
+    const a = assertion({ jti: "fixed-jti-1" });
+    expect((await sso(a)).statusCode).toBe(200);
+    expect((await sso(a)).statusCode).toBe(401);
+  });
+  it("email không tồn tại → 403 SSO_USER_NOT_FOUND", async () => {
+    const r = await sso(assertion({ email: "khongco@example.com" }));
+    expect(r.statusCode).toBe(403);
+    expect(r.json()).toEqual({ error: "SSO_USER_NOT_FOUND" });
+  });
+});
+
+describe("Cầu nối TAKI ONE: summary", () => {
+  it("sai hoặc thiếu token → 401", async () => {
+    expect((await t.app.inject({ method: "GET", url: "/api/taki/v1/summary" })).statusCode).toBe(401);
+    expect((await t.app.inject({ method: "GET", url: "/api/taki/v1/summary", headers: { authorization: bearer("cd".repeat(40)) } })).statusCode).toBe(401);
+  });
+  it("đúng token trả đúng schema, số liệu từ database", async () => {
+    const r = await t.app.inject({ method: "GET", url: "/api/taki/v1/summary", headers: { authorization: bearer(), "x-taki-one-email": "nguyenkhanh@example.com" } });
+    expect(r.statusCode).toBe(200);
+    const j = r.json();
+    expect(j.schemaVersion).toBe("1.0");
+    expect(j.moduleId).toBe("ads");
+    expect(j.tenantId).toMatch(/^tn_/);
+    expect(typeof j.tenantName).toBe("string");
+    expect(new Date(j.updatedAt).toString()).not.toBe("Invalid Date");
+    expect(j.metrics.length).toBeGreaterThanOrEqual(4);
+    expect(j.metrics.length).toBeLessThanOrEqual(8);
+    const keys = new Set<string>();
+    for (const m of j.metrics) {
+      expect(m.key).toMatch(/^[a-z][a-z0-9_]*$/);
+      expect(keys.has(m.key)).toBe(false);
+      keys.add(m.key);
+      expect(m.label.length).toBeLessThanOrEqual(120);
+      expect(Number.isFinite(m.value)).toBe(true);
+      expect(["VND", "count", "percent"]).toContain(m.unit);
+    }
+    expect(j.links.length).toBeGreaterThanOrEqual(3);
+    for (const l of j.links) expect(l.path.startsWith("/")).toBe(true);
+    const want = (await t.db.tq(j.tenantId, "SELECT count(*)::text AS n FROM recommendations WHERE state = 'awaiting_approval'"))[0] as { n: string };
+    expect(j.metrics.find((m: { key: string }) => m.key === "recommendations_awaiting_approval").value).toBe(Number(want.n));
+  });
+  it("email chọn doanh nghiệp theo membership đầu tiên", async () => {
+    const r = await t.app.inject({ method: "GET", url: "/api/taki/v1/summary", headers: { authorization: bearer(), "x-taki-one-email": "lythanh@example.com" } });
+    expect(r.statusCode).toBe(200);
+    expect(r.json().tenantId).not.toBe("tn_taki_demo");
+  });
+});
+
+describe("Cầu nối TAKI ONE: tắt khi không có khoá", () => {
+  it("không có TAKI_ONE_SECRET → 404", async () => {
+    delete process.env.TAKI_ONE_SECRET;
+    expect((await t.app.inject({ method: "POST", url: "/api/taki/v1/sso", payload: { assertion: assertion() } })).statusCode).toBe(404);
+    expect((await t.app.inject({ method: "GET", url: "/api/taki/v1/summary", headers: { authorization: bearer() } })).statusCode).toBe(404);
+    process.env.TAKI_ONE_SECRET = "ngan";
+    expect((await t.app.inject({ method: "GET", url: "/api/taki/v1/summary", headers: { authorization: bearer() } })).statusCode).toBe(404);
+  });
+});
