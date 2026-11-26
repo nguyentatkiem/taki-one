@@ -1,0 +1,30 @@
+{
+  "name": "taki-ads-ai-os",
+  "private": true,
+  "version": "0.1.0",
+  "description": "TAKI ADS AI OS - quản trị quảng cáo Meta, TikTok, Google từ mục tiêu kinh doanh đến thực thi có kiểm soát",
+  "packageManager": "pnpm@10.32.1",
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dev:api": "pnpm --filter @taki/api dev",
+    "dev:web": "pnpm --filter @taki/web dev",
+    "build": "pnpm --filter @taki/web build",
+    "start": "node scripts/dev.mjs --prod",
+    "db:reset": "pnpm --filter @taki/db reset",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "pnpm -r --parallel typecheck",
+    "lint": "pnpm -r --parallel lint",
+    "smoke": "node scripts/smoke-routes.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.6",
+    "typescript": "5.9.3",
+    "tsx": "4.23.15",
+    "vitest": "5.1.1"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
