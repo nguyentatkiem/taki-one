@@ -1,0 +1,95 @@
+"use client";
+/**
+ * Khung trang: PageHeader (tiêu đề, badge minh hoạ, breadcrumb, hành động) và ApiState
+ * (loading skeleton / error có mã yêu cầu + retry / forbidden không lộ dữ liệu / stale có nhãn thời điểm).
+ */
+import * as React from "react";
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
+import { DataFreshness, DemoBadge, ErrorState, ForbiddenState, LoadingBlock, Notice } from "@taki/design-system";
+import type { ResponseMeta } from "@taki/contracts";
+import type { ApiError } from "@/lib/api";
+import { useSession } from "@/lib/session";
+
+export function PageHeader({ title, subtitle, actions, breadcrumb, badges }: { title: React.ReactNode; subtitle?: React.ReactNode; actions?: React.ReactNode; breadcrumb?: { href: string; label: string }[]; badges?: React.ReactNode }) {
+  const { session } = useSession();
+  return (
+    <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="text-[26px] font-extrabold leading-tight text-navy md:text-[28px]">{title}</h1>
+          {session?.current?.tenant.is_demo ? <DemoBadge /> : null}
+          {badges}
+        </div>
+        {breadcrumb?.length ? (
+          <nav aria-label="Breadcrumb" className="mt-1.5 flex flex-wrap items-center gap-1.5 text-sm text-muted">
+            <Link href={breadcrumb[0].href} className="inline-flex items-center gap-1 hover:text-primary" aria-label={`Quay lại ${breadcrumb[0].label}`}>
+              <ArrowLeft className="h-4 w-4" aria-hidden />
+            </Link>
+            {breadcrumb.map((b, i) => (
+              <React.Fragment key={b.href}>
+                {i > 0 ? <span aria-hidden>/</span> : null}
+                {i < breadcrumb.length - 1 ? <Link href={b.href} className="hover:text-primary">{b.label}</Link> : <span className="text-text">{b.label}</span>}
+              </React.Fragment>
+            ))}
+          </nav>
+        ) : subtitle ? (
+          <p className="mt-1 text-[15px] text-muted">{subtitle}</p>
+        ) : null}
+      </div>
+      {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
+    </div>
+  );
+}
+
+/** Hiển thị trạng thái chung cho dữ liệu tải từ API. Trả children khi có dữ liệu. */
+export function ApiState<T>({ state, children, skeletonRows = 6 }: { state: { data: T | null; error: ApiError | null; loading: boolean; reload: () => void }; children: (data: T) => React.ReactNode; skeletonRows?: number }) {
+  if (state.error) {
+    if (state.error.status === 403) return <ForbiddenState message={state.error.message} />;
+    if (state.error.status === 404) return <ErrorState message="Không tìm thấy dữ liệu trong doanh nghiệp đang chọn" code={state.error.code} requestId={state.error.requestId} />;
+    return <ErrorState message={state.error.message} code={state.error.code} requestId={state.error.requestId ?? state.error.correlationId} onRetry={state.reload} />;
+  }
+  if (state.loading || state.data === null) {
+    return (
+      <div className="rounded-lg border border-border bg-surface p-6">
+        <LoadingBlock rows={skeletonRows} />
+      </div>
+    );
+  }
+  return <>{children(state.data)}</>;
+}
+
+const FRESH_LABEL: Record<string, string> = { fresh: "Mới", delayed: "Trễ", stale: "Cũ", unknown: "Chưa rõ" };
+
+/** Nhãn nguồn/thời điểm dữ liệu (không ẩn ở drill-down). Stale/partial chặn hành động phụ thuộc ở từng trang. */
+export function MetaBar({ meta, onRefresh, label }: { meta: ResponseMeta | null; onRefresh?: () => void; label?: string }) {
+  if (!meta) return null;
+  const stale = meta.freshness === "stale";
+  const partial = meta.completeness === "partial" || meta.completeness === "incomplete";
+  return (
+    <div className="space-y-2">
+      {stale ? (
+        <Notice tone="warning" title="Dữ liệu chưa cập nhật">
+          Số liệu chỉ tới {meta.data_through ?? "chưa rõ"}. Hành động phụ thuộc dữ liệu mới bị chặn cho tới khi đồng bộ lại.
+        </Notice>
+      ) : null}
+      <DataFreshness asOf={meta.data_through ? `${meta.data_through.split("-").reverse().join("/")} · ${FRESH_LABEL[meta.freshness] ?? meta.freshness}` : null} partial={partial} stale={stale} onRefresh={onRefresh} label={label ?? "Dữ liệu tới ngày"} />
+      {meta.warnings?.length ? (
+        <ul className="space-y-0.5 text-xs text-muted">
+          {meta.warnings.map((w) => (
+            <li key={w}>• {w}</li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
+export function SectionGrid({ children, cols = "lg:grid-cols-3" }: { children: React.ReactNode; cols?: string }) {
+  return <div className={`grid grid-cols-1 gap-5 ${cols}`}>{children}</div>;
+}
+
+/** Nút chưa hỗ trợ: luôn disabled kèm lý do (không có nút giả). */
+export function notSupported(reason: string) {
+  return reason;
+}

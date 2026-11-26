@@ -1,0 +1,8 @@
+{
+  "name": "@taki/worker-crawl",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "start": "tsx src/main.ts", "typecheck": "tsc --noEmit -p .", "lint": "tsc --noEmit -p ." },
+  "dependencies": { "@taki/db": "workspace:*", "@taki/domain": "workspace:*", "@taki/runtime": "workspace:*", "@taki/fixtures": "workspace:*" }
+}

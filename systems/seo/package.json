@@ -1,0 +1,33 @@
+{
+  "name": "taki-seo-agent-os",
+  "private": true,
+  "version": "0.1.0",
+  "description": "TAKI SEO AGENT OS PRO MAX - nền tảng SEO Agent đa doanh nghiệp, đa website: nghiên cứu, nội dung, kỹ thuật, xuất bản có kiểm soát, đo lường và vòng học",
+  "packageManager": "pnpm@10.32.1",
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dev:api": "pnpm --filter @taki/api dev",
+    "dev:web": "pnpm --filter @taki/web dev",
+    "build": "pnpm --filter @taki/web build",
+    "start": "node scripts/dev.mjs --prod",
+    "db:reset": "pnpm --filter @taki/db reset",
+    "worker:sync": "pnpm --filter @taki/worker-sync start",
+    "worker:crawl": "pnpm --filter @taki/worker-crawl start",
+    "worker:publish": "pnpm --filter @taki/worker-publish start",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "pnpm -r --parallel typecheck",
+    "lint": "pnpm -r --parallel lint",
+    "smoke": "node scripts/smoke-routes.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.6",
+    "typescript": "5.9.3",
+    "tsx": "4.23.15",
+    "vitest": "5.1.1"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

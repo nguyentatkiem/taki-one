@@ -1,0 +1,620 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$ref": "#/components/schemas/AgentResult",
+  "components": {
+    "schemas": {
+      "EvidenceRef": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "snapshot_id": {
+            "type": "string"
+          },
+          "locator": {
+            "type": "string"
+          },
+          "source_version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "snapshot_id"
+        ]
+      },
+      "Problem": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer"
+          },
+          "code": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "trace_id": {
+            "type": "string"
+          },
+          "retryable": {
+            "type": "boolean"
+          },
+          "field_errors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "field": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "field",
+                "message"
+              ]
+            }
+          }
+        },
+        "required": [
+          "status",
+          "code",
+          "title",
+          "trace_id"
+        ]
+      },
+      "JobAccepted": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "job_id": {
+            "type": "string"
+          },
+          "status_url": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "blocked"
+            ]
+          },
+          "trace_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "job_id",
+          "status_url",
+          "state",
+          "trace_id"
+        ]
+      },
+      "BriefInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "site_id": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string"
+          },
+          "audience": {
+            "type": "string",
+            "minLength": 3
+          },
+          "intent": {
+            "type": "string",
+            "enum": [
+              "informational",
+              "commercial",
+              "transactional",
+              "navigational",
+              "mixed"
+            ]
+          },
+          "target_url": {
+            "type": "string"
+          },
+          "unique_value": {
+            "type": "string",
+            "minLength": 10
+          },
+          "questions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "evidence_refs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EvidenceRef"
+            }
+          },
+          "cta": {
+            "type": "string"
+          },
+          "expected_version": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "site_id",
+          "locale",
+          "audience",
+          "intent",
+          "unique_value",
+          "questions"
+        ]
+      },
+      "CrawlInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "site_id": {
+            "type": "string"
+          },
+          "seeds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uri"
+            }
+          },
+          "allowed_hosts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "excluded_paths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "max_urls": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000
+          },
+          "requests_per_second": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 10
+          },
+          "render_budget": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "respect_robots": {
+            "const": true
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "dry_run",
+              "execute"
+            ]
+          }
+        },
+        "required": [
+          "site_id",
+          "seeds",
+          "allowed_hosts",
+          "max_urls",
+          "requests_per_second",
+          "respect_robots",
+          "mode"
+        ]
+      },
+      "ChangeInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "site_id": {
+            "type": "string"
+          },
+          "operation": {
+            "type": "string",
+            "enum": [
+              "content.create",
+              "content.update",
+              "content.schedule",
+              "links.patch",
+              "schema.patch",
+              "redirect.patch",
+              "robots.patch",
+              "canonical.patch"
+            ]
+          },
+          "target_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "content_revision_id": {
+            "type": "string"
+          },
+          "base_remote_hash": {
+            "type": "string"
+          },
+          "evidence_snapshot_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "policy_version_id": {
+            "type": "string"
+          },
+          "approval_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "expected_version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "requested_mode": {
+            "type": "string",
+            "enum": [
+              "preview",
+              "execute"
+            ]
+          }
+        },
+        "required": [
+          "site_id",
+          "operation",
+          "target_ids",
+          "policy_version_id",
+          "expected_version",
+          "requested_mode"
+        ]
+      },
+      "VisibilityInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "site_id": {
+            "type": "string"
+          },
+          "prompt_set_id": {
+            "type": "string"
+          },
+          "prompt_set_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "surface": {
+            "type": "string"
+          },
+          "collection_method": {
+            "type": "string",
+            "enum": [
+              "native_report",
+              "licensed_provider",
+              "model_api",
+              "manual_observation"
+            ]
+          },
+          "locale": {
+            "type": "string"
+          },
+          "geography": {
+            "type": "string"
+          },
+          "repetitions": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20
+          },
+          "budget_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "site_id",
+          "prompt_set_id",
+          "prompt_set_version",
+          "surface",
+          "collection_method",
+          "locale",
+          "repetitions",
+          "budget_id"
+        ]
+      },
+      "ExperimentInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "site_id": {
+            "type": "string"
+          },
+          "hypothesis": {
+            "type": "string",
+            "minLength": 10
+          },
+          "primary_metric": {
+            "type": "string"
+          },
+          "unit_type": {
+            "type": "string",
+            "enum": [
+              "url",
+              "template",
+              "topic_cluster"
+            ]
+          },
+          "treatment_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "comparison_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "baseline_snapshot_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "observation_days": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "analysis_plan": {
+            "type": "string",
+            "minLength": 20
+          },
+          "stopping_criteria": {
+            "type": "string"
+          },
+          "guardrail_metrics": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "site_id",
+          "hypothesis",
+          "primary_metric",
+          "unit_type",
+          "treatment_ids",
+          "baseline_snapshot_ids",
+          "observation_days",
+          "analysis_plan"
+        ]
+      },
+      "PolicyInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "site_id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "autonomy_level": {
+            "type": "string",
+            "enum": [
+              "observe",
+              "recommend",
+              "bounded",
+              "coordinate"
+            ]
+          },
+          "allow_operations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "allowed_paths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "blocked_paths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "max_changed_urls_per_day": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "monthly_ai_budget_minor": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "required_approver_roles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "expected_version": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "site_id",
+          "name",
+          "autonomy_level",
+          "allow_operations",
+          "allowed_paths",
+          "blocked_paths",
+          "max_changed_urls_per_day",
+          "monthly_ai_budget_minor",
+          "currency",
+          "required_approver_roles",
+          "expected_version"
+        ]
+      },
+      "ApprovalInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "changeset_id": {
+            "type": "string"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "reject"
+            ]
+          },
+          "expected_payload_hash": {
+            "type": "string"
+          },
+          "comment": {
+            "type": "string"
+          },
+          "expected_version": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "changeset_id",
+          "decision",
+          "expected_payload_hash",
+          "expected_version"
+        ]
+      },
+      "AgentResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "completed",
+              "blocked",
+              "needs_review",
+              "failed"
+            ]
+          },
+          "summary": {
+            "type": "string"
+          },
+          "evidence_refs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EvidenceRef"
+            }
+          },
+          "assumptions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "missing_inputs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "confidence_basis": {
+            "type": "string"
+          },
+          "proposed_actions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChangeInput"
+            }
+          },
+          "stop_reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "summary",
+          "evidence_refs",
+          "assumptions",
+          "missing_inputs",
+          "confidence_basis",
+          "proposed_actions"
+        ]
+      },
+      "ResourceEnvelope": {
+        "type": "object",
+        "description": "Read envelope. Resource-specific response DTOs must be completed during module implementation; this is not a production-complete API.",
+        "properties": {
+          "data": {
+            "type": [
+              "object",
+              "array",
+              "null"
+            ]
+          },
+          "meta": {
+            "type": "object",
+            "properties": {
+              "trace_id": {
+                "type": "string"
+              },
+              "data_through": {
+                "type": "string"
+              },
+              "freshness": {
+                "type": "string",
+                "enum": [
+                  "fresh",
+                  "stale",
+                  "unknown"
+                ]
+              },
+              "definition_version": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "ModuleDraftInput": {
+        "type": "object",
+        "description": "Conceptual endpoint: define a strict module-specific request schema before enabling this endpoint. Never execute arbitrary object payloads in production.",
+        "additionalProperties": true
+      }
+    }
+  }
+}
