@@ -34,7 +34,7 @@ export interface BatchView {
   adjusts?: { id: string; code: string } | null;
 }
 
-const RULE_LABEL: Record<string, string> = { external_transaction_id: "Mã giao dịch nguồn", reference: "Tham chiếu đã kiểm soát", fingerprint: "Dấu vân tay sao kê", payout_reference: "Tham chiếu payout", manual_review: "Người kiểm tra xác nhận", near_amount_date: "Gần giống số tiền/ngày", same_amount: "Cùng số tiền", name_hint: "Gần giống tên" };
+export const RULE_LABEL: Record<string, string> = { external_transaction_id: "Mã giao dịch nguồn", reference: "Tham chiếu đã kiểm soát", fingerprint: "Dấu vân tay sao kê", payout_reference: "Tham chiếu payout", manual_review: "Người kiểm tra xác nhận", near_amount_date: "Gần giống số tiền/ngày", same_amount: "Cùng số tiền", name_hint: "Gần giống tên" };
 
 /** Bảng payout hai lớp (GATE-001): Hạng mục · Số tiền · Mã nguồn + đơn nhận đủ số khách trả. */
 export function PayoutTable({ p }: { p: PayoutView }) {
