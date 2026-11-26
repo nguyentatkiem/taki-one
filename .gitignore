@@ -1,0 +1,13 @@
+node_modules/
+.next/
+dist/
+.data/
+*.sqlite
+.env
+.env.*
+!.env.example
+storage/
+*.log
+.DS_Store
+.turbo/
+coverage/
