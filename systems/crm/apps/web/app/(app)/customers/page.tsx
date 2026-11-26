@@ -6,15 +6,16 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Building2, Download, Layers, Plus, RefreshCcw, User, Users } from "lucide-react";
-import { Button, Card, DataTable, Select, StatusBadge, useToast, type Column } from "@taki/design-system";
+import { Building2, ChevronLeft, ChevronRight, Download, Layers, Plus, RefreshCcw, User, Users } from "lucide-react";
+import { Button, DataTable, Select, StatusBadge, useToast, type Column } from "@taki/design-system";
 import { ApiState, MetaBar, PageHeader } from "@/components/page";
-import { EmptyHint, Money, PersonLabel, SearchBox, StatTile, useStepUp } from "@/components/common";
+import { EmptyHint, Money, PersonLabel, SearchBox, useStepUp } from "@/components/common";
 import { api, qs, useAction, useApi, useUrlState } from "@/lib/api";
 import { useRealtime } from "@/lib/realtime";
 import { useSession } from "@/lib/session";
 import { dmy, timeOf } from "@/lib/format";
 import { LifecyclePill } from "@/components/g2-common";
+import { CustomerKpis, CustomerQuickView, CustomerTable, CustomersHero } from "@/components/customers-layout";
 import { CreateCustomerDialog } from "@/components/g2-dialogs";
 import type { MemberLite } from "@/components/common";
 
@@ -33,6 +34,7 @@ export default function CustomersPage() {
   const [stack, setStack] = React.useState<string[]>([]);
   const [q, setQ] = React.useState(f.q);
   const [create, setCreate] = React.useState(false);
+  const [sel, setSel] = React.useState<string | null>(null);
   React.useEffect(() => { const t = setTimeout(() => { if (q !== f.q) { setF({ q }); setCursor(null); setStack([]); } }, 300); return () => clearTimeout(t); }, [q, f.q, setF]);
   const path = `/customers${qs({ q: f.q, kind: f.kind, lifecycle: f.lifecycle, owner: f.owner, team: f.team, segment_id: f.segment_id, open: f.open, sort: f.sort, cursor, limit: 50 })}`;
   const state = useApi<ListData>(session?.current && !denied ? path : null);
@@ -72,39 +74,64 @@ export default function CustomersPage() {
     { key: "updated_at", header: "Cập nhật", sortable: true, hideable: true, cell: (r) => <span className="text-xs text-muted">{dmy(r.updated_at)}</span> }
   ];
 
+  const hasFilter = Object.entries(f).some(([k, v]) => k !== "sort" && v);
+  const pageBtn = "inline-flex h-10 items-center gap-1 rounded-xl border border-[#d6e2f5] bg-white px-3 text-[14px] font-semibold text-[#33415c] hover:bg-[#f3f7ff] disabled:cursor-not-allowed disabled:opacity-50";
   return (
     <div>
-      <PageHeader code="M09" title="Khách hàng" subtitle="Hồ sơ cá nhân và doanh nghiệp · Theo quyền và phạm vi được cấp" actions={<>
-        <Link href="/segments" className="inline-flex h-10 items-center gap-2 rounded-md border border-border-strong bg-surface px-4 text-sm font-semibold text-navy hover:bg-subtle"><Layers className="h-4 w-4" aria-hidden />Phân khúc</Link>
-        <Link href="/renewals" className="inline-flex h-10 items-center gap-2 rounded-md border border-border-strong bg-surface px-4 text-sm font-semibold text-navy hover:bg-subtle"><RefreshCcw className="h-4 w-4" aria-hidden />Tái mua</Link>
-        {can("data.export") ? <Button icon={<Download className="h-4 w-4" />} loading={exp.pending} onClick={() => stepUp.ensure(() => exp.run())}>Xuất</Button> : null}
-        <Button variant="primary" icon={<Plus className="h-4 w-4" />} disabledReason={can("customer.edit") ? null : "Bạn không có quyền tạo khách hàng"} onClick={() => setCreate(true)}>Tạo khách hàng</Button>
-      </>} />
-      {stepUp.dialog}
-      <Card className="mb-5" bodyClassName="p-4">
-        <div className="grid gap-3 md:grid-cols-[minmax(0,2fr)_repeat(5,minmax(0,1fr))]">
-          <SearchBox value={q} onChange={setQ} placeholder="Tên có/không dấu, mã KH, email, điện thoại" label="Tìm khách hàng" />
-          <Select aria-label="Loại khách" value={f.kind} onChange={(e) => setFilter({ kind: e.target.value })}><option value="">Mọi loại khách</option><option value="person">Cá nhân</option><option value="organization">Doanh nghiệp</option></Select>
-          <Select aria-label="Vòng đời" value={f.lifecycle} onChange={(e) => setFilter({ lifecycle: e.target.value })}><option value="">Mọi vòng đời</option><option value="prospect">Khách tiềm năng</option><option value="customer">Khách hiện hữu</option><option value="former">Khách cũ</option></Select>
-          <Select aria-label="Người phụ trách" value={f.owner} onChange={(e) => setFilter({ owner: e.target.value })}><option value="">Mọi người phụ trách</option><option value="me">Của tôi</option></Select>
-          <Select aria-label="Đội" value={f.team} onChange={(e) => setFilter({ team: e.target.value })}><option value="">Mọi đội</option>{(ref.data?.teams ?? []).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</Select>
-          <Select aria-label="Phân khúc" value={f.segment_id} onChange={(e) => setFilter({ segment_id: e.target.value })}><option value="">Mọi phân khúc</option>{(Array.isArray(segs.data) ? segs.data : []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select>
-        </div>
-        <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
-          <label className="flex items-center gap-2"><input type="checkbox" checked={f.open === "1"} onChange={(e) => setFilter({ open: e.target.checked ? "1" : null })} className="h-4 w-4 accent-[var(--color-primary)]" />Chỉ khách có cơ hội mở</label>
-          {Object.entries(f).some(([k, v]) => k !== "sort" && v) ? <Button size="sm" variant="ghost" onClick={() => { setQ(""); setFilter({ q: null, kind: null, lifecycle: null, owner: null, team: null, segment_id: null, open: null }); }}>Xoá bộ lọc</Button> : null}
-        </div>
-      </Card>
-      <ApiState state={state}>
-        {(d) => (
-          <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              <StatTile label="Khách theo bộ lọc" value={d.summary.total} icon={<Users className="h-5 w-5" />} hint="Chỉ khách bạn được xem" />
-              <StatTile label="Khách hiện hữu" value={d.summary.by_lifecycle.customer ?? 0} tone="good" hint={`${d.summary.by_lifecycle.prospect ?? 0} tiềm năng · ${d.summary.by_lifecycle.former ?? 0} khách cũ`} />
-              <StatTile label="Có cơ hội mở" value={d.summary.with_open_opportunity} hint={`${d.summary.organizations} doanh nghiệp · ${d.summary.persons} cá nhân`} />
-              <StatTile label="Giá trị cơ hội mở" value={<Money value={d.summary.open_amount_vnd} short empty="Chưa có dữ liệu" />} hint="Trước thuế, cơ hội bạn được xem" />
+      <CustomersHero
+        lifecycle={f.lifecycle}
+        onLifecycle={(v) => setFilter({ lifecycle: v || null })}
+        summary={state.data?.summary ?? null}
+        actions={<>
+          <Link href="/segments" className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/50 bg-white/15 px-4 text-[15px] font-semibold text-white backdrop-blur hover:bg-white/25 disabled:opacity-60"><Layers className="h-5 w-5" aria-hidden />Phân khúc</Link>
+          <Link href="/renewals" className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/50 bg-white/15 px-4 text-[15px] font-semibold text-white backdrop-blur hover:bg-white/25 disabled:opacity-60"><RefreshCcw className="h-5 w-5" aria-hidden />Tái mua</Link>
+          {can("data.export") ? <button type="button" className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/50 bg-white/15 px-4 text-[15px] font-semibold text-white backdrop-blur hover:bg-white/25 disabled:opacity-60" disabled={exp.pending} onClick={() => stepUp.ensure(() => exp.run())}><Download className="h-5 w-5" aria-hidden />{exp.pending ? "Đang xuất…" : "Xuất"}</button> : null}
+          <button type="button" disabled={!can("customer.edit")} title={can("customer.edit") ? undefined : "Bạn không có quyền tạo khách hàng"} onClick={() => setCreate(true)} className="inline-flex h-11 items-center gap-2 rounded-xl bg-white px-4 text-[15px] font-bold text-[#0755ec] shadow-[0_8px_22px_#00205522] disabled:cursor-not-allowed disabled:opacity-60"><Plus className="h-5 w-5" aria-hidden />Tạo khách hàng</button>
+        </>}
+        filters={
+          <div className="rounded-2xl bg-white/95 p-3 text-[#0b2a6b] shadow-[0_8px_22px_#00205522]">
+            <div className="grid gap-2 md:grid-cols-[minmax(0,2fr)_repeat(4,minmax(0,1fr))]">
+              <SearchBox value={q} onChange={setQ} placeholder="Tên có/không dấu, mã KH, email, điện thoại" label="Tìm khách hàng" />
+              <Select aria-label="Loại khách" value={f.kind} onChange={(e) => setFilter({ kind: e.target.value })}><option value="">Mọi loại khách</option><option value="person">Cá nhân</option><option value="organization">Doanh nghiệp</option></Select>
+              <Select aria-label="Người phụ trách" value={f.owner} onChange={(e) => setFilter({ owner: e.target.value })}><option value="">Mọi người phụ trách</option><option value="me">Của tôi</option></Select>
+              <Select aria-label="Đội" value={f.team} onChange={(e) => setFilter({ team: e.target.value })}><option value="">Mọi đội</option>{(ref.data?.teams ?? []).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</Select>
+              <Select aria-label="Phân khúc" value={f.segment_id} onChange={(e) => setFilter({ segment_id: e.target.value })}><option value="">Mọi phân khúc</option>{(Array.isArray(segs.data) ? segs.data : []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select>
             </div>
+            <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
+              <label className="flex items-center gap-2"><input type="checkbox" checked={f.open === "1"} onChange={(e) => setFilter({ open: e.target.checked ? "1" : null })} className="h-4 w-4 accent-[var(--color-primary)]" />Chỉ khách có cơ hội mở</label>
+              {hasFilter ? <Button size="sm" variant="ghost" onClick={() => { setQ(""); setFilter({ q: null, kind: null, lifecycle: null, owner: null, team: null, segment_id: null, open: null }); }}>Xoá bộ lọc</Button> : null}
+            </div>
+          </div>
+        }
+      />
+      {stepUp.dialog}
+      <ApiState state={state}>
+        {(d) => {
+          const cur = d.items.find((r) => r.id === sel) ?? d.items[0] ?? null;
+          const total = state.page?.total ?? d.summary.total;
+          const next = state.page?.next_cursor ?? null;
+          return (
+          <div className="space-y-4">
+            <CustomerKpis s={d.summary} />
             <MetaBar meta={state.meta} onRefresh={state.reload} />
+            <div className="hidden gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(340px,0.5fr)]">
+              <div className="min-w-0">
+                {d.items.length ? (
+                  <CustomerTable rows={d.items} selected={cur?.id ?? null} onSelect={setSel} sort={f.sort} onSort={(s) => setFilter({ sort: s })}
+                    footer={
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] text-muted">
+                        <span>Hiển thị {d.items.length} trên {total} khách · nguồn CRM{state.meta?.as_of ? ` · ${timeOf(state.meta.as_of)} ${dmy(state.meta.as_of)}` : ""}</span>
+                        <span className="flex gap-2">
+                          <button type="button" className={pageBtn} disabled={!stack.length} onClick={() => { const s = [...stack]; const prev = s.pop(); setStack(s); setCursor(prev || null); }}><ChevronLeft className="h-4 w-4" aria-hidden />Trước</button>
+                          <button type="button" className={pageBtn} disabled={!next} onClick={() => { if (next) { setStack((s) => [...s, cursor ?? ""]); setCursor(next); } }}>Sau<ChevronRight className="h-4 w-4" aria-hidden /></button>
+                        </span>
+                      </div>
+                    } />
+                ) : <div className="rounded-[22px] border border-[#e3ebf7] bg-white p-5"><EmptyHint icon={<Users className="h-6 w-6" />} title="Không có khách hàng trong phạm vi lọc" description="Thử bỏ bớt bộ lọc hoặc tìm theo số điện thoại/email đầy đủ." /></div>}
+              </div>
+              <div className="min-w-0"><CustomerQuickView r={cur} /></div>
+            </div>
+            <div className="lg:hidden">
             <DataTable
               caption="Danh sách khách hàng"
               columns={columns}
@@ -122,8 +149,10 @@ export default function CustomersPage() {
               )}
               footer={{ total: state.page?.total ?? d.summary.total, nextCursor: state.page?.next_cursor ?? null, hasPrev: stack.length > 0, onNext: () => { if (state.page?.next_cursor) { setStack((s) => [...s, cursor ?? ""]); setCursor(state.page.next_cursor); } }, onPrev: () => { const s = [...stack]; const prev = s.pop(); setStack(s); setCursor(prev || null); }, source: "CRM", asOf: state.meta?.as_of ? `${timeOf(state.meta.as_of)} ${dmy(state.meta.as_of)}` : null }}
             />
+            </div>
           </div>
-        )}
+          );
+        }}
       </ApiState>
       <CreateCustomerDialog open={create} onClose={() => setCreate(false)} />
     </div>
