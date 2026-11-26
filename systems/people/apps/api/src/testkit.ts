@@ -1,0 +1,96 @@
+/** Bộ công cụ test API: PGlite trong bộ nhớ + fixtures + inject có cookie phiên + chạy worker đồng bộ. */
+import type { FastifyInstance, LightMyRequestResponse } from "fastify";
+import { openDb, seedFixtures, type Db } from "@taki/db";
+import { type Clock } from "@taki/domain";
+import { drainQueues, type RuntimeDeps } from "@taki/runtime";
+import { DEMO_ANCHOR } from "@taki/fixtures";
+import { loadConfig } from "./config";
+import { buildServer } from "./server";
+import { SESSION_COOKIE } from "./context";
+import { DEMO_STEP_UP_CODE } from "./routes/auth";
+import "./jobs";
+
+export interface TestApp {
+  app: FastifyInstance;
+  db: Db;
+  clock: Clock & { advance(minutes: number): void };
+  deps: RuntimeDeps;
+  drain(): Promise<void>;
+  login(email: string, opts?: { tenantId?: string; entityId?: string; stepUp?: boolean }): Promise<Agent>;
+  close(): Promise<void>;
+}
+
+export interface Agent {
+  cookie: string;
+  get(url: string): Promise<LightMyRequestResponse>;
+  post(url: string, body?: unknown, headers?: Record<string, string>): Promise<LightMyRequestResponse>;
+  patch(url: string, body?: unknown, headers?: Record<string, string>): Promise<LightMyRequestResponse>;
+  put(url: string, body?: unknown, headers?: Record<string, string>): Promise<LightMyRequestResponse>;
+  del(url: string, headers?: Record<string, string>): Promise<LightMyRequestResponse>;
+  stepUp(): Promise<void>;
+}
+
+let keyN = 0;
+/** Header Idempotency-Key mới cho mỗi lần gọi. */
+export function idem(prefix = "test"): Record<string, string> {
+  keyN++;
+  return { "idempotency-key": `${prefix}-${process.pid}-${keyN}-${Date.now()}` };
+}
+
+export async function createTestApp(): Promise<TestApp> {
+  const db = await openDb({});
+  await seedFixtures(db);
+  let offset = 0;
+  const base = Date.parse(DEMO_ANCHOR);
+  const clock = {
+    now: () => new Date(base + offset),
+    nowIso: () => new Date(base + offset).toISOString(),
+    advance: (minutes: number) => { offset += minutes * 60_000; }
+  };
+  const config = { ...loadConfig({ APP_MODE: "demo", SESSION_SECRET: "test-secret-0123456789", SIGNED_URL_SECRET: "test-signed-0123456789", VITEST: "1" } as NodeJS.ProcessEnv), pgliteDir: null, embeddedWorkers: false };
+  const app = await buildServer({ db, clock, config });
+  const deps: RuntimeDeps = { db, clock, workerId: "test", appMode: "demo", aiProvider: "demo" };
+  const mkAgent = (cookie: string): Agent => {
+    const a: Agent = {
+      cookie,
+      get: (url) => app.inject({ method: "GET", url, headers: { cookie } }),
+      post: (url, body, headers = {}) => app.inject({ method: "POST", url, payload: (body ?? {}) as object, headers: { cookie, ...headers } }),
+      patch: (url, body, headers = {}) => app.inject({ method: "PATCH", url, payload: (body ?? {}) as object, headers: { cookie, ...headers } }),
+      put: (url, body, headers = {}) => app.inject({ method: "PUT", url, payload: (body ?? {}) as object, headers: { cookie, ...headers } }),
+      del: (url, headers = {}) => app.inject({ method: "DELETE", url, headers: { cookie, ...headers } }),
+      async stepUp() {
+        const r = await app.inject({ method: "POST", url: "/api/v1/auth/step-up", payload: { code: DEMO_STEP_UP_CODE }, headers: { cookie } });
+        if (r.statusCode !== 200) throw new Error(`step-up lỗi ${r.statusCode} ${r.body}`);
+      }
+    };
+    return a;
+  };
+  return {
+    app,
+    db,
+    clock,
+    deps,
+    drain: () => drainQueues(deps),
+    async login(email, opts = {}) {
+      const r = await app.inject({ method: "POST", url: "/api/v1/auth/session", payload: { email } });
+      if (r.statusCode !== 200) throw new Error(`login ${email} lỗi ${r.statusCode} ${r.body}`);
+      const set = r.cookies.find((c) => c.name === SESSION_COOKIE);
+      const cookie = `${SESSION_COOKIE}=${set!.value}`;
+      if (opts.tenantId) {
+        const s = await app.inject({ method: "POST", url: "/api/v1/auth/select-tenant", payload: { tenant_id: opts.tenantId }, headers: { cookie } });
+        if (s.statusCode !== 200) throw new Error(`select tenant lỗi ${s.body}`);
+      }
+      if (opts.entityId) {
+        const s = await app.inject({ method: "POST", url: "/api/v1/auth/select-entity", payload: { legal_entity_id: opts.entityId }, headers: { cookie } });
+        if (s.statusCode !== 200) throw new Error(`select entity lỗi ${s.body}`);
+      }
+      const agent = mkAgent(cookie);
+      if (opts.stepUp) await agent.stepUp();
+      return agent;
+    },
+    async close() {
+      await app.close();
+      await db.close();
+    }
+  };
+}

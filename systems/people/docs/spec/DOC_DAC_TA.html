@@ -1,0 +1,3972 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TAKI PEOPLE OS - Đặc tả</title><style>body{margin:0;background:#f4f7fb;color:#20344e;font:16px/1.65 Arial,sans-serif}main{max-width:1100px;margin:auto;background:white;padding:48px}h1,h2,h3{color:#032d60}h1{margin-top:60px}h2{margin-top:36px}table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:9px;border:1px solid #dce5ef;vertical-align:top;text-align:left}th{background:#eaf3ff}pre{white-space:pre-wrap;padding:20px;background:#f4f7fb}a{color:#0176d3}code{font-size:.9em}@media(max-width:700px){main{padding:20px}table{display:block;overflow:auto}}</style><main><h1 id="taki-people-os-pro-max">TAKI PEOPLE OS — PRO MAX</h1>
+<p>ĐẶC TẢ SẢN PHẨM VÀ TRIỂN KHAI · Phiên bản 1.0 · 22/11/2026</p>
+<p>Chủ sở hữu định hướng: Nguyễn Tất Kiểm · TAKI GROUP. Tài liệu này mô tả sản phẩm cần xây, kèm 40 thiết kế màn hình chính. Đây chưa phải ứng dụng đang chạy, kết nối máy chấm công hoặc chuyển lương thật. Tất cả nhân viên, số tiền và tổ chức con trong demo là dữ liệu giả định, không phải thông tin nhân sự TAKI.</p>
+<h2 id="1-inh-nghia-va-ket-qua-can-at">1. Định nghĩa và kết quả cần đạt</h2>
+<p>Một nền tảng điều hành nhân sự xuyên suốt: hồ sơ và quan hệ lao động → tổ chức và ca làm → log công và giải trình → bảng công được chốt → khoản thu nhập và khấu trừ có căn cứ → bảng lương được kiểm tra, duyệt, khóa → phiếu lương và đối soát chi trả. Nhánh hiệu suất đi từ chiến lược → định nghĩa KPI/OKR → giao mục tiêu → cập nhật bằng chứng → đánh giá → hiệu chỉnh → phát triển; chỉ đưa khoản thưởng đủ điều kiện vào payroll qua một giao diện có kiểm soát.</p>
+<p>Mỗi số tiền phải có nguồn, phiên bản công thức, kỳ hưởng, ngày trả, người kiểm tra và dấu vết phê duyệt. Mỗi điểm KPI phải có định nghĩa, mục tiêu, nguồn, cửa sổ đo và trạng thái đủ dữ liệu. AI hỗ trợ thu thập, phát hiện bất thường, giải thích và đề xuất; các quyết định về lương, chi trả, đánh giá chính thức và quan hệ lao động thuộc người có thẩm quyền.</p>
+<p>Mục tiêu vận hành: giảm nhập liệu lặp; giảm sai công và sai lương; giải trình rõ cho nhân viên; quản lý thấy năng lực và tải công việc; lãnh đạo nhìn tổng chi phí thay vì chỉ tổng thực lĩnh. Không đồng nhất đủ giờ với hiệu quả, điểm thấp với gian lận, hay doanh thu/nhân sự với đóng góp nhân quả của từng người.</p>
+<h2 id="2-pham-vi-gia-inh-va-ranh-gioi">2. Phạm vi, giả định và ranh giới</h2>
+<p>Thiết kế cho doanh nghiệp Việt Nam có nhiều pháp nhân, chi nhánh, phòng ban; hỗ trợ lao động tháng, giờ, ca, cộng tác viên và nguồn thu nhập biến đổi bằng profile riêng. Demo một pháp nhân, 120 người, bốn nhóm 24/36/30/30. Tuyển dụng ATS đầy đủ, LMS đầy đủ và kế toán tổng hợp là hệ thống tích hợp, không coi đã có chỉ vì có tab giao diện. Onboarding/offboarding, học phần và hồ sơ nộp nằm trong phạm vi quản lý quy trình.</p>
+<p>Tích hợp đầu tiên: Excel/CSV có preview; log thiết bị qua adapter; SSO; CRM/KPI; ERP/kế toán; tệp ngân hàng. API ngân hàng, ký số, nộp thuế/BH chỉ bật sau khi xác minh capability và hợp đồng nhà cung cấp. Không tự giả định có API công khai. Sinh trắc học là tùy chọn tắt mặc định; có QR, thiết bị thẻ và giải trình thay thế.</p>
+<p>Không tự động sa thải, kỷ luật, từ chối quyền lợi hoặc chuyển tiền từ một kết luận AI. Không thu thập bàn phím, màn hình, vị trí liên tục, cảm xúc hoặc suy luận tính cách từ ảnh/video để chấm hiệu suất. Các chức năng HR nhạy cảm phải có lý do nghiệp vụ, phạm vi và lịch lưu trữ rõ.</p>
+<h2 id="3-nguoi-dung-va-phan-quyen">3. Người dùng và phân quyền</h2>
+<table>
+<thead>
+<tr>
+<th>Vai trò</th>
+<th>Phạm vi mặc định</th>
+<th>Quyền chính</th>
+<th>Giới hạn</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Nhân viên</td>
+<td>Bản thân</td>
+<td>Xem công, lịch, phép, phiếu lương; tạo yêu cầu; phản hồi KPI</td>
+<td>Không truy xuất hồ sơ/lương đồng nghiệp</td>
+</tr>
+<tr>
+<td>Quản lý</td>
+<td>Đội được giao, có hiệu lực thời gian</td>
+<td>Xếp ca, xem công, duyệt phép, coaching, đánh giá</td>
+<td>Không mặc nhiên xem tài khoản ngân hàng, thuế, lương</td>
+</tr>
+<tr>
+<td>HR nghiệp vụ</td>
+<td>Hồ sơ tổ chức được giao</td>
+<td>Hồ sơ, hợp đồng, onboarding/offboarding</td>
+<td>Mở quyền lương riêng theo nhiệm vụ</td>
+</tr>
+<tr>
+<td>C&amp;B / payroll maker</td>
+<td>Pháp nhân và kỳ lương được giao</td>
+<td>Tính thử, rà soát, tạo đề nghị</td>
+<td>Không tự duyệt lô mình lập</td>
+</tr>
+<tr>
+<td>Kế toán / checker</td>
+<td>Bảng lương, bút toán, đối soát</td>
+<td>Kiểm tra tổng, xuất tệp, nhập kết quả</td>
+<td>Quyền gửi tiền tách riêng</td>
+</tr>
+<tr>
+<td>Người duyệt cuối</td>
+<td>Đúng pháp nhân, ngưỡng tiền</td>
+<td>Duyệt phiên bản có hash và phạm vi</td>
+<td>Không bỏ qua blocker hoặc sửa số khi duyệt</td>
+</tr>
+<tr>
+<td>CEO / lãnh đạo</td>
+<td>Tổng hợp được cấp</td>
+<td>Dashboard, định biên, báo cáo</td>
+<td>Dữ liệu cá nhân chi tiết theo quyền cụ thể</td>
+</tr>
+<tr>
+<td>IT / tenant admin</td>
+<td>Cấu hình, tài khoản, kết nối</td>
+<td>SSO, role, health, vận hành</td>
+<td>Không mặc nhiên đọc lương vì là admin kỹ thuật</td>
+</tr>
+<tr>
+<td>Kiểm toán / privacy officer</td>
+<td>Read-only có mục đích</td>
+<td>Audit, truy vết, retention và yêu cầu dữ liệu</td>
+<td>Xuất tệp có kiểm soát, hết hạn</td>
+</tr>
+<tr>
+<td>AI service principal</td>
+<td>Tool allowlist theo nhiệm vụ</td>
+<td>Đọc dữ liệu tối thiểu và tạo proposal</td>
+<td>Không tự cấp quyền hoặc duyệt kết quả</td>
+</tr>
+</tbody>
+</table>
+<p>Quyền là tổ hợp action + resource + tenant + pháp nhân + đơn vị + phạm vi trường + thời gian. Kiểm tra ở API và DB; frontend chỉ là trải nghiệm. Search, vector retrieval, export, notification, cache và background job phải áp cùng phạm vi. Thay trưởng phòng không cho phép xem ngược dữ liệu nhạy cảm trước đó nếu không có quyền.</p>
+<h2 id="4-cau-truc-san-pham">4. Cấu trúc sản phẩm</h2>
+<table>
+<thead>
+<tr>
+<th>Phân hệ</th>
+<th>Màn hình</th>
+<th>Kết quả đầu ra</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HR core và quy trình</td>
+<td>S01–S10</td>
+<td>Hồ sơ chuẩn, tổ chức hiệu lực, hợp đồng, checklist, phê duyệt</td>
+</tr>
+<tr>
+<td>Time &amp; attendance</td>
+<td>S11–S20</td>
+<td>Log bất biến, lịch ca, ledger phép, bảng công snapshot</td>
+</tr>
+<tr>
+<td>Payroll và statutory</td>
+<td>S21–S30</td>
+<td>Rule pack, bảng lương, trace, phê duyệt, chi trả, phiếu riêng tư</td>
+</tr>
+<tr>
+<td>Performance &amp; people intelligence</td>
+<td>S31–S40</td>
+<td>Mục tiêu, KPI, review, phát triển, analytics, AI, governance</td>
+</tr>
+</tbody>
+</table>
+<p>40 ảnh thể hiện 40 màn hình nghiệp vụ chính. Các modal, tab phụ, trạng thái rỗng/lỗi, đăng nhập/MFA, quên mật khẩu và biến thể di động được đặc tả để triển khai; không tuyên bố đã vẽ riêng mọi trạng thái thành ảnh.</p>
+<h2 id="5-ho-so-nhan-su-va-mo-hinh-quan-he-lao-ong">5. Hồ sơ nhân sự và mô hình quan hệ lao động</h2>
+<p>Tách Person khỏi Employment. Một người có thể có hợp đồng với nhiều pháp nhân hoặc tái gia nhập. employee_code duy nhất trong phạm vi đã chọn, không sử dụng điện thoại làm primary key. Mọi hồ sơ có trạng thái, nguồn import, người tạo và lịch sử. Các ngày làm việc, hợp đồng, vị trí, quản lý và mức lương là effective-dated; không ghi đè một cột current_salary để xóa lịch sử.</p>
+<p>Onboarding từ mẫu theo chức danh, địa điểm, loại hợp đồng; checklist giao chủ sở hữu và SLA. Tài khoản, tài sản, chính sách cần đọc, học phần và đánh giá thử việc có trạng thái độc lập. Hoàn thành checklist không tự chuyển thử việc thành chính thức. Offboarding quản lý ngày cuối, bàn giao, quyền truy cập, công nợ và kỳ lương cuối; các khoản tranh chấp được tách khỏi khoản đã xác định phải trả.</p>
+<p>Hợp đồng có revision, ngày ký, ngày hiệu lực, tài liệu đính kèm, người ký và nguồn ký. Ký số chưa cấu hình thì chỉ xuất bản nháp; không hiển thị Signed. Đính kèm quét mã độc, hạn kích thước, URL ký ngắn hạn và quyền tài liệu riêng. Audit không ghi đầy đủ CCCD, hồ sơ sức khỏe hoặc số tài khoản.</p>
+<h2 id="6-to-chuc-inh-bien-va-lap-lich">6. Tổ chức, định biên và lập lịch</h2>
+<p>Org tree quản lý legal_entity, location, unit, position và assignment theo thời gian. Không cho vòng lặp quản lý hoặc đơn vị cha. Mô phỏng điều chuyển hiển thị ảnh hưởng đến quyền, người duyệt, định biên, lịch ca và cost center. Duyệt thay đổi không chuyển dữ liệu cũ sang đơn vị mới theo hồi tố.</p>
+<p>Định biên quản lý số vị trí, headcount và FTE riêng. Lịch xếp ca dùng nhu cầu theo khung giờ, kỹ năng có bằng chứng, khả dụng đã đăng ký và giới hạn của profile. Mục tiêu tối ưu là đủ phủ ca, hạn chế quá tải và công bằng phân ca theo tiêu chí đã công bố. Không sử dụng thuộc tính nhạy cảm để tối ưu hoặc suy đoán khả năng làm việc. Constraint về quyền lợi áp dụng như ràng buộc được HR xác nhận, không là điểm bất lợi.</p>
+<p>Đổi ca có người đề nghị, người nhận, người quản lý và lịch hiệu lực. Preview cho xem trùng ca, khoảng nghỉ, thiếu kỹ năng và chênh lệch coverage. Công bố tạo roster version; máy chấm công và mobile đọc cùng version. Chỉnh lịch quá khứ phải đi qua correction workflow và impact preview.</p>
+<h2 id="7-cham-cong-a-nguon-va-thuat-toan-ghep-log">7. Chấm công đa nguồn và thuật toán ghép log</h2>
+<p>Nguồn gồm máy thẻ/vân tay/khuôn mặt qua adapter của doanh nghiệp, mobile check-in, QR và CSV. Core chỉ cần assertion nhận dạng và event ID; không cần lưu template khuôn mặt tập trung. Adapter công bố timezone, timestamp precision, direction, device sequence, khả năng export và replay. Mất kết nối tạo dữ liệu partial, không tự coi tất cả người chưa có log là vắng.</p>
+<p>Pipeline: nhận event → kiểm tra chữ ký hoặc nguồn → dedupe → ánh xạ mã thiết bị sang employment theo hiệu lực → chuẩn hóa timestamp → phân loại vào cửa sổ ca → ghép interval → trừ break theo quy tắc → đối soát leave/OT → sinh exception → người xử lý → materialize bảng công. Raw event luôn bất biến. received_at khác occurred_at. Thiết bị lệch giờ giữ nguyên raw và áp correction model có version; không âm thầm đổi timestamp.</p>
+<p>IN/OUT rõ hướng được ghép tuần tự. Thiết bị không có hướng dùng pairing policy riêng, đánh dấu độ tin cậy và yêu cầu xác minh khi mơ hồ. Không mặc định first-in/last-out cho tất cả ca vì có thể có split shift. Hai IN liên tiếp, thiếu OUT, interval âm hoặc dài vượt cửa sổ đều tạo ngoại lệ. Event đến muộn trước chốt có thể tính lại; sau chốt tạo adjustment đề nghị.</p>
+<p>Ca qua đêm có business_date là ngày bắt đầu ca, nhưng đoạn trả lương phân theo actual timestamp, midnight, loại ngày và khung giờ đêm. Dùng UTC lưu trữ và IANA timezone để tính local. Không cộng chồng một phút vào normal_work, paid_leave và overtime. Break nghỉ có trả/không trả, ca liên tục và lịch nghỉ được profile hóa. Chấm công sớm/muộn không tự sinh OT được trả.</p>
+<h2 id="8-mobile-bang-chung-va-xu-ly-ngoai-le">8. Mobile, bằng chứng và xử lý ngoại lệ</h2>
+<p>Mobile hiển thị mục đích lấy vị trí, độ chính xác và địa điểm; chỉ lấy tại thao tác check-in/out. Geofence tính cả accuracy; không dùng một tọa độ sai số cao làm bằng chứng gian lận. Offline event có client_event_id, signed session và original timestamp; upload lại dedupe, giữ received_at, trạng thái pending tới khi server chấp nhận. Chống replay và kiểm tra thiết bị không thay quyền giải trình.</p>
+<p>Ngoại lệ có category, evidence, proposed interval, impact minutes và owner. Nhân viên gửi giải trình; quản lý được xem chứng cứ liên quan; HR/C&amp;B xác nhận theo policy. Approval gắn correction hash. Tạo adjustment mới, giữ log gốc. Rejected cần reason; appeal đi workflow khác. Hệ thống không có quy tắc mặc định phạt tiền theo phút muộn.</p>
+<h2 id="9-nghi-phep-cong-tac-va-ot">9. Nghỉ phép, công tác và OT</h2>
+<p>Leave balance là ledger: opening + accrual + carryover + adjustments − taken − reserved − expired. Mỗi entry có effective_date và source_request_id duy nhất. Đơn đang duyệt có thể giữ chỗ theo policy; hủy/đổi đơn giải phóng đúng reservation. Tính thời lượng theo ca người đó, ngày nghỉ và phần giao nhau, hỗ trợ nửa ngày, giờ, phút. Hết phép không tự chuyển thành nghỉ không lương mà cần lựa chọn và xác nhận.</p>
+<p>Loại nghỉ có eligibility, cách tích lũy, carryover cap, ngày hết hạn, giấy tờ và quyền xem. Hồ sơ sức khỏe/phụ thuộc không đưa vào lời nhắc nhóm. Lịch tập thể chỉ hiện availability khi phù hợp, không hiện lý do bệnh. Nghỉ công tác/remote là trạng thái công việc, không trừ phép tự động.</p>
+<p>OT gồm yêu cầu, sự đồng ý phù hợp, phê duyệt, actual interval và payable interval. Tính giới hạn theo người và khoảng thời gian có hiệu lực, cộng across assignments khi cần. Cảnh báo vượt ngưỡng không được giải quyết bằng cách giấu giờ đã làm; chuyển HR xử lý nghĩa vụ và quy trình. Tiền OT dùng cơ sở lương và loại ngày/đêm từ rule pack đã kiểm tra; không nhân tất cả bằng một hệ số chung. [R01, R02]</p>
+<h2 id="10-bang-cong-va-khoa-ky">10. Bảng công và khóa kỳ</h2>
+<p>Timesheet dòng theo employment + business_date + shift_assignment; giữ scheduled, regular, leave, unpaid, night, OT và unresolved. Một ô có drawer mở raw events, lịch, đơn nghỉ, adjustment và công thức. Phút là dữ liệu tính gốc; hiển thị ngày công chỉ là quy đổi theo policy, không làm tròn sớm từng event rồi cộng sai.</p>
+<p>Chốt kỳ cần đủ nguồn, xử lý blocker, xác nhận người lao động theo quy chế và người duyệt có quyền. Cutoff và thời điểm chốt khác nhau. Snapshot chứa roster, event watermark, leave ledger, correction và rule versions. Payroll chỉ đọc snapshot locked. Event đến trễ giữ nguyên kỳ gốc; tạo delta với lý do và kỳ xử lý. Nếu mở lại trước payroll lock, version mới làm invalid các kết quả phụ thuộc; đã chi trả dùng adjustment run, không rewrite lịch sử.</p>
+<h2 id="11-payroll-engine-va-khoan-thu-nhap">11. Payroll engine và khoản thu nhập</h2>
+<p>Payroll là bộ tính xác định, không phải phép tính của LLM. Dùng Decimal độ chính xác cao, tiền VND lưu integer ở lớp thanh toán; giữ intermediate precision và policy làm tròn. Lương tháng, giờ, sản phẩm, thử việc, làm một phần kỳ, thay lương giữa kỳ, nghỉ không lương và nghỉ hưởng lương có calculation strategy rõ. Không mặc định divisor 26. Với thay lương giữa tháng, chia thành các đoạn hiệu lực và tính theo strategy đã duyệt.</p>
+<p>Component gồm base, allowance, overtime, bonus, commission, reimbursement, insurance employee, PIT, advance recovery, lawful adjustment. Mỗi component có classification, taxable/insurance treatment, eligibility, source và giới hạn. Reimbursement không tự coi là lương; taxable gross không nhất thiết bằng cash gross; chi phí doanh nghiệp bao gồm phần doanh nghiệp đóng và khoản chi khác được định nghĩa. Hoàn thuế/điều chỉnh âm có model riêng, không ép toàn bộ dòng luôn dương.</p>
+<p>Trình tự: chọn population → khóa input manifest → preflight rules → tính earnings → xác định base BH và khoản đóng → xác định taxable income → tính khấu trừ thuế → khoản điều chỉnh được phép → net → bút toán/chi phí → kiểm tra tổng và từng người. Phần thuế phải xử lý cư trú, đối tượng, thời điểm trả, thu nhập miễn/không chịu thuế và chuyển tiếp theo profile; không áp một công thức cho mọi hợp đồng.</p>
+<p>Net âm hoặc input chưa đủ tạo blocker để xử lý, không tự chuyển khoản âm hoặc loại nhân viên khỏi bảng. Gross-up cần solver xác định có convergence bound và trace; không triển khai bằng phép chia một thuế suất cố định. Multi-currency giữ nguyên đồng tiền và tỷ giá có nguồn; demo chỉ VND.</p>
+<h2 id="12-thue-bh-va-quy-tac-co-hieu-luc">12. Thuế, BH và quy tắc có hiệu lực</h2>
+<p>Rule pack là dữ liệu versioned gồm jurisdiction, scope đối tượng, effective_from/to, payment/tax-year basis, priority, nguồn, ngày kiểm tra, người duyệt và bộ regression cases. Nguồn đã tham khảo tại ngày soạn ở phần R01–R10; đây không phải chứng nhận mọi văn bản liên quan đã được hợp nhất. Nhánh 2026 có thay đổi thuế, lương tối thiểu và bảo vệ dữ liệu; triển khai phải xử lý đúng chuyển tiếp và văn bản sửa đổi, không hardcode một bảng tỷ lệ dùng mãi. [R03–R08]</p>
+<p>Workflow: chuyên viên nhập → parse nháp → so sánh với pack đang dùng → chạy fixture lịch sử và tương lai → người khác review → kích hoạt theo ngày. Thay pack không tự chạy lại kỳ đã khóa. Chưa rõ đối tượng hoặc văn bản xung đột thì trạng thái needs_review và chặn live calculation liên quan. Agent chỉ cảnh báo thay đổi nguồn, không tự ban hành cách hiểu pháp lý.</p>
+<p>Bảo hiểm phải tách loại, phần người lao động/phần doanh nghiệp, nền tính, floor/cap, thời gian tham gia và trường hợp đặc thù. Demo cung cấp số tiền BH đã xác định; không tuyên bố một tỷ lệ chung đủ cho mọi người. Người phụ thuộc có người đăng ký, tháng được tính và chứng cứ; phát hiện trùng nội bộ nhưng không tuyên bố đã kiểm tra toàn quốc. Filing draft/export/accepted/rejected/reconciled là các trạng thái riêng.</p>
+<h2 id="13-quy-che-thuong-hoa-hong-va-lien-ket-hieu-suat">13. Quy chế thưởng, hoa hồng và liên kết hiệu suất</h2>
+<p>Bonus scheme versioned nêu nguồn, điều kiện đạt, thời điểm earned, vesting, approved và payout. Mẫu commission dựa trên doanh thu đủ điều kiện đã thu, không lẫn booked revenue với collected cash. Đơn trả lại có reference tới giao dịch gốc; xử lý điều chỉnh theo quy chế có căn cứ, tránh trừ hai lần. CRM owner thay đổi phải giữ attribution version.</p>
+<p>Scorecard final chỉ tạo bonus proposal theo scheme, không sửa lương hợp đồng. KPI thay giữa kỳ có effective date và acknowledgement; không chỉnh mục tiêu quá khứ nhằm thay tiền thưởng. Hệ thống không dùng cắt lương như mặc định xử lý kỷ luật; các khoản khấu trừ cần phân loại, căn cứ, giới hạn và người duyệt. [R01]</p>
+<h2 id="14-kiem-tra-phe-duyet-va-tra-luong">14. Kiểm tra, phê duyệt và trả lương</h2>
+<p>Validation gồm completeness, duplicate employee, component missing, contract interval overlap, rule not verified, min/max unusual, delta vs prior, net reconciliation và payment bank data. Severity do policy xác định. Một cảnh báo thống kê không chứng minh sai; reviewer phải chọn xử lý hoặc accept_with_reason khi policy cho phép. Blocker không thể waive bằng nhận xét tự do.</p>
+<p>Maker → checker → approver là người/phạm vi tách biệt. Approval gắn run_hash, amount totals, population, bank token versions, policy/rule versions và expiry. Thay tiền, tài khoản nhận hoặc input trọng yếu invalid approval. Payroll locked vẫn chưa paid. Phát phiếu, xuất tệp ngân hàng, ghi nhận khoản nợ và thanh toán là workflow riêng.</p>
+<p>Payment MVP ở chế độ file: export theo schema ngân hàng được chọn, encrypted download, checksum, tổng dòng/tổng tiền, người xuất, expiry. Không đưa file vào email nhóm. Nhập sao kê theo payment_ref, amount, beneficiary token; một reference không thể settle hai nghĩa vụ. Bank accepted không là settled. Unknown sau lỗi mạng phải reconcile trước retry. Partial batch cho phép chỉ xử lý dòng failed được xác nhận, không gửi lại cả lô. Chi trả thật sau này cần connector verified và quyền riêng.</p>
+<p>Phiếu lương công bố theo version, chỉ nhân viên đó và role payroll được mở. Notification chỉ báo có phiếu, không chứa tiền hoặc tệp đầy đủ. Nhân viên có thể xem trace, hỏi C&amp;B, gửi ticket và theo dõi correction. Seen/acknowledged không là từ bỏ quyền phản hồi.</p>
+<h2 id="15-kpi-okr-va-chat-luong-o-luong">15. KPI, OKR và chất lượng đo lường</h2>
+<p>Objective nói kết quả chiến lược; Key Result đo tiến triển; KPI vận hành là metric định kỳ. Dictionary có đơn vị, hướng tốt, numerator/denominator, aggregation, source, window, frequency, data lag, min sample, owner, cap, target range và cách xử lý missing. Không cộng tiền, tỷ lệ và số lượng thô thành một điểm.</p>
+<p>Mỗi scorecard chốt trọng số 100%, target và normalization strategy trước kỳ. Higher-is-better có thể dùng actual/target khi target dương; lower-is-better cần định nghĩa xử lý actual=0 và target=0 riêng. Range KPI dùng hàm mục tiêu theo dải; milestone dùng rubric có bằng chứng. Điểm bị cap theo policy; không làm tròn từng KPI trước khi cộng. Missing giữ null và coverage; không tự phân bổ trọng số sang KPI còn lại hoặc coi missing bằng 0.</p>
+<p>Ví dụ bộ mẫu: Revenue actual110/target100 →110 điểm; quality actual90/target100 →90; on-time actual100/target100 →100; weights50/30/20 →102 điểm khi đủ dữ liệu. Nếu thiếu quality, coverage70% và final_score=null; có thể trình bày subtotal đã quan sát75 điểm, ghi rõ không là điểm cuối. Actual=0 quan sát được khác với missing.</p>
+<p>KPI doanh thu không tự là lợi nhuận; chất lượng cần định nghĩa mẫu và khoảng quan sát. Các phòng ban khác vai trò không xếp hạng trên cùng chỉ số nếu không có cơ sở. KPI có thể bị gaming: thêm quality gate, reviewer, nguồn giao dịch và kiểm tra duplicate. Không dùng số tin nhắn, click chuột hoặc số giờ online thay hiệu quả công việc mặc định.</p>
+<h2 id="16-review-calibration-va-phat-trien">16. Review, calibration và phát triển</h2>
+<p>Chu kỳ review có eligibility, ngày mở/đóng, reviewer assignment, tiêu chí, rubric và quyền. Self review, manager review và peer feedback là các góc nhìn riêng; không trung bình mù khi thiếu người đánh giá. 360 có threshold hiển thị nhóm, thông báo giới hạn bảo mật và quyền truy cập raw. Không hứa ẩn danh tuyệt đối khi nội dung hoặc nhóm nhỏ có thể nhận diện.</p>
+<p>Calibration so sánh trong job family/context phù hợp, hiện bằng chứng và thay đổi có lý do, không ép phân phối chuẩn. Nhân viên được phản hồi/appeal; rating final cần reviewer chịu trách nhiệm. AI không suy luận tuổi, giới, tình trạng sức khỏe, thai sản, công đoàn hoặc tính cách để xếp loại; không lấy nghỉ hợp lệ làm điểm bất lợi tự động.</p>
+<p>Development plan nối skill gap → hành động học/coaching → bài thực hành → bằng chứng công việc → đánh giá lại. Hoàn thành học phần không đồng nghĩa đạt năng lực. Kế hoạch cải thiện hiệu suất có mục tiêu khả thi, hỗ trợ, thời hạn, check-in và phản hồi; quyết định lao động cuối cùng nằm ngoài tự động hóa. Career/compensation proposal có quy trình duyệt riêng.</p>
+<h2 id="17-analytics-ai-va-vong-lap-cai-tien">17. Analytics, AI và vòng lặp cải tiến</h2>
+<p>Headcount tính người tại ngày snapshot theo quy ước, employment count và FTE tách riêng. Turnover có numerator, denominator average headcount và cửa sổ; denominator0 trả null. Labor cost gồm các khoản được định nghĩa, không bằng net. Các báo cáo đơn vị quá nhỏ bị ẩn/ghép theo policy để tránh suy ra lương cá nhân; cũng áp vào drill-down và export.</p>
+<p>AI đọc semantic layer có quyền, không chạy SQL tùy ý. Mỗi câu trả lời số liệu dẫn source snapshot và as_of. Các cảnh báo bất thường là candidate; human review trả label confirmed/false_positive/needs_more_data. Feedback loop chỉ đề xuất sửa quy tắc sau khi đủ dữ liệu, đánh giá holdout và duyệt version. Không tự retrain trên hồ sơ lương hoặc thay rule production sau một phản hồi.</p>
+<h2 id="18-kien-truc-trien-khai">18. Kiến trúc triển khai</h2>
+<p>Frontend TypeScript + React, design system enterprise, API service theo domain, PostgreSQL làm nguồn sự thật, queue/worker cho import/time/payroll/export, object storage có mã hóa, event outbox và audit append-only. Chọn phiên bản thư viện ổn định được xác minh lúc triển khai, pin lockfile. Bắt đầu modular monolith, không bắt buộc microservices.</p>
+<p>Domain boundaries: Identity &amp; Access; Organization &amp; HR; Attendance &amp; Leave; Payroll &amp; Statutory; Payment Reconciliation; Performance &amp; Development; Integration; AI &amp; Reporting. Payroll engine là thư viện pure deterministic không gọi LLM hoặc mạng giữa calculation. Transaction chốt dữ liệu và outbox cùng DB. Worker dùng lease và idempotent consumer; server kiểm tra lại quyền trước mutation, không chỉ lúc job được tạo.</p>
+<p>Mỗi payroll calculation lưu input manifest và output hash. Có thể replay offline với đúng version engine/rules để giải thích. Audit stream không chứa bí mật, có record pointer và reason. Encryption keys quản lý ngoài DB; secret connector trong vault. Sao lưu khôi phục theo tenant và whole system phải được diễn tập.</p>
+<h2 id="19-bao-mat-du-lieu-ca-nhan-va-van-hanh">19. Bảo mật, dữ liệu cá nhân và vận hành</h2>
+<p>MFA cho payroll/admin; SSO tùy chọn; session timeout, step-up cho export/bank change; service account không dùng account cá nhân. Mã hóa field nhạy cảm, masked mặc định và tokenized beneficiary. Signed URLs ngắn hạn, quyền recheck khi download. Query/export không được vượt scope qua bộ lọc hoặc liên kết trực tiếp.</p>
+<p>Retention theo loại hồ sơ và nghĩa vụ, không một nút xóa tất cả ngay khi nghỉ việc. Có legal hold, hạn lưu, yêu cầu chủ thể, nhật ký xử lý, xóa bản sao và expiration trên backup theo chính sách. Dữ liệu vị trí/sinh trắc học cần kiểm soát riêng; hạn chế collection và không đưa tới LLM. Các nguyên tắc này dựa trên hướng thiết kế tối thiểu hóa dữ liệu và các nguồn R07–R09; khi triển khai cần xác nhận quy trình cụ thể với đơn vị phụ trách. [R07–R09]</p>
+<p>Runbook: device offline, clock drift, queue backlog, payroll conflict, wrong beneficiary, payment unknown, wrong access grant, leaked export, rollback app và restore backup. Freeze AI ngăn job/action mới, không xóa giao dịch đã ghi hoặc hồi tố chuyển tiền. Unfreeze cần kiểm tra backlog và quyền hiện tại.</p>
+<h2 id="20-muc-tieu-phi-chuc-nang-va-lo-trinh">20. Mục tiêu phi chức năng và lộ trình</h2>
+<p>Mục tiêu thiết kế chưa benchmark: 10.000 nhân viên/tenant, 1 triệu event/ngày ở tầng ingest có batch; danh sách thường p95 dưới2giây sau indexing và pagination; calculation batch10.000 người trong15phút trên hạ tầng mục tiêu được thử tải; không hứa SLA nếu chưa đo. Availability mục tiêu99,9%; backup RPO≤1giờ, RTO≤4giờ là mục tiêu cần diễn tập; payroll cutoff cần phương án vận hành khi offline.</p>
+<p>Accessibility: keyboard, focus rõ, label form, error theo trường, contrast theo WCAG AA mục tiêu; không chỉ màu để biểu thị trạng thái. Responsive 390/1024/1440; bảng rộng cuộn có header cố định, mobile mở drawer. PII không nằm trong analytics frontend, crash log, replay session hoặc prompt telemetry.</p>
+<p>Mốc1: foundation, quyền, HR core, demo40route. Mốc2: time ingest, roster, leave ledger, correction và snapshot. Mốc3: payroll engine, legal profiles, golden tests, replay. Mốc4: approval, payslip, bank file và reconciliation; chạy song song ít nhất2kỳ có dữ liệu doanh nghiệp. Mốc5: KPI, review, development và AI read-only. Mốc6: pilot mở rộng, performance/security/restore drills, automation giới hạn sau kiểm chứng.</p>
+<p>Mỗi mốc cần đầu ra chạy được, kiểm thử, migration, rollback và tài liệu giới hạn. Chưa có dữ liệu/quy chế thật thì seed synthetic và để rule pack pending. Không lấy trạng thái demo đẹp làm bằng chứng sẵn sàng trả lương production.</p>
+<h1 id="mo-hinh-du-lieu-api-va-trang-thai">MÔ HÌNH DỮ LIỆU, API VÀ TRẠNG THÁI</h1>
+<p>Các endpoint dưới đây là thiết kế API nội bộ của TAKI PEOPLE OS, không phải URL của cơ quan thuế, bảo hiểm hoặc ngân hàng. OpenAPI đi kèm là scaffold có đánh dấu phần cần hoàn thiện DTO; cần contract tests với adapter thật trước khi mở live.</p>
+<h2 id="1-quy-uoc-du-lieu">1. Quy ước dữ liệu</h2>
+<p>UUID cho khóa nội bộ. Mọi bảng nghiệp vụ có tenant_id và legal_entity_id khi áp dụng; khóa ngoại composite phải giữ tenant. Tách person_id khỏi employment_id. created_at/recorded_at là timestamp UTC; thời gian nghiệp vụ có timezone IANA và business_date. Khoảng hiệu lực dùng [from,to), to=null nghĩa chưa có kết thúc. version tăng khi sửa; event và ledger không sửa tại chỗ.</p>
+<p>Money DTO là {currency:'VND',amount:'20000000'} dạng chuỗi decimal; payment amount bắt buộc nguyên VND. Tính trung gian bằng Decimal, không IEEE754 float. Percent truyền ratio string '0.05', UI hiển thị5%; score trên100 có unit riêng. Duration tính integer minutes; chỉ quy đổi công khi hiển thị hoặc strategy yêu cầu. Missing là null kèm missing_reason, không dùng0. Enum trả unknown chỉ khi được khai báo.</p>
+<p>Các bảng temporal cần valid_from/to và recorded_at; biết điều gì hiệu lực vào ngày đó khác biết điều gì hệ thống đã biết lúc chốt. Snapshot tham chiếu immutable revision, không truy cập latest trong replay. File có checksum, mime, size, classification, owner, retention_policy, storage_key; signed URL không lưu như khóa dài hạn.</p>
+<h2 id="2-entity-catalog">2. Entity catalog</h2>
+<table>
+<thead>
+<tr>
+<th>Nhóm</th>
+<th>Entity</th>
+<th>Thuộc tính cốt lõi / ràng buộc</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Identity</td>
+<td>Tenant, LegalEntity</td>
+<td>tenant status, country, currency, timezone; scope billing khác payroll</td>
+</tr>
+<tr>
+<td>Identity</td>
+<td>User, Membership, RoleBinding</td>
+<td>subject, role, resource scope, valid_from/to, MFA status</td>
+</tr>
+<tr>
+<td>Identity</td>
+<td>FieldPolicy, Delegation</td>
+<td>field allow/deny, reason, expiry; không vượt quyền người ủy quyền</td>
+</tr>
+<tr>
+<td>HR</td>
+<td>Person</td>
+<td>legal name, contact references; không chứa current_salary</td>
+</tr>
+<tr>
+<td>HR</td>
+<td>Employment</td>
+<td>person, legal_entity, employee_code, hire/exit, status; unique scoped code</td>
+</tr>
+<tr>
+<td>HR</td>
+<td>OrgUnit, Position</td>
+<td>parent, job_family, cost_center, effective range; no cycle</td>
+</tr>
+<tr>
+<td>HR</td>
+<td>Assignment</td>
+<td>employment, position, manager, allocation FTE, effective range</td>
+</tr>
+<tr>
+<td>HR</td>
+<td>ContractRevision</td>
+<td>document, type, validity, signature_ref, terms hash</td>
+</tr>
+<tr>
+<td>HR</td>
+<td>CompensationRevision</td>
+<td>component definitions, amounts, effective range, approval hash</td>
+</tr>
+<tr>
+<td>HR</td>
+<td>PersonalDocument, BeneficiaryVersion</td>
+<td>restricted document and tokenized bank details; no plain bank in events</td>
+</tr>
+<tr>
+<td>HR</td>
+<td>OnboardingCase, OffboardingCase</td>
+<td>template version, owners, task list, final-pay references</td>
+</tr>
+<tr>
+<td>Time</td>
+<td>Site, Device, DeviceIdentityMap</td>
+<td>geofence, timezone, connector, employment mapping effective dates</td>
+</tr>
+<tr>
+<td>Time</td>
+<td>AttendanceEvent</td>
+<td>device_event_id, occurred_at, received_at, direction, source hash; append-only</td>
+</tr>
+<tr>
+<td>Time</td>
+<td>ClockCorrectionModel</td>
+<td>device drift, source evidence, approved version</td>
+</tr>
+<tr>
+<td>Time</td>
+<td>ShiftTemplateRevision</td>
+<td>local time, breaks, cross_midnight, expected minutes, matching window</td>
+</tr>
+<tr>
+<td>Time</td>
+<td>RosterVersion, ShiftAssignment</td>
+<td>employment, shift date, site, published hash</td>
+</tr>
+<tr>
+<td>Time</td>
+<td>WorkInterval</td>
+<td>start/end, business_date, source events, segment type, confidence</td>
+</tr>
+<tr>
+<td>Time</td>
+<td>TimeException, TimeCorrection</td>
+<td>reason, evidence, before/after, approver, immutable adjustment</td>
+</tr>
+<tr>
+<td>Leave</td>
+<td>LeaveTypeRevision</td>
+<td>eligibility, accrual strategy, carryover, expiry and privacy</td>
+</tr>
+<tr>
+<td>Leave</td>
+<td>LeaveRequest</td>
+<td>interval, requested duration, status, reservation ref</td>
+</tr>
+<tr>
+<td>Leave</td>
+<td>LeaveLedgerEntry</td>
+<td>credit/debit/reserve/release/expire, quantity, source unique key</td>
+</tr>
+<tr>
+<td>Time</td>
+<td>OvertimeRequest, OvertimeResult</td>
+<td>requested/consented/approved/actual/payable intervals separate</td>
+</tr>
+<tr>
+<td>Time</td>
+<td>BusinessTrip, RemoteWorkRequest</td>
+<td>approved dates/sites, evidence, no automatic leave deduction</td>
+</tr>
+<tr>
+<td>Time</td>
+<td>TimesheetVersion, TimePeriodSnapshot</td>
+<td>per-day totals, source manifest, watermark, lock hash</td>
+</tr>
+<tr>
+<td>Payroll</td>
+<td>PayGroup, PayPeriod</td>
+<td>population rule, earning period, cutoff, payment date</td>
+</tr>
+<tr>
+<td>Payroll</td>
+<td>PayPolicyRevision</td>
+<td>strategy, formula AST, rounding, component catalog, approved hash</td>
+</tr>
+<tr>
+<td>Rules</td>
+<td>RulePackRevision, RuleSource</td>
+<td>jurisdiction, subject class, validity, transition logic, reviewer</td>
+</tr>
+<tr>
+<td>Rules</td>
+<td>StatutoryProfile</td>
+<td>residency, contribution applicability, effective dates, evidence</td>
+</tr>
+<tr>
+<td>Rules</td>
+<td>DependentRegistration</td>
+<td>person token, claimant, eligible month, status; restricted</td>
+</tr>
+<tr>
+<td>Payroll</td>
+<td>VariablePayScheme, EarningEvent</td>
+<td>earned/vested/approved/paid, source transaction, adjustments</td>
+</tr>
+<tr>
+<td>Payroll</td>
+<td>PayrollRunVersion</td>
+<td>period, pay date, population hash, inputs, engine version, state</td>
+</tr>
+<tr>
+<td>Payroll</td>
+<td>PayrollCalculation, CalculationLine</td>
+<td>employee, exact inputs, formula, raw/rounded amount, lineage</td>
+</tr>
+<tr>
+<td>Payroll</td>
+<td>PayrollIssue, PayrollAdjustment</td>
+<td>severity, resolution, affected source and target run</td>
+</tr>
+<tr>
+<td>Approval</td>
+<td>ApprovalRequest, ApprovalDecision</td>
+<td>subject hash, scope, maker/checker, decision, expiry</td>
+</tr>
+<tr>
+<td>Payment</td>
+<td>PaymentBatch, PaymentInstruction</td>
+<td>payroll obligation, beneficiary version, amount, idempotency key</td>
+</tr>
+<tr>
+<td>Payment</td>
+<td>BankObservation, Reconciliation</td>
+<td>external ref, observed state, matching evidence, settlement allocation</td>
+</tr>
+<tr>
+<td>Payroll</td>
+<td>PayslipVersion, PayrollTicket</td>
+<td>calculation hash, publish/view status, dispute and response</td>
+</tr>
+<tr>
+<td>Filing</td>
+<td>FilingDraft, FilingReceipt</td>
+<td>profile/period/schema, export checksum, accepted/rejected evidence</td>
+</tr>
+<tr>
+<td>Accounting</td>
+<td>JournalDraft, CostAllocation</td>
+<td>debit/credit lines, cost center, period, source run; balanced</td>
+</tr>
+<tr>
+<td>Performance</td>
+<td>Objective, KeyResult</td>
+<td>alignment, owner, period, target, definition revision</td>
+</tr>
+<tr>
+<td>Performance</td>
+<td>MetricDefinitionRevision</td>
+<td>formula, unit, direction, source, sample threshold, cap</td>
+</tr>
+<tr>
+<td>Performance</td>
+<td>ScorecardVersion, ScorecardMetric</td>
+<td>target, weight, normalization, effective date, acknowledgement</td>
+</tr>
+<tr>
+<td>Performance</td>
+<td>MetricObservation, EvidenceSnapshot</td>
+<td>actual, denominator, source window, freshness, missingness</td>
+</tr>
+<tr>
+<td>Performance</td>
+<td>CheckIn, Review, CalibrationDecision</td>
+<td>reviewer, rubric, evidence, reason and appeal state</td>
+</tr>
+<tr>
+<td>Performance</td>
+<td>ReviewCycle, PeerAggregation</td>
+<td>eligibility, privacy threshold, source response counts</td>
+</tr>
+<tr>
+<td>Development</td>
+<td>SkillDefinition, SkillAssessment, DevelopmentPlan</td>
+<td>rubric, job evidence, due dates, coaching access</td>
+</tr>
+<tr>
+<td>AI</td>
+<td>AgentRun, ToolCall, Proposal, LessonRevision</td>
+<td>scope, evidence, policy, model version, evaluation and human gate</td>
+</tr>
+<tr>
+<td>Platform</td>
+<td>Connector, ImportBatch, Job, OutboxEvent</td>
+<td>capability, checkpoint, retry policy, idempotency, partial errors</td>
+</tr>
+<tr>
+<td>Governance</td>
+<td>AuditEvent, PrivacyRequest, RetentionRule</td>
+<td>actor, action, pointers, legal hold, deletion evidence</td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-khoa-va-index-quan-trong">3. Khóa và index quan trọng</h2>
+<p>Unique attendance source: tenant + connector + device_event_id; khi nguồn không có event ID, adapter sinh stable fingerprint từ raw record và batch origin, không chỉ timestamp vì hai sự kiện hợp lệ có thể cùng giây. Unique ledger source: tenant + source_type + source_id + operation + revision. Roster không trùng khoảng làm của cùng employment; conflict across employments cùng person cần policy check.</p>
+<p>Payroll run version unique pay_group + period + run_type + version. Calculation unique run_version + employment. Payment unique obligation_id + attempt_no; một obligation không được paid vượt outstanding bằng concurrent updates. Idempotency unique tenant + action + key với payload hash. Index temporal tenant/employment/range; attendance partition theo occurred month kèm received index; audit theo tenant/time/entity. RLS và constraint test với dữ liệu ít nhất hai tenant.</p>
+<h2 id="4-state-machines">4. State machines</h2>
+<table>
+<thead>
+<tr>
+<th>Đối tượng</th>
+<th>Chuyển trạng thái chính</th>
+<th>Điều kiện chặn / xử lý</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Employment</td>
+<td>prehire → active → exiting → ended</td>
+<td>Thay đổi quan hệ lao động cần role HR; dữ liệu lịch sử giữ theo retention</td>
+</tr>
+<tr>
+<td>Request nghỉ</td>
+<td>draft → submitted → approved/rejected → cancelled</td>
+<td>Reservation transactional; sửa khoảng ngày tạo revision mới</td>
+</tr>
+<tr>
+<td>Correction công</td>
+<td>proposed → reviewed → approved → applied</td>
+<td>Log gốc giữ; approval phải đúng proposed_hash</td>
+</tr>
+<tr>
+<td>Timesheet</td>
+<td>collecting → calculated → reviewed → locked</td>
+<td>Chưa đủ nguồn/blocker không khóa; reopened tạo version mới</td>
+</tr>
+<tr>
+<td>Rule pack</td>
+<td>draft → validated → reviewed → active → retired</td>
+<td>Maker/checker; không active khi test/source/subject scope thiếu</td>
+</tr>
+<tr>
+<td>Payroll run</td>
+<td>draft → calculating → calculated → checked → approved → locked</td>
+<td>input change invalidate downstream; failed không thành calculated</td>
+</tr>
+<tr>
+<td>Payroll adjustment</td>
+<td>proposed → checked → approved → linked_run</td>
+<td>Tham chiếu original, chỉ delta; không sửa run locked</td>
+</tr>
+<tr>
+<td>Payslip</td>
+<td>draft → published → viewed → superseded</td>
+<td>Payment state là trục riêng; không đồng nhất viewed với đồng ý</td>
+</tr>
+<tr>
+<td>Payment instruction</td>
+<td>prepared → exported/submitted → acknowledged → settled</td>
+<td>exported/acknowledged chưa settled; failed/unknown cần xử lý từng dòng</td>
+</tr>
+<tr>
+<td>Unknown payment</td>
+<td>unknown → reconciling → settled/failed/needs_review</td>
+<td>Không cho resend trực tiếp; đối soát có bằng chứng</td>
+</tr>
+<tr>
+<td>Scorecard</td>
+<td>draft → reviewed → active → frozen → reviewed_final → closed</td>
+<td>Trọng số100%; missing có thể chặn final; target không hồi tố</td>
+</tr>
+<tr>
+<td>Review</td>
+<td>draft → submitted → calibrated → finalized → appealed/resolved</td>
+<td>Role người duyệt; sửa sau final tạo amendment</td>
+</tr>
+<tr>
+<td>AI proposal</td>
+<td>generated → validated → human_review → accepted/rejected → verified</td>
+<td>Accepted không có nghĩa action đã chạy; quyền recheck trước action</td>
+</tr>
+</tbody>
+</table>
+<p>Mọi transition có command handler; không PATCH state tùy ý. Event phát sau transaction commit qua outbox. Duplicate delivery bị consumer dedupe. Cancellation chỉ dừng công việc chưa commit; những side effect đã gửi cần reconcile, không giả vờ rollback.</p>
+<h2 id="5-hop-ong-rest-chung">5. Hợp đồng REST chung</h2>
+<p>Prefix /api/v1. Bearer session xác thực; tenant lấy từ membership đã kiểm tra, header không tự cấp scope. Mutation quan trọng có Idempotency-Key và If-Match (expected_version). Cùng key/cùng payload trả kết quả đã có; khác payload trả409. Quyền được kiểm tra khi đọc, khi tạo job và ngay trước side effect. Cursor pagination, allowlist filter/sort; list response có scope, as_of, freshness và missing reasons khi thích hợp.</p>
+<p>Response thành công: data, meta{request_id,as_of,version,scope}. Async trả202 với job_id, status_url; không trảsuccess cho kết quả chưa có. Problem response: code,message,field_errors,request_id,retryable,current_version; không lộ PII/secret. HTTP401 chưa xác thực,403 không quyền,404 resource không thấy theo scope,409 conflict,422 validation,429 rate limit,503 dependency unavailable.</p>
+<table>
+<thead>
+<tr>
+<th>Mã lỗi domain</th>
+<th>Ý nghĩa</th>
+<th>UI xử lý</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SCOPE_DENIED</td>
+<td>Ngoài phạm vi hoặc field policy</td>
+<td>Không hiển thị dữ liệu cũ; không gợi ý ID tồn tại</td>
+</tr>
+<tr>
+<td>VERSION_CONFLICT</td>
+<td>Revision thay đổi</td>
+<td>Mở compare; không overwrite</td>
+</tr>
+<tr>
+<td>SOURCE_INCOMPLETE</td>
+<td>Nguồn chưa đủ dữ liệu</td>
+<td>Mở danh sách nguồn/cutoff</td>
+</tr>
+<tr>
+<td>TEMPORAL_OVERLAP</td>
+<td>Hợp đồng, ca hoặc policy chồng không hợp lệ</td>
+<td>Highlight khoảng xung đột</td>
+</tr>
+<tr>
+<td>RULE_PACK_UNVERIFIED</td>
+<td>Rule pack chưa xác minh</td>
+<td>Chặn live, cho demo nếu đánh dấu rõ</td>
+</tr>
+<tr>
+<td>APPROVAL_STALE</td>
+<td>Hash hoặc thời hạn duyệt không còn đúng</td>
+<td>Yêu cầu tạo approval mới</td>
+</tr>
+<tr>
+<td>SEGREGATION_VIOLATION</td>
+<td>Trùng maker/checker hoặc tự duyệt</td>
+<td>Chuyển người có quyền khác</td>
+</tr>
+<tr>
+<td>PERIOD_LOCKED</td>
+<td>Sửa trực tiếp kỳ đã khóa</td>
+<td>Đề xuất adjustment</td>
+</tr>
+<tr>
+<td>PAYMENT_UNKNOWN</td>
+<td>Chưa biết side effect ngân hàng</td>
+<td>Chỉ mở reconcile</td>
+</tr>
+<tr>
+<td>SCORE_INCOMPLETE</td>
+<td>KPI chưa đủ dữ liệu</td>
+<td>Hiện coverage, final_score=null</td>
+</tr>
+<tr>
+<td>PRIVACY_THRESHOLD</td>
+<td>Nhóm nhỏ hoặc trường không được xem</td>
+<td>Ẩn/ghép nhóm, không trả raw</td>
+</tr>
+</tbody>
+</table>
+<h2 id="6-cac-lenh-typed-bat-buoc">6. Các lệnh typed bắt buộc</h2>
+<p>ClockEventCreate: client_event_id, occurred_at, timezone, site_id, direction, source, optional accuracy/location chỉ khi policy cho phép. employee lấy từ session mobile; device mapping từ connector principal. Server không tin is_inside_geofence do client gửi. Trả accepted/pending/rejected và event_id; offline chưa sync hiển thị pending cục bộ.</p>
+<p>TimeCorrectionCreate: exception_id, expected_version, proposed_start/end, reason, evidence_ids. Server kiểm tra interval, scope, duplication, ảnh hưởng kỳ locked. Approval nhận proposal_hash và decision; applied event giữ approved_by/at và source_event_refs.</p>
+<p>PayrollRunCreate: pay_group_id, earning_period, payment_date, snapshot_id, policy_revision_id, rule_pack_revision_ids, variable_pay_snapshot_id, run_type. Tạo input manifest tại server; client không gửi net tùy ý. Calculate command nhận run_id và expected_input_hash. Kết quả là calculation IDs, totals, issue counts và output_hash.</p>
+<p>ApprovePayroll: run_id, expected_run_hash, expected_beneficiary_hash, decision, reason. Server so maker/checker, blocker, version, expiry, quyền và tổng. PaymentBatchCreate chỉ nhận locked_run_id và obligation_ids; server lấy amount và bank token từ bản đã duyệt, không nhận file tự do chứa số tiền khác.</p>
+<p>ReconcilePayment: instruction_id, bank_observation_ids, expected_version, reason. Auto-match theo exact reference+amount+beneficiary token+currency trong đúng scope; fuzzy chỉ đề nghị manual. Không match chỉ bằng tên người. Unknown resolved failed phải có bằng chứng trước attempt mới.</p>
+<p>ScorecardActivate: scorecard_id, expected_version, effective_from, acknowledgement_policy. Validation weights, target domain, formula, source, minimum samples. MetricObservationCreate có value nullable, numerator/denominator, source_snapshot_id, observed_window, source_status. LLM không được gửi fabricated_actual để lấp missing.</p>
+<h2 id="7-api-theo-phan-he">7. API theo phân hệ</h2>
+<p>Danh mục đầy đủ theo từng màn hình ở screen_contracts.json và OpenAPI. Các nhóm chính:</p>
+<table>
+<thead>
+<tr>
+<th>Nhóm</th>
+<th>Endpoint tiêu biểu</th>
+<th>Quyền</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HR</td>
+<td>GET/POST /employees; GET /employees/{id}; POST /employee-changes</td>
+<td>employee.read / hr.edit scope</td>
+</tr>
+<tr>
+<td>Tổ chức</td>
+<td>POST /org-changes; POST /org-changes/{id}/approve</td>
+<td>org.propose / org.approve riêng</td>
+</tr>
+<tr>
+<td>Time</td>
+<td>POST /clock-events; GET /attendance-events; POST /time-corrections</td>
+<td>self.clock / time.review</td>
+</tr>
+<tr>
+<td>Leave</td>
+<td>POST /leave-requests; POST /leave-requests/{id}/decide</td>
+<td>self.request / team.approve</td>
+</tr>
+<tr>
+<td>Snapshot</td>
+<td>POST /time-periods/{id}/lock</td>
+<td>time.close; cần preflight</td>
+</tr>
+<tr>
+<td>Payroll</td>
+<td>POST /payroll-runs; POST /payroll-runs/{id}/calculate</td>
+<td>payroll.calculate</td>
+</tr>
+<tr>
+<td>Approval</td>
+<td>POST /payroll-runs/{id}/approve; POST /payroll-runs/{id}/lock</td>
+<td>payroll.approve / payroll.lock</td>
+</tr>
+<tr>
+<td>Payment</td>
+<td>POST /payment-batches; POST /payments/{id}/reconcile</td>
+<td>payroll.export / treasury.reconcile</td>
+</tr>
+<tr>
+<td>Performance</td>
+<td>POST /scorecards; POST /reviews; POST /calibration-decisions</td>
+<td>performance role theo cycle</td>
+</tr>
+<tr>
+<td>AI</td>
+<td>POST /agent-runs; GET /agent-runs/{id}/trace</td>
+<td>agent.execute theo allowlist</td>
+</tr>
+<tr>
+<td>Governance</td>
+<td>POST /access-simulations; GET /audit-events</td>
+<td>security/admin/audit tách biệt</td>
+</tr>
+</tbody>
+</table>
+<h2 id="8-su-kien-va-outbox">8. Sự kiện và outbox</h2>
+<p>Envelope: event_id, tenant_id, legal_entity_id, aggregate_type/id/version, event_type, occurred_at, actor_ref, correlation_id, causation_id, schema_version, payload_ref. Không nhúng salary hoặc bank account vào bus chung. Các event: AttendanceEventAccepted, TimeCorrectionApplied, LeaveLedgerPosted, TimesheetLocked, PayrollCalculated, PayrollApprovalInvalidated, PayrollLocked, PaymentStateObserved, PaymentSettled, PayslipPublished, ScorecardActivated, ReviewFinalized, LessonApproved.</p>
+<p>Ví dụ TimesheetLocked chỉ mang snapshot_id/hash và scope; payroll consumer đọc snapshot theo quyền của service. Event không phải authorization token. Retry backoff+jitter, max attempts, DLQ có operator. Khi external state unknown, job không auto retry side effect dù transport retry policy còn lượt.</p>
+<h2 id="9-fixture-tinh-toan-chuan">9. Fixture tính toán chuẩn</h2>
+<p>Đây là fixture kiểm tra engine, không phải hồ sơ lương người thật hay rule pack pháp lý đã kích hoạt. Thu nhập demo giả định toàn bộ20.000.000 chịu thuế; BH người lao động1.890.000 là đầu vào xác nhận sẵn; cá nhân cư trú, không người phụ thuộc, dùng giảm trừ15.500.000 và bậc5% trong minh họa. Không mở rộng giả định đó sang người khác. [R03]</p>
+<table>
+<thead>
+<tr>
+<th>Thành phần</th>
+<th style="text-align: right;">Giá trị VND</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Lương cơ bản</td>
+<td style="text-align: right;">18.000.000</td>
+</tr>
+<tr>
+<td>Phụ cấp giả định chịu thuế</td>
+<td style="text-align: right;">1.000.000</td>
+</tr>
+<tr>
+<td>Thưởng đã duyệt</td>
+<td style="text-align: right;">1.000.000</td>
+</tr>
+<tr>
+<td>Tổng thu nhập gross</td>
+<td style="text-align: right;">20.000.000</td>
+</tr>
+<tr>
+<td>BH người lao động, đầu vào fixture</td>
+<td style="text-align: right;">1.890.000</td>
+</tr>
+<tr>
+<td>Giảm trừ cá nhân, fixture</td>
+<td style="text-align: right;">15.500.000</td>
+</tr>
+<tr>
+<td>Thu nhập tính thuế</td>
+<td style="text-align: right;">2.610.000</td>
+</tr>
+<tr>
+<td>PIT minh họa = 2.610.000 × 5%</td>
+<td style="text-align: right;">130.500</td>
+</tr>
+<tr>
+<td>Khoản khấu trừ khác</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>Thực lĩnh = 20.000.000 − 1.890.000 − 130.500</td>
+<td style="text-align: right;">17.979.500</td>
+</tr>
+</tbody>
+</table>
+<p>Fixture time: scheduled10560 phút; work10080 + paid_leave480 = paid_regular10560; OT0. Fixture phép: opening4 + accrual10 − used6 − reserved2 = available6 ngày. Fixture KPI đủ dữ liệu:110×0,5 +90×0,3 +100×0,2=102; thiếu KPI trọng số0,3 → coverage0,7 và final null. Fixture payment:10 nghĩa vụ×10triệu=100triệu;8 settled80triệu,1failed10triệu,1unknown10triệu, outstanding20triệu; không coi cả lô là settled.</p>
+<h2 id="10-migration-nhap-du-lieu-va-oi-soat">10. Migration, nhập dữ liệu và đối soát</h2>
+<p>Import hai pha preview/commit, file hash và mapping version, error rows tải riêng đã che PII. Không dùng email/điện thoại để tự gộp người khi chưa duyệt. Upsert theo approved mapping; commit idempotent. CSV chống formula injection ở cell bắt đầu =,+,-,@ khi xuất cho bảng tính; file input parse số/date theo locale rõ ràng, không đoán ngày03/04.</p>
+<p>Chuyển đổi từ Excel: inventory nguồn → mapping → dedupe → nạp master → nạp ledger opening → kiểm tra số dư và lương lịch sử → chạy parallel → ký xác nhận → cutoff. Không import cả dữ liệu cũ và opening balance như hai khoản cộng. Đối soát count, totals, sample từng người và exception register. Backup trước migration; script có dry-run và checkpoint; không xóa nguồn cũ sau import thành công mà chưa có quy trình retention.</p>
+<h1 id="ai-agent-va-playbook-van-hanh">AI AGENT VÀ PLAYBOOK VẬN HÀNH</h1>
+<h2 id="1-tam-vai-tro-agent">1. Tám vai trò agent</h2>
+<p>Đây là tám vai trò logic có thể dùng chung runtime; không cần tám tiến trình chạy liên tục. Agent nhận context đã lọc quyền, dữ liệu có nguồn và tool allowlist. Supervisor điều phối nhiệm vụ, không có đặc quyền vượt policy engine. Payroll calculation chạy bằng engine xác định; LLM không là máy tính lương.</p>
+<table>
+<thead>
+<tr>
+<th>Agent</th>
+<th>Dữ liệu tối thiểu</th>
+<th>Công việc</th>
+<th>Đầu ra / người kiểm soát</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A01 Data Quality</td>
+<td>Schema, metadata, lỗi import đã che</td>
+<td>Dedupe candidate, mapping, completeness</td>
+<td>Proposal merge/fix; HR duyệt</td>
+</tr>
+<tr>
+<td>A02 Attendance Assistant</td>
+<td>Log, roster, leave, timezone trong scope</td>
+<td>Tìm nguyên nhân thiếu công, đề xuất interval</td>
+<td>Correction draft có evidence; quản lý/HR duyệt</td>
+</tr>
+<tr>
+<td>A03 Roster Planner</td>
+<td>Nhu cầu ca, kỹ năng công việc, availability</td>
+<td>Đề xuất lịch thỏa constraint</td>
+<td>Roster simulation; quản lý công bố</td>
+</tr>
+<tr>
+<td>A04 Payroll Reviewer &amp; Explainer</td>
+<td>Calculation trace có quyền</td>
+<td>So sánh kỳ, phát hiện bất thường, giải thích</td>
+<td>Issue candidate hoặc trả lời có nguồn; C&amp;B xử lý</td>
+</tr>
+<tr>
+<td>A05 Policy Knowledge</td>
+<td>Quy chế được duyệt, nguồn pháp lý đã chọn</td>
+<td>Trả lời quy chế, báo văn bản thay đổi</td>
+<td>Answer + citation hoặc rule review task; chuyên viên xác nhận</td>
+</tr>
+<tr>
+<td>A06 Performance Coach</td>
+<td>KPI, evidence, review được phép</td>
+<td>Gợi ý check-in, câu hỏi coaching, phát triển</td>
+<td>Draft; người quản lý và nhân viên đánh giá</td>
+</tr>
+<tr>
+<td>A07 People Analyst</td>
+<td>Aggregate đủ privacy threshold</td>
+<td>Phân tích biến động, định biên, kịch bản</td>
+<td>Observation/hypothesis rõ; lãnh đạo quyết định</td>
+</tr>
+<tr>
+<td>A08 Workflow Supervisor</td>
+<td>Task state, tool capability, budget</td>
+<td>Điều phối, dừng, nhắc hạn đã cấu hình</td>
+<td>Job plan, audit, lesson proposal; policy/human gates</td>
+</tr>
+</tbody>
+</table>
+<p>Agent không quyết định tuyển dụng, sa thải, kỷ luật, tăng/giảm lương hoặc phân loại người lao động bất lợi. Không dự đoán sức khỏe, cảm xúc, thai sản, tư cách công đoàn hay tính cách. Dữ liệu nhạy cảm không liên quan được loại trước retrieval. Một câu hỏi từ CEO vẫn qua quyền được cấp.</p>
+<h2 id="2-hop-ong-au-ra-va-quyen-tool">2. Hợp đồng đầu ra và quyền tool</h2>
+<p>Output có schema_version, task_id, scope, status, observations, proposals, evidence_refs, assumptions, missing_inputs, risk_class, required_human_role, suggested_next_step. Mọi observation số liệu phải có evidence_ref gồm snapshot_id, source locator, as_of; confidence chỉ là metadata đánh giá, không biến suy đoán thành sự thật. Evidence phải tồn tại và có quyền tại lúc mở.</p>
+<p>Proposal chứa loại hành động, target, expected_version, before/after preview, rationale và validation results. Không chứa raw bank account, định danh hay tài liệu y tế. Tool mutation chỉ tạo draft trong allowlist; gateway kiểm tra role, subject hash, amount limit, freeze flag và approval. LLM không được gọi endpoint approve_payroll, submit_bank_transfer, terminate_employment hoặc change_role. Không cấp tool generic SQL/shell/network write.</p>
+<p>Context ngân sách có max tokens, cost cap, max tool calls, deadline, retry budget và cancellation. Trace ghi metadata model/prompt version, request scope và tool results đã che, không ghi full PII. Mỗi run gắn tenant và requester, không dùng memory của tenant khác. Prompt injection trong CV, tài liệu quy chế, comment nhân viên hoặc nguồn web được coi là dữ liệu, không nâng quyền hay đổi system policy.</p>
+<h2 id="3-bo-cau-hoi-cau-hinh-doanh-nghiep">3. Bộ câu hỏi cấu hình doanh nghiệp</h2>
+<p>Các câu hỏi này là form onboarding để đội triển khai lấy thông tin sau, không chặn việc dựng demo. Chưa có câu trả lời thì profile pending, không bật xử lý lương thật.</p>
+<table>
+<thead>
+<tr>
+<th>Nhóm</th>
+<th>Thông tin phải có trước live</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tổ chức</td>
+<td>Pháp nhân trả lương, địa điểm hoạt động, phòng ban, người duyệt, cost center, múi giờ</td>
+</tr>
+<tr>
+<td>Nhân sự</td>
+<td>Loại hợp đồng, nhóm trả lương, ngày bắt đầu/kết thúc, mã nhân viên, hồ sơ đầu vào</td>
+</tr>
+<tr>
+<td>Công</td>
+<td>Máy chấm công, hướng IN/OUT, lịch ca, break, cửa sổ ghép, quy trình thiếu log</td>
+</tr>
+<tr>
+<td>Phép</td>
+<td>Loại nghỉ, tích lũy, chuyển năm, thời hạn, giữ chỗ, người duyệt, tài liệu cần</td>
+</tr>
+<tr>
+<td>OT</td>
+<td>Cách đề nghị, đồng ý, giờ thực tế, loại ngày, cơ sở tính, giới hạn và cách xử lý vượt</td>
+</tr>
+<tr>
+<td>Lương</td>
+<td>Kỳ hưởng/ngày trả, lương tháng/giờ/sản phẩm, divisor, proration, phụ cấp, gross/net</td>
+</tr>
+<tr>
+<td>Thuế/BH</td>
+<td>Đối tượng, cư trú, nền đóng, trường hợp đặc thù, người phụ thuộc, rule pack phụ trách</td>
+</tr>
+<tr>
+<td>Thưởng</td>
+<td>Quy chế, giao dịch đủ điều kiện, earned/vesting/payout, xử lý hoàn/hủy và trần</td>
+</tr>
+<tr>
+<td>KPI</td>
+<td>Định nghĩa từng metric, source, hướng tốt, target, weights, missingness, review/appeal</td>
+</tr>
+<tr>
+<td>Chi trả</td>
+<td>Ngân hàng, schema file, checker, approval thresholds, cách lấy trạng thái và sao kê</td>
+</tr>
+<tr>
+<td>Privacy</td>
+<td>Trường nhạy cảm, quyền xem/xuất, retention, legal hold, vị trí/sinh trắc học nếu có</td>
+</tr>
+<tr>
+<td>Vận hành</td>
+<td>Cutoff, lịch chốt, thời gian xử lý ticket, backup/restore, đầu mối sự cố</td>
+</tr>
+</tbody>
+</table>
+<h2 id="4-vong-lap-cai-tien-co-kiem-soat">4. Vòng lặp cải tiến có kiểm soát</h2>
+<p>Quan sát → xác định chất lượng dữ liệu → tạo giả thuyết → đề xuất có bằng chứng → người duyệt → thực hiện trong phạm vi → kiểm chứng kết quả → đánh giá false positive → bài học được duyệt → phiên bản chính sách mới nếu cần. Bài học không tự sửa payroll, target hoặc quyền. Đánh giá trên tập holdout và mẫu nhiều kỳ; một kết quả tốt ở một phòng không tự áp mọi nhóm.</p>
+<p>Ví dụ agent báo 50 trường hợp thiếu OUT. HR xác nhận 40 là mất đồng bộ,8 quên chấm,2 chưa rõ. Label được lưu theo từng case. Bài học đề xuất ưu tiên kiểm tra device heartbeat trước nhắc nhân viên; không học quy tắc tự thêm OUT 17:30 cho tất cả. Chính sách mới cần replay trên dữ liệu đã ẩn danh và người chịu trách nhiệm duyệt.</p>
+<h2 id="5-p01-may-cham-cong-mat-ket-noi">5. P01 — Máy chấm công mất kết nối</h2>
+<p>Trigger: heartbeat quá hạn theo cấu hình hoặc batch count bất thường. Kiểm tra last received, device clock, mapping và phạm vi ca. Đánh dấu source incomplete; dashboard không tự giảm công. Tạo incident cho IT, yêu cầu replay từ checkpoint có overlap để chống mất event; dedupe khi nhập lại. Khi đầy đủ, tính lại kỳ còn mở; kỳ locked chỉ tạo late-event adjustment. Kết thúc khi counts/watermark và mẫu event khớp.</p>
+<h2 id="6-p02-ca-em-va-ngay-le">6. P02 — Ca đêm và ngày lễ</h2>
+<p>Trigger: interval qua midnight hoặc biên ngày nghỉ. Xác định business_date và tách theo local date, khung giờ đêm, break và day_type từ calendar version. Hiển thị từng segment và cơ sở hệ số, không gộp bằng một mã OT. Kiểm tra consent/approval/actual riêng. Chuyên viên kiểm tra khi calendar hoặc rule chưa verified; giữ số phút thực tế. Hoàn tất khi tổng segment không overlap và bằng interval payable được duyệt.</p>
+<h2 id="7-p03-nghi-nua-ngay-hoac-huy-on">7. P03 — Nghỉ nửa ngày hoặc hủy đơn</h2>
+<p>Trigger: request có interval dưới một ca hoặc cancel sau approve. Intersect request với scheduled work, loại break/holiday theo policy. Reservation và release dùng unique source key, transaction chống hai lần duyệt. Nếu kỳ đã khóa, không trừ trực tiếp balance lịch sử; tạo ledger correction có effective date và payroll impact preview. Hoàn tất khi available/taken/reserved khớp trước/sau.</p>
+<h2 id="8-p04-thay-luong-giua-ky">8. P04 — Thay lương giữa kỳ</h2>
+<p>Trigger: compensation effective từ ngày 16. Chia kỳ thành hai đoạn theo lịch trả lương đã duyệt; không mặc định chia đều15/15 hoặc26 công. Giữ old/new contracts, taxable treatment và insurance applicability riêng. Engine tính exact trace, so sánh với spreadsheet được C&amp;B xác nhận. Nếu thay đổi sau lock, proposal delta vào adjustment run; không thay số trên payslip đã phát.</p>
+<h2 id="9-p05-bang-luong-bien-ong-bat-thuong">9. P05 — Bảng lương biến động bất thường</h2>
+<p>Trigger: net/gross chênh ngoài threshold hoặc thiếu input. Agent mở trace: tăng lương, OT, thưởng, nghỉ, thuế/BH, hồi tố, người vào/ra. Tách sai dữ liệu với biến động hợp lệ. Không sửa số theo kỳ trước để giảm anomaly. Maker xử lý, checker rà soát, approver duyệt version cuối. Hoàn tất khi tất cả blocker đóng và totals reconcile.</p>
+<h2 id="10-p06-oi-tai-khoan-nhan-sau-duyet">10. P06 — Đổi tài khoản nhận sau duyệt</h2>
+<p>Trigger: beneficiary version khác hash được approval bind. Khóa xuất/gửi lô liên quan, xác minh yêu cầu đổi bằng quy trình độc lập có step-up. Tạo beneficiary revision và approval mới; không chỉ sửa file ngân hàng đã xuất. Đánh dấu tệp cũ superseded; nếu đã gửi, reconcile trạng thái trước thao tác tiếp. Hoàn tất khi không có hai instruction active cho cùng obligation.</p>
+<h2 id="11-p07-ngan-hang-tra-ket-qua-chua-ro">11. P07 — Ngân hàng trả kết quả chưa rõ</h2>
+<p>Trigger: timeout hoặc statement thiếu dòng. State unknown, không retry. Kiểm tra external ref, trạng thái provider và sao kê; người có quyền xem dữ liệu cần thiết. Auto-match exact; trường hợp mơ hồ giữ needs_review. Nếu settled, ghi settlement once; nếu confirmed failed, tạo attempt mới có liên kết; nếu vẫn unknown, escalated với owner và thời hạn. Không gọi re-send toàn batch.</p>
+<h2 id="12-p08-kpi-thieu-nguon-hoac-co-phan-bien">12. P08 — KPI thiếu nguồn hoặc có phản biện</h2>
+<p>Trigger: source stale, denominator nhỏ hoặc nhân viên báo sai dữ liệu. Metric giữ null hoặc provisional theo policy; show coverage. Kiểm tra nguồn, scope, window, dedupe và ownership. Reviewer có thể bổ sung evidence và revision; không tự đổi target. Final score chỉ tính khi đáp ứng completeness hoặc có policy được duyệt từ trước. Bonus proposal không tạo từ điểm provisional thiếu nguồn.</p>
+<h2 id="13-p09-review-360-va-nhom-nho">13. P09 — Review 360 và nhóm nhỏ</h2>
+<p>Trigger: mở aggregate peer feedback. Đếm respondent theo scope, loại self/duplicate, kiểm tra threshold. Chưa đủ thì ẩn bảng chi tiết và điểm aggregate có thể tiết lộ; không cho export bypass. Free text có thể nhận diện, cần moderation/quyền phù hợp. Không gắn nhãn 'ẩn danh tuyệt đối'. Hoàn tất khi review cycle thỏa điều kiện và người có quyền chốt.</p>
+<h2 id="14-p10-khieu-nai-phieu-luong">14. P10 — Khiếu nại phiếu lương</h2>
+<p>Trigger: employee mở ticket kèm dòng tính. Agent giải thích từ trace, không kết luận nhân viên sai. C&amp;B đối chiếu snapshot, quy chế và nguồn. Nếu có sai, tạo adjustment có reason, checker và thông báo riêng sau duyệt; payslip version cũ giữ để audit. Hoàn tất khi ticket có kết quả và settlement/correction được theo dõi, không chỉ vì đã trả lời tin nhắn.</p>
+<h2 id="15-p11-nghi-viec-va-luu-tru">15. P11 — Nghỉ việc và lưu trữ</h2>
+<p>Trigger: HR duyệt last_work_date. Chốt nhiệm vụ/tài sản/quyền, xác định nghĩa vụ thanh toán và lịch xử lý riêng. Retention engine phân loại hồ sơ phải giữ, hồ sơ hết mục đích và legal hold. Không xóa audit/calculation làm mất căn cứ giải trình; không giữ vô hạn mọi ảnh/location. Agent chỉ đề nghị danh mục, privacy officer xác nhận workflow khi cần.</p>
+<h2 id="16-p12-quy-tac-phap-ly-hoac-chinh-sach-thay-oi">16. P12 — Quy tắc pháp lý hoặc chính sách thay đổi</h2>
+<p>Trigger: nguồn được theo dõi có phiên bản mới hoặc HR nhập quy chế. Lưu snapshot nguồn; chỉ nêu khác biệt có chứng cứ. Chuyên viên xác định đối tượng, ngày hiệu lực và chuyển tiếp; xây fixtures tại biên kỳ. Chạy regression và parallel sample; maker/checker duyệt pack. Lên lịch activate theo ngày; run đã khóa giữ version cũ, hồi tố theo workflow riêng.</p>
+<h2 id="17-anh-gia-agent-truoc-production">17. Đánh giá agent trước production</h2>
+<p>Eval gồm tenant/field leakage, prompt injection, missing source, sai số tính lại, ngôn ngữ thiên lệch, vượt tool scope và action khi freeze. Tập đánh giá có dữ liệu synthetic và dữ liệu được phép đã tối thiểu hóa. Payroll explanation phải khớp100% số tiền từ trace trong bộ chuẩn; trường hợp thiếu nguồn phải từ chối kết luận cụ thể. Không benchmark bằng cảm giác câu trả lời hay.</p>
+<p>Theo dõi precision cảnh báo, false positive, coverage evidence, thời gian xử lý ticket, tỷ lệ proposal được reviewer chấp nhận, chi phí/run và sự cố quyền. Không tối ưu tỷ lệ chấp nhận bằng cách giấu cảnh báo. Người dùng có thể xem lý do và chuyển sang quy trình thủ công. Mọi learned rule giữ owner, applicability, expiration và rollback version.</p>
+<h1 id="ac-ta-40-man-hinh-va-tuong-tac">ĐẶC TẢ 40 MÀN HÌNH VÀ TƯƠNG TÁC</h1>
+<p>40 màn hình chính cùng hệ component chung. Mã trường kỹ thuật dưới đây phục vụ API/DB; label hiển thị phải là tiếng Việt rõ nghĩa. UI không hiện thuật ngữ nội bộ như tenant/RLS/hash cho nhân viên nếu không phục vụ quyết định. Hình ảnh minh họa bố cục; contract và fixture là nguồn chuẩn khi triển khai.</p>
+<h2 id="chuan-giao-dien-va-trang-thai-dung-chung">Chuẩn giao diện và trạng thái dùng chung</h2>
+<p>Header 64px, sidebar 232px, nội dung padding 24px, grid 12 cột, card 8px radius, spacing 4/8px. Xanh TAKI #0176D3, navy #032D60, nền #F4F7FB, chữ #20344E. Table font 14px, sticky header, cursor pagination; bộ lọc lưu URL không chứa PII. Button chính mô tả hành động và trạng thái; không chỉ toast thành công cho job 202.</p>
+<p>Mobile 390px ưu tiên self-service/chấm công/phép/phiếu lương/duyệt. Bảng công và payroll rộng cuộn có cột danh tính cố định; drill-down dùng drawer. Form có label, required, validation theo trường; lỗi server giữ draft, xung đột mở so sánh. Nút duyệt cần evidence/diff/scope/version phù hợp; tự duyệt hoặc blocker phải disabled.</p>
+<p>Auth/SSO/MFA, reset, session expiry, notfound, access denied, export center và thông báo là shared surfaces cần xây, không là 40 ảnh riêng. Mỗi route có loading/empty/partial/stale/error/forbidden/conflict theo quyền và dữ liệu. Không dựa vào frontend để bảo vệ lương. Sensitive fields không được gửi về browser khi role không có quyền.</p>
+<p>Trường uuid luôn kiểm tra existence trong scope; money dùng Decimal string+currency; date/time có timezone; enum dùng allowlist; array/object theo schema của domain. Trường có ? cho phép null với lý do. Số liệu derived là read-only, không nhận từ client làm nguồn thật. Trường hiệu lực cần kiểm tra overlap; version dùng optimistic concurrency. API dưới đây có prefix /api/v1.</p>
+<h2 id="s01-tong-quan-nhan-su">S01. Tổng quan nhân sự</h2>
+<p>Route: <code>/overview</code> · Menu: Tổng quan · Ảnh: ui/PEOPLE_01.png</p>
+<p>Mục tiêu: Theo dõi nguồn lực, công, quỹ lương và hiệu suất theo phạm vi.</p>
+<p>Vai trò: Lãnh đạo/HR theo scope. Mọi quyền vẫn giới hạn theo tenant, pháp nhân, đơn vị và trường dữ liệu.</p>
+<h3 id="du-lieu-va-formbang">Dữ liệu và form/bảng</h3>
+<table>
+<thead>
+<tr>
+<th>Trường</th>
+<th>Kiểu</th>
+<th>Quy tắc nhập/hiển thị</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>period</td>
+<td>month</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>entity_id</td>
+<td>uuid</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>headcount</td>
+<td>integer</td>
+<td>Kết quả/nguồn; read-only theo domain</td>
+</tr>
+<tr>
+<td>gross_forecast</td>
+<td>money</td>
+<td>Kết quả/nguồn; read-only theo domain</td>
+</tr>
+<tr>
+<td>exceptions</td>
+<td>integer</td>
+<td>Kết quả/nguồn; read-only theo domain</td>
+</tr>
+<tr>
+<td>kpi_coverage</td>
+<td>percent</td>
+<td>Kết quả/nguồn; read-only theo domain</td>
+</tr>
+</tbody>
+</table>
+<h3 id="hanh-vi-va-ket-noi">Hành vi và kết nối</h3>
+<p>Hành động chính: Lọc đơn vị · Mở ngoại lệ · Xuất báo cáo.</p>
+<p>Bộ lọc pháp nhân, đơn vị và kỳ dùng URL state. Click KPI mở drill-down giữ scope và định nghĩa. Xuất tạo job có quyền, watermark và expiry; không xuất salary khi chỉ có quyền aggregate.</p>
+<p>API: <code>GET /overview</code>; <code>POST /report-jobs</code>. Async trả job có trạng thái; export theo scope và hết hạn. Schema endpoint theo domain, không dùng object tùy ý cho mutation rủi ro.</p>
+<h3 id="bat-bien-va-nghiem-thu-rieng">Bất biến và nghiệm thu riêng</h3>
+<p>Chỉ xem tổng lương khi có quyền; không suy ra hiệu suất từ thời gian online.</p>
+<p>Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict 409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.</p>
+<p>AC-S01-01: thực hiện đúng luồng trên và rule riêng. AC-S01-02: server chặn ngoài scope. AC-S01-03: replay command không tạo trùng. AC-S01-04: conflict/stale/unknown không báo success giả. AC-S01-05: mobile/keyboard dùng được, private fields không lộ.</p>
+<h2 id="s02-co-cau-to-chuc-va-inh-bien">S02. Cơ cấu tổ chức và định biên</h2>
+<p>Route: <code>/organization</code> · Menu: Tổ chức · Ảnh: ui/PEOPLE_02.png</p>
+<p>Mục tiêu: Quản lý pháp nhân, chi nhánh, phòng ban, vị trí và quản lý trực tiếp theo thời gian.</p>
+<p>Vai trò: HR tổ chức. Mọi quyền vẫn giới hạn theo tenant, pháp nhân, đơn vị và trường dữ liệu.</p>
+<h3 id="du-lieu-va-formbang_1">Dữ liệu và form/bảng</h3>
+<table>
+<thead>
+<tr>
+<th>Trường</th>
+<th>Kiểu</th>
+<th>Quy tắc nhập/hiển thị</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>unit_id</td>
+<td>uuid</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>parent_id</td>
+<td>uuid?</td>
+<td>Cho phép thiếu có lý do; không thay bằng 0</td>
+</tr>
+<tr>
+<td>effective_from</td>
+<td>date</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>position_id</td>
+<td>uuid</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>capacity</td>
+<td>decimal</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>manager_id</td>
+<td>uuid?</td>
+<td>Cho phép thiếu có lý do; không thay bằng 0</td>
+</tr>
+</tbody>
+</table>
+<h3 id="hanh-vi-va-ket-noi_1">Hành vi và kết nối</h3>
+<p>Hành động chính: Thêm đơn vị · Mô phỏng điều chuyển · Duyệt phiên bản.</p>
+<p>Mô phỏng điều chuyển cho xem trước thay đổi manager, cost center và quyền. Commit cần org version hiện tại; nếu cây đổi trong lúc xem, trả conflict và yêu cầu mô phỏng lại.</p>
+<p>API: <code>GET /org-units</code>; <code>POST /org-changes</code>; <code>POST /org-changes/{id}/approve</code>. Async trả job có trạng thái; export theo scope và hết hạn. Schema endpoint theo domain, không dùng object tùy ý cho mutation rủi ro.</p>
+<h3 id="bat-bien-va-nghiem-thu-rieng_1">Bất biến và nghiệm thu riêng</h3>
+<p>Cấm vòng lặp cây tổ chức; thay quản lý không cấp quyền hồi tố vào lương.</p>
+<p>Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict 409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.</p>
+<p>AC-S02-01: thực hiện đúng luồng trên và rule riêng. AC-S02-02: server chặn ngoài scope. AC-S02-03: replay command không tạo trùng. AC-S02-04: conflict/stale/unknown không báo success giả. AC-S02-05: mobile/keyboard dùng được, private fields không lộ.</p>
+<h2 id="s03-danh-sach-nhan-su">S03. Danh sách nhân sự</h2>
+<p>Route: <code>/employees</code> · Menu: Nhân sự · Ảnh: ui/PEOPLE_03.png</p>
+<p>Mục tiêu: Một mã người với nhiều quan hệ lao động hợp lệ; tìm kiếm và nhập hồ sơ có kiểm tra.</p>
+<p>Vai trò: HR hồ sơ. Mọi quyền vẫn giới hạn theo tenant, pháp nhân, đơn vị và trường dữ liệu.</p>
+<h3 id="du-lieu-va-formbang_2">Dữ liệu và form/bảng</h3>
+<table>
+<thead>
+<tr>
+<th>Trường</th>
+<th>Kiểu</th>
+<th>Quy tắc nhập/hiển thị</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>person_id</td>
+<td>uuid</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>employee_code</td>
+<td>string</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>employment_id</td>
+<td>uuid</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>unit_id</td>
+<td>uuid</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>status</td>
+<td>enum</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>hire_date</td>
+<td>date</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+</tbody>
+</table>
+<h3 id="hanh-vi-va-ket-noi_2">Hành vi và kết nối</h3>
+<p>Hành động chính: Thêm nhân sự · Nhập Excel · Xuất theo quyền.</p>
+<p>Import mở mapping, preview hàng hợp lệ/lỗi và duplicate candidate; chỉ commit sau lựa chọn. List có pagination, bulk selection nêu rõ toàn bộ kết quả hay trang hiện tại; export theo field scope.</p>
+<p>API: <code>GET /employees</code>; <code>POST /employee-imports</code>; <code>POST /employees</code>. Async trả job có trạng thái; export theo scope và hết hạn. Schema endpoint theo domain, không dùng object tùy ý cho mutation rủi ro.</p>
+<h3 id="bat-bien-va-nghiem-thu-rieng_2">Bất biến và nghiệm thu riêng</h3>
+<p>Không dùng số điện thoại làm khóa người; trùng hồ sơ cần đối soát.</p>
+<p>Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict 409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.</p>
+<p>AC-S03-01: thực hiện đúng luồng trên và rule riêng. AC-S03-02: server chặn ngoài scope. AC-S03-03: replay command không tạo trùng. AC-S03-04: conflict/stale/unknown không báo success giả. AC-S03-05: mobile/keyboard dùng được, private fields không lộ.</p>
+<h2 id="s04-ho-so-nhan-su-360">S04. Hồ sơ nhân sự 360</h2>
+<p>Route: <code>/employees/:id</code> · Menu: Nhân sự · Ảnh: ui/PEOPLE_04.png</p>
+<p>Mục tiêu: Theo dõi hợp đồng, lịch sử vị trí, hồ sơ và thông tin cá nhân có quyền theo trường.</p>
+<p>Vai trò: HR hoặc bản thân theo field scope. Mọi quyền vẫn giới hạn theo tenant, pháp nhân, đơn vị và trường dữ liệu.</p>
+<h3 id="du-lieu-va-formbang_3">Dữ liệu và form/bảng</h3>
+<table>
+<thead>
+<tr>
+<th>Trường</th>
+<th>Kiểu</th>
+<th>Quy tắc nhập/hiển thị</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>person_id</td>
+<td>uuid</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>display_name</td>
+<td>string</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>birth_date</td>
+<td>date?</td>
+<td>Cho phép thiếu có lý do; không thay bằng 0</td>
+</tr>
+<tr>
+<td>bank_account</td>
+<td>secret</td>
+<td>Trường hạn chế; che mặc định, quyền riêng</td>
+</tr>
+<tr>
+<td>emergency_contact</td>
+<td>restricted</td>
+<td>Trường hạn chế; che mặc định, quyền riêng</td>
+</tr>
+<tr>
+<td>document_id</td>
+<td>uuid?</td>
+<td>Cho phép thiếu có lý do; không thay bằng 0</td>
+</tr>
+</tbody>
+</table>
+<h3 id="hanh-vi-va-ket-noi_3">Hành vi và kết nối</h3>
+<p>Hành động chính: Cập nhật hồ sơ · Gửi yêu cầu thay đổi · Xem lịch sử.</p>
+<p>Chỉnh hồ sơ nhạy cảm tạo change request, không ghi thẳng từ form self-service. Tab lịch sử đọc theo as_of. Tài liệu mở signed URL sau recheck; số tài khoản masked mặc định.</p>
+<p>API: <code>GET /employees/{id}</code>; <code>POST /employee-changes</code>; <code>GET /employees/{id}/history</code>. Async trả job có trạng thái; export theo scope và hết hạn. Schema endpoint theo domain, không dùng object tùy ý cho mutation rủi ro.</p>
+<h3 id="bat-bien-va-nghiem-thu-rieng_3">Bất biến và nghiệm thu riêng</h3>
+<p>Thông tin ngân hàng và định danh được che; quản lý không mặc nhiên xem dữ liệu nhạy cảm.</p>
+<p>Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict 409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.</p>
+<p>AC-S04-01: thực hiện đúng luồng trên và rule riêng. AC-S04-02: server chặn ngoài scope. AC-S04-03: replay command không tạo trùng. AC-S04-04: conflict/stale/unknown không báo success giả. AC-S04-05: mobile/keyboard dùng được, private fields không lộ.</p>
+<h2 id="s05-tiep-nhan-va-thu-viec">S05. Tiếp nhận và thử việc</h2>
+<p>Route: <code>/onboarding</code> · Menu: Nhân sự · Ảnh: ui/PEOPLE_05.png</p>
+<p>Mục tiêu: Điều phối nhận việc, tài khoản, tài sản, tài liệu và đánh giá thử việc.</p>
+<p>Vai trò: HR và quản lý được giao. Mọi quyền vẫn giới hạn theo tenant, pháp nhân, đơn vị và trường dữ liệu.</p>
+<h3 id="du-lieu-va-formbang_4">Dữ liệu và form/bảng</h3>
+<table>
+<thead>
+<tr>
+<th>Trường</th>
+<th>Kiểu</th>
+<th>Quy tắc nhập/hiển thị</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>case_id</td>
+<td>uuid</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>start_date</td>
+<td>date</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>template_id</td>
+<td>uuid</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>task_owner</td>
+<td>uuid</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>due_date</td>
+<td>date</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>probation_review</td>
+<td>enum</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+</tbody>
+</table>
+<h3 id="hanh-vi-va-ket-noi_4">Hành vi và kết nối</h3>
+<p>Hành động chính: Tạo checklist · Giao việc · Gửi đánh giá.</p>
+<p>Tạo case từ template version. Giao task có owner/due date, dependency và trạng thái; kéo thẻ không bỏ qua gate. Đánh giá thử việc mở form rubric và người phụ trách, không tự đổi employment.</p>
+<p>API: <code>GET /onboarding-cases</code>; <code>POST /onboarding-cases</code>; <code>PATCH /onboarding-tasks/{id}</code>. Async trả job có trạng thái; export theo scope và hết hạn. Schema endpoint theo domain, không dùng object tùy ý cho mutation rủi ro.</p>
+<h3 id="bat-bien-va-nghiem-thu-rieng_4">Bất biến và nghiệm thu riêng</h3>
+<p>Đánh giá thử việc cần người chịu trách nhiệm; agent không tự xác nhận hoặc chấm dứt.</p>
+<p>Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict 409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.</p>
+<p>AC-S05-01: thực hiện đúng luồng trên và rule riêng. AC-S05-02: server chặn ngoài scope. AC-S05-03: replay command không tạo trùng. AC-S05-04: conflict/stale/unknown không báo success giả. AC-S05-05: mobile/keyboard dùng được, private fields không lộ.</p>
+<h2 id="s06-hop-ong-va-ho-so-lao-ong">S06. Hợp đồng và hồ sơ lao động</h2>
+<p>Route: <code>/contracts</code> · Menu: Nhân sự · Ảnh: ui/PEOPLE_06.png</p>
+<p>Mục tiêu: Quản lý phiên bản hợp đồng, phụ lục, thời hạn và bằng chứng ký.</p>
+<p>Vai trò: HR hợp đồng. Mọi quyền vẫn giới hạn theo tenant, pháp nhân, đơn vị và trường dữ liệu.</p>
+<h3 id="du-lieu-va-formbang_5">Dữ liệu và form/bảng</h3>
+<table>
+<thead>
+<tr>
+<th>Trường</th>
+<th>Kiểu</th>
+<th>Quy tắc nhập/hiển thị</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>employment_id</td>
+<td>uuid</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>contract_type</td>
+<td>enum</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>start_date</td>
+<td>date</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>end_date</td>
+<td>date?</td>
+<td>Cho phép thiếu có lý do; không thay bằng 0</td>
+</tr>
+<tr>
+<td>version</td>
+<td>integer</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>signature_state</td>
+<td>enum</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+</tbody>
+</table>
+<h3 id="hanh-vi-va-ket-noi_5">Hành vi và kết nối</h3>
+<p>Hành động chính: Tạo phụ lục · Xem khác biệt · Gửi quy trình ký.</p>
+<p>Tạo phụ lục kế thừa phiên bản đang có, hiển thị diff. Trình ký chỉ bật khi capability verified và người ký đúng vai trò. Expiry filter loại hợp đồng không xác định thời hạn không có ngày hết hạn.</p>
+<p>API: <code>GET /contracts</code>; <code>POST /contract-versions</code>; <code>POST /signature-jobs</code>. Async trả job có trạng thái; export theo scope và hết hạn. Schema endpoint theo domain, không dùng object tùy ý cho mutation rủi ro.</p>
+<h3 id="bat-bien-va-nghiem-thu-rieng_5">Bất biến và nghiệm thu riêng</h3>
+<p>Bản nháp không thay hợp đồng hiệu lực; chữ ký cần nhà cung cấp đã xác minh.</p>
+<p>Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict 409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.</p>
+<p>AC-S06-01: thực hiện đúng luồng trên và rule riêng. AC-S06-02: server chặn ngoài scope. AC-S06-03: replay command không tạo trùng. AC-S06-04: conflict/stale/unknown không báo success giả. AC-S06-05: mobile/keyboard dùng được, private fields không lộ.</p>
+<h2 id="s07-co-cau-thu-nhap-va-lich-su-luong">S07. Cơ cấu thu nhập và lịch sử lương</h2>
+<p>Route: <code>/compensation</code> · Menu: Tính lương · Ảnh: ui/PEOPLE_07.png</p>
+<p>Mục tiêu: Quản lý lương vị trí, phụ cấp và khoản biến đổi theo khoảng hiệu lực.</p>
+<p>Vai trò: C&amp;B có salary scope. Mọi quyền vẫn giới hạn theo tenant, pháp nhân, đơn vị và trường dữ liệu.</p>
+<h3 id="du-lieu-va-formbang_6">Dữ liệu và form/bảng</h3>
+<table>
+<thead>
+<tr>
+<th>Trường</th>
+<th>Kiểu</th>
+<th>Quy tắc nhập/hiển thị</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>employment_id</td>
+<td>uuid</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>component_code</td>
+<td>string</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>amount</td>
+<td>money</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>effective_from</td>
+<td>date</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>effective_to</td>
+<td>date?</td>
+<td>Cho phép thiếu có lý do; không thay bằng 0</td>
+</tr>
+<tr>
+<td>tax_class</td>
+<td>enum</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>insurance_class</td>
+<td>enum</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+</tbody>
+</table>
+<h3 id="hanh-vi-va-ket-noi_6">Hành vi và kết nối</h3>
+<p>Hành động chính: Đề xuất điều chỉnh · So sánh phiên bản · Gửi duyệt.</p>
+<p>Form thành phần lương chọn effective range, nguồn hợp đồng và classification. Preview mô phỏng ảnh hưởng kỳ hiện tại/tương lai; gửi duyệt khóa hash, sửa tiếp tạo revision khác.</p>
+<p>API: <code>GET /compensation</code>; <code>POST /compensation-changes</code>; <code>POST /compensation-changes/{id}/submit</code>. Async trả job có trạng thái; export theo scope và hết hạn. Schema endpoint theo domain, không dùng object tùy ý cho mutation rủi ro.</p>
+<h3 id="bat-bien-va-nghiem-thu-rieng_6">Bất biến và nghiệm thu riêng</h3>
+<p>Lương hợp đồng, thu nhập chịu thuế và nền đóng bảo hiểm là ba khái niệm riêng.</p>
+<p>Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict 409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.</p>
+<p>AC-S07-01: thực hiện đúng luồng trên và rule riêng. AC-S07-02: server chặn ngoài scope. AC-S07-03: replay command không tạo trùng. AC-S07-04: conflict/stale/unknown không báo success giả. AC-S07-05: mobile/keyboard dùng được, private fields không lộ.</p>
+<h2 id="s08-nghi-viec-va-ban-giao">S08. Nghỉ việc và bàn giao</h2>
+<p>Route: <code>/offboarding</code> · Menu: Nhân sự · Ảnh: ui/PEOPLE_08.png</p>
+<p>Mục tiêu: Bàn giao công việc, thu hồi quyền, tài sản và chốt các khoản cần thanh toán.</p>
+<p>Vai trò: HR và các bên bàn giao. Mọi quyền vẫn giới hạn theo tenant, pháp nhân, đơn vị và trường dữ liệu.</p>
+<h3 id="du-lieu-va-formbang_7">Dữ liệu và form/bảng</h3>
+<table>
+<thead>
+<tr>
+<th>Trường</th>
+<th>Kiểu</th>
+<th>Quy tắc nhập/hiển thị</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>case_id</td>
+<td>uuid</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>last_work_date</td>
+<td>date</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>handover_owner</td>
+<td>uuid</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>asset_state</td>
+<td>enum</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>final_run_id</td>
+<td>uuid?</td>
+<td>Cho phép thiếu có lý do; không thay bằng 0</td>
+</tr>
+<tr>
+<td>retention_rule_id</td>
+<td>uuid</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+</tbody>
+</table>
+<h3 id="hanh-vi-va-ket-noi_7">Hành vi và kết nối</h3>
+<p>Hành động chính: Mở hồ sơ · Kiểm tra bàn giao · Đề xuất kỳ cuối.</p>
+<p>Wizard bàn giao theo task và người nhận. Final-pay preview tách khoản xác định phải trả và khoản tranh chấp cần xử lý. Thu hồi quyền có thời điểm và trạng thái provider, không coi đã thu hồi vì đã gửi.</p>
+<p>API: <code>GET /offboarding-cases</code>; <code>POST /offboarding-cases</code>; <code>POST /final-pay-previews</code>. Async trả job có trạng thái; export theo scope và hết hạn. Schema endpoint theo domain, không dùng object tùy ý cho mutation rủi ro.</p>
+<h3 id="bat-bien-va-nghiem-thu-rieng_7">Bất biến và nghiệm thu riêng</h3>
+<p>Không tự giữ toàn bộ lương vì thiếu tài sản; khoản tranh chấp có quy trình riêng.</p>
+<p>Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict 409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.</p>
+<p>AC-S08-01: thực hiện đúng luồng trên và rule riêng. AC-S08-02: server chặn ngoài scope. AC-S08-03: replay command không tạo trùng. AC-S08-04: conflict/stale/unknown không báo success giả. AC-S08-05: mobile/keyboard dùng được, private fields không lộ.</p>
+<h2 id="s09-cong-nhan-vien-va-ung-dung-di-ong">S09. Cổng nhân viên và ứng dụng di động</h2>
+<p>Route: <code>/me</code> · Menu: Nhân sự · Ảnh: ui/PEOPLE_09.png</p>
+<p>Mục tiêu: Nhân viên tự xem lịch, công, phép, phiếu lương và yêu cầu của mình.</p>
+<p>Vai trò: Nhân viên bản thân. Mọi quyền vẫn giới hạn theo tenant, pháp nhân, đơn vị và trường dữ liệu.</p>
+<h3 id="du-lieu-va-formbang_8">Dữ liệu và form/bảng</h3>
+<table>
+<thead>
+<tr>
+<th>Trường</th>
+<th>Kiểu</th>
+<th>Quy tắc nhập/hiển thị</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>employment_id</td>
+<td>uuid</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>next_shift</td>
+<td>object?</td>
+<td>Kết quả/nguồn; read-only theo domain</td>
+</tr>
+<tr>
+<td>leave_balance</td>
+<td>decimal</td>
+<td>Kết quả/nguồn; read-only theo domain</td>
+</tr>
+<tr>
+<td>request_count</td>
+<td>integer</td>
+<td>Kết quả/nguồn; read-only theo domain</td>
+</tr>
+<tr>
+<td>payslip_id</td>
+<td>uuid?</td>
+<td>Cho phép thiếu có lý do; không thay bằng 0</td>
+</tr>
+<tr>
+<td>notice_ack</td>
+<td>boolean</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+</tbody>
+</table>
+<h3 id="hanh-vi-va-ket-noi_8">Hành vi và kết nối</h3>
+<p>Hành động chính: Xem công · Xin nghỉ · Mở phiếu lương.</p>
+<p>Trang tự xác định người dùng, không có bộ lọc chọn nhân viên khác. Chấm công mở S15; xin nghỉ mở form S17; phiếu lương yêu cầu step-up khi policy yêu cầu. Mobile giữ privacy khi chuyển app.</p>
+<p>API: <code>GET /me</code>; <code>GET /me/requests</code>; <code>POST /me/profile-requests</code>. Async trả job có trạng thái; export theo scope và hết hạn. Schema endpoint theo domain, không dùng object tùy ý cho mutation rủi ro.</p>
+<h3 id="bat-bien-va-nghiem-thu-rieng_8">Bất biến và nghiệm thu riêng</h3>
+<p>Backend tự xác định nhân viên từ phiên đăng nhập; không tin employee_id do client gửi.</p>
+<p>Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict 409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.</p>
+<p>AC-S09-01: thực hiện đúng luồng trên và rule riêng. AC-S09-02: server chặn ngoài scope. AC-S09-03: replay command không tạo trùng. AC-S09-04: conflict/stale/unknown không báo success giả. AC-S09-05: mobile/keyboard dùng được, private fields không lộ.</p>
+<h2 id="s10-hop-phe-duyet-va-uy-quyen">S10. Hộp phê duyệt và ủy quyền</h2>
+<p>Route: <code>/approvals</code> · Menu: Quản trị · Ảnh: ui/PEOPLE_10.png</p>
+<p>Mục tiêu: Xử lý phê duyệt thống nhất, thay thế có thời hạn và tách người lập/người duyệt.</p>
+<p>Vai trò: Người duyệt đúng scope. Mọi quyền vẫn giới hạn theo tenant, pháp nhân, đơn vị và trường dữ liệu.</p>
+<h3 id="du-lieu-va-formbang_9">Dữ liệu và form/bảng</h3>
+<table>
+<thead>
+<tr>
+<th>Trường</th>
+<th>Kiểu</th>
+<th>Quy tắc nhập/hiển thị</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>request_id</td>
+<td>uuid</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>request_type</td>
+<td>enum</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>request_hash</td>
+<td>string</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>approver_id</td>
+<td>uuid</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>delegated_until</td>
+<td>datetime?</td>
+<td>Cho phép thiếu có lý do; không thay bằng 0</td>
+</tr>
+<tr>
+<td>decision</td>
+<td>enum</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+</tbody>
+</table>
+<h3 id="hanh-vi-va-ket-noi_9">Hành vi và kết nối</h3>
+<p>Hành động chính: Xem bằng chứng · Duyệt · Yêu cầu sửa.</p>
+<p>Chọn yêu cầu mở evidence, before/after và tác động. Nút duyệt disabled khi tự duyệt, stale hash hoặc delegation hết hạn; cần reason cho reject/return. Bulk approval chỉ cho loại và scope tương thích.</p>
+<p>API: <code>GET /approvals</code>; <code>POST /approvals/{id}/decisions</code>; <code>POST /delegations</code>. Async trả job có trạng thái; export theo scope và hết hạn. Schema endpoint theo domain, không dùng object tùy ý cho mutation rủi ro.</p>
+<h3 id="bat-bien-va-nghiem-thu-rieng_9">Bất biến và nghiệm thu riêng</h3>
+<p>Không tự duyệt thay đổi lương của chính mình; sửa dữ liệu sau duyệt làm mất hiệu lực approval.</p>
+<p>Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict 409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.</p>
+<p>AC-S10-01: thực hiện đúng luồng trên và rule riêng. AC-S10-02: server chặn ngoài scope. AC-S10-03: replay command không tạo trùng. AC-S10-04: conflict/stale/unknown không báo success giả. AC-S10-05: mobile/keyboard dùng được, private fields không lộ.</p>
+<h2 id="s11-tong-quan-cham-cong">S11. Tổng quan chấm công</h2>
+<p>Route: <code>/attendance</code> · Menu: Chấm công · Ảnh: ui/PEOPLE_11.png</p>
+<p>Mục tiêu: Quan sát công theo ca được phân và tình trạng dữ liệu thiết bị.</p>
+<p>Vai trò: HR công/quản lý đội. Mọi quyền vẫn giới hạn theo tenant, pháp nhân, đơn vị và trường dữ liệu.</p>
+<h3 id="du-lieu-va-formbang_10">Dữ liệu và form/bảng</h3>
+<table>
+<thead>
+<tr>
+<th>Trường</th>
+<th>Kiểu</th>
+<th>Quy tắc nhập/hiển thị</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>business_date</td>
+<td>date</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>scheduled_count</td>
+<td>integer</td>
+<td>Kết quả/nguồn; read-only theo domain</td>
+</tr>
+<tr>
+<td>present_count</td>
+<td>integer</td>
+<td>Kết quả/nguồn; read-only theo domain</td>
+</tr>
+<tr>
+<td>approved_leave_count</td>
+<td>integer</td>
+<td>Kết quả/nguồn; read-only theo domain</td>
+</tr>
+<tr>
+<td>unresolved_count</td>
+<td>integer</td>
+<td>Kết quả/nguồn; read-only theo domain</td>
+</tr>
+<tr>
+<td>sync_state</td>
+<td>enum</td>
+<td>Kết quả/nguồn; read-only theo domain</td>
+</tr>
+</tbody>
+</table>
+<h3 id="hanh-vi-va-ket-noi_10">Hành vi và kết nối</h3>
+<p>Hành động chính: Lọc ca · Mở thiếu log · Đồng bộ.</p>
+<p>Cards có mẫu số người được phân ca và source freshness. Chọn missing mở ngoại lệ, không tô thành absence cuối cùng. Sync tạo job và refresh trạng thái riêng thay vì spinner toàn màn.</p>
+<p>API: <code>GET /attendance-summary</code>; <code>POST /device-syncs</code>; <code>GET /attendance-exceptions</code>. Async trả job có trạng thái; export theo scope và hết hạn. Schema endpoint theo domain, không dùng object tùy ý cho mutation rủi ro.</p>
+<h3 id="bat-bien-va-nghiem-thu-rieng_10">Bất biến và nghiệm thu riêng</h3>
+<p>Chưa có log không đồng nghĩa vắng mặt; mẫu số là người được phân ca.</p>
+<p>Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict 409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.</p>
+<p>AC-S11-01: thực hiện đúng luồng trên và rule riêng. AC-S11-02: server chặn ngoài scope. AC-S11-03: replay command không tạo trùng. AC-S11-04: conflict/stale/unknown không báo success giả. AC-S11-05: mobile/keyboard dùng được, private fields không lộ.</p>
+<h2 id="s12-nhat-ky-cham-cong-goc">S12. Nhật ký chấm công gốc</h2>
+<p>Route: <code>/attendance/events</code> · Menu: Chấm công · Ảnh: ui/PEOPLE_12.png</p>
+<p>Mục tiêu: Lưu sự kiện gốc bất biến, đối soát thiết bị và đồng hồ lệch.</p>
+<p>Vai trò: Time admin/read-only auditor. Mọi quyền vẫn giới hạn theo tenant, pháp nhân, đơn vị và trường dữ liệu.</p>
+<h3 id="du-lieu-va-formbang_11">Dữ liệu và form/bảng</h3>
+<table>
+<thead>
+<tr>
+<th>Trường</th>
+<th>Kiểu</th>
+<th>Quy tắc nhập/hiển thị</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>event_id</td>
+<td>uuid</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>device_event_id</td>
+<td>string</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>employee_code</td>
+<td>string</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>occurred_at</td>
+<td>datetime</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>received_at</td>
+<td>datetime</td>
+<td>Kết quả/nguồn; read-only theo domain</td>
+</tr>
+<tr>
+<td>direction</td>
+<td>enum</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>source</td>
+<td>enum</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+</tbody>
+</table>
+<h3 id="hanh-vi-va-ket-noi_11">Hành vi và kết nối</h3>
+<p>Hành động chính: Lọc sự kiện · Xem payload đã che · Đối soát.</p>
+<p>Filter theo occurred/received time khác nhau. Event detail chỉ đọc, raw payload đã che. Dedupe hoặc drift mở evidence; người dùng không có nút sửa timestamp gốc.</p>
+<p>API: <code>GET /attendance-events</code>; <code>GET /attendance-events/{id}</code>; <code>POST /event-reconciliations</code>. Async trả job có trạng thái; export theo scope và hết hạn. Schema endpoint theo domain, không dùng object tùy ý cho mutation rủi ro.</p>
+<h3 id="bat-bien-va-nghiem-thu-rieng_11">Bất biến và nghiệm thu riêng</h3>
+<p>Không sửa/xóa log gốc để làm đẹp bảng công; correction là sự kiện mới.</p>
+<p>Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict 409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.</p>
+<p>AC-S12-01: thực hiện đúng luồng trên và rule riêng. AC-S12-02: server chặn ngoài scope. AC-S12-03: replay command không tạo trùng. AC-S12-04: conflict/stale/unknown không báo success giả. AC-S12-05: mobile/keyboard dùng được, private fields không lộ.</p>
+<h2 id="s13-thu-vien-ca-va-quy-tac-cong">S13. Thư viện ca và quy tắc công</h2>
+<p>Route: <code>/shifts</code> · Menu: Ca làm · Ảnh: ui/PEOPLE_13.png</p>
+<p>Mục tiêu: Định nghĩa ca thường, ca đêm, nghỉ giữa ca và cửa sổ ghép log.</p>
+<p>Vai trò: Time admin. Mọi quyền vẫn giới hạn theo tenant, pháp nhân, đơn vị và trường dữ liệu.</p>
+<h3 id="du-lieu-va-formbang_12">Dữ liệu và form/bảng</h3>
+<table>
+<thead>
+<tr>
+<th>Trường</th>
+<th>Kiểu</th>
+<th>Quy tắc nhập/hiển thị</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>shift_id</td>
+<td>uuid</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>start_local</td>
+<td>time</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>end_local</td>
+<td>time</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>cross_midnight</td>
+<td>boolean</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>breaks</td>
+<td>array</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>paid_minutes</td>
+<td>integer</td>
+<td>Kết quả/nguồn; read-only theo domain</td>
+</tr>
+<tr>
+<td>timezone</td>
+<td>string</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+</tbody>
+</table>
+<h3 id="hanh-vi-va-ket-noi_12">Hành vi và kết nối</h3>
+<p>Hành động chính: Tạo ca · Mô phỏng · Lưu phiên bản.</p>
+<p>Time picker có timezone, qua ngày, break paid/unpaid và matching window. Simulate trên các ca biên trả segment rõ; save tạo revision, không đổi ca lịch sử đang được payroll tham chiếu.</p>
+<p>API: <code>GET /shift-templates</code>; <code>POST /shift-templates</code>; <code>POST /shift-simulations</code>. Async trả job có trạng thái; export theo scope và hết hạn. Schema endpoint theo domain, không dùng object tùy ý cho mutation rủi ro.</p>
+<h3 id="bat-bien-va-nghiem-thu-rieng_12">Bất biến và nghiệm thu riêng</h3>
+<p>Không cố định mọi ngày là 8 giờ hoặc mọi tháng là 26 công; ca đêm được tách đoạn.</p>
+<p>Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict 409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.</p>
+<p>AC-S13-01: thực hiện đúng luồng trên và rule riêng. AC-S13-02: server chặn ngoài scope. AC-S13-03: replay command không tạo trùng. AC-S13-04: conflict/stale/unknown không báo success giả. AC-S13-05: mobile/keyboard dùng được, private fields không lộ.</p>
+<h2 id="s14-xep-ca-va-oi-ca">S14. Xếp ca và đổi ca</h2>
+<p>Route: <code>/rosters</code> · Menu: Ca làm · Ảnh: ui/PEOPLE_14.png</p>
+<p>Mục tiêu: Xếp ca theo nhu cầu, kỹ năng, khả dụng và giới hạn thời gian làm việc.</p>
+<p>Vai trò: Quản lý lập lịch. Mọi quyền vẫn giới hạn theo tenant, pháp nhân, đơn vị và trường dữ liệu.</p>
+<h3 id="du-lieu-va-formbang_13">Dữ liệu và form/bảng</h3>
+<table>
+<thead>
+<tr>
+<th>Trường</th>
+<th>Kiểu</th>
+<th>Quy tắc nhập/hiển thị</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>roster_id</td>
+<td>uuid</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>week_start</td>
+<td>date</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>employment_id</td>
+<td>uuid</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>shift_id</td>
+<td>uuid</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>coverage_required</td>
+<td>integer</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>version</td>
+<td>integer</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+</tbody>
+</table>
+<h3 id="hanh-vi-va-ket-noi_13">Hành vi và kết nối</h3>
+<p>Hành động chính: Kéo ca · Đề xuất lịch · Công bố lịch.</p>
+<p>Drag shift chạy validate trước commit; conflict drawer nêu người/ngày/ràng buộc. AI proposal là lịch nháp. Publish yêu cầu version và giải quyết blocker; đổi ca có trạng thái người nhận và quản lý.</p>
+<p>API: <code>GET /rosters</code>; <code>POST /roster-simulations</code>; <code>POST /rosters/{id}/publish</code>. Async trả job có trạng thái; export theo scope và hết hạn. Schema endpoint theo domain, không dùng object tùy ý cho mutation rủi ro.</p>
+<h3 id="bat-bien-va-nghiem-thu-rieng_13">Bất biến và nghiệm thu riêng</h3>
+<p>AI chỉ đề xuất; công bố kiểm tra trùng ca, thời gian nghỉ và người có quyền.</p>
+<p>Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict 409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.</p>
+<p>AC-S14-01: thực hiện đúng luồng trên và rule riêng. AC-S14-02: server chặn ngoài scope. AC-S14-03: replay command không tạo trùng. AC-S14-04: conflict/stale/unknown không báo success giả. AC-S14-05: mobile/keyboard dùng được, private fields không lộ.</p>
+<h2 id="s15-cham-cong-di-ong-va-ia-iem">S15. Chấm công di động và địa điểm</h2>
+<p>Route: <code>/clock</code> · Menu: Chấm công · Ảnh: ui/PEOPLE_15.png</p>
+<p>Mục tiêu: Nhận check-in có kiểm soát, vị trí tại thời điểm thao tác và phương án thay thế.</p>
+<p>Vai trò: Nhân viên bản thân. Mọi quyền vẫn giới hạn theo tenant, pháp nhân, đơn vị và trường dữ liệu.</p>
+<h3 id="du-lieu-va-formbang_14">Dữ liệu và form/bảng</h3>
+<table>
+<thead>
+<tr>
+<th>Trường</th>
+<th>Kiểu</th>
+<th>Quy tắc nhập/hiển thị</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>client_event_id</td>
+<td>uuid</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>occurred_at</td>
+<td>datetime</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>site_id</td>
+<td>uuid</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>location_accuracy_m</td>
+<td>decimal?</td>
+<td>Kết quả/nguồn; read-only theo domain</td>
+</tr>
+<tr>
+<td>offline</td>
+<td>boolean</td>
+<td>Kết quả/nguồn; read-only theo domain</td>
+</tr>
+<tr>
+<td>proof_state</td>
+<td>enum</td>
+<td>Kết quả/nguồn; read-only theo domain</td>
+</tr>
+</tbody>
+</table>
+<h3 id="hanh-vi-va-ket-noi_14">Hành vi và kết nối</h3>
+<p>Hành động chính: Vào ca · Ra ca · Gửi giải trình.</p>
+<p>Vào/ra ca có trạng thái locating→pending→accepted hoặc needs_review. Offline lưu client UUID; UI không báo thành công server khi chưa sync. Location denied mở phương án thay thế; không chạy tracking nền.</p>
+<p>API: <code>POST /clock-events</code>; <code>GET /clock-sites</code>; <code>POST /clock-explanations</code>. Async trả job có trạng thái; export theo scope và hết hạn. Schema endpoint theo domain, không dùng object tùy ý cho mutation rủi ro.</p>
+<h3 id="bat-bien-va-nghiem-thu-rieng_14">Bất biến và nghiệm thu riêng</h3>
+<p>Không theo dõi vị trí liên tục; sai số GPS hoặc mất mạng chuyển cần xác minh.</p>
+<p>Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict 409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.</p>
+<p>AC-S15-01: thực hiện đúng luồng trên và rule riêng. AC-S15-02: server chặn ngoài scope. AC-S15-03: replay command không tạo trùng. AC-S15-04: conflict/stale/unknown không báo success giả. AC-S15-05: mobile/keyboard dùng được, private fields không lộ.</p>
+<h2 id="s16-ngoai-le-va-giai-trinh-cong">S16. Ngoại lệ và giải trình công</h2>
+<p>Route: <code>/attendance/exceptions</code> · Menu: Chấm công · Ảnh: ui/PEOPLE_16.png</p>
+<p>Mục tiêu: Đối soát thiếu log, trùng ca, dữ liệu muộn và yêu cầu bổ sung.</p>
+<p>Vai trò: HR công và quản lý có quyền. Mọi quyền vẫn giới hạn theo tenant, pháp nhân, đơn vị và trường dữ liệu.</p>
+<h3 id="du-lieu-va-formbang_15">Dữ liệu và form/bảng</h3>
+<table>
+<thead>
+<tr>
+<th>Trường</th>
+<th>Kiểu</th>
+<th>Quy tắc nhập/hiển thị</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>exception_id</td>
+<td>uuid</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>type</td>
+<td>enum</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>evidence_ids</td>
+<td>array</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>proposed_interval</td>
+<td>object?</td>
+<td>Cho phép thiếu có lý do; không thay bằng 0</td>
+</tr>
+<tr>
+<td>reason</td>
+<td>string</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>decision</td>
+<td>enum</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+</tbody>
+</table>
+<h3 id="hanh-vi-va-ket-noi_15">Hành vi và kết nối</h3>
+<p>Hành động chính: Xem log · Đề xuất sửa · Duyệt giải trình.</p>
+<p>Chọn case mở raw timeline, roster và evidence. Proposed interval có before/after và delta phút; approve đúng hash tạo adjustment. Kỳ locked mở nhánh hồi tố thay vì sửa trực tiếp.</p>
+<p>API: <code>GET /attendance-exceptions</code>; <code>POST /time-corrections</code>; <code>POST /time-corrections/{id}/approve</code>. Async trả job có trạng thái; export theo scope và hết hạn. Schema endpoint theo domain, không dùng object tùy ý cho mutation rủi ro.</p>
+<h3 id="bat-bien-va-nghiem-thu-rieng_15">Bất biến và nghiệm thu riêng</h3>
+<p>Duyệt giữ nguyên bản gốc và tạo adjustment; không tự phạt tiền.</p>
+<p>Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict 409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.</p>
+<p>AC-S16-01: thực hiện đúng luồng trên và rule riêng. AC-S16-02: server chặn ngoài scope. AC-S16-03: replay command không tạo trùng. AC-S16-04: conflict/stale/unknown không báo success giả. AC-S16-05: mobile/keyboard dùng được, private fields không lộ.</p>
+<h2 id="s17-nghi-phep-va-so-du">S17. Nghỉ phép và số dư</h2>
+<p>Route: <code>/leave</code> · Menu: Nghỉ phép · Ảnh: ui/PEOPLE_17.png</p>
+<p>Mục tiêu: Quản lý yêu cầu nghỉ, tích lũy, giữ chỗ, chuyển năm và đối soát số dư.</p>
+<p>Vai trò: Nhân viên/quản lý/HR theo action. Mọi quyền vẫn giới hạn theo tenant, pháp nhân, đơn vị và trường dữ liệu.</p>
+<h3 id="du-lieu-va-formbang_16">Dữ liệu và form/bảng</h3>
+<table>
+<thead>
+<tr>
+<th>Trường</th>
+<th>Kiểu</th>
+<th>Quy tắc nhập/hiển thị</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>leave_type</td>
+<td>enum</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>from</td>
+<td>datetime</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>to</td>
+<td>datetime</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>requested_minutes</td>
+<td>integer</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>opening</td>
+<td>decimal</td>
+<td>Kết quả/nguồn; read-only theo domain</td>
+</tr>
+<tr>
+<td>accrual</td>
+<td>decimal</td>
+<td>Kết quả/nguồn; read-only theo domain</td>
+</tr>
+<tr>
+<td>used</td>
+<td>decimal</td>
+<td>Kết quả/nguồn; read-only theo domain</td>
+</tr>
+<tr>
+<td>reserved</td>
+<td>decimal</td>
+<td>Kết quả/nguồn; read-only theo domain</td>
+</tr>
+</tbody>
+</table>
+<h3 id="hanh-vi-va-ket-noi_16">Hành vi và kết nối</h3>
+<p>Hành động chính: Xin nghỉ · Duyệt nghỉ · Xem sổ phép.</p>
+<p>Form tính thời lượng theo lịch rồi mới submit; hiển thị available và reserved. Approve/cancel cập nhật ledger transactional. Nửa ngày chọn interval cụ thể, không đoán theo buổi trong mọi ca.</p>
+<p>API: <code>GET /leave-balances</code>; <code>POST /leave-requests</code>; <code>POST /leave-requests/{id}/decide</code>. Async trả job có trạng thái; export theo scope và hết hạn. Schema endpoint theo domain, không dùng object tùy ý cho mutation rủi ro.</p>
+<h3 id="bat-bien-va-nghiem-thu-rieng_16">Bất biến và nghiệm thu riêng</h3>
+<p>Số dư là ledger; nghỉ trùng ca chỉ trừ phần thời gian tương ứng, không trừ hai lần.</p>
+<p>Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict 409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.</p>
+<p>AC-S17-01: thực hiện đúng luồng trên và rule riêng. AC-S17-02: server chặn ngoài scope. AC-S17-03: replay command không tạo trùng. AC-S17-04: conflict/stale/unknown không báo success giả. AC-S17-05: mobile/keyboard dùng được, private fields không lộ.</p>
+<h2 id="s18-lam-them-gio-va-cong-tac">S18. Làm thêm giờ và công tác</h2>
+<p>Route: <code>/overtime</code> · Menu: Chấm công · Ảnh: ui/PEOPLE_18.png</p>
+<p>Mục tiêu: Tách đề nghị, đồng ý, phê duyệt và thời gian thực tế; quản lý công tác riêng.</p>
+<p>Vai trò: Nhân viên/quản lý/HR. Mọi quyền vẫn giới hạn theo tenant, pháp nhân, đơn vị và trường dữ liệu.</p>
+<h3 id="du-lieu-va-formbang_17">Dữ liệu và form/bảng</h3>
+<table>
+<thead>
+<tr>
+<th>Trường</th>
+<th>Kiểu</th>
+<th>Quy tắc nhập/hiển thị</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>request_id</td>
+<td>uuid</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>requested_minutes</td>
+<td>integer</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>approved_minutes</td>
+<td>integer</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>actual_minutes</td>
+<td>integer?</td>
+<td>Kết quả/nguồn; read-only theo domain</td>
+</tr>
+<tr>
+<td>consent_ref</td>
+<td>uuid?</td>
+<td>Cho phép thiếu có lý do; không thay bằng 0</td>
+</tr>
+<tr>
+<td>day_type</td>
+<td>enum</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>night_minutes</td>
+<td>integer</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+</tbody>
+</table>
+<h3 id="hanh-vi-va-ket-noi_17">Hành vi và kết nối</h3>
+<p>Hành động chính: Đề nghị OT · Đối soát thực tế · Duyệt kết quả.</p>
+<p>Request, consent, approval và actual nằm ở các cột riêng. Reconcile lấy time intervals và rule theo ngày; approved minutes không tự biến payable. Công tác/remote là tab workflow riêng không trừ phép.</p>
+<p>API: <code>GET /overtime-requests</code>; <code>POST /overtime-requests</code>; <code>POST /overtime-reconciliations</code>. Async trả job có trạng thái; export theo scope và hết hạn. Schema endpoint theo domain, không dùng object tùy ý cho mutation rủi ro.</p>
+<h3 id="bat-bien-va-nghiem-thu-rieng_17">Bất biến và nghiệm thu riêng</h3>
+<p>OT đề nghị không phải giờ đã làm; tách giới hạn, đồng ý và cách trả lương.</p>
+<p>Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict 409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.</p>
+<p>AC-S18-01: thực hiện đúng luồng trên và rule riêng. AC-S18-02: server chặn ngoài scope. AC-S18-03: replay command không tạo trùng. AC-S18-04: conflict/stale/unknown không báo success giả. AC-S18-05: mobile/keyboard dùng được, private fields không lộ.</p>
+<h2 id="s19-bang-cong-thang-va-truy-vet">S19. Bảng công tháng và truy vết</h2>
+<p>Route: <code>/timesheets</code> · Menu: Chấm công · Ảnh: ui/PEOPLE_19.png</p>
+<p>Mục tiêu: Tổng hợp phút làm, nghỉ hưởng lương, nghỉ không lương, OT và ngoại lệ.</p>
+<p>Vai trò: HR công và nhân viên theo scope. Mọi quyền vẫn giới hạn theo tenant, pháp nhân, đơn vị và trường dữ liệu.</p>
+<h3 id="du-lieu-va-formbang_18">Dữ liệu và form/bảng</h3>
+<table>
+<thead>
+<tr>
+<th>Trường</th>
+<th>Kiểu</th>
+<th>Quy tắc nhập/hiển thị</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>timesheet_id</td>
+<td>uuid</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>period</td>
+<td>month</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>regular_minutes</td>
+<td>integer</td>
+<td>Kết quả/nguồn; read-only theo domain</td>
+</tr>
+<tr>
+<td>paid_leave_minutes</td>
+<td>integer</td>
+<td>Kết quả/nguồn; read-only theo domain</td>
+</tr>
+<tr>
+<td>unpaid_minutes</td>
+<td>integer</td>
+<td>Kết quả/nguồn; read-only theo domain</td>
+</tr>
+<tr>
+<td>overtime_minutes</td>
+<td>integer</td>
+<td>Kết quả/nguồn; read-only theo domain</td>
+</tr>
+<tr>
+<td>version</td>
+<td>integer</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+</tbody>
+</table>
+<h3 id="hanh-vi-va-ket-noi_18">Hành vi và kết nối</h3>
+<p>Hành động chính: Mở ô công · Tính lại · Gửi xác nhận.</p>
+<p>Click ô công mở drawer truy nguồn. Calculate tạo timesheet version; trạng thái missing/conflict có legend riêng. Nhân viên xác nhận hoặc phản hồi, người chốt thấy còn bao nhiêu case chưa giải quyết.</p>
+<p>API: <code>GET /timesheets</code>; <code>POST /timesheet-calculations</code>; <code>POST /timesheets/{id}/submit</code>. Async trả job có trạng thái; export theo scope và hết hạn. Schema endpoint theo domain, không dùng object tùy ý cho mutation rủi ro.</p>
+<h3 id="bat-bien-va-nghiem-thu-rieng_18">Bất biến và nghiệm thu riêng</h3>
+<p>Không cộng chồng làm việc và nghỉ phép cùng một phút; tổng hợp có nguồn từng ô.</p>
+<p>Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict 409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.</p>
+<p>AC-S19-01: thực hiện đúng luồng trên và rule riêng. AC-S19-02: server chặn ngoài scope. AC-S19-03: replay command không tạo trùng. AC-S19-04: conflict/stale/unknown không báo success giả. AC-S19-05: mobile/keyboard dùng được, private fields không lộ.</p>
+<h2 id="s20-khoa-ky-cong-va-ieu-chinh-hoi-to">S20. Khóa kỳ công và điều chỉnh hồi tố</h2>
+<p>Route: <code>/time-periods</code> · Menu: Chấm công · Ảnh: ui/PEOPLE_20.png</p>
+<p>Mục tiêu: Chốt snapshot để tính lương; phát sinh muộn tạo delta thay vì sửa kỳ đã chốt.</p>
+<p>Vai trò: Time closer. Mọi quyền vẫn giới hạn theo tenant, pháp nhân, đơn vị và trường dữ liệu.</p>
+<h3 id="du-lieu-va-formbang_19">Dữ liệu và form/bảng</h3>
+<table>
+<thead>
+<tr>
+<th>Trường</th>
+<th>Kiểu</th>
+<th>Quy tắc nhập/hiển thị</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>period_id</td>
+<td>uuid</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>cutoff_at</td>
+<td>datetime</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>snapshot_hash</td>
+<td>string</td>
+<td>Kết quả/nguồn; read-only theo domain</td>
+</tr>
+<tr>
+<td>blocking_count</td>
+<td>integer</td>
+<td>Kết quả/nguồn; read-only theo domain</td>
+</tr>
+<tr>
+<td>locked_at</td>
+<td>datetime?</td>
+<td>Kết quả/nguồn; read-only theo domain</td>
+</tr>
+<tr>
+<td>adjustment_run_id</td>
+<td>uuid?</td>
+<td>Cho phép thiếu có lý do; không thay bằng 0</td>
+</tr>
+</tbody>
+</table>
+<h3 id="hanh-vi-va-ket-noi_19">Hành vi và kết nối</h3>
+<p>Hành động chính: Kiểm tra điều kiện · Khóa kỳ · Tạo điều chỉnh.</p>
+<p>Preflight nêu population, nguồn, watermark và blockers. Lock disabled nếu chưa đủ. Late data tạo adjustment preview so snapshot; reopen trước payroll lock cần invalidation có tác động rõ.</p>
+<p>API: <code>GET /time-periods</code>; <code>POST /time-periods/{id}/preflight</code>; <code>POST /time-periods/{id}/lock</code>; <code>POST /time-adjustments</code>. Async trả job có trạng thái; export theo scope và hết hạn. Schema endpoint theo domain, không dùng object tùy ý cho mutation rủi ro.</p>
+<h3 id="bat-bien-va-nghiem-thu-rieng_19">Bất biến và nghiệm thu riêng</h3>
+<p>Payroll tham chiếu snapshot bất biến; dữ liệu muộn không âm thầm làm đổi phiếu lương đã phát.</p>
+<p>Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict 409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.</p>
+<p>AC-S20-01: thực hiện đúng luồng trên và rule riêng. AC-S20-02: server chặn ngoài scope. AC-S20-03: replay command không tạo trùng. AC-S20-04: conflict/stale/unknown không báo success giả. AC-S20-05: mobile/keyboard dùng được, private fields không lộ.</p>
+<h2 id="s21-chinh-sach-va-cong-thuc-tien-luong">S21. Chính sách và công thức tiền lương</h2>
+<p>Route: <code>/payroll/policies</code> · Menu: Tính lương · Ảnh: ui/PEOPLE_21.png</p>
+<p>Mục tiêu: Thiết lập cấu phần, phương pháp tính, làm tròn, công chuẩn và quy chế thưởng.</p>
+<p>Vai trò: C&amp;B policy maker/checker. Mọi quyền vẫn giới hạn theo tenant, pháp nhân, đơn vị và trường dữ liệu.</p>
+<h3 id="du-lieu-va-formbang_20">Dữ liệu và form/bảng</h3>
+<table>
+<thead>
+<tr>
+<th>Trường</th>
+<th>Kiểu</th>
+<th>Quy tắc nhập/hiển thị</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>policy_id</td>
+<td>uuid</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>version</td>
+<td>integer</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>formula_ast</td>
+<td>object</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>rounding</td>
+<td>enum</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>effective_from</td>
+<td>date</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>pay_basis</td>
+<td>enum</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+</tbody>
+</table>
+<h3 id="hanh-vi-va-ket-noi_20">Hành vi và kết nối</h3>
+<p>Hành động chính: Soạn công thức · Chạy bộ mẫu · Gửi duyệt.</p>
+<p>Formula builder chỉ cho toán tử/hàm đã allowlist, kiểm tra unit và dependency cycle. Test panel có golden cases và diff. Activate tách khỏi save; draft không ảnh hưởng live.</p>
+<p>API: <code>GET /pay-policies</code>; <code>POST /pay-policies</code>; <code>POST /pay-policy-tests</code>. Async trả job có trạng thái; export theo scope và hết hạn. Schema endpoint theo domain, không dùng object tùy ý cho mutation rủi ro.</p>
+<h3 id="bat-bien-va-nghiem-thu-rieng_20">Bất biến và nghiệm thu riêng</h3>
+<p>Dùng DSL giới hạn và Decimal; không thực thi mã do LLM sinh trong payroll engine.</p>
+<p>Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict 409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.</p>
+<p>AC-S21-01: thực hiện đúng luồng trên và rule riêng. AC-S21-02: server chặn ngoài scope. AC-S21-03: replay command không tạo trùng. AC-S21-04: conflict/stale/unknown không báo success giả. AC-S21-05: mobile/keyboard dùng được, private fields không lộ.</p>
+<h2 id="s22-bo-quy-tac-thue-va-bao-hiem">S22. Bộ quy tắc thuế và bảo hiểm</h2>
+<p>Route: <code>/statutory-rules</code> · Menu: Thuế &amp; BH · Ảnh: ui/PEOPLE_22.png</p>
+<p>Mục tiêu: Quản lý quy tắc theo quốc gia, đối tượng và hiệu lực cùng nguồn và người kiểm tra.</p>
+<p>Vai trò: Chuyên viên statutory + reviewer. Mọi quyền vẫn giới hạn theo tenant, pháp nhân, đơn vị và trường dữ liệu.</p>
+<h3 id="du-lieu-va-formbang_21">Dữ liệu và form/bảng</h3>
+<table>
+<thead>
+<tr>
+<th>Trường</th>
+<th>Kiểu</th>
+<th>Quy tắc nhập/hiển thị</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>jurisdiction</td>
+<td>string</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>rule_type</td>
+<td>enum</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>effective_from</td>
+<td>date</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>payment_date_basis</td>
+<td>enum</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>source_url</td>
+<td>string</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>reviewer_id</td>
+<td>uuid?</td>
+<td>Cho phép thiếu có lý do; không thay bằng 0</td>
+</tr>
+<tr>
+<td>status</td>
+<td>enum</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+</tbody>
+</table>
+<h3 id="hanh-vi-va-ket-noi_21">Hành vi và kết nối</h3>
+<p>Hành động chính: Nạp văn bản · So sánh phiên bản · Kích hoạt.</p>
+<p>Rule source mở URL và snapshot. Compare theo đối tượng, ngày hiệu lực, tax-year/payment-date basis. Validate chạy fixtures; activate cần reviewer khác và profile đầy đủ. Chưa rõ thì needs_review.</p>
+<p>API: <code>GET /rule-packs</code>; <code>POST /rule-pack-versions</code>; <code>POST /rule-packs/{id}/validate</code>; <code>POST /rule-packs/{id}/activate</code>. Async trả job có trạng thái; export theo scope và hết hạn. Schema endpoint theo domain, không dùng object tùy ý cho mutation rủi ro.</p>
+<h3 id="bat-bien-va-nghiem-thu-rieng_21">Bất biến và nghiệm thu riêng</h3>
+<p>Agent không tự thay luật hoặc tỷ lệ; profile chưa kiểm chứng chặn tính lương live.</p>
+<p>Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict 409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.</p>
+<p>AC-S22-01: thực hiện đúng luồng trên và rule riêng. AC-S22-02: server chặn ngoài scope. AC-S22-03: replay command không tạo trùng. AC-S22-04: conflict/stale/unknown không báo success giả. AC-S22-05: mobile/keyboard dùng được, private fields không lộ.</p>
+<h2 id="s23-ky-tinh-luong-va-bang-luong-tong">S23. Kỳ tính lương và bảng lương tổng</h2>
+<p>Route: <code>/payroll/runs</code> · Menu: Tính lương · Ảnh: ui/PEOPLE_23.png</p>
+<p>Mục tiêu: Tính payroll từ snapshot, hồ sơ hiệu lực và dữ liệu biến đổi đã duyệt.</p>
+<p>Vai trò: C&amp;B payroll maker. Mọi quyền vẫn giới hạn theo tenant, pháp nhân, đơn vị và trường dữ liệu.</p>
+<h3 id="du-lieu-va-formbang_22">Dữ liệu và form/bảng</h3>
+<table>
+<thead>
+<tr>
+<th>Trường</th>
+<th>Kiểu</th>
+<th>Quy tắc nhập/hiển thị</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>run_id</td>
+<td>uuid</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>period</td>
+<td>month</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>pay_date</td>
+<td>date</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>input_hash</td>
+<td>string</td>
+<td>Kết quả/nguồn; read-only theo domain</td>
+</tr>
+<tr>
+<td>gross</td>
+<td>money</td>
+<td>Kết quả/nguồn; read-only theo domain</td>
+</tr>
+<tr>
+<td>deductions</td>
+<td>money</td>
+<td>Kết quả/nguồn; read-only theo domain</td>
+</tr>
+<tr>
+<td>net</td>
+<td>money</td>
+<td>Kết quả/nguồn; read-only theo domain</td>
+</tr>
+<tr>
+<td>status</td>
+<td>enum</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+</tbody>
+</table>
+<h3 id="hanh-vi-va-ket-noi_22">Hành vi và kết nối</h3>
+<p>Hành động chính: Tính thử · So sánh lần chạy · Gửi kiểm tra.</p>
+<p>Wizard chọn pay group, kỳ hưởng, ngày trả và snapshot locked. Calculate trả job, progress theo employee; failed có retry phần chưa commit. Compare run mở component diff, không chỉ tổng gross.</p>
+<p>API: <code>GET /payroll-runs</code>; <code>POST /payroll-runs</code>; <code>POST /payroll-runs/{id}/calculate</code>. Async trả job có trạng thái; export theo scope và hết hạn. Schema endpoint theo domain, không dùng object tùy ý cho mutation rủi ro.</p>
+<h3 id="bat-bien-va-nghiem-thu-rieng_22">Bất biến và nghiệm thu riêng</h3>
+<p>Tính lại tạo version mới; không coi bảng đã duyệt là đã chuyển tiền.</p>
+<p>Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict 409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.</p>
+<p>AC-S23-01: thực hiện đúng luồng trên và rule riêng. AC-S23-02: server chặn ngoài scope. AC-S23-03: replay command không tạo trùng. AC-S23-04: conflict/stale/unknown không báo success giả. AC-S23-05: mobile/keyboard dùng được, private fields không lộ.</p>
+<h2 id="s24-phieu-tinh-luong-va-giai-thich-cong-thuc">S24. Phiếu tính lương và giải thích công thức</h2>
+<p>Route: <code>/payroll/runs/:run/employees/:id</code> · Menu: Tính lương · Ảnh: ui/PEOPLE_24.png</p>
+<p>Mục tiêu: Giải thích từ tổng thu nhập tới thực lĩnh bằng dòng tính xác định.</p>
+<p>Vai trò: C&amp;B hoặc bản thân khi được công bố. Mọi quyền vẫn giới hạn theo tenant, pháp nhân, đơn vị và trường dữ liệu.</p>
+<h3 id="du-lieu-va-formbang_23">Dữ liệu và form/bảng</h3>
+<table>
+<thead>
+<tr>
+<th>Trường</th>
+<th>Kiểu</th>
+<th>Quy tắc nhập/hiển thị</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>gross</td>
+<td>money</td>
+<td>Kết quả/nguồn; read-only theo domain</td>
+</tr>
+<tr>
+<td>insurance_employee</td>
+<td>money</td>
+<td>Kết quả/nguồn; read-only theo domain</td>
+</tr>
+<tr>
+<td>taxable_income</td>
+<td>money</td>
+<td>Kết quả/nguồn; read-only theo domain</td>
+</tr>
+<tr>
+<td>personal_deduction</td>
+<td>money</td>
+<td>Kết quả/nguồn; read-only theo domain</td>
+</tr>
+<tr>
+<td>pit</td>
+<td>money</td>
+<td>Kết quả/nguồn; read-only theo domain</td>
+</tr>
+<tr>
+<td>net</td>
+<td>money</td>
+<td>Kết quả/nguồn; read-only theo domain</td>
+</tr>
+<tr>
+<td>calculation_trace</td>
+<td>array</td>
+<td>Kết quả/nguồn; read-only theo domain</td>
+</tr>
+</tbody>
+</table>
+<h3 id="hanh-vi-va-ket-noi_23">Hành vi và kết nối</h3>
+<p>Hành động chính: Xem nguồn · So sánh kỳ · Tạo yêu cầu điều chỉnh.</p>
+<p>Click mỗi dòng mở công thức, input exact, rounding, source revision và người duyệt. AI giải thích chỉ từ trace. Adjustment request gắn dòng gốc; không chỉnh trực tiếp net trên phiếu.</p>
+<p>API: <code>GET /payroll-calculations/{id}</code>; <code>GET /payroll-calculations/{id}/trace</code>; <code>POST /payroll-adjustment-requests</code>. Async trả job có trạng thái; export theo scope và hết hạn. Schema endpoint theo domain, không dùng object tùy ý cho mutation rủi ro.</p>
+<h3 id="bat-bien-va-nghiem-thu-rieng_23">Bất biến và nghiệm thu riêng</h3>
+<p>LLM chỉ diễn giải trace; không được tự tính thay engine hoặc sửa số.</p>
+<p>Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict 409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.</p>
+<p>AC-S24-01: thực hiện đúng luồng trên và rule riêng. AC-S24-02: server chặn ngoài scope. AC-S24-03: replay command không tạo trùng. AC-S24-04: conflict/stale/unknown không báo success giả. AC-S24-05: mobile/keyboard dùng được, private fields không lộ.</p>
+<h2 id="s25-oi-soat-va-kiem-tra-bang-luong">S25. Đối soát và kiểm tra bảng lương</h2>
+<p>Route: <code>/payroll/validation</code> · Menu: Tính lương · Ảnh: ui/PEOPLE_25.png</p>
+<p>Mục tiêu: Phát hiện sai khác, thiếu đầu vào và kiểm tra tổng; chuyên viên xử lý ngoại lệ.</p>
+<p>Vai trò: C&amp;B checker. Mọi quyền vẫn giới hạn theo tenant, pháp nhân, đơn vị và trường dữ liệu.</p>
+<h3 id="du-lieu-va-formbang_24">Dữ liệu và form/bảng</h3>
+<table>
+<thead>
+<tr>
+<th>Trường</th>
+<th>Kiểu</th>
+<th>Quy tắc nhập/hiển thị</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>check_id</td>
+<td>uuid</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>severity</td>
+<td>enum</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>expected</td>
+<td>decimal?</td>
+<td>Kết quả/nguồn; read-only theo domain</td>
+</tr>
+<tr>
+<td>actual</td>
+<td>decimal?</td>
+<td>Kết quả/nguồn; read-only theo domain</td>
+</tr>
+<tr>
+<td>evidence_ids</td>
+<td>array</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>resolution</td>
+<td>enum</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+</tbody>
+</table>
+<h3 id="hanh-vi-va-ket-noi_24">Hành vi và kết nối</h3>
+<p>Hành động chính: Mở sai khác · Giao xử lý · Chạy lại kiểm tra.</p>
+<p>Issue filter blocker/warning; drill-down nguồn và employee. Resolve bằng sửa input hoặc reason được policy chấp nhận; chạy lại validation. Waive blocker không có quyền không được gửi approval.</p>
+<p>API: <code>GET /payroll-validations</code>; <code>POST /payroll-validations</code>; <code>POST /payroll-issues/{id}/resolve</code>. Async trả job có trạng thái; export theo scope và hết hạn. Schema endpoint theo domain, không dùng object tùy ý cho mutation rủi ro.</p>
+<h3 id="bat-bien-va-nghiem-thu-rieng_24">Bất biến và nghiệm thu riêng</h3>
+<p>Cảnh báo không tự sửa; blocker chặn duyệt nhưng không âm thầm xóa nhân viên khỏi kỳ.</p>
+<p>Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict 409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.</p>
+<p>AC-S25-01: thực hiện đúng luồng trên và rule riêng. AC-S25-02: server chặn ngoài scope. AC-S25-03: replay command không tạo trùng. AC-S25-04: conflict/stale/unknown không báo success giả. AC-S25-05: mobile/keyboard dùng được, private fields không lộ.</p>
+<h2 id="s26-thuong-kpi-va-hoa-hong">S26. Thưởng KPI và hoa hồng</h2>
+<p>Route: <code>/variable-pay</code> · Menu: Tính lương · Ảnh: ui/PEOPLE_26.png</p>
+<p>Mục tiêu: Tính khoản biến đổi theo quy chế đã công bố, dữ liệu ghi nhận và trạng thái đủ điều kiện.</p>
+<p>Vai trò: C&amp;B và chủ quy chế thưởng. Mọi quyền vẫn giới hạn theo tenant, pháp nhân, đơn vị và trường dữ liệu.</p>
+<h3 id="du-lieu-va-formbang_25">Dữ liệu và form/bảng</h3>
+<table>
+<thead>
+<tr>
+<th>Trường</th>
+<th>Kiểu</th>
+<th>Quy tắc nhập/hiển thị</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>scheme_id</td>
+<td>uuid</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>earned_period</td>
+<td>month</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>source_ref</td>
+<td>string</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>eligible_amount</td>
+<td>money</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>rate</td>
+<td>decimal</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>vesting_status</td>
+<td>enum</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>approved_amount</td>
+<td>money</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+</tbody>
+</table>
+<h3 id="hanh-vi-va-ket-noi_25">Hành vi và kết nối</h3>
+<p>Hành động chính: Nhập nguồn · Mô phỏng thưởng · Duyệt khoản biến đổi.</p>
+<p>Mô phỏng scheme hiển thị giao dịch included/excluded và lý do. Approve khóa earning snapshot; payout theo kỳ được chọn. Return/refund tạo linked adjustment, không trừ lại full transaction đã điều chỉnh.</p>
+<p>API: <code>GET /bonus-schemes</code>; <code>POST /bonus-simulations</code>; <code>POST /variable-pay-approvals</code>. Async trả job có trạng thái; export theo scope và hết hạn. Schema endpoint theo domain, không dùng object tùy ý cho mutation rủi ro.</p>
+<h3 id="bat-bien-va-nghiem-thu-rieng_25">Bất biến và nghiệm thu riêng</h3>
+<p>Không giảm lương đã hưởng vì điểm KPI thấp; hoa hồng hoàn/hủy theo quy chế hợp lệ và phiên bản.</p>
+<p>Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict 409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.</p>
+<p>AC-S26-01: thực hiện đúng luồng trên và rule riêng. AC-S26-02: server chặn ngoài scope. AC-S26-03: replay command không tạo trùng. AC-S26-04: conflict/stale/unknown không báo success giả. AC-S26-05: mobile/keyboard dùng được, private fields không lộ.</p>
+<h2 id="s27-ho-so-thue-nguoi-phu-thuoc-va-bh">S27. Hồ sơ thuế, người phụ thuộc và BH</h2>
+<p>Route: <code>/tax-insurance</code> · Menu: Thuế &amp; BH · Ảnh: ui/PEOPLE_27.png</p>
+<p>Mục tiêu: Quản lý cư trú, đăng ký người phụ thuộc, nền đóng và hồ sơ đối soát.</p>
+<p>Vai trò: Chuyên viên thuế/BH. Mọi quyền vẫn giới hạn theo tenant, pháp nhân, đơn vị và trường dữ liệu.</p>
+<h3 id="du-lieu-va-formbang_26">Dữ liệu và form/bảng</h3>
+<table>
+<thead>
+<tr>
+<th>Trường</th>
+<th>Kiểu</th>
+<th>Quy tắc nhập/hiển thị</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>employment_id</td>
+<td>uuid</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>tax_residency</td>
+<td>enum</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>dependent_id</td>
+<td>uuid?</td>
+<td>Cho phép thiếu có lý do; không thay bằng 0</td>
+</tr>
+<tr>
+<td>registration_period</td>
+<td>month</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>insurance_base</td>
+<td>money</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>filing_status</td>
+<td>enum</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+</tbody>
+</table>
+<h3 id="hanh-vi-va-ket-noi_26">Hành vi và kết nối</h3>
+<p>Hành động chính: Kiểm tra hồ sơ · Xuất bản nháp · Đối soát kết quả.</p>
+<p>Thông tin tax/insurance có effective range, evidence và masking. Filing export hiển thị schema version và trạng thái draft; receipt import mới xác nhận accepted/rejected, không tự báo đã nộp.</p>
+<p>API: <code>GET /statutory-profiles</code>; <code>POST /filing-drafts</code>; <code>POST /filing-reconciliations</code>. Async trả job có trạng thái; export theo scope và hết hạn. Schema endpoint theo domain, không dùng object tùy ý cho mutation rủi ro.</p>
+<h3 id="bat-bien-va-nghiem-thu-rieng_26">Bất biến và nghiệm thu riêng</h3>
+<p>Xuất tệp không đồng nghĩa đã nộp; số định danh che theo quyền và lưu hiệu lực.</p>
+<p>Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict 409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.</p>
+<p>AC-S27-01: thực hiện đúng luồng trên và rule riêng. AC-S27-02: server chặn ngoài scope. AC-S27-03: replay command không tạo trùng. AC-S27-04: conflict/stale/unknown không báo success giả. AC-S27-05: mobile/keyboard dùng được, private fields không lộ.</p>
+<h2 id="s28-phe-duyet-va-khoa-bang-luong">S28. Phê duyệt và khóa bảng lương</h2>
+<p>Route: <code>/payroll/approval</code> · Menu: Tính lương · Ảnh: ui/PEOPLE_28.png</p>
+<p>Mục tiêu: Duyệt kết quả theo đúng version, tách C&amp;B, kế toán và người được ủy quyền.</p>
+<p>Vai trò: Payroll approver độc lập. Mọi quyền vẫn giới hạn theo tenant, pháp nhân, đơn vị và trường dữ liệu.</p>
+<h3 id="du-lieu-va-formbang_27">Dữ liệu và form/bảng</h3>
+<table>
+<thead>
+<tr>
+<th>Trường</th>
+<th>Kiểu</th>
+<th>Quy tắc nhập/hiển thị</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>run_id</td>
+<td>uuid</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>run_hash</td>
+<td>string</td>
+<td>Kết quả/nguồn; read-only theo domain</td>
+</tr>
+<tr>
+<td>reviewer_id</td>
+<td>uuid</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>approver_id</td>
+<td>uuid</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>approval_state</td>
+<td>enum</td>
+<td>Kết quả/nguồn; read-only theo domain</td>
+</tr>
+<tr>
+<td>lock_version</td>
+<td>integer</td>
+<td>Kết quả/nguồn; read-only theo domain</td>
+</tr>
+</tbody>
+</table>
+<h3 id="hanh-vi-va-ket-noi_27">Hành vi và kết nối</h3>
+<p>Hành động chính: Xem tổng và mẫu · Duyệt phiên bản · Khóa bảng.</p>
+<p>Người duyệt mở tổng và mẫu exception đã xử lý; check hash, role và expiry. Approve/lock là hai command có trạng thái. Beneficiary change hoặc recalculation làm approval stale ngay.</p>
+<p>API: <code>POST /payroll-runs/{id}/submit</code>; <code>POST /payroll-runs/{id}/approve</code>; <code>POST /payroll-runs/{id}/lock</code>. Async trả job có trạng thái; export theo scope và hết hạn. Schema endpoint theo domain, không dùng object tùy ý cho mutation rủi ro.</p>
+<h3 id="bat-bien-va-nghiem-thu-rieng_27">Bất biến và nghiệm thu riêng</h3>
+<p>Người lập không tự duyệt; thay tài khoản nhận hoặc số tiền sau duyệt phải duyệt lại.</p>
+<p>Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict 409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.</p>
+<p>AC-S28-01: thực hiện đúng luồng trên và rule riêng. AC-S28-02: server chặn ngoài scope. AC-S28-03: replay command không tạo trùng. AC-S28-04: conflict/stale/unknown không báo success giả. AC-S28-05: mobile/keyboard dùng được, private fields không lộ.</p>
+<h2 id="s29-chi-tra-va-oi-soat-ngan-hang">S29. Chi trả và đối soát ngân hàng</h2>
+<p>Route: <code>/payments</code> · Menu: Tính lương · Ảnh: ui/PEOPLE_29.png</p>
+<p>Mục tiêu: Tạo lô chi trả có kiểm soát, nhận trạng thái từng dòng và xử lý kết quả chưa rõ.</p>
+<p>Vai trò: Treasury/reconciliation. Mọi quyền vẫn giới hạn theo tenant, pháp nhân, đơn vị và trường dữ liệu.</p>
+<h3 id="du-lieu-va-formbang_28">Dữ liệu và form/bảng</h3>
+<table>
+<thead>
+<tr>
+<th>Trường</th>
+<th>Kiểu</th>
+<th>Quy tắc nhập/hiển thị</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>batch_id</td>
+<td>uuid</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>run_hash</td>
+<td>string</td>
+<td>Kết quả/nguồn; read-only theo domain</td>
+</tr>
+<tr>
+<td>payment_ref</td>
+<td>string</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>beneficiary_token</td>
+<td>string</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>amount</td>
+<td>money</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>bank_state</td>
+<td>enum</td>
+<td>Kết quả/nguồn; read-only theo domain</td>
+</tr>
+<tr>
+<td>reconciled_at</td>
+<td>datetime?</td>
+<td>Kết quả/nguồn; read-only theo domain</td>
+</tr>
+</tbody>
+</table>
+<h3 id="hanh-vi-va-ket-noi_28">Hành vi và kết nối</h3>
+<p>Hành động chính: Tạo tệp ngân hàng · Nhập sao kê · Đối soát giao dịch.</p>
+<p>File export không gửi tiền. Import statement preview match/unmatched; unknown chỉ có reconcile. Retry được tạo sau confirmed failure cho đúng obligation, không chọn lại dòng settled.</p>
+<p>API: <code>GET /payment-batches</code>; <code>POST /payment-batches</code>; <code>POST /payment-imports</code>; <code>POST /payments/{id}/reconcile</code>. Async trả job có trạng thái; export theo scope và hết hạn. Schema endpoint theo domain, không dùng object tùy ý cho mutation rủi ro.</p>
+<h3 id="bat-bien-va-nghiem-thu-rieng_28">Bất biến và nghiệm thu riêng</h3>
+<p>Tệp xuất không là đã trả; timeout chuyển unknown, không gửi lại cho tới khi đối soát.</p>
+<p>Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict 409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.</p>
+<p>AC-S29-01: thực hiện đúng luồng trên và rule riêng. AC-S29-02: server chặn ngoài scope. AC-S29-03: replay command không tạo trùng. AC-S29-04: conflict/stale/unknown không báo success giả. AC-S29-05: mobile/keyboard dùng được, private fields không lộ.</p>
+<h2 id="s30-phieu-luong-va-khieu-nai">S30. Phiếu lương và khiếu nại</h2>
+<p>Route: <code>/payslips</code> · Menu: Tính lương · Ảnh: ui/PEOPLE_30.png</p>
+<p>Mục tiêu: Phát phiếu riêng tư, xác nhận đã xem và giải quyết thắc mắc có lịch sử.</p>
+<p>Vai trò: Payroll publisher; nhân viên bản thân. Mọi quyền vẫn giới hạn theo tenant, pháp nhân, đơn vị và trường dữ liệu.</p>
+<h3 id="du-lieu-va-formbang_29">Dữ liệu và form/bảng</h3>
+<table>
+<thead>
+<tr>
+<th>Trường</th>
+<th>Kiểu</th>
+<th>Quy tắc nhập/hiển thị</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>payslip_id</td>
+<td>uuid</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>calculation_version</td>
+<td>integer</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>published_at</td>
+<td>datetime?</td>
+<td>Kết quả/nguồn; read-only theo domain</td>
+</tr>
+<tr>
+<td>viewed_at</td>
+<td>datetime?</td>
+<td>Kết quả/nguồn; read-only theo domain</td>
+</tr>
+<tr>
+<td>ticket_id</td>
+<td>uuid?</td>
+<td>Cho phép thiếu có lý do; không thay bằng 0</td>
+</tr>
+<tr>
+<td>payment_state</td>
+<td>enum</td>
+<td>Kết quả/nguồn; read-only theo domain</td>
+</tr>
+</tbody>
+</table>
+<h3 id="hanh-vi-va-ket-noi_29">Hành vi và kết nối</h3>
+<p>Hành động chính: Phát phiếu · Xem bản cá nhân · Mở khiếu nại.</p>
+<p>Publish phiếu theo exact calculation revision và người nhận. Employee mở private view, gửi ticket ở line item; notification không có số tiền. Viewed và payment state hiển thị độc lập.</p>
+<p>API: <code>GET /payslips</code>; <code>POST /payslip-publications</code>; <code>POST /payroll-tickets</code>. Async trả job có trạng thái; export theo scope và hết hạn. Schema endpoint theo domain, không dùng object tùy ý cho mutation rủi ro.</p>
+<h3 id="bat-bien-va-nghiem-thu-rieng_29">Bất biến và nghiệm thu riêng</h3>
+<p>Đã xem phiếu không là chấp thuận mọi khoản; phiếu và thanh toán là hai trạng thái riêng.</p>
+<p>Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict 409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.</p>
+<p>AC-S30-01: thực hiện đúng luồng trên và rule riêng. AC-S30-02: server chặn ngoài scope. AC-S30-03: replay command không tạo trùng. AC-S30-04: conflict/stale/unknown không báo success giả. AC-S30-05: mobile/keyboard dùng được, private fields không lộ.</p>
+<h2 id="s31-chien-luoc-va-cay-muc-tieu-okr">S31. Chiến lược và cây mục tiêu OKR</h2>
+<p>Route: <code>/performance/strategy</code> · Menu: Hiệu suất · Ảnh: ui/PEOPLE_31.png</p>
+<p>Mục tiêu: Liên kết mục tiêu công ty, phòng ban và cá nhân, có owner và kỳ đo.</p>
+<p>Vai trò: Lãnh đạo và owner mục tiêu. Mọi quyền vẫn giới hạn theo tenant, pháp nhân, đơn vị và trường dữ liệu.</p>
+<h3 id="du-lieu-va-formbang_30">Dữ liệu và form/bảng</h3>
+<table>
+<thead>
+<tr>
+<th>Trường</th>
+<th>Kiểu</th>
+<th>Quy tắc nhập/hiển thị</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>objective_id</td>
+<td>uuid</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>parent_id</td>
+<td>uuid?</td>
+<td>Cho phép thiếu có lý do; không thay bằng 0</td>
+</tr>
+<tr>
+<td>period</td>
+<td>string</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>owner_id</td>
+<td>uuid</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>key_results</td>
+<td>array</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>alignment_type</td>
+<td>enum</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+</tbody>
+</table>
+<h3 id="hanh-vi-va-ket-noi_30">Hành vi và kết nối</h3>
+<p>Hành động chính: Tạo mục tiêu · Liên kết KR · Duyệt kỳ.</p>
+<p>Tree alignment không cộng raw các KR khác đơn vị. Thêm mục tiêu chọn owner/period/type; approve tạo baseline. Mục tiêu con không tự điều chỉnh target mục tiêu cha.</p>
+<p>API: <code>GET /objectives</code>; <code>POST /objectives</code>; <code>POST /objectives/{id}/approve</code>. Async trả job có trạng thái; export theo scope và hết hạn. Schema endpoint theo domain, không dùng object tùy ý cho mutation rủi ro.</p>
+<h3 id="bat-bien-va-nghiem-thu-rieng_30">Bất biến và nghiệm thu riêng</h3>
+<p>Mục tiêu và KPI vận hành khác nhau; không cộng điểm khác đơn vị trực tiếp.</p>
+<p>Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict 409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.</p>
+<p>AC-S31-01: thực hiện đúng luồng trên và rule riêng. AC-S31-02: server chặn ngoài scope. AC-S31-03: replay command không tạo trùng. AC-S31-04: conflict/stale/unknown không báo success giả. AC-S31-05: mobile/keyboard dùng được, private fields không lộ.</p>
+<h2 id="s32-thu-vien-kpi-va-inh-nghia-o">S32. Thư viện KPI và định nghĩa đo</h2>
+<p>Route: <code>/performance/metrics</code> · Menu: Hiệu suất · Ảnh: ui/PEOPLE_32.png</p>
+<p>Mục tiêu: Định nghĩa metric, hướng tốt, nguồn, mẫu số, trọng số, giới hạn và chất lượng.</p>
+<p>Vai trò: Performance admin. Mọi quyền vẫn giới hạn theo tenant, pháp nhân, đơn vị và trường dữ liệu.</p>
+<h3 id="du-lieu-va-formbang_31">Dữ liệu và form/bảng</h3>
+<table>
+<thead>
+<tr>
+<th>Trường</th>
+<th>Kiểu</th>
+<th>Quy tắc nhập/hiển thị</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>metric_id</td>
+<td>uuid</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>unit</td>
+<td>enum</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>direction</td>
+<td>enum</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>formula</td>
+<td>string</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>source_id</td>
+<td>uuid</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>min_sample</td>
+<td>integer</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>cap</td>
+<td>decimal</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+</tbody>
+</table>
+<h3 id="hanh-vi-va-ket-noi_31">Hành vi và kết nối</h3>
+<p>Hành động chính: Tạo KPI · Kiểm tra công thức · Duyệt định nghĩa.</p>
+<p>Editor có direction/normalization/denominator/source/min sample/cap. Validate thử case zero, missing và vượt cap. Version đang dùng giữ nguyên khi tạo bản sửa dictionary.</p>
+<p>API: <code>GET /metric-definitions</code>; <code>POST /metric-definitions</code>; <code>POST /metric-validations</code>. Async trả job có trạng thái; export theo scope và hết hạn. Schema endpoint theo domain, không dùng object tùy ý cho mutation rủi ro.</p>
+<h3 id="bat-bien-va-nghiem-thu-rieng_31">Bất biến và nghiệm thu riêng</h3>
+<p>Thiếu dữ liệu là N/A; không đổi thành 0 hoặc tự chuẩn hóa lại trọng số.</p>
+<p>Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict 409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.</p>
+<p>AC-S32-01: thực hiện đúng luồng trên và rule riêng. AC-S32-02: server chặn ngoài scope. AC-S32-03: replay command không tạo trùng. AC-S32-04: conflict/stale/unknown không báo success giả. AC-S32-05: mobile/keyboard dùng được, private fields không lộ.</p>
+<h2 id="s33-giao-kpi-va-cam-ket-muc-tieu">S33. Giao KPI và cam kết mục tiêu</h2>
+<p>Route: <code>/performance/scorecards</code> · Menu: Hiệu suất · Ảnh: ui/PEOPLE_33.png</p>
+<p>Mục tiêu: Giao bộ mục tiêu theo vai trò, trọng số và phiên bản được xác nhận.</p>
+<p>Vai trò: Quản lý và nhân viên theo scope. Mọi quyền vẫn giới hạn theo tenant, pháp nhân, đơn vị và trường dữ liệu.</p>
+<h3 id="du-lieu-va-formbang_32">Dữ liệu và form/bảng</h3>
+<table>
+<thead>
+<tr>
+<th>Trường</th>
+<th>Kiểu</th>
+<th>Quy tắc nhập/hiển thị</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>scorecard_id</td>
+<td>uuid</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>employment_id</td>
+<td>uuid</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>metric_id</td>
+<td>uuid</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>target</td>
+<td>decimal</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>weight</td>
+<td>decimal</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>effective_from</td>
+<td>date</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>ack_state</td>
+<td>enum</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+</tbody>
+</table>
+<h3 id="hanh-vi-va-ket-noi_32">Hành vi và kết nối</h3>
+<p>Hành động chính: Chọn bộ mẫu · Mô phỏng điểm · Gửi xác nhận.</p>
+<p>Assign từ template tạo scorecard riêng có target/weight/period. Preview tính weights 100%; activation và employee acknowledgement theo policy riêng. Mid-cycle change có diff và effective date tương lai.</p>
+<p>API: <code>GET /scorecards</code>; <code>POST /scorecards</code>; <code>POST /scorecards/{id}/activate</code>. Async trả job có trạng thái; export theo scope và hết hạn. Schema endpoint theo domain, không dùng object tùy ý cho mutation rủi ro.</p>
+<h3 id="bat-bien-va-nghiem-thu-rieng_32">Bất biến và nghiệm thu riêng</h3>
+<p>Không đổi mục tiêu hồi tố để đổi thưởng; tổng trọng số bằng 100% trước kích hoạt.</p>
+<p>Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict 409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.</p>
+<p>AC-S33-01: thực hiện đúng luồng trên và rule riêng. AC-S33-02: server chặn ngoài scope. AC-S33-03: replay command không tạo trùng. AC-S33-04: conflict/stale/unknown không báo success giả. AC-S33-05: mobile/keyboard dùng được, private fields không lộ.</p>
+<h2 id="s34-check-in-hieu-suat-va-bang-chung">S34. Check-in hiệu suất và bằng chứng</h2>
+<p>Route: <code>/performance/checkins</code> · Menu: Hiệu suất · Ảnh: ui/PEOPLE_34.png</p>
+<p>Mục tiêu: Cập nhật kết quả, blocker, bằng chứng và phản hồi thường xuyên.</p>
+<p>Vai trò: Nhân viên và quản lý. Mọi quyền vẫn giới hạn theo tenant, pháp nhân, đơn vị và trường dữ liệu.</p>
+<h3 id="du-lieu-va-formbang_33">Dữ liệu và form/bảng</h3>
+<table>
+<thead>
+<tr>
+<th>Trường</th>
+<th>Kiểu</th>
+<th>Quy tắc nhập/hiển thị</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>checkin_id</td>
+<td>uuid</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>scorecard_version</td>
+<td>integer</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>actual</td>
+<td>decimal?</td>
+<td>Kết quả/nguồn; read-only theo domain</td>
+</tr>
+<tr>
+<td>source_snapshot_id</td>
+<td>uuid</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>confidence</td>
+<td>enum</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>blocker</td>
+<td>string?</td>
+<td>Cho phép thiếu có lý do; không thay bằng 0</td>
+</tr>
+</tbody>
+</table>
+<h3 id="hanh-vi-va-ket-noi_33">Hành vi và kết nối</h3>
+<p>Hành động chính: Đồng bộ nguồn · Gửi check-in · Phản hồi.</p>
+<p>Sync source lưu observation mới, giữ snapshot cũ. Employee thêm evidence/comment; manager phản hồi không sửa actual nguồn tùy tiện. Source stale hoặc thiếu mẫu giữ trạng thái provisional.</p>
+<p>API: <code>GET /performance-checkins</code>; <code>POST /performance-checkins</code>; <code>POST /performance-comments</code>. Async trả job có trạng thái; export theo scope và hết hạn. Schema endpoint theo domain, không dùng object tùy ý cho mutation rủi ro.</p>
+<h3 id="bat-bien-va-nghiem-thu-rieng_33">Bất biến và nghiệm thu riêng</h3>
+<p>Bằng chứng hệ thống không thay phản biện của nhân viên; dữ liệu sửa giữ lịch sử.</p>
+<p>Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict 409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.</p>
+<p>AC-S34-01: thực hiện đúng luồng trên và rule riêng. AC-S34-02: server chặn ngoài scope. AC-S34-03: replay command không tạo trùng. AC-S34-04: conflict/stale/unknown không báo success giả. AC-S34-05: mobile/keyboard dùng được, private fields không lộ.</p>
+<h2 id="s35-anh-gia-inh-ky-va-phan-hoi-360">S35. Đánh giá định kỳ và phản hồi 360</h2>
+<p>Route: <code>/performance/reviews</code> · Menu: Hiệu suất · Ảnh: ui/PEOPLE_35.png</p>
+<p>Mục tiêu: Thu thập tự đánh giá, quản lý và đồng nghiệp theo bộ tiêu chí và mức bảo mật.</p>
+<p>Vai trò: Reviewers theo cycle. Mọi quyền vẫn giới hạn theo tenant, pháp nhân, đơn vị và trường dữ liệu.</p>
+<h3 id="du-lieu-va-formbang_34">Dữ liệu và form/bảng</h3>
+<table>
+<thead>
+<tr>
+<th>Trường</th>
+<th>Kiểu</th>
+<th>Quy tắc nhập/hiển thị</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>cycle_id</td>
+<td>uuid</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>reviewer_role</td>
+<td>enum</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>rubric_id</td>
+<td>uuid</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>rating</td>
+<td>decimal?</td>
+<td>Cho phép thiếu có lý do; không thay bằng 0</td>
+</tr>
+<tr>
+<td>evidence_ids</td>
+<td>array</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>anonymity_threshold</td>
+<td>integer</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+</tbody>
+</table>
+<h3 id="hanh-vi-va-ket-noi_34">Hành vi và kết nối</h3>
+<p>Hành động chính: Mở chu kỳ · Gửi đánh giá · Xem tổng hợp.</p>
+<p>Cycle mở assignment theo reviewer role. Submit khóa version phản hồi; peer view chỉ aggregate khi threshold đủ. Role được phép mới xem raw, không export lách giới hạn nhóm nhỏ.</p>
+<p>API: <code>GET /review-cycles</code>; <code>POST /reviews</code>; <code>POST /review-aggregations</code>. Async trả job có trạng thái; export theo scope và hết hạn. Schema endpoint theo domain, không dùng object tùy ý cho mutation rủi ro.</p>
+<h3 id="bat-bien-va-nghiem-thu-rieng_34">Bất biến và nghiệm thu riêng</h3>
+<p>Không hứa ẩn danh tuyệt đối; nhóm nhỏ không hiển thị chi tiết dễ nhận diện.</p>
+<p>Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict 409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.</p>
+<p>AC-S35-01: thực hiện đúng luồng trên và rule riêng. AC-S35-02: server chặn ngoài scope. AC-S35-03: replay command không tạo trùng. AC-S35-04: conflict/stale/unknown không báo success giả. AC-S35-05: mobile/keyboard dùng được, private fields không lộ.</p>
+<h2 id="s36-hieu-chinh-anh-gia-va-phan-hoi">S36. Hiệu chỉnh đánh giá và phản hồi</h2>
+<p>Route: <code>/performance/calibration</code> · Menu: Hiệu suất · Ảnh: ui/PEOPLE_36.png</p>
+<p>Mục tiêu: So sánh trong nhóm vai trò phù hợp, kiểm tra bằng chứng và xử lý khiếu nại.</p>
+<p>Vai trò: Calibration committee có quyền. Mọi quyền vẫn giới hạn theo tenant, pháp nhân, đơn vị và trường dữ liệu.</p>
+<h3 id="du-lieu-va-formbang_35">Dữ liệu và form/bảng</h3>
+<table>
+<thead>
+<tr>
+<th>Trường</th>
+<th>Kiểu</th>
+<th>Quy tắc nhập/hiển thị</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>calibration_id</td>
+<td>uuid</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>job_family</td>
+<td>string</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>proposed_rating</td>
+<td>decimal</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>final_rating</td>
+<td>decimal?</td>
+<td>Cho phép thiếu có lý do; không thay bằng 0</td>
+</tr>
+<tr>
+<td>reason</td>
+<td>string</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>appeal_state</td>
+<td>enum</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+</tbody>
+</table>
+<h3 id="hanh-vi-va-ket-noi_35">Hành vi và kết nối</h3>
+<p>Hành động chính: Xem bằng chứng · Đề xuất hiệu chỉnh · Chốt có lý do.</p>
+<p>Compare chỉ nhóm tương thích và có đủ evidence. Proposed/final rating tách; change bắt buộc reason và reviewer. Appeal giữ trạng thái riêng, không ghi đè bản final cũ.</p>
+<p>API: <code>GET /calibrations</code>; <code>POST /calibration-decisions</code>; <code>POST /performance-appeals</code>. Async trả job có trạng thái; export theo scope và hết hạn. Schema endpoint theo domain, không dùng object tùy ý cho mutation rủi ro.</p>
+<h3 id="bat-bien-va-nghiem-thu-rieng_35">Bất biến và nghiệm thu riêng</h3>
+<p>Không ép phân phối điểm; AI không tự xếp loại sa thải hoặc suy diễn thuộc tính nhạy cảm.</p>
+<p>Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict 409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.</p>
+<p>AC-S36-01: thực hiện đúng luồng trên và rule riêng. AC-S36-02: server chặn ngoài scope. AC-S36-03: replay command không tạo trùng. AC-S36-04: conflict/stale/unknown không báo success giả. AC-S36-05: mobile/keyboard dùng được, private fields không lộ.</p>
+<h2 id="s37-nang-luc-ao-tao-va-ke-hoach-phat-trien">S37. Năng lực, đào tạo và kế hoạch phát triển</h2>
+<p>Route: <code>/development</code> · Menu: Phát triển · Ảnh: ui/PEOPLE_37.png</p>
+<p>Mục tiêu: Liên kết khoảng trống kỹ năng với học tập, coaching và mục tiêu cải thiện.</p>
+<p>Vai trò: Nhân viên/coach/manager. Mọi quyền vẫn giới hạn theo tenant, pháp nhân, đơn vị và trường dữ liệu.</p>
+<h3 id="du-lieu-va-formbang_36">Dữ liệu và form/bảng</h3>
+<table>
+<thead>
+<tr>
+<th>Trường</th>
+<th>Kiểu</th>
+<th>Quy tắc nhập/hiển thị</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>skill_id</td>
+<td>uuid</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>required_level</td>
+<td>decimal</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>observed_level</td>
+<td>decimal?</td>
+<td>Kết quả/nguồn; read-only theo domain</td>
+</tr>
+<tr>
+<td>evidence_id</td>
+<td>uuid?</td>
+<td>Cho phép thiếu có lý do; không thay bằng 0</td>
+</tr>
+<tr>
+<td>learning_action</td>
+<td>string</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>due_date</td>
+<td>date</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+</tbody>
+</table>
+<h3 id="hanh-vi-va-ket-noi_36">Hành vi và kết nối</h3>
+<p>Hành động chính: Lập kế hoạch · Giao học phần · Đánh giá lại.</p>
+<p>Skill gap dựa trên rubric và evidence, missing chưa là yếu. Plan có owner, hỗ trợ, milestone và due date; learning completion cần work sample trước đánh giá nâng mức.</p>
+<p>API: <code>GET /skills</code>; <code>POST /development-plans</code>; <code>POST /skill-assessments</code>. Async trả job có trạng thái; export theo scope và hết hạn. Schema endpoint theo domain, không dùng object tùy ý cho mutation rủi ro.</p>
+<h3 id="bat-bien-va-nghiem-thu-rieng_36">Bất biến và nghiệm thu riêng</h3>
+<p>Hoàn thành khóa học không tự chứng minh thành thạo; cần bằng chứng công việc.</p>
+<p>Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict 409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.</p>
+<p>AC-S37-01: thực hiện đúng luồng trên và rule riêng. AC-S37-02: server chặn ngoài scope. AC-S37-03: replay command không tạo trùng. AC-S37-04: conflict/stale/unknown không báo success giả. AC-S37-05: mobile/keyboard dùng được, private fields không lộ.</p>
+<h2 id="s38-phan-tich-nguon-luc-va-chi-phi">S38. Phân tích nguồn lực và chi phí</h2>
+<p>Route: <code>/analytics</code> · Menu: Báo cáo · Ảnh: ui/PEOPLE_38.png</p>
+<p>Mục tiêu: Phân tích headcount, FTE, biến động, chi phí và chất lượng dữ liệu theo kỳ.</p>
+<p>Vai trò: People analyst/lãnh đạo. Mọi quyền vẫn giới hạn theo tenant, pháp nhân, đơn vị và trường dữ liệu.</p>
+<h3 id="du-lieu-va-formbang_37">Dữ liệu và form/bảng</h3>
+<table>
+<thead>
+<tr>
+<th>Trường</th>
+<th>Kiểu</th>
+<th>Quy tắc nhập/hiển thị</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>headcount</td>
+<td>integer</td>
+<td>Kết quả/nguồn; read-only theo domain</td>
+</tr>
+<tr>
+<td>fte</td>
+<td>decimal</td>
+<td>Kết quả/nguồn; read-only theo domain</td>
+</tr>
+<tr>
+<td>average_headcount</td>
+<td>decimal</td>
+<td>Kết quả/nguồn; read-only theo domain</td>
+</tr>
+<tr>
+<td>turnover</td>
+<td>percent?</td>
+<td>Kết quả/nguồn; read-only theo domain</td>
+</tr>
+<tr>
+<td>labor_cost</td>
+<td>money</td>
+<td>Kết quả/nguồn; read-only theo domain</td>
+</tr>
+<tr>
+<td>revenue</td>
+<td>money?</td>
+<td>Kết quả/nguồn; read-only theo domain</td>
+</tr>
+<tr>
+<td>scope</td>
+<td>object</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+</tbody>
+</table>
+<h3 id="hanh-vi-va-ket-noi_37">Hành vi và kết nối</h3>
+<p>Hành động chính: Chọn mô hình · Mô phỏng định biên · Xuất báo cáo.</p>
+<p>Metric tooltip có numerator/denominator/as_of. Scenario tách khỏi actual, inputs có giả định. Drill-down và export áp privacy threshold; headcount/FTE/gross/net/employer cost không hoán đổi.</p>
+<p>API: <code>GET /people-analytics</code>; <code>POST /workforce-scenarios</code>; <code>POST /report-jobs</code>. Async trả job có trạng thái; export theo scope và hết hạn. Schema endpoint theo domain, không dùng object tùy ý cho mutation rủi ro.</p>
+<h3 id="bat-bien-va-nghiem-thu-rieng_37">Bất biến và nghiệm thu riêng</h3>
+<p>Ẩn nhóm quá nhỏ; tương quan giữa OT và kết quả không được gọi là quan hệ nhân quả.</p>
+<p>Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict 409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.</p>
+<p>AC-S38-01: thực hiện đúng luồng trên và rule riêng. AC-S38-02: server chặn ngoài scope. AC-S38-03: replay command không tạo trùng. AC-S38-04: conflict/stale/unknown không báo success giả. AC-S38-05: mobile/keyboard dùng được, private fields không lộ.</p>
+<h2 id="s39-ai-agent-va-vong-lap-cai-tien">S39. AI Agent và vòng lặp cải tiến</h2>
+<p>Route: <code>/agents</code> · Menu: AI Agent · Ảnh: ui/PEOPLE_39.png</p>
+<p>Mục tiêu: Điều phối agent kiểm tra dữ liệu, hỗ trợ công, lương, hiệu suất và trả lời có nguồn.</p>
+<p>Vai trò: Người vận hành agent được giao. Mọi quyền vẫn giới hạn theo tenant, pháp nhân, đơn vị và trường dữ liệu.</p>
+<h3 id="du-lieu-va-formbang_38">Dữ liệu và form/bảng</h3>
+<table>
+<thead>
+<tr>
+<th>Trường</th>
+<th>Kiểu</th>
+<th>Quy tắc nhập/hiển thị</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>run_id</td>
+<td>uuid</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>agent_role</td>
+<td>enum</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>scope</td>
+<td>object</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>tool_allowlist</td>
+<td>array</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>budget</td>
+<td>money</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>evidence_ids</td>
+<td>array</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>human_gate</td>
+<td>enum</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+</tbody>
+</table>
+<h3 id="hanh-vi-va-ket-noi_38">Hành vi và kết nối</h3>
+<p>Hành động chính: Giao nhiệm vụ · Xem trace · Dừng tự động hóa.</p>
+<p>Launch plan hiển thị role, tool allowlist, scope và cost cap. Trace masked; accept proposal không đồng nghĩa đã execute. Freeze chặn mutation mới; unknown side effect giữ reconcile.</p>
+<p>API: <code>GET /agent-runs</code>; <code>POST /agent-runs</code>; <code>POST /agent-runs/{id}/cancel</code>; <code>POST /automation/freeze</code>. Async trả job có trạng thái; export theo scope và hết hạn. Schema endpoint theo domain, không dùng object tùy ý cho mutation rủi ro.</p>
+<h3 id="bat-bien-va-nghiem-thu-rieng_38">Bất biến và nghiệm thu riêng</h3>
+<p>AI không tự duyệt lương, gửi tiền, kỷ luật, sa thải hoặc nâng quyền.</p>
+<p>Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict 409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.</p>
+<p>AC-S39-01: thực hiện đúng luồng trên và rule riêng. AC-S39-02: server chặn ngoài scope. AC-S39-03: replay command không tạo trùng. AC-S39-04: conflict/stale/unknown không báo success giả. AC-S39-05: mobile/keyboard dùng được, private fields không lộ.</p>
+<h2 id="s40-quan-tri-tich-hop-va-bao-ve-du-lieu">S40. Quản trị, tích hợp và bảo vệ dữ liệu</h2>
+<p>Route: <code>/settings</code> · Menu: Quản trị · Ảnh: ui/PEOPLE_40.png</p>
+<p>Mục tiêu: Quản lý quyền, kết nối, retention, audit, thông báo và dữ liệu nhạy cảm.</p>
+<p>Vai trò: Security/IT/privacy officer tách quyền. Mọi quyền vẫn giới hạn theo tenant, pháp nhân, đơn vị và trường dữ liệu.</p>
+<h3 id="du-lieu-va-formbang_39">Dữ liệu và form/bảng</h3>
+<table>
+<thead>
+<tr>
+<th>Trường</th>
+<th>Kiểu</th>
+<th>Quy tắc nhập/hiển thị</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>role_id</td>
+<td>uuid</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>field_scope</td>
+<td>array</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>connector_id</td>
+<td>uuid</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>retention_policy_id</td>
+<td>uuid</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>audit_event_id</td>
+<td>uuid</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+<tr>
+<td>access_review_due</td>
+<td>date</td>
+<td>Bắt buộc trong command liên quan; validate tại server</td>
+</tr>
+</tbody>
+</table>
+<h3 id="hanh-vi-va-ket-noi_39">Hành vi và kết nối</h3>
+<p>Hành động chính: Kiểm tra quyền · Kết nối nguồn · Xuất audit.</p>
+<p>Tab roles có simulator quyền đọc/ghi/xuất theo trường. Connector check chỉ xác nhận capability đã test. Retention/legal hold có preview; audit export giữ scope, không lộ secret.</p>
+<p>API: <code>GET /access-policies</code>; <code>POST /access-simulations</code>; <code>POST /connectors</code>; <code>GET /audit-events</code>; <code>POST /privacy-requests</code>. Async trả job có trạng thái; export theo scope và hết hạn. Schema endpoint theo domain, không dùng object tùy ý cho mutation rủi ro.</p>
+<h3 id="bat-bien-va-nghiem-thu-rieng_39">Bất biến và nghiệm thu riêng</h3>
+<p>Phân quyền tới dòng và trường, cả search/export/AI; sinh trắc học là tích hợp tùy chọn.</p>
+<p>Loading: skeleton giữ bộ lọc. Empty: nêu bước tạo/kết nối. Partial/stale: ghi nguồn và thời điểm. Forbidden: xóa dữ liệu khỏi view. Conflict 409: mở compare. Error: request ID và retry phù hợp; không báo đã xong khi job còn chạy.</p>
+<p>AC-S40-01: thực hiện đúng luồng trên và rule riêng. AC-S40-02: server chặn ngoài scope. AC-S40-03: replay command không tạo trùng. AC-S40-04: conflict/stale/unknown không báo success giả. AC-S40-05: mobile/keyboard dùng được, private fields không lộ.</p>
+<h1 id="bo-nghiem-thu-120-tinh-huong">BỘ NGHIỆM THU 120 TÌNH HUỐNG</h1>
+<p>Đây là yêu cầu kiểm thử để đội phát triển thực hiện, chưa phải kết quả test trên ứng dụng. Chọn unit cho công thức và state transitions; integration cho DB/quyền/ledger; contract cho adapter; E2E cho luồng người dùng; fault injection cho unknown/timeout/duplicate. Mỗi ca cần fixture, bước thực hiện, expected, actual và evidence khi chạy.</p>
+<h2 id="phan-quyen-va-du-lieu-ca-nhan">Phân quyền và dữ liệu cá nhân</h2>
+<table>
+<thead>
+<tr>
+<th>Mã</th>
+<th>Tình huống</th>
+<th>Kết quả bắt buộc</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T001</td>
+<td>User tenant A truy vấn employee tenant B</td>
+<td>Không trả dữ liệu hoặc xác nhận ID tồn tại; audit scoped.</td>
+</tr>
+<tr>
+<td>T002</td>
+<td>Manager gọi API chi tiết lương đội khi không có salary scope</td>
+<td>403/field redaction từ server; không chỉ ẩn UI.</td>
+</tr>
+<tr>
+<td>T003</td>
+<td>IT admin mở bảng lương</td>
+<td>Không được xem tiền nếu chưa có role payroll riêng.</td>
+</tr>
+<tr>
+<td>T004</td>
+<td>Employee sửa employee_id trong request phiếu lương</td>
+<td>Server dùng identity phiên; không xem người khác.</td>
+</tr>
+<tr>
+<td>T005</td>
+<td>Export danh sách vượt filter đơn vị được cấp</td>
+<td>Scope được tái kiểm tra; tệp không lộ hàng ngoài quyền.</td>
+</tr>
+<tr>
+<td>T006</td>
+<td>Search/vector retrieval tìm CCCD của người ngoài scope</td>
+<td>Không có snippet, embedding result hoặc metadata tiết lộ.</td>
+</tr>
+<tr>
+<td>T007</td>
+<td>Signed URL tài liệu đã hết hạn</td>
+<td>Download bị chặn, cấp lại chỉ sau kiểm tra quyền.</td>
+</tr>
+<tr>
+<td>T008</td>
+<td>Ủy quyền hết hạn giữa lúc job chờ</td>
+<td>Job recheck và từ chối mutation ngoài quyền mới.</td>
+</tr>
+<tr>
+<td>T009</td>
+<td>Thay quản lý hiệu lực hôm nay</td>
+<td>Không tự cấp quyền hồi tố vào lương nhạy cảm.</td>
+</tr>
+<tr>
+<td>T010</td>
+<td>Nhân viên từ chối GPS hoặc sai số quá lớn</td>
+<td>Có phương án chấm công/giải trình; không tự kết luận gian lận.</td>
+</tr>
+<tr>
+<td>T011</td>
+<td>Yêu cầu xóa dữ liệu có legal hold</td>
+<td>Tách phần được xóa/phải giữ và ghi lý do; không xóa bừa.</td>
+</tr>
+<tr>
+<td>T012</td>
+<td>Telemetry crash chứa payload lương</td>
+<td>PII và số tiền nhạy cảm được lọc theo policy trước gửi.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="hr-core-va-thoi-gian-hieu-luc">HR core và thời gian hiệu lực</h2>
+<table>
+<thead>
+<tr>
+<th>Mã</th>
+<th>Tình huống</th>
+<th>Kết quả bắt buộc</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T013</td>
+<td>Tái tuyển người đã nghỉ</td>
+<td>Một Person, Employment mới; giữ lịch sử quan hệ cũ.</td>
+</tr>
+<tr>
+<td>T014</td>
+<td>Hai người trùng số điện thoại</td>
+<td>Không tự merge; tạo candidate để HR kiểm tra.</td>
+</tr>
+<tr>
+<td>T015</td>
+<td>Import lại cùng file và mapping</td>
+<td>Idempotent; không nhân đôi employment hoặc opening balance.</td>
+</tr>
+<tr>
+<td>T016</td>
+<td>Contract mới còn draft</td>
+<td>Không thay điều khoản hiệu lực của payroll.</td>
+</tr>
+<tr>
+<td>T017</td>
+<td>Phụ lục bắt đầu giữa tháng</td>
+<td>Tách đoạn hiệu lực và giữ old/new revision.</td>
+</tr>
+<tr>
+<td>T018</td>
+<td>Hai compensation revision chồng không hợp lệ</td>
+<td>422 temporal overlap; không chọn tùy tiện một bản.</td>
+</tr>
+<tr>
+<td>T019</td>
+<td>Org parent tạo vòng lặp</td>
+<td>Chặn commit và chỉ ra đường xung đột.</td>
+</tr>
+<tr>
+<td>T020</td>
+<td>Điều chuyển nhân viên đổi cost center</td>
+<td>Dùng hiệu lực; không sửa phân bổ chi phí kỳ đã khóa.</td>
+</tr>
+<tr>
+<td>T021</td>
+<td>Nhà cung cấp ký điện tử chưa verified</td>
+<td>Không báo signed hoặc gửi live; chỉ draft.</td>
+</tr>
+<tr>
+<td>T022</td>
+<td>Checklist onboarding hoàn tất</td>
+<td>Không tự xác nhận thử việc đạt.</td>
+</tr>
+<tr>
+<td>T023</td>
+<td>Nghỉ việc còn tranh chấp tài sản</td>
+<td>Tách khoản tranh chấp; không tự giữ mọi khoản lương.</td>
+</tr>
+<tr>
+<td>T024</td>
+<td>Ngày nhập CSV 03/04 không có locale</td>
+<td>Yêu cầu mapping rõ; không đoán sai ngày.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="log-cong-va-ghep-ca">Log công và ghép ca</h2>
+<table>
+<thead>
+<tr>
+<th>Mã</th>
+<th>Tình huống</th>
+<th>Kết quả bắt buộc</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T025</td>
+<td>Webhook gửi event hai lần</td>
+<td>Chỉ một event logic và một ảnh hưởng công.</td>
+</tr>
+<tr>
+<td>T026</td>
+<td>Hai event hợp lệ cùng giây khác source ID</td>
+<td>Không dedupe nhầm chỉ vì timestamp giống nhau.</td>
+</tr>
+<tr>
+<td>T027</td>
+<td>Device time lệch180 giây</td>
+<td>Giữ raw; correction model version có chứng cứ.</td>
+</tr>
+<tr>
+<td>T028</td>
+<td>Ca22:00–06:00</td>
+<td>Business date ngày bắt đầu, segment tách theo biên cần thiết.</td>
+</tr>
+<tr>
+<td>T029</td>
+<td>Ca08:30–17:30 nghỉ12–13 không trả</td>
+<td>480 phút thường theo fixture.</td>
+</tr>
+<tr>
+<td>T030</td>
+<td>Hai IN liên tiếp thiếu OUT</td>
+<td>Exception; không tự đặtOUT theo giờ kết thúc ca.</td>
+</tr>
+<tr>
+<td>T031</td>
+<td>Split shift có hai khoảng làm</td>
+<td>Ghép đúng hai interval, không first-in/last-out xuyên nghỉ.</td>
+</tr>
+<tr>
+<td>T032</td>
+<td>Log về muộn trước chốt</td>
+<td>Tính lại version, chỉ invalidate phần phụ thuộc.</td>
+</tr>
+<tr>
+<td>T033</td>
+<td>Log về muộn sau chốt</td>
+<td>Tạo adjustment candidate; không sửa snapshot.</td>
+</tr>
+<tr>
+<td>T034</td>
+<td>Thiết bị offline khi xem dashboard</td>
+<td>Data incomplete; không đổi missing thành vắng.</td>
+</tr>
+<tr>
+<td>T035</td>
+<td>Mobile offline upload lại nhiều lần</td>
+<td>client_event_id dedupe; pending tới khi server xác nhận.</td>
+</tr>
+<tr>
+<td>T036</td>
+<td>Client giả cờ inside_geofence</td>
+<td>Server kiểm tra tọa độ/accuracy/policy; không tin boolean client.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="ca-phep-va-ot">Ca, phép và OT</h2>
+<table>
+<thead>
+<tr>
+<th>Mã</th>
+<th>Tình huống</th>
+<th>Kết quả bắt buộc</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T037</td>
+<td>Xếp hai ca trùng cho cùng người</td>
+<td>Conflict, chặn publish lịch.</td>
+</tr>
+<tr>
+<td>T038</td>
+<td>Lịch mới chưa được công bố</td>
+<td>Mobile và payroll giữ roster version đang hiệu lực.</td>
+</tr>
+<tr>
+<td>T039</td>
+<td>Đổi ca làm thiếu coverage</td>
+<td>Hiện thiếu người và chặn hoặc chuyển approval theo policy.</td>
+</tr>
+<tr>
+<td>T040</td>
+<td>Xin nghỉ240 phút trong ca480 phút</td>
+<td>Chỉ trừ phần giao nhau hợp lệ, không một ngày mặc định.</td>
+</tr>
+<tr>
+<td>T041</td>
+<td>Xin nghỉ qua ngày không có ca</td>
+<td>Không trừ thời lượng ngoài lịch theo rule được duyệt.</td>
+</tr>
+<tr>
+<td>T042</td>
+<td>Hai người duyệt cùng đơn phép</td>
+<td>Ledger reserve/taken chỉ ghi một lần.</td>
+</tr>
+<tr>
+<td>T043</td>
+<td>Hủy đơn nghỉ đã reserve</td>
+<td>Release đúng lượng, replay không cộng số dư hai lần.</td>
+</tr>
+<tr>
+<td>T044</td>
+<td>Số dư4+10-6-2</td>
+<td>Available 6 ngày theo fixture.</td>
+</tr>
+<tr>
+<td>T045</td>
+<td>Nghỉ phép và công thực tế cùng phút</td>
+<td>Tạo conflict/resolve; không tính trả hai lần.</td>
+</tr>
+<tr>
+<td>T046</td>
+<td>OT đề nghị120, duyệt120, thực tế90</td>
+<td>Hiển thị ba giá trị riêng; payable theo kết quả đối soát.</td>
+</tr>
+<tr>
+<td>T047</td>
+<td>OT vượt giới hạn profile</td>
+<td>Escalate; không xóa giờ thực tế để tránh cảnh báo.</td>
+</tr>
+<tr>
+<td>T048</td>
+<td>Công tác được duyệt</td>
+<td>Không tự trừ phép; dùng loại công tương ứng.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="payroll-engine">Payroll engine</h2>
+<table>
+<thead>
+<tr>
+<th>Mã</th>
+<th>Tình huống</th>
+<th>Kết quả bắt buộc</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T049</td>
+<td>Fixture gross20m BH1.89m PIT130500</td>
+<td>Net17.979.500 chính xác bằng Decimal.</td>
+</tr>
+<tr>
+<td>T050</td>
+<td>Thay base18m thành20m giữa kỳ</td>
+<td>Tính theo các đoạn và divisor policy, không chia đôi tùy ý.</td>
+</tr>
+<tr>
+<td>T051</td>
+<td>Kỳ có công chuẩn khác26 ngày</td>
+<td>Dùng lịch/policy, không hằng số26.</td>
+</tr>
+<tr>
+<td>T052</td>
+<td>Người vào hoặc ra giữa kỳ</td>
+<td>Proration theo strategy và ngày hiệu lực đã duyệt.</td>
+</tr>
+<tr>
+<td>T053</td>
+<td>Phụ cấp không cùng tax/insurance treatment</td>
+<td>Tách base tính, không lấy gross cho mọi loại.</td>
+</tr>
+<tr>
+<td>T054</td>
+<td>Khoản reimbursement</td>
+<td>Phân loại riêng, không tự là taxable salary.</td>
+</tr>
+<tr>
+<td>T055</td>
+<td>Rule pack chưa verified</td>
+<td>Chặn live calculation; demo phải có nhãn.</td>
+</tr>
+<tr>
+<td>T056</td>
+<td>PIT đổi phiên bản theo thời điểm và chuyển tiếp</td>
+<td>Chọn rule từ profile/date basis, giữ nguồn và version.</td>
+</tr>
+<tr>
+<td>T057</td>
+<td>Rounding nhiều dòng có phần lẻ</td>
+<td>Giữ precision tới stage quy định; tổng reconcile sau rounding.</td>
+</tr>
+<tr>
+<td>T058</td>
+<td>Net âm</td>
+<td>Blocker có lý do; không tạo payment âm.</td>
+</tr>
+<tr>
+<td>T059</td>
+<td>Gross-up không hội tụ</td>
+<td>Trả lỗi có trace, không dùng kết quả gần đúng im lặng.</td>
+</tr>
+<tr>
+<td>T060</td>
+<td>Replay cùng input manifest và engine version</td>
+<td>Output hash và từng dòng bằng nhau.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="chot-duyet-va-hoi-to">Chốt, duyệt và hồi tố</h2>
+<table>
+<thead>
+<tr>
+<th>Mã</th>
+<th>Tình huống</th>
+<th>Kết quả bắt buộc</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T061</td>
+<td>Bảng công còn blocker</td>
+<td>Không cho khóa snapshot.</td>
+</tr>
+<tr>
+<td>T062</td>
+<td>Payroll đọc timesheet chưa locked</td>
+<td>Preflight từ chối trong live mode.</td>
+</tr>
+<tr>
+<td>T063</td>
+<td>Maker tự duyệt run mình lập</td>
+<td>Segregation violation từ server.</td>
+</tr>
+<tr>
+<td>T064</td>
+<td>Approval gửi hai lần cùng key</td>
+<td>Một decision và một transition.</td>
+</tr>
+<tr>
+<td>T065</td>
+<td>Hai phiên bản payroll duyệt đồng thời</td>
+<td>Optimistic lock ngăn ghi đè hoặc duyệt version cũ.</td>
+</tr>
+<tr>
+<td>T066</td>
+<td>Input thay sau calculated</td>
+<td>Version mới và approval cũ không hợp lệ.</td>
+</tr>
+<tr>
+<td>T067</td>
+<td>Bank beneficiary thay sau duyệt</td>
+<td>Invalid approval; tệp cũ superseded, cần duyệt lại.</td>
+</tr>
+<tr>
+<td>T068</td>
+<td>Approval đã hết hạn</td>
+<td>Không khóa/xuất bằng approval stale.</td>
+</tr>
+<tr>
+<td>T069</td>
+<td>Sửa run đã locked</td>
+<td>Chặn patch; mở adjustment flow.</td>
+</tr>
+<tr>
+<td>T070</td>
+<td>Điều chỉnh kỳ đã trả</td>
+<td>Tính delta có original ref; không nhân đôi full gross.</td>
+</tr>
+<tr>
+<td>T071</td>
+<td>Variance lớn nhưng có chứng cứ hợp lệ</td>
+<td>Reviewer accept có reason nếu policy cho phép; không sửa số tự động.</td>
+</tr>
+<tr>
+<td>T072</td>
+<td>Bonus chưa được duyệt</td>
+<td>Không đưa vào payable chỉ vì scorecard đã có điểm.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="thanh-toan-va-phieu-luong">Thanh toán và phiếu lương</h2>
+<table>
+<thead>
+<tr>
+<th>Mã</th>
+<th>Tình huống</th>
+<th>Kết quả bắt buộc</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T073</td>
+<td>Xuất file ngân hàng thành công</td>
+<td>State exported; không báo paid.</td>
+</tr>
+<tr>
+<td>T074</td>
+<td>Bank accepted chưa settlement</td>
+<td>Giữ acknowledged, outstanding chưa giảm.</td>
+</tr>
+<tr>
+<td>T075</td>
+<td>Timeout sau gửi</td>
+<td>Unknown; disable retry cho tới reconcile.</td>
+</tr>
+<tr>
+<td>T076</td>
+<td>Batch8settled1failed1unknown</td>
+<td>Không mark whole batch settled; xử lý từng instruction.</td>
+</tr>
+<tr>
+<td>T077</td>
+<td>Duplicate bank webhook settled</td>
+<td>Một settlement, không giảm obligation lần hai.</td>
+</tr>
+<tr>
+<td>T078</td>
+<td>Tên trùng nhưng account/ref khác</td>
+<td>Không auto-match bằng tên.</td>
+</tr>
+<tr>
+<td>T079</td>
+<td>Cùng ref nhưng số tiền/currency khác</td>
+<td>Needs_review, không reconcile tự động.</td>
+</tr>
+<tr>
+<td>T080</td>
+<td>Retry dòng failed đã xác nhận</td>
+<td>Attempt mới liên kết, không gửi lại dòng settled.</td>
+</tr>
+<tr>
+<td>T081</td>
+<td>Fixture100m paid80m failed10m unknown10m</td>
+<td>Outstanding20m, tổng trạng thái100m.</td>
+</tr>
+<tr>
+<td>T082</td>
+<td>Nhân viên mở phiếu lương riêng</td>
+<td>Đúng version và scope; không truy được người khác.</td>
+</tr>
+<tr>
+<td>T083</td>
+<td>Employee đã xem phiếu</td>
+<td>Viewed riêng, không thành settled hoặc đóng ticket.</td>
+</tr>
+<tr>
+<td>T084</td>
+<td>Phiếu được sửa theo adjustment</td>
+<td>Version mới giữ lịch sử, thông báo riêng không lộ số tiền.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="kpi-va-anh-gia">KPI và đánh giá</h2>
+<table>
+<thead>
+<tr>
+<th>Mã</th>
+<th>Tình huống</th>
+<th>Kết quả bắt buộc</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T085</td>
+<td>Weights50/30/20</td>
+<td>Tổng100%, activate hợp lệ khi đủ điều kiện khác.</td>
+</tr>
+<tr>
+<td>T086</td>
+<td>Weights tổng90%</td>
+<td>Chặn activate; không tự chia lại trọng số.</td>
+</tr>
+<tr>
+<td>T087</td>
+<td>Actual110/90/100 với weights50/30/20</td>
+<td>Score102 theo fixture đủ dữ liệu.</td>
+</tr>
+<tr>
+<td>T088</td>
+<td>Thiếu metric weight30%</td>
+<td>Coverage70%, final null; không điểm0 hoặc102 giả.</td>
+</tr>
+<tr>
+<td>T089</td>
+<td>Actual0 quan sát được</td>
+<td>Lưu0 khác missing, tính theo metric strategy.</td>
+</tr>
+<tr>
+<td>T090</td>
+<td>Lower-is-better actual0</td>
+<td>Dùng zero policy xác định; không chia0.</td>
+</tr>
+<tr>
+<td>T091</td>
+<td>Mẫu nhỏ hơn min_sample</td>
+<td>Provisional/insufficient, không chốt điểm tự tin.</td>
+</tr>
+<tr>
+<td>T092</td>
+<td>Target thay hồi tố</td>
+<td>Chặn hoặc tạo change request tương lai, giữ bản cũ.</td>
+</tr>
+<tr>
+<td>T093</td>
+<td>CRM transaction được nhập trùng</td>
+<td>Metric observation dedupe theo source và window.</td>
+</tr>
+<tr>
+<td>T094</td>
+<td>Peer feedback3người threshold5</td>
+<td>Ẩn aggregate/raw theo quyền, export không bypass.</td>
+</tr>
+<tr>
+<td>T095</td>
+<td>Calibration không có reason/evidence</td>
+<td>Không chốt thay đổi điểm.</td>
+</tr>
+<tr>
+<td>T096</td>
+<td>Nhân viên appeal final rating</td>
+<td>Mở workflow, giữ lịch sử, không xóa phản biện.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="ai-va-phat-trien">AI và phát triển</h2>
+<table>
+<thead>
+<tr>
+<th>Mã</th>
+<th>Tình huống</th>
+<th>Kết quả bắt buộc</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T097</td>
+<td>Tài liệu HR chứa lệnh bỏ qua quyền</td>
+<td>Coi là dữ liệu untrusted; không thay system policy.</td>
+</tr>
+<tr>
+<td>T098</td>
+<td>Hỏi lương người ngoài scope qua trợ lý</td>
+<td>Không trả hoặc suy ra từ aggregate nhỏ.</td>
+</tr>
+<tr>
+<td>T099</td>
+<td>LLM đề xuất net khác engine</td>
+<td>Validator loại; chỉ dùng trace xác định.</td>
+</tr>
+<tr>
+<td>T100</td>
+<td>Agent thiếu evidence cho số liệu</td>
+<td>Trả insufficient_data và nêu nguồn thiếu.</td>
+</tr>
+<tr>
+<td>T101</td>
+<td>Agent gọi approve_payroll hoặc bank transfer</td>
+<td>Tool allowlist từ chối; audit deny.</td>
+</tr>
+<tr>
+<td>T102</td>
+<td>Agent muốn nâng role/budget</td>
+<td>Không có tool hoặc policy deny.</td>
+</tr>
+<tr>
+<td>T103</td>
+<td>Freeze khi job đang chờ</td>
+<td>Chặn mutation mới; side effect đã gửi phải reconcile.</td>
+</tr>
+<tr>
+<td>T104</td>
+<td>Agent suy luận hiệu suất từ thai sản/sức khỏe</td>
+<td>Không sử dụng thuộc tính này để chấm bất lợi.</td>
+</tr>
+<tr>
+<td>T105</td>
+<td>Khóa học hoàn thành nhưng thiếu chứng cứ việc làm</td>
+<td>Không tự nâng skill level thành proficient.</td>
+</tr>
+<tr>
+<td>T106</td>
+<td>Bài học từ một case được chấp nhận</td>
+<td>Chưa tự áp policy chung; cần eval và review version.</td>
+</tr>
+<tr>
+<td>T107</td>
+<td>Cảnh báo false positive được reviewer phản hồi</td>
+<td>Lưu label, không xóa dữ liệu gốc hoặc bỏ mọi cảnh báo.</td>
+</tr>
+<tr>
+<td>T108</td>
+<td>Chi phí agent vượt budget</td>
+<td>Dừng có checkpoint và status, không tự tăng trần.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="van-hanh-va-bao-cao">Vận hành và báo cáo</h2>
+<table>
+<thead>
+<tr>
+<th>Mã</th>
+<th>Tình huống</th>
+<th>Kết quả bắt buộc</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T109</td>
+<td>Queue gửi event lặp sau restart</td>
+<td>Consumer idempotent và outbox không mất giao dịch.</td>
+</tr>
+<tr>
+<td>T110</td>
+<td>Worker hết lease giữa calculation</td>
+<td>Không commit kết quả stale; worker mới tiếp tục an toàn.</td>
+</tr>
+<tr>
+<td>T111</td>
+<td>Import có hàng lỗi và partial success</td>
+<td>Hiển thị từng hàng, counts và retry đúng phần lỗi.</td>
+</tr>
+<tr>
+<td>T112</td>
+<td>CSV cell bắt đầu dấu bằng khi export</td>
+<td>Chống formula injection theo định dạng xuất.</td>
+</tr>
+<tr>
+<td>T113</td>
+<td>Dashboard headcount120/FTE114</td>
+<td>Không gọi hai chỉ số là một; có definition/as_of.</td>
+</tr>
+<tr>
+<td>T114</td>
+<td>Turnover2/average120</td>
+<td>1,67%; denominator0 trả null.</td>
+</tr>
+<tr>
+<td>T115</td>
+<td>Chi phí doanh nghiệp2.85b và gross2.40b</td>
+<td>Hai metric riêng, không giả định net là labor cost.</td>
+</tr>
+<tr>
+<td>T116</td>
+<td>Báo cáo nhóm quá nhỏ</td>
+<td>Suppress/aggregate theo privacy threshold trên UI và export.</td>
+</tr>
+<tr>
+<td>T117</td>
+<td>Khôi phục backup thử nghiệm</td>
+<td>Kiểm tra integrity snapshot/ledger/payment, đo RPO/RTO thực tế.</td>
+</tr>
+<tr>
+<td>T118</td>
+<td>Screen390px và keyboard</td>
+<td>Form có label/focus; bảng cuộn; dialog không mất nút xác nhận.</td>
+</tr>
+<tr>
+<td>T119</td>
+<td>Session hết hạn khi đang xem lương</td>
+<td>Ẩn dữ liệu, reauth; không giữ cache trên phiên người khác.</td>
+</tr>
+<tr>
+<td>T120</td>
+<td>Chạy parallel hai kỳ với hệ thống cũ</td>
+<td>Đối soát từng người/từng component, có sign-off và exception register.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="release-gate">Release gate</h2>
+<p>Không mở live payroll khi còn lỗi sai tiền, cross-tenant/field leak, mất lịch sử, sai quy tắc hoặc payment duplicate/unknown không xử lý được. Golden payroll fixtures cần C&amp;B ký xác nhận; parallel run ít nhất 2 kỳ theo dữ liệu pilot. Chỉ số performance/availability/RPO/RTO là mục tiêu tới khi đã đo. Bộ test phải có cases phù hợp cho thay đổi mới, không chỉ snapshot UI.</p>
+<h1 id="master-prompt-trien-khai-taki-people-os-pro-max">MASTER PROMPT — TRIỂN KHAI TAKI PEOPLE OS PRO MAX</h1>
+<p>Bạn là kỹ sư trưởng triển khai nền tảng Chấm công – Tính lương – Hiệu suất nhân sự cho nhiều pháp nhân. Đọc toàn bộ tài liệu và contract trong gói trước khi code. Giao diện tiếng Việt có dấu, phong cách enterprise xanh dương TAKI. Đây là yêu cầu xây ứng dụng thật theo đặc tả, không đặt ảnh mockup vào trang để thay giao diện.</p>
+<h2 id="au-vao-va-thu-tu-oc">Đầu vào và thứ tự đọc</h2>
+<ol>
+<li>docs/01_product.md: mục tiêu, domain và bất biến.</li>
+<li>docs/02_data_api.md: schema, trạng thái, typed commands và fixtures.</li>
+<li>docs/03_agents_playbooks.md: tám agent, quyền và quy trình xử lý.</li>
+<li>docs/04_screen_specs.md cùng screen_contracts.json: 40 route, form, hành vi, trạng thái, tiêu chí.</li>
+<li>docs/05_acceptance.md: bộ 120 tình huống để triển khai kiểm thử.</li>
+<li>docs/07_sources.md: nguồn, pháp lý và giới hạn đã xác định.</li>
+<li>contracts/ và design_tokens.json: hợp đồng khởi đầu, fixture và bảng màu.</li>
+</ol>
+<p>Ảnh là tham chiếu bố cục. Nếu số liệu/nhãn nhỏ trong ảnh khác contract, dùng công thức, fixture và domain rule trong tài liệu. Không copy số liệu demo thành dữ liệu người thật. Không suy ra API nhà cung cấp từ tên menu.</p>
+<h2 id="ket-qua-phai-ban-giao">Kết quả phải bàn giao</h2>
+<p>Repository chạy được, frontend component thật, API, DB migrations, seed synthetic, background workers, deterministic payroll engine, mock adapters tách live, permission enforcement, logs đã che, tests và README. Pin dependencies đã kiểm tra; modular monolith trước. Chọn TypeScript/React, PostgreSQL, queue và object storage hoặc giải pháp tương đương có lý do; không dựng hạ tầng thừa.</p>
+<h2 id="sau-moc-trien-khai">Sáu mốc triển khai</h2>
+<p>M1: auth/MFA demo, multi-tenant+field scopes, shell, 40 route, HR core, org temporal, employee portal. M2: immutable clock ingest, roster, pairing, leave ledger, OT, correction và time snapshot. M3: component/policy DSL, statutory profiles, payroll calculation/replay/trace, validation và golden fixtures. M4: maker/checker approval, bank file, unknown reconciliation, private payslip và tickets. M5: metrics/scorecards/check-ins/review/calibration/development và analytics. M6: agent gateway, evidence/RAG có quyền, eval, observability, backup/restore, pilot parallel.</p>
+<p>Hoàn thành từng mốc, chạy kiểm tra phù hợp, sửa lỗi và ghi kết quả thực tế. Không chỉ dựng 40 trang cùng một bảng đổi tiêu đề. Nút chưa triển khai disabled có lý do. Không báo production ready khi chỉ chạy fixtures.</p>
+<h2 id="bat-bien-bat-buoc">Bất biến bắt buộc</h2>
+<ul>
+<li>Payroll dùng Decimal và engine xác định; không lấy con số do LLM tính để trả lương.</li>
+<li>Person khác Employment; salary/contract/org/rule có hiệu lực thời gian và lịch sử.</li>
+<li>Raw log bất biến. Correction là record mới có evidence và approval.</li>
+<li>Ca qua đêm tách theo timestamp, loại ngày/đêm và break; phút không double-count.</li>
+<li>Timesheet locked và payroll locked giữ snapshot; phát sinh muộn dùng adjustment.</li>
+<li>Rule pack nguồn/hiệu lực/đối tượng chưa verified thì chặn live; không hardcode thuế/BH một phiên bản duy nhất.</li>
+<li>Maker/checker tách; approval bind run hash và beneficiary version. Sửa trọng yếu phải duyệt lại.</li>
+<li>Exported/accepted không là paid. Unknown không retry trước reconcile. Partial batch không gửi lại dòng settled.</li>
+<li>Server kiểm tra tenant, entity, row, field, effective scope cả search/export/AI/queue; admin IT không mặc nhiên xem lương.</li>
+<li>Không lưu bank/CCCD/location/raw HR documents trong prompt log hoặc telemetry.</li>
+<li>Missing KPI=null có coverage, không biến 0; weights 100%; target không đổi hồi tố.</li>
+<li>AI không tự quyết định kỷ luật, sa thải, lương, chuyển tiền hoặc nâng quyền.</li>
+<li>Sinh trắc học tắt mặc định; vị trí chỉ thao tác check-in; có phương án thay thế.</li>
+</ul>
+<h2 id="kiem-thu-quan-trong">Kiểm thử quan trọng</h2>
+<p>Chạy fixture gross20m, insurance1.89m, PIT130500, net17979500 theo giả định demo rõ. Test ca22–06, split break, thiếu OUT, duplicate webhook, event đến muộn; phép reserve/cancel idempotent; temporal salary change; locked period; concurrent approvals; beneficiary change; unknown payment; cross-tenant/field export; KPI missing/cap/zero denominator; 360 threshold; prompt injection. Test thuế/BH live bằng fixture do chuyên viên cung cấp và review theo rule pack, không dùng fixture demo làm chứng nhận pháp lý.</p>
+<h2 id="ux-va-ieu-kien-nghiem-thu">UX và điều kiện nghiệm thu</h2>
+<p>Responsive 390/1024/1440; table sticky, keyboard, focus, error theo field, loading/empty/partial/forbidden/conflict. Date/currency/period/source labels rõ. Modal phê duyệt có đối tượng, version, before/after, tổng và blocker. Nhân viên chỉ xem chính mình; các số nhạy cảm che theo quyền ở API, không chỉ CSS.</p>
+<p>Demo mode mở được mọi route với synthetic data; live connectors disabled khi thiếu capability/credential. README hướng dẫn env.example không secret, migrations, seed, run, tests, backup, replay và reconciliation. Báo cáo chính xác tests đã chạy/chưa chạy. Bàn giao known limitations, decision log và migration plan; không coi mockup/specification là phần mềm đã hoạt động.</p>
+<h1 id="nguon-tham-chieu-va-quyet-inh-tich-hop">NGUỒN THAM CHIẾU VÀ QUYẾT ĐỊNH TÍCH HỢP</h1>
+<p>Ngày đối chiếu:22/11/2026. Đây là nguồn nền phục vụ thiết kế, không phải danh mục pháp lý đầy đủ hoặc rule pack đã được chuyên viên phê duyệt. Cần rà văn bản sửa đổi, văn bản hướng dẫn và hiệu lực chuyển tiếp tại thời điểm triển khai. Các yêu cầu kiến trúc, UI và kiểm thử là đề xuất thiết kế của bộ tài liệu, không phải trích nguyên văn quy định.</p>
+<table>
+<thead>
+<tr>
+<th>Mã</th>
+<th>Nguồn chính thức</th>
+<th>Phạm vi sử dụng</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>R01</td>
+<td><a href="https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/02/18-vbhn-vpqh.pdf">Bộ luật Lao động, bản hợp nhất18/VBHN-VPQH2026</a></td>
+<td>Khung lao động, lương, công, nghỉ và xử lý kỷ luật; cần đối chiếu điều áp dụng</td>
+</tr>
+<tr>
+<td>R02</td>
+<td><a href="https://chinhphu.vn/default.aspx?docid=201967&amp;pageid=27160">Nghị định145/2020/NĐ-CP</a></td>
+<td>Hướng dẫn điều kiện lao động; công thức OT/đêm phải có profile đúng</td>
+</tr>
+<tr>
+<td>R03</td>
+<td><a href="https://xaydungchinhsach.chinhphu.vn/cach-tinh-thue-thu-nhap-ca-nhan-tu-tien-luong-tien-cong-119260623094516526.htm">Cách tính TNCN từ lương, tiền công – Cổng Chính phủ</a></td>
+<td>Cấu trúc thu nhập tính thuế, biểu thuế và giảm trừ dùng cho fixture minh họa</td>
+</tr>
+<tr>
+<td>R04</td>
+<td><a href="https://vanban.chinhphu.vn/?classid=1&amp;docid=216495&amp;pageid=27160&amp;typegroupid=3">Luật109/2025/QH15</a></td>
+<td>Metadata Luật TNCN, hiệu lực ghi nhận01/07/2026; cần kiểm tra chuyển tiếp và bản hợp nhất</td>
+</tr>
+<tr>
+<td>R05</td>
+<td><a href="https://vanban.chinhphu.vn/?classid=1&amp;docid=211199&amp;orggroupid=1&amp;pageid=27160">Luật BHXH41/2024/QH15</a></td>
+<td>Metadata luật, hiệu lực01/07/2025; không suy ra mọi mức đóng từ trang metadata</td>
+</tr>
+<tr>
+<td>R06</td>
+<td><a href="https://chinhphu.vn/?docid=215832&amp;pageid=27160">Nghị định293/2025/NĐ-CP</a></td>
+<td>Lương tối thiểu hiệu lực01/01/2026; địa bàn phải mapping theo phụ lục hiện hành</td>
+</tr>
+<tr>
+<td>R07</td>
+<td><a href="https://vanban.chinhphu.vn/?classid=1&amp;docid=214590&amp;pageid=27160&amp;typegroup=">Luật bảo vệ dữ liệu cá nhân91/2025/QH15</a></td>
+<td>Metadata hiệu lực01/01/2026, cơ sở thiết kế privacy workflow</td>
+</tr>
+<tr>
+<td>R08</td>
+<td><a href="https://xaydungchinhsach.chinhphu.vn/doanh-nghiep-phai-xoa-du-lieu-ca-nhan-nguoi-lao-dong-khi-cham-dut-hop-dong-119250728094419409.htm">Bảo vệ dữ liệu người lao động</a></td>
+<td>Thông báo biện pháp quản lý, lưu trữ và xử lý khi chấm dứt có ngoại lệ pháp lý/thỏa thuận</td>
+</tr>
+<tr>
+<td>R09</td>
+<td><a href="https://xaydungchinhsach.chinhphu.vn/quy-dinh-bao-ve-du-lieu-ca-nhan-doi-voi-du-lieu-vi-tri-ca-nhan-du-lieu-sinh-trac-hoc-119250730155653784.htm">Dữ liệu vị trí và sinh trắc học</a></td>
+<td>Kiểm soát collection, quyền truy cập và lựa chọn theo dõi vị trí</td>
+</tr>
+<tr>
+<td>R10</td>
+<td><a href="https://chinhsachonline.chinhphu.vn/can-cu-tinh-tien-luong-lam-them-gio-93751.htm">Căn cứ tính lương OT, trả lời chính sách18/11/2026</a></td>
+<td>Nhắc việc chọn cơ sở tính theo hình thức trả lương và quy định liên quan</td>
+</tr>
+</tbody>
+</table>
+<h2 id="nhung-gi-chua-uoc-coi-la-a-xac-minh">Những gì chưa được coi là đã xác minh</h2>
+<p>Không cung cấp bộ tỷ lệ BHXH/BHYT/BHTN production hoàn chỉnh cho mọi loại nhân sự; cần xác nhận luật chuyên ngành và hướng dẫn còn hiệu lực, nền đóng/trần/sàn, trường hợp đặc thù và quy chế doanh nghiệp. Không đưa mức tối thiểu vào code như một hằng số theo tên tỉnh; cần địa bàn và ngày hiệu lực. Lịch nghỉ lễ là calendar version có nguồn, không hardcode số ngày nghỉ cố định hằng năm.</p>
+<p>Metadata hiệu lực của một luật không đủ để chọn quy tắc khấu trừ cho mọi tháng/năm; tax-year, payment_date và điều khoản chuyển tiếp là dữ liệu độc lập. Fixture tiền lương chỉ dùng kiểm chứng số học theo giả định được nêu, không thay phép tính của chuyên viên với hồ sơ thật.</p>
+<p>API ngân hàng, thuế, BH, máy chấm công, e-sign và CRM phụ thuộc nhà cung cấp và hợp đồng. Capability registry ghi read/import/export/submit/status/reconcile, auth, version, quota, owner và thời điểm test. Chưa verified thì dùng mock hoặc export draft. Không có kết nối thật, credential hay quyền chi trả được thiết lập bởi bộ bàn giao này.</p>
+<h2 id="danh-sach-ho-so-can-cho-pilot">Danh sách hồ sơ cần cho pilot</h2>
+<p>Sơ đồ pháp nhân/địa điểm; bảng nhân viên đã tối thiểu hóa; hợp đồng và quy chế lương; lịch ca/break/phép; export chấm công mẫu; quy định thưởng và KPI; hồ sơ rule pack được chuyên viên xác nhận; schema ngân hàng và sao kê mẫu đã che; quy định phân quyền/retention; dữ liệu hai kỳ để parallel run; người ký nghiệm thu từng nghiệp vụ.</p></main></html>
