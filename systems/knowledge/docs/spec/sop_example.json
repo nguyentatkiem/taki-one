@@ -1,0 +1,81 @@
+{
+  "id": "SOP-SALES-01",
+  "document_id": "KB-002",
+  "version": "v1",
+  "is_demo": true,
+  "trigger": "LeadAssigned",
+  "input_required": [
+    "tenant_id",
+    "lead_id",
+    "owner_id",
+    "assignment_version"
+  ],
+  "sla_policy_ref": "CRM.assignment-policy.current-at-run-start",
+  "steps": [
+    {
+      "id": "receive",
+      "role": "assigned_sales",
+      "next": "validate",
+      "evidence": [
+        "crm_assignment_ref"
+      ]
+    },
+    {
+      "id": "validate",
+      "role": "assigned_sales",
+      "branches": [
+        {
+          "condition": "contact_data_complete",
+          "next": "consult"
+        },
+        {
+          "condition": "otherwise",
+          "next": "enrich"
+        }
+      ],
+      "evidence": [
+        "validation_result"
+      ]
+    },
+    {
+      "id": "enrich",
+      "role": "assigned_sales",
+      "next": "validate",
+      "wait_for": "data_updated",
+      "max_attempts": 3,
+      "on_limit": "escalate",
+      "evidence": [
+        "workspace_task_ref"
+      ]
+    },
+    {
+      "id": "escalate",
+      "role": "sales_lead",
+      "terminal": true,
+      "outcome": "needs_human_resolution",
+      "evidence": [
+        "escalation_ref"
+      ]
+    },
+    {
+      "id": "consult",
+      "role": "assigned_sales",
+      "next": "handoff",
+      "evidence": [
+        "crm_activity_ref",
+        "next_action",
+        "due_at"
+      ]
+    },
+    {
+      "id": "handoff",
+      "role": "receiving_owner",
+      "terminal": true,
+      "outcome": "completed",
+      "evidence": [
+        "ack_ref"
+      ]
+    }
+  ],
+  "notes": "max_attempts=3 là giới hạn demo cho nhánh lặp; production đọc policy đã duyệt. Không gửi khách hoặc thay trạng thái cơ hội tự động."
+}
