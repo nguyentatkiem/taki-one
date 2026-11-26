@@ -10,7 +10,7 @@ import { createHmac, randomBytes, scryptSync, timingSafeEqual } from "node:crypt
 import { existsSync, readFileSync, statSync, writeFileSync, mkdirSync } from "node:fs";
 import { extname, join, normalize, resolve } from "node:path";
 import { MODULES, SHELL_PORT, moduleById } from "./registry.mjs";
-import { approvalsToken, callApp, pickSessionCookies, signAssertion, summaryToken, validateApprovals, validateSummary } from "./bridge.mjs";
+import { approvalsToken, callApp, financeToken, pickSessionCookies, signAssertion, summaryToken, validateApprovals, validateFinance, validateSummary } from "./bridge.mjs";
 import { loadEnv } from "./env.mjs";
 
 const ROOT = resolve(import.meta.dirname, "..");
@@ -110,6 +110,24 @@ async function fetchSummary(m, email) {
   if (r.status !== 200) return { ...base, status: "error", error: `HTTP ${r.status}` };
   const v = validateSummary(r.body, m.id);
   return v.ok ? { ...base, status: "connected", ...v.value } : { ...base, status: "error", error: `Sai hợp đồng: ${v.error}` };
+}
+/* ---------- Tài chính (A02, chỉ hệ Đơn hàng) ---------- */
+const financeCache = new Map();
+async function finance(user) {
+  const m = MODULES.find((x) => x.id === "orders");
+  const hit = financeCache.get(user.email);
+  if (hit && Date.now() - hit.at < 15_000) return hit.promise;
+  const email = appEmailFor(user, m.id);
+  const promise = callApp(m.apiPort, { path: "/api/taki/v1/finance", headers: { authorization: `Bearer ${financeToken(SECRET, m.id)}`, ...(email ? { "x-taki-one-email": email } : {}) } }).then((r) => {
+    if (r.status === 0) return { status: "offline", error: r.error };
+    if (r.status === 404) return { status: "not_configured", error: "Hệ Đơn hàng chưa có API tài chính" };
+    if (r.status === 403) return { status: "forbidden", error: `Tài khoản ${email} không có quyền xem công nợ trong hệ Đơn hàng` };
+    if (r.status !== 200) return { status: "error", error: `HTTP ${r.status}` };
+    const v = validateFinance(r.body, m.id);
+    return v.ok ? { status: "connected", account: email, ...v.value } : { status: "error", error: `Sai hợp đồng: ${v.error}` };
+  });
+  financeCache.set(user.email, { at: Date.now(), promise });
+  return promise;
 }
 function summaries(user) {
   const key = user.email;
@@ -263,6 +281,7 @@ export function createServer() {
       if (path === "/api/one/status") return send(res, 200, { data: await health() });
       if (path === "/api/one/approvals") return send(res, 200, { data: await approvals(session.user) });
       if (path === "/api/one/history") return send(res, 200, { data: readHistory() });
+      if (path === "/api/one/finance") return send(res, 200, { data: await finance(session.user) });
 
       if (path.startsWith("/api/one/sso/") && req.method === "POST") {
         if (!sameOrigin(req)) return send(res, 403, { error: "ORIGIN_DENIED" });

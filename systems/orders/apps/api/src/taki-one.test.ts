@@ -222,3 +222,101 @@ describe("TAKI ONE approvals", () => {
     expect(r.total).toBeLessThanOrEqual(n);
   });
 });
+
+describe("TAKI ONE access (v1.3)", () => {
+  it("summary có access đúng hợp đồng, suy ra từ quyền thật của vai trò", async () => {
+    const { permissionsForRoles } = await import("@taki/contracts");
+    const r = await t.app.inject({ method: "GET", url: "/api/taki/v1/summary", headers: { authorization: bearer(), "x-taki-one-email": "lananh@taki.demo" } });
+    const a = r.json().access;
+    expect(a.account).toBe("lananh@taki.demo");
+    expect(a.roles).toEqual([{ key: "finance_lead", label: "Trưởng tài chính" }]);
+    const p = permissionsForRoles(["finance_lead"]);
+    expect(a.can).toEqual({ read: p.has("order.read"), create: p.has("order.create"), approve: p.has("approval.decide"), export: p.has("report.export"), admin: p.has("admin.roles") || p.has("admin.policies") });
+    for (const v of Object.values(a.can)) expect(typeof v).toBe("boolean");
+    expect(typeof a.mfa).toBe("boolean");
+    expect(a.sensitive.length).toBeLessThanOrEqual(6);
+    for (const s of a.sensitive) expect(s.length).toBeLessThanOrEqual(60);
+    expect(a.sensitive).toContain("Công nợ khách hàng");
+  });
+  it("giám đốc có MFA; quản trị kỹ thuật không đọc dữ liệu đơn", async () => {
+    const d = (await t.app.inject({ method: "GET", url: "/api/taki/v1/summary", headers: { authorization: bearer(), "x-taki-one-email": "trung@taki.demo" } })).json().access;
+    expect(d.mfa).toBe(true);
+    expect(d.can.approve).toBe(true);
+    const h = (await t.app.inject({ method: "GET", url: "/api/taki/v1/summary", headers: { authorization: bearer(), "x-taki-one-email": "huy@taki.demo" } })).json().access;
+    expect(h.can.read).toBe(false);
+    expect(h.sensitive).not.toContain("Công nợ khách hàng");
+  });
+  it("email lạ: không có access", async () => {
+    const b = (await t.app.inject({ method: "GET", url: "/api/taki/v1/summary", headers: { authorization: bearer(), "x-taki-one-email": "khongco@taki.demo" } })).json();
+    expect(b.access).toBeUndefined();
+  });
+});
+
+describe("TAKI ONE finance (v1.4)", () => {
+  const fin = (key = SECRET, purpose = "finance:orders") => `Bearer ${createHmac("sha256", key).update(purpose).digest("hex")}`;
+  const get = (headers: Record<string, string>) => t.app.inject({ method: "GET", url: "/api/taki/v1/finance", headers });
+  it("thiếu/sai token, hoặc token summary → 401; không secret → 404", async () => {
+    expect((await get({})).statusCode).toBe(401);
+    expect((await get({ authorization: fin("cd".repeat(40)) })).statusCode).toBe(401);
+    expect((await get({ authorization: bearer(), "x-taki-one-email": "lananh@taki.demo" })).statusCode).toBe(401);
+    delete process.env.TAKI_ONE_SECRET;
+    expect((await get({ authorization: fin() })).statusCode).toBe(404);
+  });
+  it("không xác định người xem hoặc không có quyền công nợ → 403", async () => {
+    expect((await get({ authorization: fin() })).statusCode).toBe(403);
+    expect((await get({ authorization: fin(), "x-taki-one-email": "khongco@taki.demo" })).statusCode).toBe(403);
+    expect((await get({ authorization: fin(), "x-taki-one-email": "huy@taki.demo" })).statusCode).toBe(403);
+  });
+  it("payload đúng dạng; số khớp /api/v1/receivables và summary của cùng tài khoản", async () => {
+    const r = await get({ authorization: fin(), "x-taki-one-email": "lananh@taki.demo" });
+    expect(r.statusCode).toBe(200);
+    const b = r.json();
+    expect(b.schemaVersion).toBe("1.0");
+    expect(b.moduleId).toBe("orders");
+    expect(b.tenantId).toBe("tn_taki");
+    expect(b.dataset).toBe("DEMO-A");
+    expect(b.asOf).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    for (const v of Object.values(b.totals)) expect(v === null || Number.isInteger(v)).toBe(true);
+    expect(b.months.length).toBeGreaterThan(0);
+    expect(b.months.length).toBeLessThanOrEqual(12);
+    for (const m of b.months) {
+      expect(m.month).toMatch(/^\d{4}-\d{2}$/);
+      expect(Number.isInteger(m.obligationVnd) && Number.isInteger(m.collectedVnd)).toBe(true);
+    }
+    // Tổng theo tháng = số luỹ kế tại ngày chốt
+    expect(b.months.reduce((s: number, m: any) => s + m.obligationVnd, 0)).toBe(b.totals.obligationVnd);
+    expect(b.months.reduce((s: number, m: any) => s + m.collectedVnd, 0)).toBe(b.totals.collectedVnd);
+    expect(b.receivables.length).toBeLessThanOrEqual(50);
+    for (const x of b.receivables) {
+      expect(x.path).toMatch(/^\/orders\/[A-Za-z0-9_]+$/);
+      expect(["success", "info", "warning", "danger", "neutral"]).toContain(x.tone);
+      expect(x.amountVnd - x.paidVnd).toBe(x.remainingVnd);
+    }
+
+    // Đối chiếu với trang công nợ của chính tài khoản đó
+    const s = await sso(sign({ email: "lananh@taki.demo" }), "10.1.2.3");
+    const c = s.cookies.find((x) => x.name === "taki_ocp_sid")!;
+    const ar = (await t.app.inject({ method: "GET", url: `/api/v1/receivables?dataset=DEMO-A&as_of=${b.asOf}`, headers: { cookie: `taki_ocp_sid=${c.value}` } })).json().data;
+    expect(b.totals.receivableVnd).toBe(Number(ar.summary.receivable));
+    expect(b.totals.overdueVnd).toBe(Number(ar.summary.overdue));
+    expect(b.receivables.length).toBe(ar.rows.length);
+    expect(b.receivables.reduce((s: number, x: any) => s + x.remainingVnd, 0)).toBe(Number(ar.summary.receivable));
+    for (const k of ar.buckets) expect(b.aging.find((a: any) => a.key === k.key).amountVnd).toBe(Number(k.amount));
+    expect(new Set(b.receivables.map((x: any) => `${x.orderCode}:${x.installment}`))).toEqual(new Set(ar.rows.map((x: any) => `${x.order_code}:${x.installment_label}`)));
+
+    // Và với summary
+    const sm = (await t.app.inject({ method: "GET", url: "/api/taki/v1/summary", headers: { authorization: bearer(), "x-taki-one-email": "lananh@taki.demo" } })).json();
+    const v = (k: string) => sm.metrics.find((m: any) => m.key === k).value;
+    expect(b.totals.obligationVnd).toBe(v("order_obligation_vnd"));
+    expect(b.totals.collectedVnd).toBe(v("net_collected_vnd"));
+    expect(b.totals.unallocatedVnd).toBe(v("unallocated_vnd"));
+  });
+  it("Sales chỉ thấy đơn của mình (ít hơn hoặc bằng Trưởng tài chính)", async () => {
+    const all = (await get({ authorization: fin(), "x-taki-one-email": "lananh@taki.demo" })).json();
+    const mine = await get({ authorization: fin(), "x-taki-one-email": "tuan@taki.demo" });
+    expect(mine.statusCode).toBe(200);
+    const b = mine.json();
+    expect(b.totals.receivableVnd).toBeLessThanOrEqual(all.totals.receivableVnd);
+    for (const x of b.receivables) expect(["Quốc Tuấn", null]).toContain(x.owner);
+  });
+});

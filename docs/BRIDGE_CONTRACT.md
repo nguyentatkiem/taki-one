@@ -133,3 +133,52 @@ Vỏ gộp yêu cầu chờ duyệt của 9 app vào Trung tâm phê duyệt (B0
 - `items` tối đa 50, mới nhất trước; `total` là tổng số đang chờ (có thể > 50). `status` ∈ `pending` | `overdue` (quá hạn khi `dueAt` < giờ thật). `priority` ∈ `high` | `medium` | `low` | null. `amountVnd` số nguyên hoặc null. `kind` nhãn tiếng Việt ngắn (≤ 40 ký tự). `requester` tên hiển thị người tạo (nhân viên nội bộ), có thể null. `path` là trang web thật trong app mở đúng yêu cầu đó (hoặc trang danh sách duyệt nếu không có trang chi tiết).
 - Dữ liệu thật từ database theo tenant, chỉ đọc. Không đưa nội dung hợp đồng, lương cá nhân, số tài khoản, nội dung chat.
 - App không có khái niệm duyệt: trả `{ ..., "total": 0, "items": [] }`.
+
+## 6. Quyền truy cập của tài khoản (v1.3): trường `access` trong summary
+
+Vỏ dựng Ma trận phân quyền (N02) từ quyền THẬT của tài khoản SSO trong từng app. Chỉ đọc; đổi quyền vẫn làm trong trang quản trị của app.
+
+Thêm vào payload `GET /api/taki/v1/summary` (cùng user/tenant như summary):
+
+```json
+"access": {
+  "account": "lananh@taki.demo",
+  "roles": [ { "key": "finance_lead", "label": "Trưởng phòng Tài chính" } ],
+  "can": { "read": true, "create": true, "approve": true, "export": true, "admin": false },
+  "mfa": false,
+  "sensitive": ["Doanh thu và thanh toán", "Công nợ khách hàng"],
+  "adminPath": "/admin/roles"
+}
+```
+
+- `can.*` là boolean, suy ra bằng hàm kiểm quyền sẵn có của app (không tự đoán):
+  - `read`: xem được dữ liệu nghiệp vụ chính.
+  - `create`: tạo/sửa bản ghi nghiệp vụ chính.
+  - `approve`: duyệt yêu cầu trong app.
+  - `export`: xuất dữ liệu.
+  - `admin`: quản trị người dùng/vai trò/cấu hình của tenant.
+  Mỗi app ghi rõ trong code quyền nào ánh xạ sang ô nào.
+- `roles`: vai trò thật của membership (label tiếng Việt). `mfa`: true/false nếu app có MFA, null nếu không có khái niệm.
+- `sensitive`: nhãn nhóm dữ liệu nhạy cảm mà tài khoản đọc được (tối đa 6, ≤ 60 ký tự), không đưa dữ liệu thật.
+- `adminPath`: trang quản trị vai trò thật trong app, hoặc null.
+- Không có user/tenant → bỏ `access`.
+
+## 7. Tài chính (v1.4, chỉ hệ Đơn hàng): `GET /api/taki/v1/finance`
+
+- Header `Authorization: Bearer <t>`, `t` = hex(HMAC-SHA256(TAKI_ONE_SECRET, "finance:" + id)). Sai → 401. Không có secret → 404. `X-Taki-One-Email` chọn tenant như summary; tài khoản không có quyền xem công nợ → 403.
+- Payload (số nguyên VND, chỉ dữ liệu thật theo tenant, bộ dữ liệu mặc định của app):
+
+```json
+{
+  "schemaVersion": "1.0", "moduleId": "orders", "tenantId": "tn_taki", "asOf": "2026-11-23", "dataset": "DEMO-A",
+  "totals": { "obligationVnd": 254000000, "collectedVnd": 144000000, "receivableVnd": 110000000, "overdueVnd": 30000000, "unallocatedVnd": 5000000 },
+  "months": [ { "month": "2026-11", "obligationVnd": 254000000, "collectedVnd": 144000000 } ],
+  "aging": [ { "key": "not_due", "label": "Chưa đến hạn", "amountVnd": 80000000, "count": 4 } ],
+  "receivables": [ { "orderCode": "DH-204", "customer": "Công ty Đại Việt", "installment": "Đợt 1", "dueDate": "2026-11-10",
+      "amountVnd": 20000000, "paidVnd": 0, "remainingVnd": 20000000, "bucket": "Quá hạn 8–30 ngày", "owner": "Quốc Tuấn",
+      "status": "Quá hạn 13 ngày", "tone": "danger", "path": "/orders/ord_204" } ]
+}
+```
+
+- `months`: tối đa 12 tháng gần nhất có dữ liệu, `obligationVnd` = giá trị đơn đã xác nhận trong tháng, `collectedVnd` = tiền thu ròng đã xác nhận trong tháng. Tháng không có dữ liệu thì không trả.
+- `receivables` tối đa 50 dòng, `tone` ∈ success|info|warning|danger|neutral. Tên khách là tên doanh nghiệp đã hiển thị trong app cho đúng tài khoản này.

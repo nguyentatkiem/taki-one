@@ -38,7 +38,7 @@ export function vnd(v: string | null | undefined): string {
 }
 const dmy = (d: string | null) => (d ? d.split("-").reverse().join("/") : "chưa xác định hạn");
 
-function dueLabel(due: string | null, asOf: string, remaining: string): string {
+export function dueLabel(due: string | null, asOf: string, remaining: string): string {
   if (D(remaining).lte(0)) return "Đã thu đủ";
   if (!due) return "Chưa xác định hạn";
   if (asOf > due) return `Quá hạn ${daysBetween(due, asOf)} ngày`;

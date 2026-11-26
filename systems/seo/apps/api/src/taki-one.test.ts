@@ -191,3 +191,25 @@ describe("TAKI ONE approvals", () => {
     expect(lan.total).toBeLessThanOrEqual(await cnt("tn_taki"));
   });
 });
+
+describe("TAKI ONE summary: access (v1.3)", () => {
+  it("SEO Lead: đọc, tạo, duyệt, xuất; không quản trị thành viên; không có trang quản trị trên web", async () => {
+    process.env.TAKI_ONE_SECRET = SECRET;
+    const a = (await summary({ "x-taki-one-email": "lan@example.com" })).json().access;
+    expect(a.account).toBe("lan@example.com");
+    expect(a.roles).toEqual([{ key: "seo_lead", label: "SEO Lead" }]);
+    expect(a.can).toEqual({ read: true, create: true, approve: true, export: true, admin: false });
+    expect(typeof a.mfa === "boolean" || a.mfa === null).toBe(true);
+    expect(a.adminPath).toBeNull();
+    expect(a.sensitive.length).toBeLessThanOrEqual(6);
+  });
+  it("Tenant Admin: quản trị, không đọc từ khoá/nội dung nhưng có tổng quan; không email thì không có access", async () => {
+    process.env.TAKI_ONE_SECRET = SECRET;
+    const a = (await summary({ "x-taki-one-email": "ha@example.com" })).json().access;
+    expect(a.can.admin).toBe(true);
+    expect(a.can.create).toBe(false);
+    expect(a.can.approve).toBe(false);
+    expect(a.can.export).toBe(false);
+    expect((await summary()).json().access).toBeUndefined();
+  });
+});

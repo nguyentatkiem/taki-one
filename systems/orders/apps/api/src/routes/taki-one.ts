@@ -1,14 +1,20 @@
 /**
  * Cầu nối TAKI ONE v1 (docs/BRIDGE_CONTRACT.md của monorepo taki-one):
  * - POST /api/taki/v1/sso: đăng nhập một lần bằng assertion HMAC, chỉ cho nhân viên nội bộ (không phải cổng khách).
- * - GET  /api/taki/v1/summary: vài chỉ số thật của miền Đơn hàng · Hợp đồng · Thanh toán.
+ * - GET  /api/taki/v1/summary: vài chỉ số thật của miền Đơn hàng · Hợp đồng · Thanh toán (+ `access` v1.3: quyền thật của tài khoản).
+ * - GET  /api/taki/v1/finance (v1.4): tổng tiền, theo tháng, tuổi nợ và các đợt còn phải thu cho màn A02 của vỏ.
  * Chỉ bật khi TAKI_ONE_SECRET có ≥ 32 ký tự; không có thì mọi route trả 404 như chưa từng tồn tại.
  * Route nằm ngoài /api/v1 nên không đi qua hook phiên của server.ts; mọi kiểm tra tự làm ở đây.
  */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { NAV_ENTRIES, NAV_GROUP_LABEL, filterNavEntries, permissionsForRoles, scopeForRoles } from "@taki/contracts";
-import { loadBookTotals } from "../lib/ledger";
+import { AGING_BUCKETS, NAV_ENTRIES, NAV_GROUP_LABEL, ROLES, filterNavEntries, permissionsForRoles, scopeForRoles, type Permission } from "@taki/contracts";
+import { agingTotals } from "@taki/domain";
+import { loadBookTotals, loadOrderMoney } from "../lib/ledger";
+import { orderVisibilitySql } from "../lib/access";
+import type { Ctx } from "../context";
+import { dueLabel } from "./modules/g4-ar";
+import { BUCKET_LABEL } from "./modules/g4-shared";
 import { approvalTypes } from "../lib/approvals";
 import { visibleSql, type ApprovalViewer } from "./approvals";
 import type { ServerDeps } from "../server";
@@ -41,6 +47,52 @@ export function buildNav(roles: string[] | null) {
   const entries = roles ? filterNavEntries((p) => permissionsForRoles(roles).has(p)) : NAV_ENTRIES;
   return [{ group: NAV_GROUP_LABEL, items: entries.map((e) => ({ label: e.label, path: e.href })) }];
 }
+
+
+/**
+ * Quyền thật của tài khoản cho Ma trận phân quyền (BRIDGE_CONTRACT mục 6). Ánh xạ quyền của app → ô:
+ * - read    ← order.read và phạm vi bản ghi khác "none"
+ * - create  ← order.create
+ * - approve ← approval.decide
+ * - export  ← report.export
+ * - admin   ← admin.roles hoặc admin.policies
+ * sensitive: nhóm dữ liệu nhạy cảm đọc được theo quyền (order.read, ar.read, receipt.read, contract.read, bank_account.read_full, audit.read).
+ */
+export function buildAccess(email: string, roles: string[], mfaEnabled: boolean) {
+  const perms = permissionsForRoles(roles);
+  const has = (p: Permission) => perms.has(p);
+  const sensitive: string[] = [];
+  if (has("order.read")) sensitive.push("Đơn hàng và giá trị đơn");
+  if (has("ar.read")) sensitive.push("Công nợ khách hàng");
+  if (has("receipt.read")) sensitive.push("Khoản thu và thanh toán");
+  if (has("contract.read")) sensitive.push("Hợp đồng khách hàng");
+  if (has("bank_account.read_full")) sensitive.push("Số tài khoản ngân hàng đầy đủ");
+  if (has("audit.read")) sensitive.push("Nhật ký kiểm toán");
+  return {
+    account: email,
+    roles: roles.map((r) => ({ key: r, label: ROLES[r]?.label ?? r })),
+    can: {
+      read: has("order.read") && scopeForRoles(roles) !== "none",
+      create: has("order.create"),
+      approve: has("approval.decide"),
+      export: has("report.export"),
+      admin: has("admin.roles") || has("admin.policies")
+    },
+    mfa: mfaEnabled,
+    sensitive: sensitive.slice(0, 6),
+    adminPath: has("admin.roles") || has("admin.policies") ? "/admin/policies" : null
+  };
+}
+
+const TONE_OF = (r: { overdue: boolean; dispute: boolean; partial: boolean }) => (r.dispute ? "warning" : r.overdue ? "danger" : r.partial ? "info" : "neutral");
+const monthEnd = (ym: string) => {
+  const [y, m] = ym.split("-").map(Number);
+  return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
+};
+const prevMonth = (ym: string) => {
+  const [y, m] = ym.split("-").map(Number);
+  return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`;
+};
 
 function secret(): string | null {
   const s = process.env.TAKI_ONE_SECRET;
@@ -113,14 +165,18 @@ export async function registerTakiOneRoutes(app: FastifyInstance, deps: ServerDe
   });
 
   /** Chọn doanh nghiệp: membership đang hoạt động đầu tiên (theo tenant id) của email; không có thì doanh nghiệp đầu tiên. */
-  async function resolveTenant(req: FastifyRequest): Promise<{ tenantId: string; roles: string[] | null; memberId: string | null } | null> {
+  async function resolveTenant(req: FastifyRequest): Promise<{ tenantId: string; roles: string[] | null; memberId: string | null; email: string | null; mfa: boolean } | null> {
     const email = String(req.headers["x-taki-one-email"] ?? "").trim();
     let tenantId: string | null = null;
     let roles: string[] | null = null;
     let memberId: string | null = null;
+    let userEmail: string | null = null;
+    let mfa = false;
     if (email) {
-      const u = (await db.system.query<{ id: string }>("SELECT id FROM users WHERE lower(email) = lower($1) AND status = 'active' AND is_service = false", [email])).rows[0];
+      const u = (await db.system.query<{ id: string; email: string; mfa_enabled: boolean }>("SELECT id, email, mfa_enabled FROM users WHERE lower(email) = lower($1) AND status = 'active' AND is_service = false", [email])).rows[0];
       if (u) {
+        userEmail = u.email;
+        mfa = Boolean(u.mfa_enabled);
         // memberships có RLS theo user: đọc qua userTx
         const ms = await db.userTx(u.id, (q) => q.query<{ tenant_id: string; roles: string[]; member_id: string }>("SELECT tenant_id, roles, member_id FROM memberships WHERE user_id = $1 AND status = 'active' AND kind = 'employee' ORDER BY tenant_id", [u.id]));
         for (const m of ms.rows) {
@@ -134,7 +190,7 @@ export async function registerTakiOneRoutes(app: FastifyInstance, deps: ServerDe
       }
     }
     if (!tenantId) tenantId = (await db.system.query<{ id: string }>("SELECT id FROM tenants WHERE status = 'active' ORDER BY id LIMIT 1")).rows[0]?.id ?? null;
-    return tenantId ? { tenantId, roles, memberId } : null;
+    return tenantId ? { tenantId, roles, memberId, email: roles ? userEmail : null, mfa } : null;
   }
 
   app.get("/api/taki/v1/summary", async (req, reply) => {
@@ -176,7 +232,124 @@ export async function registerTakiOneRoutes(app: FastifyInstance, deps: ServerDe
         { key: "approvals_pending", label: "Yêu cầu phê duyệt đang chờ", value: num(out.pendingApprovals), unit: "count" }
       ],
       nav: buildNav(roles),
-      links: LINKS
+      links: LINKS,
+      ...(roles && sel.email ? { access: buildAccess(sel.email, roles, sel.mfa) } : {})
+    };
+  });
+
+
+  /** v1.4: số tài chính cho màn A02 của vỏ. Dùng đúng phạm vi đơn và các hàm tính tiền của /api/v1/receivables (loadOrderMoney, agingTotals, loadBookTotals). */
+  app.get("/api/taki/v1/finance", async (req, reply) => {
+    const key = secret();
+    if (!key) return reply.status(404).send({ error: "NOT_FOUND" });
+    const m = /^Bearer (.+)$/.exec(String(req.headers.authorization ?? ""));
+    const want = createHmac("sha256", key).update(`finance:${MODULE_ID}`).digest("hex");
+    if (!m || !safeEq(m[1], want)) return reply.status(401).send({ error: "UNAUTHORIZED" });
+    const sel = await resolveTenant(req);
+    if (!sel) return reply.status(404).send({ error: "NO_TENANT" });
+    const { tenantId, roles, memberId } = sel;
+    // Không xác định được người xem, hoặc không có quyền xem công nợ → 403 (không trả số của cả doanh nghiệp)
+    if (!roles || !memberId) return reply.status(403).send({ error: "FORBIDDEN" });
+    const perms = permissionsForRoles(roles);
+    const scope = scopeForRoles(roles);
+    if (!perms.has("ar.read") || scope === "none") return reply.status(403).send({ error: "FORBIDDEN" });
+
+    const tenant = (await db.system.query<{ id: string; timezone: string; settings: Record<string, any> }>("SELECT id, timezone, settings FROM tenants WHERE id = $1", [tenantId])).rows[0];
+    const tz = String(tenant.settings?.business_timezone || tenant.timezone || "Asia/Ho_Chi_Minh");
+    const dataset = config.appMode === "demo" ? "DEMO-A" : "LIVE";
+    const asOf = new Date(clock.now().getTime() + 7 * 3_600_000).toISOString().slice(0, 10);
+
+    const out = await db.tenantTx(tenantId, async (q) => {
+      const allLe = (await q.query<{ id: string }>("SELECT id FROM legal_entities WHERE status = 'active' ORDER BY code")).rows.map((r) => r.id);
+      const me = (await q.query<{ team_id: string | null; legal_entity_ids: string[] | null }>("SELECT team_id, legal_entity_ids FROM members WHERE id = $1", [memberId])).rows[0];
+      const led = (await q.query<{ id: string }>("SELECT id FROM teams WHERE lead_member_id = $1", [memberId])).rows.map((r) => r.id);
+      const legalEntityIds = me?.legal_entity_ids?.length ? allLe.filter((x) => me.legal_entity_ids!.includes(x)) : allLe;
+      // Người xem tối thiểu cho orderVisibilitySql (cùng trường mà buildCtx dựng cho phiên web)
+      const viewer = { scope, has: (p: Permission) => perms.has(p), legalEntityIds, teamIds: [...new Set([...(me?.team_id ? [me.team_id] : []), ...led])], member: { id: memberId } } as unknown as Ctx;
+      const params: unknown[] = [];
+      let where = orderVisibilitySql(viewer, "o", params);
+      params.push(dataset);
+      where += ` AND o.status IN ('confirmed','closed') AND o.dataset = $${params.length}`;
+      params.push(tz);
+      const tzP = params.length;
+      params.push(asOf);
+      where += ` AND (o.confirmed_at AT TIME ZONE $${tzP})::date <= $${params.length}::date`;
+      const orders = (await q.query<{ id: string; code: string; customer: string; owner_member_id: string | null; month: string }>(`SELECT o.id, o.code, c.display_name AS customer, o.owner_member_id, to_char(o.confirmed_at AT TIME ZONE $${tzP}, 'YYYY-MM') AS month FROM orders o JOIN customers c ON c.id = o.customer_id WHERE ${where} ORDER BY o.code`, params)).rows;
+      const ids = orders.map((o) => o.id);
+      const money_ = await loadOrderMoney(q, ids, asOf);
+      const book = await loadBookTotals(q, { legalEntityIds, datasets: [dataset], asOf, orderIds: ids });
+      // Theo tháng: hiệu số giữa các lần chốt sổ cuối tháng (cùng hàm loadBookTotals), tối đa 12 tháng gần nhất
+      const months: { month: string; obligationVnd: number; collectedVnd: number }[] = [];
+      if (ids.length) {
+        const first = orders.map((o) => o.month).sort()[0];
+        const list: string[] = [];
+        for (let ym = asOf.slice(0, 7); ym >= first && list.length < 12; ym = prevMonth(ym)) list.unshift(ym);
+        let prev = list[0] === first ? { obligation: 0, net: 0 } : null;
+        if (!prev) {
+          const b = await loadBookTotals(q, { legalEntityIds, datasets: [dataset], asOf: monthEnd(prevMonth(list[0])), orderIds: ids });
+          prev = { obligation: num(b.totals.obligation), net: num(b.totals.net_allocated) };
+        }
+        for (const ym of list) {
+          const end = ym === asOf.slice(0, 7) ? asOf : monthEnd(ym);
+          const b = await loadBookTotals(q, { legalEntityIds, datasets: [dataset], asOf: end, orderIds: ids });
+          const cur = { obligation: num(b.totals.obligation), net: num(b.totals.net_allocated) };
+          const row = { month: ym, obligationVnd: cur.obligation - prev.obligation, collectedVnd: cur.net - prev.net };
+          if (row.obligationVnd !== 0 || row.collectedVnd !== 0) months.push(row);
+          prev = cur;
+        }
+      }
+      const ownerIds = [...new Set(orders.map((o) => o.owner_member_id).filter(Boolean))] as string[];
+      const owners = ownerIds.length ? (await q.query<{ id: string; display_name: string }>("SELECT id, display_name FROM members WHERE id = ANY($1::text[])", [ownerIds])).rows : [];
+      const asOfEnd = new Date(Date.parse(`${asOf}T23:59:59.999+07:00`)).toISOString();
+      const disputes = ids.length ? (await q.query<{ order_id: string }>("SELECT order_id FROM disputes WHERE order_id = ANY($1) AND created_at <= $2 AND (resolved_at IS NULL OR resolved_at > $2) AND status NOT IN ('closed')", [ids, asOfEnd])).rows : [];
+      return { orders, money_, book, months, owners: new Map(owners.map((o) => [o.id, o.display_name])), disputed: new Set(disputes.map((d) => d.order_id)) };
+    });
+
+    const rows = out.orders.flatMap((o) => {
+      const mo = out.money_.get(o.id)!;
+      return mo.installments.filter((i) => num(i.remaining) > 0).map((i) => {
+        const overdue = ["d1_7", "d8_30", "d31_60", "d60p"].includes(i.bucket);
+        const dispute = out.disputed.has(o.id);
+        const partial = num(i.allocated_net) > 0;
+        return {
+          orderCode: o.code,
+          customer: o.customer,
+          installment: i.label,
+          dueDate: i.due_date,
+          amountVnd: num(i.amount),
+          paidVnd: num(i.allocated_net),
+          remainingVnd: num(i.remaining),
+          bucket: BUCKET_LABEL[i.bucket] ?? i.bucket,
+          owner: o.owner_member_id ? out.owners.get(o.owner_member_id) ?? null : null,
+          status: dispute ? `Đang tranh chấp · ${dueLabel(i.due_date, asOf, i.remaining)}` : dueLabel(i.due_date, asOf, i.remaining),
+          tone: TONE_OF({ overdue, dispute, partial }),
+          path: `/orders/${o.id}`,
+          _overdue: overdue,
+          _days: i.days_overdue ?? -1
+        };
+      });
+    });
+    // Quá hạn lâu nhất lên trước, rồi theo hạn
+    rows.sort((a, b) => Number(b._overdue) - Number(a._overdue) || b._days - a._days || String(a.dueDate ?? "9").localeCompare(String(b.dueDate ?? "9")));
+    const aging = agingTotals(out.orders.flatMap((o) => out.money_.get(o.id)!.installments));
+    const T = out.book.totals;
+    return {
+      schemaVersion: "1.0",
+      moduleId: MODULE_ID,
+      tenantId,
+      asOf,
+      dataset,
+      totals: {
+        obligationVnd: num(T.obligation),
+        collectedVnd: num(T.net_allocated),
+        receivableVnd: num(T.receivable),
+        overdueVnd: num(T.overdue),
+        // Tiền chưa phân bổ là số dư khoản thu của pháp nhân: chỉ trả khi được xem khoản thu
+        unallocatedVnd: perms.has("receipt.read") ? num(T.unallocated) : null
+      },
+      months: out.months,
+      aging: AGING_BUCKETS.map((b) => ({ key: b.key, label: b.label, amountVnd: num(aging[b.key]), count: rows.filter((r) => r.bucket === (BUCKET_LABEL[b.key] ?? b.key)).length })),
+      receivables: rows.slice(0, 50).map(({ _overdue, _days, ...r }) => r)
     };
   });
 

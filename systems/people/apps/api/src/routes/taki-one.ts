@@ -5,13 +5,44 @@
  */
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import { NAV_GROUPS, permissionsForRoles } from "@taki/contracts";
+import { NAV_GROUPS, permissionsForRoles, ROLES, type Permission } from "@taki/contracts";
 import { localParts } from "@taki/domain";
 import type { ServerDeps } from "../server";
 import { buildCtx } from "../context";
 import { authHelpers } from "./auth";
 import { visiblePendingApprovals } from "./modules/g2-approvals";
 import { kindMeta } from "./modules/g2-common";
+
+/**
+ * Mục 6 hợp đồng (v1.3): quyền thật của tài khoản SSO, suy từ permissionsForRoles (cùng nguồn với kiểm quyền API).
+ * Ánh xạ: read = employee.read | overview.read | performance.read; create = employee.edit | contract.manage | roster.manage | onboarding.manage;
+ * approve = approval.decide | leave.approve | overtime.approve | payroll.approve | comp.approve | org.approve;
+ * export = report.export | payroll.export | pii.export; admin = access.manage.
+ */
+export function accessOf(account: string, roles: string[], perms: Set<Permission>, mfa: boolean) {
+  const any = (...ps: Permission[]) => ps.some((p) => perms.has(p));
+  const sensitive: string[] = [];
+  if (perms.has("pii.read")) sensitive.push("Thông tin cá nhân nhân viên");
+  if (any("payroll.read", "comp.read")) sensitive.push("Lương và đãi ngộ");
+  if (perms.has("bank.read")) sensitive.push("Tài khoản ngân hàng nhân viên");
+  if (perms.has("time.read")) sensitive.push("Chấm công");
+  if (perms.has("performance.read")) sensitive.push("Đánh giá hiệu suất");
+  if (perms.has("audit.read")) sensitive.push("Nhật ký kiểm toán");
+  return {
+    account,
+    roles: [...new Set(roles)].map((key) => ({ key, label: ROLES[key]?.label ?? key })),
+    can: {
+      read: any("employee.read", "overview.read", "performance.read"),
+      create: any("employee.edit", "contract.manage", "roster.manage", "onboarding.manage"),
+      approve: any("approval.decide", "leave.approve", "overtime.approve", "payroll.approve", "comp.approve", "org.approve"),
+      export: any("report.export", "payroll.export", "pii.export"),
+      admin: perms.has("access.manage")
+    },
+    mfa,
+    sensitive: sensitive.slice(0, 6),
+    adminPath: "/settings?tab=roles"
+  };
+}
 
 const MODULE_ID = "people";
 const MODULE_LINKS = [
@@ -134,10 +165,15 @@ export async function register(app: FastifyInstance, deps: ServerDeps) {
     if (!tenant) return reply.status(404).send({ error: "NO_TENANT" });
     // Lọc menu theo quyền của tài khoản trong X-Taki-One-Email (cùng logic quyền với web); không xác định được thì trả đầy đủ.
     let perms: Set<string> | undefined;
+    let access: ReturnType<typeof accessOf> | undefined;
     if (typeof emailHdr === "string" && emailHdr.trim()) {
       const u = (await db.system.query<{ id: string }>("SELECT id FROM users WHERE lower(email) = lower($1) AND status = 'active' AND NOT is_service", [emailHdr.trim()])).rows[0];
       const m = u ? await membership(tenant.id, u.id) : null;
-      if (m && m.status === "active") perms = permissionsForRoles(m.roles);
+      if (m && m.status === "active") {
+        perms = permissionsForRoles(m.roles);
+        const info = (await db.system.query<{ email: string; mfa_enabled: boolean }>("SELECT email, mfa_enabled FROM users WHERE id = $1", [u!.id])).rows[0];
+        access = accessOf(info?.email ?? emailHdr.trim(), m.roles, perms as Set<Permission>, Boolean(info?.mfa_enabled));
+      }
     }
     const today = localParts(clock.now(), tenant.timezone).date;
     const n = async (sql: string, params: unknown[] = []) => Number((await db.tq<{ v: string }>(tenant.id, sql, params))[0]?.v ?? 0);
@@ -161,7 +197,7 @@ export async function register(app: FastifyInstance, deps: ServerDeps) {
       { key: "open_payroll_runs", label: "Kỳ lương đang mở (chưa khoá)", value: openRuns, unit: "count" },
       { key: "latest_payroll_gross", label: "Tổng quỹ lương gộp kỳ gần nhất (VND)", value: gross, unit: "VND" }
     ];
-    return { schemaVersion: "1.0", moduleId: MODULE_ID, tenantId: tenant.id, tenantName: tenant.name, updatedAt: clock.nowIso(), metrics, links: MODULE_LINKS, nav: buildNav(perms) };
+    return { schemaVersion: "1.0", moduleId: MODULE_ID, tenantId: tenant.id, tenantName: tenant.name, updatedAt: clock.nowIso(), metrics, links: MODULE_LINKS, nav: buildNav(perms), ...(access ? { access } : {}) };
   });
 
   /** Yêu cầu chờ duyệt (BRIDGE_CONTRACT mục 5). Chỉ đọc; duyệt/từ chối làm trong app (trang /approvals). */

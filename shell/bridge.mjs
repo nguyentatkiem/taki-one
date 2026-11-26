@@ -89,7 +89,8 @@ export function validateSummary(body, moduleId) {
       tenantName: typeof body.tenantName === "string" ? body.tenantName.slice(0, 120) : null,
       updatedAt: typeof body.updatedAt === "string" ? body.updatedAt : null,
       metrics: body.metrics.map((m) => ({ key: m.key, label: m.label, value: m.value, unit: m.unit })),
-      links
+      links,
+      access: validateAccess(body.access)
     }
   };
 }
@@ -131,4 +132,43 @@ export function validateApprovals(body, moduleId) {
   });
   const total = Number.isFinite(body.total) && body.total >= items.length ? Math.round(body.total) : items.length;
   return { ok: true, value: { moduleId, tenantId: typeof body.tenantId === "string" ? body.tenantId : null, total, items } };
+}
+
+/** Trường access (BRIDGE_CONTRACT mục 6). Sai dạng → null (vỏ ghi "Chưa khai báo"), không làm hỏng summary. */
+export function validateAccess(a) {
+  if (!a || typeof a !== "object" || !a.can || typeof a.can !== "object") return null;
+  const can = {};
+  for (const k of ["read", "create", "approve", "export", "admin"]) {
+    if (typeof a.can[k] !== "boolean") return null;
+    can[k] = a.can[k];
+  }
+  const str = (v, n) => (typeof v === "string" && v.trim() ? v.trim().slice(0, n) : null);
+  const roles = Array.isArray(a.roles) ? a.roles.flatMap((r) => (r && str(r.label, 80) ? [{ key: str(r.key, 60) ?? "", label: str(r.label, 80) }] : [])).slice(0, 8) : [];
+  const sensitive = Array.isArray(a.sensitive) ? a.sensitive.flatMap((x) => (str(x, 60) ? [str(x, 60)] : [])).slice(0, 6) : [];
+  const adminPath = typeof a.adminPath === "string" && a.adminPath.startsWith("/") && !a.adminPath.startsWith("//") ? a.adminPath.slice(0, 300) : null;
+  return { account: str(a.account, 160), roles, can, mfa: typeof a.mfa === "boolean" ? a.mfa : null, sensitive, adminPath };
+}
+
+export function financeToken(secret, moduleId) {
+  return createHmac("sha256", secret).update(`finance:${moduleId}`).digest("hex");
+}
+
+/** Kiểm payload tài chính (BRIDGE_CONTRACT mục 7). */
+export function validateFinance(body, moduleId) {
+  if (!body || typeof body !== "object") return { ok: false, error: "Không phải JSON" };
+  if (body.schemaVersion !== "1.0" || body.moduleId !== moduleId) return { ok: false, error: "Sai schemaVersion hoặc moduleId" };
+  const int = (v) => (Number.isFinite(v) ? Math.round(v) : null);
+  const str = (v, n) => (typeof v === "string" && v.trim() ? v.slice(0, n) : null);
+  const t = body.totals ?? {};
+  const totals = Object.fromEntries(["obligationVnd", "collectedVnd", "receivableVnd", "overdueVnd", "unallocatedVnd"].map((k) => [k, int(t[k])]));
+  const months = Array.isArray(body.months) ? body.months.flatMap((m) => (m && /^\d{4}-\d{2}$/.test(m.month) ? [{ month: m.month, obligationVnd: int(m.obligationVnd), collectedVnd: int(m.collectedVnd) }] : [])).sort((a, b) => a.month.localeCompare(b.month)).slice(-12) : [];
+  const aging = Array.isArray(body.aging) ? body.aging.flatMap((a) => (a && str(a.label, 60) && int(a.amountVnd) !== null ? [{ key: str(a.key, 40) ?? "", label: str(a.label, 60), amountVnd: int(a.amountVnd), count: int(a.count) ?? 0 }] : [])).slice(0, 10) : [];
+  const okPath = (p) => typeof p === "string" && p.startsWith("/") && !p.startsWith("//") && p.length <= 300;
+  const TONES = new Set(["success", "info", "warning", "danger", "neutral"]);
+  const receivables = Array.isArray(body.receivables) ? body.receivables.slice(0, 50).flatMap((r) => (r && str(r.orderCode, 40) && okPath(r.path) ? [{
+    orderCode: str(r.orderCode, 40), customer: str(r.customer, 120), installment: str(r.installment, 60), dueDate: str(r.dueDate, 10),
+    amountVnd: int(r.amountVnd), paidVnd: int(r.paidVnd), remainingVnd: int(r.remainingVnd), bucket: str(r.bucket, 60), owner: str(r.owner, 80),
+    status: str(r.status, 60), tone: TONES.has(r.tone) ? r.tone : "neutral", path: r.path
+  }] : [])) : [];
+  return { ok: true, value: { moduleId, tenantId: str(body.tenantId, 120), asOf: str(body.asOf, 10), dataset: str(body.dataset, 40), totals, months, aging, receivables } };
 }

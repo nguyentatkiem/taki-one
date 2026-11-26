@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createHmac, randomBytes } from "node:crypto";
-import { WORKSPACE_NAV_ADMIN, WORKSPACE_NAV_MAIN } from "@taki/contracts";
+import { ROLES, WORKSPACE_NAV_ADMIN, WORKSPACE_NAV_MAIN, permissionsForRoles } from "@taki/contracts";
 import { createTestApp, type TestApp } from "./testkit";
 import { SESSION_COOKIE } from "./context";
 
@@ -24,6 +24,28 @@ describe("Cầu nối TAKI ONE", () => {
     await t.close();
   });
   const sso = (a: string) => t.app.inject({ method: "POST", url: "/api/taki/v1/sso", payload: { assertion: a } });
+
+  it("summary.access (v1.3): quyền thật của nam (team_lead) và trung (director); không email thì không có access", async () => {
+    const get = (email?: string) => t.app.inject({ method: "GET", url: "/api/taki/v1/summary", headers: { ...bearer(), ...(email ? { "x-taki-one-email": email } : {}) } });
+    const a = (await get("nam@taki.demo")).json().access;
+    const p = permissionsForRoles(["team_lead"]);
+    expect(a.account).toBe("nam@taki.demo");
+    expect(a.roles).toEqual([{ key: "team_lead", label: ROLES.team_lead.label }]);
+    expect(a.can).toEqual({
+      read: p.has("chat.use") || p.has("task.use") || p.has("feed.read"),
+      create: p.has("task.use") || p.has("project.create") || p.has("meeting.create") || p.has("feed.post"),
+      approve: p.has("approval.decide"),
+      export: false,
+      admin: p.has("admin.roles")
+    });
+    expect(a.can.read).toBe(true);
+    expect(a.adminPath).toBe("/admin/members?tab=roles");
+    expect(a.sensitive.length).toBeLessThanOrEqual(6);
+    const d = (await get("trung@taki.demo")).json().access;
+    expect(d.roles.map((x: { key: string }) => x.key)).toEqual(["director"]);
+    expect(d.mfa).toBe(true);
+    expect((await get()).json().access).toBeUndefined();
+  });
 
   it("SSO hợp lệ tạo phiên, cookie gọi được /api/v1/me", async () => {
     const r = await sso(assertion());

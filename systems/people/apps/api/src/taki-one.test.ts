@@ -1,7 +1,7 @@
 /** Test cầu nối TAKI ONE: SSO + summary + 404 khi không có khoá. */
 import { createHmac, randomBytes } from "node:crypto";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
-import { NAV_GROUPS } from "@taki/contracts";
+import { NAV_GROUPS, ROLES, permissionsForRoles } from "@taki/contracts";
 import { createTestApp, type TestApp } from "./testkit";
 
 const SECRET = randomBytes(40).toString("hex");
@@ -138,6 +138,31 @@ describe("TAKI ONE summary", () => {
     const r = await get({ authorization: `Bearer ${token}`, "x-taki-one-email": "thanh@example.com" });
     expect(r.statusCode).toBe(200);
     expect(r.json().tenantId).not.toBe("tn_taki");
+  });
+});
+
+describe("TAKI ONE summary · access (v1.3)", () => {
+  const get = (headers: Record<string, string>) => t.app.inject({ method: "GET", url: "/api/taki/v1/summary", headers });
+  it("CEO (bao) có quyền thật theo vai trò ceo; không email thì không có access", async () => {
+    const r = await get({ authorization: `Bearer ${token}`, "x-taki-one-email": "bao@example.com" });
+    expect(r.statusCode).toBe(200);
+    const a = r.json().access;
+    const p = permissionsForRoles(["ceo"]);
+    expect(a.account).toBe("bao@example.com");
+    expect(a.roles).toEqual([{ key: "ceo", label: ROLES.ceo.label }]);
+    expect(a.can).toEqual({
+      read: p.has("employee.read") || p.has("overview.read") || p.has("performance.read"),
+      create: p.has("employee.edit") || p.has("contract.manage") || p.has("roster.manage") || p.has("onboarding.manage"),
+      approve: p.has("approval.decide") || p.has("leave.approve") || p.has("overtime.approve") || p.has("payroll.approve") || p.has("comp.approve") || p.has("org.approve"),
+      export: p.has("report.export") || p.has("payroll.export") || p.has("pii.export"),
+      admin: p.has("access.manage")
+    });
+    expect(a.can.read).toBe(true);
+    expect(a.can.admin).toBe(false);
+    expect(a.mfa).toBe(false);
+    expect(a.sensitive).not.toContain("Lương và đãi ngộ");
+    expect(a.adminPath).toBe("/settings?tab=roles");
+    expect((await get({ authorization: `Bearer ${token}` })).json().access).toBeUndefined();
   });
 });
 

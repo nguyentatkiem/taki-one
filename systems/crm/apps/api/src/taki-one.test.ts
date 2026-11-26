@@ -58,6 +58,32 @@ describe("TAKI ONE SSO", () => {
   });
 });
 
+describe("TAKI ONE summary · access (v1.3)", () => {
+  it("trả quyền thật của tài khoản theo vai trò membership; không email thì không có access", async () => {
+    const r = await t.app.inject({ method: "GET", url: "/api/taki/v1/summary", headers: { ...bearer(), "x-taki-one-email": "trung@taki.demo" } });
+    expect(r.statusCode).toBe(200);
+    const a = r.json().access;
+    const roles = ["sales_director"]; // vai trò seed của trung@taki.demo ở tn_taki
+    const perms = permissionsForRoles(roles);
+    expect(a.account).toBe("trung@taki.demo");
+    expect(a.roles.map((x: { key: string }) => x.key).sort()).toEqual([...new Set(roles)].sort());
+    expect(a.roles[0].label).toBe(ROLES[a.roles[0].key].label);
+    expect(a.can).toEqual({ read: true, create: true, approve: true, export: true, admin: false });
+    expect(a.can).toEqual({
+      read: perms.has("customer.read") || perms.has("lead.read") || perms.has("opportunity.read"),
+      create: perms.has("lead.create") || perms.has("customer.edit") || perms.has("opportunity.edit"),
+      approve: perms.has("quote.approve") || perms.has("price.approve") || perms.has("sequence.approve") || perms.has("agent.approve"),
+      export: perms.has("data.export"),
+      admin: perms.has("admin.roles")
+    });
+    expect(typeof a.mfa).toBe("boolean");
+    expect(a.sensitive.length).toBeLessThanOrEqual(6);
+    expect(a.adminPath).toBe("/admin/roles");
+    const none = await t.app.inject({ method: "GET", url: "/api/taki/v1/summary", headers: bearer() });
+    expect(none.json().access).toBeUndefined();
+  });
+});
+
 describe("TAKI ONE summary", () => {
   it("sai token 401, không token 401", async () => {
     expect((await t.app.inject({ method: "GET", url: "/api/taki/v1/summary", headers: bearer("cd".repeat(40)) })).statusCode).toBe(401);

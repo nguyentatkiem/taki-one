@@ -5,11 +5,41 @@
  */
 import type { FastifyInstance } from "fastify";
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { buildWorkspaceNav, permissionsForRoles } from "@taki/contracts";
+import { buildWorkspaceNav, permissionsForRoles, ROLES, type Permission } from "@taki/contracts";
 import { localParts } from "@taki/domain";
 import { loadMembership, membershipActive } from "../context";
 import { APPROVAL_KIND_LABELS } from "./modules/g3-shared";
 import type { ServerDeps } from "../server";
+
+/**
+ * Mục 6 hợp đồng (v1.3): quyền thật của tài khoản SSO, suy từ permissionsForRoles (cùng nguồn với kiểm quyền API).
+ * Ánh xạ: read = chat.use | task.use | feed.read; create = task.use | project.create | meeting.create | feed.post;
+ * approve = approval.decide; export = luôn false (Workspace không có quyền xuất dữ liệu riêng); admin = admin.roles.
+ */
+export function accessOf(account: string, roles: string[], perms: Set<Permission>, mfa: boolean) {
+  const any = (...ps: Permission[]) => ps.some((p) => perms.has(p));
+  const sensitive: string[] = [];
+  if (perms.has("chat.use")) sensitive.push("Tin nhắn trong kênh tham gia");
+  if (perms.has("review.read_all")) sensitive.push("Đánh giá hiệu suất toàn công ty");
+  else if (perms.has("performance.team")) sensitive.push("Hiệu suất đội nhóm");
+  if (perms.has("meeting.record")) sensitive.push("Ghi âm cuộc họp");
+  if (perms.has("directory.manage")) sensitive.push("Danh bạ nhân sự");
+  if (perms.has("audit.read")) sensitive.push("Nhật ký kiểm toán");
+  return {
+    account,
+    roles: [...new Set(roles)].map((key) => ({ key, label: ROLES[key]?.label ?? key })),
+    can: {
+      read: any("chat.use", "task.use", "feed.read"),
+      create: any("task.use", "project.create", "meeting.create", "feed.post"),
+      approve: perms.has("approval.decide"),
+      export: false,
+      admin: perms.has("admin.roles")
+    },
+    mfa,
+    sensitive: sensitive.slice(0, 6),
+    adminPath: "/admin/members?tab=roles"
+  };
+}
 
 const APP_ID = "workspace";
 const SOURCE_LABEL = "TAKI ONE SSO";
@@ -128,12 +158,15 @@ export async function registerTakiOneRoutes(app: FastifyInstance, deps: ServerDe
     const doneAll = await n("SELECT count(*)::text AS n FROM tasks WHERE status = 'done'");
     // Menu trái: cùng nguồn với web (packages/contracts/src/workspace-nav.ts), lọc theo quyền của tài khoản trong X-Taki-One-Email
     let nav = buildWorkspaceNav();
+    let access: ReturnType<typeof accessOf> | undefined;
     if (email) {
       const u = (await db.system.query<{ id: string }>("SELECT id FROM users WHERE lower(email) = lower($1) AND status = 'active' AND is_service = false", [email])).rows[0];
       const mem = u ? await loadMembership(db, tenantId, u.id) : null;
       if (membershipActive(mem, today)) {
         const perms = permissionsForRoles(mem.roles);
         nav = buildWorkspaceNav((p) => perms.has(p), mem.kind === "guest" || mem.roles.includes("guest"));
+        const info = (await db.system.query<{ email: string; mfa_enabled: boolean }>("SELECT email, mfa_enabled FROM users WHERE id = $1", [u!.id])).rows[0];
+        access = accessOf(info?.email ?? email, mem.roles, perms, Boolean(info?.mfa_enabled));
       }
     }
     const rate = total > 0 ? Math.round((doneAll / total) * 1000) / 10 : 0;
@@ -154,7 +187,8 @@ export async function registerTakiOneRoutes(app: FastifyInstance, deps: ServerDe
         { key: "active_projects", label: "Dự án đang chạy", value: projects, unit: "count" }
       ],
       nav,
-      links: LINKS
+      links: LINKS,
+      ...(access ? { access } : {})
     };
   });
 

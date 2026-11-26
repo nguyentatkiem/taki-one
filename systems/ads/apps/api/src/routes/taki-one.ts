@@ -8,6 +8,7 @@ import type { FastifyInstance } from "fastify";
 import { localDate } from "@taki/domain";
 import { ACTION_KIND_LABEL, navForShell, permissionsForRoles, type Permission } from "@taki/contracts";
 import { errorBody, minor } from "../http";
+import { roleLabel } from "./settings";
 import { issueSession, workspacesOfUser } from "./auth";
 import type { ServerDeps } from "../server";
 
@@ -104,9 +105,14 @@ export async function register(app: FastifyInstance, deps: ServerDeps) {
 
     // Menu trái cho vỏ: cùng nguồn với web (packages/contracts/src/nav.ts), lọc theo quyền của email trong doanh nghiệp đã chọn
     let perms: Set<import("@taki/contracts").Permission> | undefined;
+    let access: ReturnType<typeof accessOf> | undefined;
     if (userId) {
       const mem = (await db.tenantTx(tenantId, (q) => q.query<{ roles: string[]; status: string }>("SELECT roles, status FROM memberships WHERE user_id = $1", [userId]), { userId })).rows[0];
-      if (mem && mem.status === "active") perms = permissionsForRoles(mem.roles);
+      if (mem && mem.status === "active") {
+        perms = permissionsForRoles(mem.roles);
+        const u = (await db.system.query<{ email: string }>("SELECT email FROM users WHERE id = $1", [userId])).rows[0];
+        access = accessOf(mem.roles, perms, u?.email ?? email);
+      }
     }
 
     const today = localDate(clock.now(), tenant.timezone);
@@ -155,6 +161,7 @@ export async function register(app: FastifyInstance, deps: ServerDeps) {
       updatedAt: clock.nowIso(),
       metrics,
       nav: navForShell(perms),
+      ...(access ? { access } : {}),
       links: [
         { label: "Tổng quan điều hành", path: "/overview" },
         { label: "Chiến dịch", path: "/campaigns" },
@@ -250,4 +257,38 @@ export async function register(app: FastifyInstance, deps: ServerDeps) {
     items.sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : a.id.localeCompare(b.id)));
     return { schemaVersion: "1.0", moduleId: MODULE_ID, tenantId: tid, total, items: items.slice(0, 50) };
   });
+}
+
+/**
+ * v1.3 mục 6: quyền thật của tài khoản SSO theo bảng ROLES (permissionsForRoles), cùng nguồn server dùng để kiểm mọi request. Ánh xạ:
+ * - read: overview.read | campaign.read
+ * - create: campaign.plan | campaign_draft.manage | creative.edit | recommendation.create | goal.manage
+ * - approve: recommendation.approve | creative.approve | goal.approve | policy.approve
+ * - export: report.export | pii.export | audit.export
+ * - admin: member.manage
+ * Hệ Ads không có MFA → mfa: null.
+ */
+export function accessOf(roles: string[], perms: Set<Permission>, email: string) {
+  const any = (...ps: Permission[]) => ps.some((p) => perms.has(p));
+  const sensitive: string[] = [];
+  if (any("revenue.read")) sensitive.push("Doanh thu CRM gán cho quảng cáo");
+  if (any("allocation.manage")) sensitive.push("Phân bổ ngân sách quảng cáo");
+  if (any("pii.export")) sensitive.push("Dữ liệu cá nhân của lead");
+  if (any("account.connect", "account.manage")) sensitive.push("Kết nối tài khoản quảng cáo");
+  if (any("audit.read")) sensitive.push("Nhật ký kiểm toán");
+  if (any("member.read")) sensitive.push("Thành viên và vai trò");
+  return {
+    account: email,
+    roles: roles.map((r) => ({ key: r, label: roleLabel(r) })),
+    can: {
+      read: any("overview.read", "campaign.read"),
+      create: any("campaign.plan", "campaign_draft.manage", "creative.edit", "recommendation.create", "goal.manage"),
+      approve: any("recommendation.approve", "creative.approve", "goal.approve", "policy.approve"),
+      export: any("report.export", "pii.export", "audit.export"),
+      admin: any("member.manage")
+    },
+    mfa: null,
+    sensitive: sensitive.slice(0, 6),
+    adminPath: "/settings?tab=roles"
+  };
 }

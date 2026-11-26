@@ -5,7 +5,7 @@
  */
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { FastifyInstance } from "fastify";
-import { NAV_GROUPS, permissionsForRoles, type Permission } from "@taki/contracts";
+import { NAV_GROUPS, ROLES, permissionsForRoles, type Permission } from "@taki/contracts";
 import type { ServerDeps } from "../server";
 import { projectAllowed, rolesFor, type MembershipRow } from "../context";
 import { createAuthKit } from "./auth";
@@ -107,7 +107,12 @@ export async function registerTakiOneRoutes(app: FastifyInstance, deps: ServerDe
     const expect = Buffer.from(createHmac("sha256", key).update(`summary:${MODULE_ID}`).digest("hex"));
     if (!eq(Buffer.from(token), expect)) return reply.status(401).send({ error: "UNAUTHORIZED" });
 
-    const { tenant, perms } = await pickTenant(req);
+    const { tenant, perms, mem, userId } = await pickTenant(req);
+    let access: ReturnType<typeof accessOf> | undefined;
+    if (mem && perms && userId) {
+      const u = (await db.system.query<{ email: string; mfa_enabled: boolean }>("SELECT email, mfa_enabled FROM users WHERE id = $1", [userId])).rows[0];
+      access = accessOf(mem.roles, perms, u?.email ?? "", u ? Boolean(u.mfa_enabled) : null);
+    }
     if (!tenant) return reply.status(404).send({ error: "NO_TENANT" });
 
     const one = async (sql: string): Promise<number> => Number((await db.tq<{ n: string | number | null }>(tenant!.id, sql))[0]?.n ?? 0);
@@ -131,7 +136,7 @@ export async function registerTakiOneRoutes(app: FastifyInstance, deps: ServerDe
       { label: "Cơ hội", path: "/opportunities" },
       { label: "Mục tiêu", path: "/goals" }
     ];
-    return { schemaVersion: "1.0", moduleId: MODULE_ID, tenantId: tenant.id, tenantName: tenant.name, updatedAt: clock.nowIso(), metrics, links, nav: buildNav(perms) };
+    return { schemaVersion: "1.0", moduleId: MODULE_ID, tenantId: tenant.id, tenantName: tenant.name, updatedAt: clock.nowIso(), metrics, links, nav: buildNav(perms), ...(access ? { access } : {}) };
   });
 
   /** Yêu cầu chờ duyệt cho Trung tâm phê duyệt của vỏ (BRIDGE_CONTRACT mục 5): brief chờ duyệt, bài chờ kiểm duyệt, thay đổi chờ duyệt xuất bản. Chỉ đọc. */
@@ -180,4 +185,37 @@ export async function registerTakiOneRoutes(app: FastifyInstance, deps: ServerDe
     });
     return { schemaVersion: "1.0", moduleId: MODULE_ID, tenantId: tid, total: visible.length, items };
   });
+}
+
+/**
+ * v1.3 mục 6: quyền thật của tài khoản SSO ở cấp doanh nghiệp (membership.roles qua permissionsForRoles, cùng nguồn server kiểm request).
+ * Vai trò theo từng dự án (project_roles) có thể khác; trang trong app tự áp khi chọn dự án. Ánh xạ:
+ * - read: overview.read | keyword.read | content.read
+ * - create: keyword.manage | topic.manage | brief.manage | content.edit | roadmap.manage
+ * - approve: brief.approve | review.decide | publish.approve | goal.approve | policy.approve | migration.approve
+ * - export: report.manage | keyword.manage (route xuất CSV từ khoá/tổng quan kiểm đúng các quyền này)
+ * - admin: member.manage (hệ chưa có trang quản trị thành viên trên web → adminPath null)
+ */
+export function accessOf(roles: string[], perms: Set<Permission>, email: string, mfa: boolean | null) {
+  const any = (...ps: Permission[]) => ps.some((p) => perms.has(p));
+  const sensitive: string[] = [];
+  if (any("revenue.read")) sensitive.push("Doanh thu gán cho SEO");
+  if (any("pii.read")) sensitive.push("Dữ liệu cá nhân của lead");
+  if (any("cost.read")) sensitive.push("Chi phí công cụ và AI");
+  if (any("connection.manage")) sensitive.push("Kết nối Search Console, Analytics");
+  if (any("audit.read")) sensitive.push("Nhật ký kiểm toán");
+  return {
+    account: email,
+    roles: roles.map((r) => ({ key: r, label: ROLES[r]?.label ?? r })),
+    can: {
+      read: any("overview.read", "keyword.read", "content.read"),
+      create: any("keyword.manage", "topic.manage", "brief.manage", "content.edit", "roadmap.manage"),
+      approve: any("brief.approve", "review.decide", "publish.approve", "goal.approve", "policy.approve", "migration.approve"),
+      export: any("report.manage", "keyword.manage"),
+      admin: any("member.manage")
+    },
+    mfa,
+    sensitive: sensitive.slice(0, 6),
+    adminPath: null
+  };
 }

@@ -5,7 +5,7 @@
  */
 import type { FastifyInstance } from "fastify";
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { buildTakiOneNav, permissionsForRoles, type Permission } from "@taki/contracts";
+import { ROLES, buildTakiOneNav, permissionsForRoles, type Permission } from "@taki/contracts";
 import { localParts } from "@taki/domain";
 import { buildCtx, loadMembership, membershipActive, type Ctx, type SessionInfo } from "../context";
 import { approvalHandler } from "../lib/approvals";
@@ -98,9 +98,15 @@ export async function registerTakiOneRoutes(app: FastifyInstance, deps: ServerDe
     const today = localParts(now, tenant.timezone).date;
     // Menu trái: dùng chung NAV_ENTRIES với web; lọc theo quyền của email nếu có vai trò hiện hành, không thì trả đầy đủ
     let can: ((p: Permission) => boolean) | undefined;
+    let access: Record<string, unknown> | undefined;
     if (navUserId) {
       const m = await loadMembership(db, tenant.id, navUserId);
-      if (membershipActive(m, today)) { const perms = permissionsForRoles(m.roles); can = (p) => perms.has(p); }
+      if (membershipActive(m, today)) {
+        const perms = permissionsForRoles(m.roles);
+        can = (p) => perms.has(p);
+        const u = (await db.system.query<{ email: string; mfa_enabled: boolean }>("SELECT email, mfa_enabled FROM users WHERE id = $1", [navUserId])).rows[0];
+        access = accessOf(m.roles, perms, u?.email ?? "", u ? Boolean(u.mfa_enabled) : null);
+      }
     }
     const weekAgo = new Date(now.getTime() - 7 * 86_400_000).toISOString();
     const n = async (sql: string, params: unknown[] = []) => Number((await db.tq<{ n: number }>(tenant.id, sql, params))[0]?.n ?? 0);
@@ -122,6 +128,7 @@ export async function registerTakiOneRoutes(app: FastifyInstance, deps: ServerDe
       updatedAt: clock.nowIso(),
       metrics,
       nav: buildTakiOneNav(can),
+      ...(access ? { access } : {}),
       links: [
         { label: "Tổng quan", path: "/dashboard" },
         { label: "Thư viện tài liệu", path: "/library" },
@@ -188,4 +195,37 @@ export async function registerTakiOneRoutes(app: FastifyInstance, deps: ServerDe
     items.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
     return { schemaVersion: "1.0", moduleId: MODULE_ID, tenantId: tenant.id, total: items.length, items: items.slice(0, 50) };
   });
+}
+
+/**
+ * v1.3 mục 6: quyền thật của tài khoản SSO, từ bảng ROLES (permissionsForRoles). Thao tác trên tài liệu cụ thể còn cần grant bản ghi (ACL);
+ * đây là quyền theo vai trò. Ánh xạ:
+ * - read: doc.read | dna.read | sop.read
+ * - create: doc.create | doc.edit | doc.contribute | dna.contribute | sop.design
+ * - approve: approval.decide | dna.verify | release.publish
+ * - export: doc.export
+ * - admin: admin.roles | acl.manage
+ */
+export function accessOf(roles: string[], perms: Set<Permission>, email: string, mfa: boolean | null) {
+  const any = (...ps: Permission[]) => ps.some((p) => perms.has(p));
+  const sensitive: string[] = [];
+  if (any("dna.read")) sensitive.push("DNA doanh nghiệp (tuyên bố nội bộ)");
+  if (any("audit.read")) sensitive.push("Nhật ký kiểm toán");
+  if (any("acl.inspect")) sensitive.push("Quyền hiệu lực trên tài liệu");
+  if (any("learning.report")) sensitive.push("Báo cáo đọc và đào tạo theo người");
+  if (any("retention.manage")) sensitive.push("Lưu giữ và giữ pháp lý");
+  return {
+    account: email,
+    roles: roles.map((r) => ({ key: r, label: ROLES[r]?.label ?? r })),
+    can: {
+      read: any("doc.read", "dna.read", "sop.read"),
+      create: any("doc.create", "doc.edit", "doc.contribute", "dna.contribute", "sop.design"),
+      approve: any("approval.decide", "dna.verify", "release.publish"),
+      export: any("doc.export"),
+      admin: any("admin.roles", "acl.manage")
+    },
+    mfa,
+    sensitive: sensitive.slice(0, 6),
+    adminPath: "/admin/permissions"
+  };
 }

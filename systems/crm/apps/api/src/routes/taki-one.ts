@@ -5,7 +5,7 @@
  */
 import type { FastifyInstance } from "fastify";
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { navGroups, permissionsForRoles } from "@taki/contracts";
+import { navGroups, permissionsForRoles, ROLES, type Permission } from "@taki/contracts";
 import type { ServerDeps } from "../server";
 import type { registerAuthRoutes } from "./auth";
 
@@ -23,6 +23,36 @@ const LINKS = [
 ];
 
 const APPROVAL_KIND: Record<string, string> = { quote_version: "Giảm giá báo giá", price_change: "Đề xuất giá", sequence: "Chuỗi chăm sóc", pipeline_config: "Cấu hình pipeline", won_evidence: "Chốt thắng", agent: "AI Agent" };
+
+
+/**
+ * Mục 6 hợp đồng (v1.3): quyền thật của tài khoản SSO, suy từ permissionsForRoles (cùng nguồn với kiểm quyền API).
+ * Ánh xạ: read = customer.read | lead.read | opportunity.read; create = lead.create | customer.edit | opportunity.edit;
+ * approve = quote.approve | price.approve | sequence.approve | agent.approve; export = data.export; admin = admin.roles.
+ */
+export function accessOf(account: string, roles: string[], perms: Set<Permission>, mfa: boolean) {
+  const any = (...ps: Permission[]) => ps.some((p) => perms.has(p));
+  const sensitive: string[] = [];
+  if (perms.has("customer.read")) sensitive.push("Hồ sơ và liên hệ khách hàng");
+  if (perms.has("inbox.read")) sensitive.push("Hội thoại với khách");
+  if (perms.has("payment.read")) sensitive.push("Thanh toán của khách");
+  if (perms.has("report.org")) sensitive.push("Báo cáo toàn doanh nghiệp");
+  if (perms.has("audit.read")) sensitive.push("Nhật ký kiểm toán");
+  return {
+    account,
+    roles: [...new Set(roles)].map((key) => ({ key, label: ROLES[key]?.label ?? key })),
+    can: {
+      read: any("customer.read", "lead.read", "opportunity.read"),
+      create: any("lead.create", "customer.edit", "opportunity.edit"),
+      approve: any("quote.approve", "price.approve", "sequence.approve", "agent.approve"),
+      export: perms.has("data.export"),
+      admin: perms.has("admin.roles")
+    },
+    mfa,
+    sensitive: sensitive.slice(0, 6),
+    adminPath: "/admin/roles"
+  };
+}
 
 type AuthApi = Awaited<ReturnType<typeof registerAuthRoutes>>;
 
@@ -109,11 +139,15 @@ export async function registerTakiOneRoutes(app: FastifyInstance, deps: ServerDe
 
     // Menu trái đầy đủ cho vỏ: cùng nguồn NAV_CONFIG với web; có email hợp lệ thì lọc theo quyền như visibleNav, không thì trả đầy đủ
     let can: ((p: import("@taki/contracts").Permission) => boolean) | undefined;
+    let access: ReturnType<typeof accessOf> | undefined;
     if (userId) {
       const m = await db.userTx(userId, (q) => q.query<{ roles: string[] }>("SELECT roles FROM memberships WHERE user_id = $1 AND tenant_id = $2 AND status = 'active'", [userId, tenantId]));
       if (m.rows.length) {
-        const perms = permissionsForRoles(m.rows.flatMap((r) => r.roles));
+        const roles = m.rows.flatMap((r) => r.roles);
+        const perms = permissionsForRoles(roles);
         can = (p) => perms.has(p);
+        const u = (await db.system.query<{ email: string; mfa_enabled: boolean }>("SELECT email, mfa_enabled FROM users WHERE id = $1", [userId])).rows[0];
+        access = accessOf(u?.email ?? email, roles, perms, Boolean(u?.mfa_enabled));
       }
     }
     const nav = navGroups(can);
@@ -149,7 +183,8 @@ export async function registerTakiOneRoutes(app: FastifyInstance, deps: ServerDe
         { key: "payments_received", label: "Tiền đã thu thực (ròng)", value: Math.round(received), unit: "VND" }
       ],
       links: LINKS,
-      nav
+      nav,
+      ...(access ? { access } : {})
     };
   });
 

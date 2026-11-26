@@ -132,6 +132,9 @@ function renderNav() {
     link("/", "home", "Tổng quan") + link("/apps", "grid", "Ứng dụng") +
     link("/approvals", "check", "Phê duyệt", apTotal ? `<span class="badge-n">${apTotal > 99 ? "99+" : apTotal}</span>` : "") +
     link("/connections", "share", "Trung tâm kết nối") +
+    link("/finance", "wallet", "Doanh thu & Dòng tiền") +
+    `<a href="#/app/video?p=${encodeURIComponent("/runs")}" class="${appId === "video" && (state.appPath.video ?? "").startsWith("/runs") ? "active" : ""}">${icon("sparkles", 22)}<span>Nhật ký Agent</span></a>` +
+    link("/access", "shield", "Phân quyền") +
     `<h4>Không gian làm việc</h4>` +
     state.modules.map((m) => {
       const st = moduleStatus(m.id);
@@ -145,6 +148,12 @@ $("#menu").addEventListener("click", () => { $("#sidebar").classList.toggle("ope
 $("#scrim").addEventListener("click", closeMenu);
 $("#nav").addEventListener("click", (e) => { if (e.target.closest("a")) closeMenu(); });
 $("#bell").addEventListener("click", () => (location.hash = "/approvals"));
+/* Giao diện sáng (ảnh OVERVIEW_02) hoặc tối (OVERVIEW_01); nhớ theo trình duyệt, lỗi bộ nhớ thì dùng mặc định. */
+function applyTheme(t) { document.body.classList.toggle("theme-light", t === "light"); $("#theme").textContent = t === "light" ? "Giao diện tối" : "Giao diện sáng"; }
+let theme = "dark";
+try { theme = localStorage.getItem("taki-one-theme") === "light" ? "light" : "dark"; } catch {}
+applyTheme(theme);
+$("#theme").addEventListener("click", () => { theme = theme === "light" ? "dark" : "light"; applyTheme(theme); try { localStorage.setItem("taki-one-theme", theme); } catch {} });
 
 /* ---------- Biểu đồ đường (SVG) ---------- */
 function lineChart(points, series) {
@@ -471,6 +480,102 @@ function openPalette() {
 $("#search-open").addEventListener("click", openPalette);
 document.addEventListener("keydown", (e) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k" && !$("#shell").hidden) { e.preventDefault(); openPalette(); } });
 
+
+/* ---------- A02 · Doanh thu & Dòng tiền (nguồn: hệ Đơn hàng, BRIDGE_CONTRACT mục 7) ---------- */
+function barChart(months) {
+  const W = 760, H = 250, L = 84, R = 16, T = 16, B = 34, n = months.length;
+  const max = Math.max(1, ...months.flatMap((m) => [m.obligationVnd ?? 0, m.collectedVnd ?? 0])) * 1.1;
+  const y = (v) => T + (H - T - B) * (1 - v / max), slot = (W - L - R) / Math.max(n, 1), bw = Math.min(28, slot / 3);
+  const grid = [0, 1, 2, 3, 4].map((k) => { const v = (max * k) / 4, yy = y(v); return `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="#e7eef8"/><text x="${L - 8}" y="${yy + 4}" font-size="11" fill="#6b7b92" text-anchor="end">${esc(money(v))}</text>`; }).join("");
+  const bars = months.map((m, i) => {
+    const cx = L + slot * i + slot / 2;
+    const b = (v, dx, c) => (Number.isFinite(v) ? `<rect x="${cx + dx}" y="${y(v)}" width="${bw}" height="${H - B - y(v)}" rx="5" fill="${c}"><title>${esc(fullVnd(v))}</title></rect>` : "");
+    return b(m.obligationVnd, -bw - 2, "#2f6bff") + b(m.collectedVnd, 2, "#18c08f") + `<text x="${cx}" y="${H - 10}" font-size="11.5" fill="#55667f" text-anchor="middle">Th ${esc(m.month.slice(5))}/${esc(m.month.slice(2, 4))}</text>`;
+  }).join("");
+  return `<svg class="bars" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Giá trị đơn và tiền thu theo tháng">${grid}${bars}</svg>`;
+}
+function donut(parts) {
+  const total = parts.reduce((a, p) => a + p.v, 0), C = 2 * Math.PI * 52;
+  let off = 0;
+  const arcs = total ? parts.map((p) => { const len = (p.v / total) * C, a = `<circle r="52" cx="70" cy="70" fill="none" stroke="${p.c}" stroke-width="18" stroke-dasharray="${len} ${C - len}" stroke-dashoffset="${-off}" transform="rotate(-90 70 70)"/>`; off += len; return a; }).join("") : `<circle r="52" cx="70" cy="70" fill="none" stroke="#eef2f8" stroke-width="18"/>`;
+  return `<svg viewBox="0 0 140 140" width="150" height="150" role="img" aria-label="Cơ cấu tuổi nợ">${arcs}<text x="70" y="68" text-anchor="middle" font-size="17" font-weight="800" fill="#0b2a6b">${esc(money(total))}</text><text x="70" y="86" text-anchor="middle" font-size="10" fill="#6b7b92">Tổng còn phải thu</text></svg>`;
+}
+async function viewFinance(el) {
+  const tabs = `<div class="tabbar"><a class="on" href="#/finance">${icon("chart", 18)} Doanh thu &amp; Dòng tiền</a><a href="#/app/orders?p=${encodeURIComponent("/receivables")}">${icon("wallet", 18)} Công nợ phải thu</a><a href="#/app/orders?p=${encodeURIComponent("/reconciliation")}">${icon("refresh", 18)} Đối soát thanh toán</a><a href="#/app/orders?p=${encodeURIComponent("/reports")}">${icon("trend", 18)} Báo cáo</a></div>`;
+  el.innerHTML = `<div class="hero"><div class="hero-main"><h1>Doanh thu &amp; Dòng tiền</h1><p>Kiểm soát giá trị đơn, tiền thu, công nợ và thanh khoản. Nguồn: hệ Đơn hàng.</p>${tabs}</div><div class="datepill">${icon("calendar", 20)} <span id="fin-asof">Đang tải…</span></div></div><div id="fin"><div class="notice">Đang đọc số liệu tài chính…</div></div>`;
+  const f = (await api("/api/one/finance")).data;
+  const box = $("#fin");
+  if (!box) return;
+  if (f.status !== "connected") { box.innerHTML = `<div class="notice amber">Chưa đọc được số liệu tài chính: ${esc(f.error ?? f.status)}.</div>`; $("#fin-asof").textContent = "Chưa có"; return; }
+  $("#fin-asof").textContent = f.asOf ? `Chốt ${f.asOf.split("-").reverse().join("/")}` : "Chưa có ngày chốt";
+  const T = f.totals, rate = T.obligationVnd ? (T.collectedVnd / T.obligationVnd) * 100 : null;
+  const k = (cls, ic, label, v, sub) => `<div class="kpi ${cls}">${tile(cls, ic)}<div class="kpi-body"><div class="kpi-label">${esc(label)}</div><div class="kpi-value num" title="${v === null ? "" : esc(fullVnd(v))}">${v === null ? "Chưa có" : esc(money(v))}</div><div class="kpi-sub">${sub}</div></div></div>`;
+  const C = ["#2f6bff", "#18c08f", "#f7b84a", "#ff8a3d", "#ff5d73", "#8b5cf6"];
+  const aging = f.aging.filter((a) => a.amountVnd > 0 || a.count > 0);
+  const agingTotal = f.aging.reduce((s, a) => s + a.amountVnd, 0);
+  const months = f.months;
+  box.innerHTML = `<div class="kpis">
+      ${k("blue", "database", "Giá trị đơn", T.obligationVnd, esc(`Bộ dữ liệu ${f.dataset ?? "mặc định"}`))}
+      ${k("green", "wallet", "Đã thu ròng", T.collectedVnd, rate === null ? "Chưa có tỷ lệ" : esc(`${nf.format(Math.round(rate * 10) / 10)}% giá trị đơn`))}
+      ${k("purple", "file", "Công nợ phải thu", T.receivableVnd, T.overdueVnd ? `<span class="down">Quá hạn ${esc(fullVnd(T.overdueVnd))}</span>` : "Không có quá hạn")}
+      ${k("cyan", "alert", "Tiền thu chưa phân bổ", T.unallocatedVnd, "Chưa trừ vào nợ đơn nào")}
+    </div>
+    <div class="row r-2-1">
+      <section class="panel"><div class="panel-head"><div><h2>Giá trị đơn và tiền thu theo tháng</h2><div class="sub">Số thật theo tháng xác nhận đơn và tháng thu tiền</div></div><div class="legend"><span><i style="background:#2f6bff"></i>Giá trị đơn</span><span><i style="background:#18c08f"></i>Tiền thu ròng</span></div></div>
+        <div class="panel-body">${months.length ? barChart(months) : `<div class="empty-box">Chưa có dữ liệu theo tháng.</div>`}${months.length === 1 ? `<p class="sub" style="margin-top:8px">Mới có dữ liệu của 1 tháng; biểu đồ sẽ đầy dần, không dùng số minh hoạ.</p>` : ""}</div></section>
+      <section class="panel"><div class="panel-head"><div><h2>Cơ cấu công nợ (tuổi nợ)</h2><div class="sub">Theo hạn từng đợt thu tại ngày chốt</div></div></div>
+        <div class="panel-body aging">${donut(aging.map((a, i) => ({ v: a.amountVnd, c: C[i % C.length] })))}
+          <table><thead><tr><th>Nhóm tuổi nợ</th><th style="text-align:right">Giá trị</th><th style="text-align:right">Tỷ trọng</th></tr></thead><tbody>${aging.map((a, i) => `<tr><td><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${C[i % C.length]};margin-right:8px"></i>${esc(a.label)}</td><td class="r num">${esc(money(a.amountVnd))}</td><td class="r">${agingTotal ? esc(nf.format(Math.round((a.amountVnd / agingTotal) * 1000) / 10)) + "%" : "—"}</td></tr>`).join("") || `<tr><td colspan="3">Không có công nợ.</td></tr>`}</tbody></table></div></section>
+    </div>
+    <div class="row r-2-1">
+      <section class="panel"><div class="panel-head"><div><h2>Phân tách giá trị đơn và tiền thu</h2><div class="sub">Theo tháng (đơn vị: đồng)</div></div></div><div class="panel-body table-scroll"><table><thead><tr><th>Chỉ tiêu</th>${months.map((m) => `<th style="text-align:right">Tháng ${esc(m.month.slice(5))}/${esc(m.month.slice(0, 4))}</th>`).join("")}</tr></thead><tbody>
+        <tr><td><b>Giá trị đơn</b></td>${months.map((m) => `<td class="r num">${m.obligationVnd === null ? "Chưa có" : esc(nf.format(m.obligationVnd))}</td>`).join("")}</tr>
+        <tr><td><b>Tiền thu ròng</b></td>${months.map((m) => `<td class="r num">${m.collectedVnd === null ? "Chưa có" : esc(nf.format(m.collectedVnd))}</td>`).join("")}</tr>
+        <tr><td><b>Tỷ lệ thu / giá trị đơn</b></td>${months.map((m) => `<td class="r">${m.obligationVnd ? esc(nf.format(Math.round((m.collectedVnd / m.obligationVnd) * 1000) / 10)) + "%" : "—"}</td>`).join("")}</tr>
+      </tbody></table></div></section>
+      <section class="panel summary-dark"><div class="panel-head"><div><h2>Tóm tắt tài chính</h2><div class="sub">${esc(f.asOf ? `Chốt ngày ${f.asOf.split("-").reverse().join("/")}` : "")} · tài khoản ${esc(f.account ?? "")}</div></div></div><div class="panel-body">
+        <dl><dt>Giá trị đơn đã xác nhận</dt><dd>${esc(fullVnd(T.obligationVnd ?? 0))}</dd><dt>Đã thu ròng</dt><dd>${esc(fullVnd(T.collectedVnd ?? 0))}</dd><dt>Công nợ phải thu</dt><dd>${esc(fullVnd(T.receivableVnd ?? 0))}</dd><dt>Trong đó quá hạn</dt><dd>${esc(fullVnd(T.overdueVnd ?? 0))}</dd></dl>
+        <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap"><button class="btn" data-go="/app/orders?p=${encodeURIComponent("/receivables")}">${icon("file", 18)} Xem công nợ</button><button class="btn" data-go="/app/orders?p=${encodeURIComponent("/reports")}">${icon("chart", 18)} Báo cáo trong hệ Đơn hàng</button></div>
+        <p style="margin:14px 0 0;font-size:12.5px;opacity:.85">Không có "biên lợi nhuận": hệ Đơn hàng không lưu giá vốn, nên TAKI ONE không tự tính.</p></div></section>
+    </div>
+    <section class="panel"><div class="panel-head"><div><h2>Đối soát công nợ (đơn hàng – đợt thu – thanh toán)</h2><div class="sub">${f.receivables.length} đợt còn phải thu · bấm một dòng để mở đơn trong hệ Đơn hàng</div></div></div>
+      <div class="panel-body table-scroll"><table><thead><tr><th>Đơn hàng</th><th>Khách hàng</th><th>Hạn thanh toán</th><th style="text-align:right">Giá trị đợt</th><th style="text-align:right">Đã thu</th><th style="text-align:right">Còn phải thu</th><th>Nhóm tuổi nợ</th><th>Phụ trách</th><th>Trạng thái</th></tr></thead><tbody>
+      ${f.receivables.map((r) => `<tr style="cursor:pointer" data-go="/app/orders?p=${encodeURIComponent(r.path)}"><td><b style="color:#0755ec">${esc(r.orderCode)}</b><div class="sub">${esc(r.installment ?? "")}</div></td><td>${esc(r.customer ?? "Chưa có")}</td><td>${r.dueDate ? esc(r.dueDate.split("-").reverse().join("/")) : "Chưa xác định"}</td><td class="r num">${r.amountVnd === null ? "—" : esc(nf.format(r.amountVnd))}</td><td class="r num">${r.paidVnd === null ? "—" : esc(nf.format(r.paidVnd))}</td><td class="r num"><b>${r.remainingVnd === null ? "—" : esc(nf.format(r.remainingVnd))}</b></td><td>${esc(r.bucket ?? "")}</td><td>${esc(r.owner ?? "Chưa có")}</td><td><span class="chip ${r.tone}">${esc(r.status ?? "")}</span></td></tr>`).join("") || `<tr><td colspan="9"><div class="empty-box">Không còn công nợ.</div></td></tr>`}
+      </tbody></table></div></section>`;
+  bindGo(box);
+}
+
+/* ---------- N02 · Ma trận phân quyền (chỉ đọc, BRIDGE_CONTRACT mục 6) ---------- */
+async function viewAccess(el) {
+  el.innerHTML = `<div class="hero"><div class="hero-main"><h1>Phân quyền theo hệ thống</h1><p>Quyền thật của tài khoản TAKI ONE đang dùng trong từng hệ. Đổi quyền làm trong trang quản trị của hệ đó.</p>
+    <div class="tabbar"><a class="on" href="#/access">${icon("shield", 18)} Ma trận quyền</a><a href="#/connections">${icon("share", 18)} Tài khoản &amp; kết nối</a></div></div>
+    <div class="datepill">${icon("person", 20)} ${esc(state.me?.email ?? "")}</div></div><div id="acc"><div class="notice">Đang đọc quyền…</div></div>`;
+  await loadSummaries(true).catch(() => null);
+  const box = $("#acc");
+  if (!box) return;
+  const COLS = [["read", "Xem"], ["create", "Tạo / sửa"], ["approve", "Phê duyệt"], ["export", "Xuất dữ liệu"], ["admin", "Quản trị"]];
+  const rows = state.modules.map((m) => ({ m, s: summaryOf(m.id), a: summaryOf(m.id)?.access ?? null }));
+  const declared = rows.filter((r) => r.a);
+  const cell = (v) => (v === true ? `<span class="cell yes" title="Có">${icon("check", 20, 2.4)}</span>` : `<span class="cell no" title="Không">${icon("shield", 18)}</span>`);
+  const sens = declared.filter((r) => r.a.sensitive.length);
+  const noMfa = declared.filter((r) => r.a.mfa === false).map((r) => r.m.short);
+  box.innerHTML = `
+    <section class="panel"><div class="panel-head"><div><h2>Ứng dụng / hệ thống (${state.modules.length})</h2><div class="sub">${declared.length}/${state.modules.length} hệ đã khai báo quyền qua cầu nối</div></div></div>
+      <div class="panel-body table-scroll"><table class="matrix"><thead><tr><th>Hệ thống · tài khoản · vai trò</th>${COLS.map(([, l]) => `<th>${l}</th>`).join("")}</tr></thead><tbody>
+      ${rows.map(({ m, s, a }) => `<tr><td><span class="modcell">${modTile(m.id)}<span><b>${esc(m.short)}</b><div class="sub">${esc(a?.account ?? state.accounts[m.id] ?? "chưa gán")}${a?.roles.length ? " · " + esc(a.roles.map((r) => r.label).join(", ")) : ""}</div></span></span></td>${a ? COLS.map(([key]) => `<td>${cell(a.can[key])}</td>`).join("") : `<td colspan="5"><span class="cell na">${esc(s?.status === "connected" ? "Hệ chưa khai báo quyền" : s?.error ?? "Chưa kết nối")}</span></td>`}</tr>`).join("")}
+      </tbody></table></div></section>
+    <div class="row" style="grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr);margin-top:18px">
+      <section class="panel"><div class="panel-head"><div><h2>Truy cập dữ liệu nhạy cảm</h2><div class="sub">Nhóm dữ liệu tài khoản đang dùng đọc được, theo hệ</div></div></div><div class="panel-body">${sens.length ? sens.map((r) => `<div style="margin-bottom:10px"><b>${esc(r.m.short)}</b><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">${r.a.sensitive.map((x) => `<span class="chip warning">${esc(x)}</span>`).join("")}</div></div>`).join("") : `<div class="empty-box">Chưa hệ nào khai báo.</div>`}</div></section>
+      <section class="panel"><div class="panel-head"><div><h2>Bảo vệ truy cập</h2><div class="sub">Theo khai báo của từng hệ</div></div></div><div class="panel-body">
+        <p style="margin:0 0 8px"><b>Xác thực 2 lớp (MFA):</b> ${declared.filter((r) => r.a.mfa === true).map((r) => esc(r.m.short)).join(", ") || "không hệ nào bật cho tài khoản đang dùng"}.</p>
+        ${noMfa.length ? `<p style="margin:0 0 8px">Chưa bật MFA: ${esc(noMfa.join(", "))}.</p>` : ""}
+        <p style="margin:0">Phiên TAKI ONE: đăng nhập lại khi khởi động lại vỏ; phiên từng hệ tự cấp lại khi hết hạn.</p></div></section>
+      <section class="panel"><div class="panel-head"><div><h2>Sửa quyền</h2><div class="sub">Mở trang quản trị vai trò của hệ</div></div></div><div class="panel-body" style="display:flex;flex-wrap:wrap;gap:8px">${declared.filter((r) => r.a.adminPath).map((r) => `<button class="btn" data-go="/app/${r.m.id}?p=${encodeURIComponent(r.a.adminPath)}">${esc(r.m.short)}</button>`).join("") || `<span class="sub">Chưa có hệ nào khai báo trang quản trị.</span>`}</div></section>
+    </div>
+    <div class="notice">Ma trận chỉ đọc. TAKI ONE không ghi quyền vào các hệ; mỗi hệ tự kiểm quyền và ghi nhật ký kiểm toán.</div>`;
+  bindGo(box);
+}
+
 /* ---------- Định tuyến ---------- */
 async function route() {
   if ($("#shell").hidden) return;
@@ -485,6 +590,8 @@ async function route() {
     else if (path === "/approvals") await viewApprovals(el);
     else if (path.startsWith("/app/")) await viewApp(el, path.slice(5), params.get("p"));
     else if (path === "/connections") await viewConnections(el);
+    else if (path === "/finance") await viewFinance(el);
+    else if (path === "/access") await viewAccess(el);
     else if (path === "/design") viewDesign(el);
     else el.innerHTML = `<div class="notice amber">Không có trang này.</div>`;
   } catch (e) {

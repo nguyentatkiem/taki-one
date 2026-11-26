@@ -6,12 +6,44 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { localParts } from "@taki/domain";
-import { navForShell, permissionsForRoles, type Permission } from "@taki/contracts";
+import { navForShell, permissionsForRoles, ROLES, type Permission } from "@taki/contracts";
 import { loadMembership, membershipActive } from "../context";
 import type { ServerDeps } from "../server";
 import type { AuthHelpers } from "./auth";
 
 const MODULE_ID = "partners";
+
+/**
+ * Mục 6 hợp đồng (v1.3): quyền thật của tài khoản SSO, suy từ permissionsForRoles (cùng nguồn với kiểm quyền API).
+ * Ánh xạ: read = partner.read | ledger.read | dashboard.read; create = partner.manage | lead.create | link.manage | program.manage;
+ * approve = payout.approve | adjustment.approve | policy.approve | application.review | attribution.decide;
+ * export = partner.export; admin = admin.roles.
+ */
+export function accessOf(account: string, roles: string[], perms: Set<Permission>, mfa: boolean) {
+  const any = (...ps: Permission[]) => ps.some((p) => perms.has(p));
+  const sensitive: string[] = [];
+  if (perms.has("partner.read")) sensitive.push("Hồ sơ đối tác");
+  if (perms.has("order.read")) sensitive.push("Khách và đơn được gán");
+  if (any("commission.read", "ledger.read")) sensitive.push("Hoa hồng đối tác");
+  if (perms.has("payout_profile.read_masked")) sensitive.push("Tài khoản nhận tiền (đã che)");
+  if (perms.has("risk.read")) sensitive.push("Hồ sơ rủi ro");
+  if (perms.has("audit.read")) sensitive.push("Nhật ký kiểm toán");
+  return {
+    account,
+    roles: [...new Set(roles)].map((key) => ({ key, label: ROLES[key]?.label ?? key })),
+    can: {
+      read: any("partner.read", "ledger.read", "dashboard.read"),
+      create: any("partner.manage", "lead.create", "link.manage", "program.manage"),
+      approve: any("payout.approve", "adjustment.approve", "policy.approve", "application.review", "attribution.decide"),
+      export: perms.has("partner.export"),
+      admin: perms.has("admin.roles")
+    },
+    mfa,
+    sensitive: sensitive.slice(0, 6),
+    adminPath: "/admin/permissions"
+  };
+}
+
 const MAX_TTL = 120;
 
 function secretOf(): string | null {
@@ -100,11 +132,14 @@ export async function registerTakiOneRoutes(app: FastifyInstance, deps: ServerDe
     // Menu trái: dùng chung cấu hình với web (@taki/contracts nav.ts). Lọc theo quyền của tài khoản trong X-Taki-One-Email
     // bằng chính permissionsForRoles như /api/v1/me; không xác định được thì trả đầy đủ (web vẫn chặn khi mở trang).
     let can: ((p: Permission) => boolean) | undefined;
+    let access: ReturnType<typeof accessOf> | undefined;
     if (userId) {
       const m = await loadMembership(db, tenant.id, userId);
       if (m && m.kind === "employee" && membershipActive(m, localParts(clock.now(), tenant.timezone).date)) {
         const perms = permissionsForRoles(m.roles);
         can = (p) => perms.has(p);
+        const u = (await db.system.query<{ email: string; mfa_enabled: boolean }>("SELECT email, mfa_enabled FROM users WHERE id = $1", [userId])).rows[0];
+        access = accessOf(u?.email ?? email, m.roles, perms, Boolean(u?.mfa_enabled));
       }
     }
     const nav = navForShell(can);
@@ -132,6 +167,7 @@ export async function registerTakiOneRoutes(app: FastifyInstance, deps: ServerDe
       updatedAt: clock.nowIso(),
       metrics,
       nav,
+      ...(access ? { access } : {}),
       links: [
         { label: "Tổng quan", path: "/dashboard" },
         { label: "Đối tác", path: "/partners" },

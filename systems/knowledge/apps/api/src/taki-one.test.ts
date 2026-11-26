@@ -212,3 +212,27 @@ describe("TAKI ONE tắt khi không có khoá", () => {
     }
   });
 });
+
+describe("TAKI ONE summary: trường access (v1.3)", () => {
+  const get = (email?: string) => t.app.inject({ method: "GET", url: "/api/taki/v1/summary", headers: { authorization: bearer(), ...(email ? { "x-taki-one-email": email } : {}) } });
+  it("CEO (chủ sở hữu DNA, có MFA): đọc + duyệt, không quản trị, không xuất", async () => {
+    const a = (await get("trung@taki.demo")).json().access;
+    expect(a.account).toBe("trung@taki.demo");
+    expect(a.roles.map((r: { key: string }) => r.key)).toEqual(["employee", "reviewer", "publisher", "dna_owner"]);
+    expect(a.roles.find((r: { key: string }) => r.key === "dna_owner").label).toBe("Chủ sở hữu DNA");
+    expect(a.can).toEqual({ read: true, create: true, approve: true, export: false, admin: false });
+    expect(a.mfa).toBe(true);
+    expect(a.adminPath).toBe("/admin/permissions");
+    expect(a.sensitive.length).toBeLessThanOrEqual(6);
+  });
+  it("Admin kỹ thuật: quản trị nhưng không tự có quyền đọc nội dung", async () => {
+    const a = (await get("huy@taki.demo")).json().access;
+    expect(a.can.admin).toBe(true);
+    expect(a.can.read).toBe(false);
+    expect(a.can.approve).toBe(false);
+  });
+  it("Quản trị tri thức: có xuất; không email thì không có access", async () => {
+    expect((await get("lananh@taki.demo")).json().access.can.export).toBe(true);
+    expect((await get()).json().access).toBeUndefined();
+  });
+});

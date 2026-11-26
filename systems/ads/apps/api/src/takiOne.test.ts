@@ -216,3 +216,26 @@ describe("Cầu nối TAKI ONE: tắt khi không có khoá", () => {
     expect((await t.app.inject({ method: "GET", url: "/api/taki/v1/summary", headers: { authorization: bearer() } })).statusCode).toBe(404);
   });
 });
+
+describe("Cầu nối TAKI ONE: summary.access (v1.3)", () => {
+  const get = (email?: string) => t.app.inject({ method: "GET", url: "/api/taki/v1/summary", headers: { authorization: bearer(), ...(email ? { "x-taki-one-email": email } : {}) } });
+  it("Marketing lead: đọc, tạo, duyệt, xuất; không quản trị thành viên", async () => {
+    process.env.TAKI_ONE_SECRET = SECRET;
+    const a = (await get("minhanh@example.com")).json().access;
+    expect(a.account).toBe("minhanh@example.com");
+    expect(a.roles.map((r: { key: string }) => r.key)).toEqual(["marketing_lead"]);
+    expect(typeof a.roles[0].label).toBe("string");
+    expect(a.can).toEqual({ read: true, create: true, approve: true, export: true, admin: false });
+    expect(a.mfa).toBeNull();
+    expect(a.adminPath).toBe("/settings?tab=roles");
+    expect(a.sensitive.length).toBeLessThanOrEqual(6);
+  });
+  it("Kiểm soát nội bộ: chỉ đọc, không tạo/duyệt; không email thì không có access", async () => {
+    process.env.TAKI_ONE_SECRET = SECRET;
+    const a = (await get("tuan@example.com")).json().access;
+    expect(a.can.create).toBe(false);
+    expect(a.can.approve).toBe(false);
+    expect(a.can.admin).toBe(false);
+    expect((await get()).json().access).toBeUndefined();
+  });
+});

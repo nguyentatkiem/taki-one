@@ -2,7 +2,7 @@
 import { createHmac } from "node:crypto";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { createTestApp, type TestApp } from "./testkit";
-import { NAV_CONFIG } from "@taki/contracts";
+import { NAV_CONFIG, ROLES, permissionsForRoles } from "@taki/contracts";
 import { PORTAL_COOKIE, SESSION_COOKIE } from "./context";
 
 const SECRET = "ab".repeat(40);
@@ -137,6 +137,33 @@ describe("TAKI ONE summary", () => {
     const full = await t.app.inject({ method: "GET", url: "/api/taki/v1/summary", headers: { authorization: bearer() } });
     const items = full.json().nav.flatMap((g: any) => g.items);
     expect(items.map((i: any) => i.label)).toEqual(NAV_CONFIG.map((c) => c.label));
+  });
+});
+
+describe("TAKI ONE summary · access (v1.3)", () => {
+  it("owner (trung) có quyền thật theo vai trò; lananh không quản trị; không email thì không có access", async () => {
+    const get = (email?: string) => t.app.inject({ method: "GET", url: "/api/taki/v1/summary", headers: { authorization: bearer(), ...(email ? { "x-taki-one-email": email } : {}) } });
+    const r = await get("trung@taki.demo");
+    expect(r.statusCode).toBe(200);
+    const a = r.json().access;
+    const perms = permissionsForRoles(["owner"]);
+    expect(a.account).toBe("trung@taki.demo");
+    expect(a.roles).toEqual([{ key: "owner", label: ROLES.owner.label }]);
+    expect(a.can).toEqual({
+      read: perms.has("partner.read") || perms.has("ledger.read") || perms.has("dashboard.read"),
+      create: perms.has("partner.manage") || perms.has("lead.create") || perms.has("link.manage") || perms.has("program.manage"),
+      approve: perms.has("payout.approve") || perms.has("adjustment.approve") || perms.has("policy.approve") || perms.has("application.review") || perms.has("attribution.decide"),
+      export: perms.has("partner.export"),
+      admin: perms.has("admin.roles")
+    });
+    expect(a.can.read).toBe(true);
+    expect(a.mfa).toBe(true);
+    expect(a.adminPath).toBe("/admin/permissions");
+    expect(a.sensitive.length).toBeLessThanOrEqual(6);
+    const l = (await get("lananh@taki.demo")).json().access;
+    expect(l.roles.map((x: { key: string }) => x.key)).toEqual(["channel_manager", "reconciler"]);
+    expect(l.can.admin).toBe(permissionsForRoles(["channel_manager", "reconciler"]).has("admin.roles"));
+    expect((await get()).json().access).toBeUndefined();
   });
 });
 
