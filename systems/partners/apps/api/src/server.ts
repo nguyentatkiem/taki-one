@@ -17,6 +17,7 @@ import { PORTAL_COOKIE, SESSION_COOKIE, buildCtx, flushEvents, loadSession, veri
 import { bigintReplacer, mapError, problem } from "./http";
 import { registerAuthRoutes } from "./routes/auth";
 import { registerModuleRoutes } from "./routes";
+import { registerTakiOneRoutes } from "./routes/taki-one";
 
 export interface ServerDeps {
   db: Db;
@@ -103,7 +104,8 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
 
   app.get("/api/v1/health", async () => ({ data: { ok: true, mode: deps.config.appMode, db: deps.db.kind, now: deps.clock.nowIso(), ai_provider: deps.config.aiProvider } }));
 
-  await registerAuthRoutes(app, deps);
+  const auth = await registerAuthRoutes(app, deps);
+  await registerTakiOneRoutes(app, deps, auth);
   await registerModuleRoutes(app, deps);
   return app;
 }

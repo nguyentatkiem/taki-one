@@ -3,7 +3,7 @@
   "default": {
     "crm": "trung@taki.demo",
     "orders": "trung@taki.demo",
-    "partners": "hoa@taki.demo",
+    "partners": "trung@taki.demo",
     "people": "bao@example.com",
     "workspace": "trung@taki.demo",
     "knowledge": "trung@taki.demo",

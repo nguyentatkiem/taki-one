@@ -17,13 +17,18 @@ const config: NextConfig = {
     return [{ source: "/", destination: "/dashboard", permanent: false }];
   },
   async headers() {
+    // Cầu nối TAKI ONE: cho phép vỏ nhúng khung khi có TAKI_ONE_ORIGIN (tính lúc build); không có thì giữ nguyên chặn nhúng.
+    const embed = (process.env.TAKI_ONE_ORIGIN ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+    const frameHeaders = embed.length
+      ? [{ key: "Content-Security-Policy", value: `frame-ancestors 'self' ${embed.join(" ")}` }]
+      : [{ key: "X-Frame-Options", value: "SAMEORIGIN" }];
     return [
       {
         source: "/:path*",
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "same-origin" },
-          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          ...frameHeaders,
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" }
         ]
       }
