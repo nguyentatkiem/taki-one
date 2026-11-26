@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { FastifyInstance, FastifyReply } from 'fastify';
-import { takiOneNav } from '@tva/contracts';
+import { can, ROLE_LABELS, takiOneNav, type Role } from '@tva/contracts';
 import { audit, one, q, type Pool } from '@tva/domain';
 import { newToken, SESSION_TTL_DAYS, setSessionCookie, tokenHash } from './context';
 
@@ -122,6 +122,37 @@ export async function takiOneRoutes(app: FastifyInstance, { pool }: { pool: Pool
       n(`select count(*)::int n from jobs where workspace_id = $1 and status in ('failed','dead')`),
     ]);
 
+    // BRIDGE_CONTRACT mục 6: quyền thật của tài khoản SSO trong workspace này, suy từ ma trận can() của app.
+    // Ánh xạ: read = view; create = production.run hoặc drafts.create; approve = content.review;
+    // export = view (GET /analytics/export.csv chỉ cần đăng nhập + phạm vi); admin = workspace.manage. App không có MFA.
+    let access: Record<string, unknown> | undefined;
+    if (email) {
+      const m = await one<{ email: string; role: Role; grants: string[] | null }>(
+        pool,
+        `select u.email, m.role, m.grants from memberships m join users u on u.id = m.user_id
+          where m.workspace_id = $1 and lower(u.email) = $2 and u.disabled_at is null limit 1`,
+        [ws.id, email],
+      );
+      if (m) {
+        const g = m.grants ?? [];
+        const c = (a: Parameters<typeof can>[1]) => can(m.role, a, g);
+        const sensitive = [
+          c('view') ? 'Chi phí sản xuất và sổ chi phí AI' : null,
+          c('view') ? 'Hiệu quả video theo kênh' : null,
+          c('connections.manage') ? 'Kết nối và khoá nền tảng đăng' : null,
+          c('budgets.manage') ? 'Ngân sách chi phí AI' : null,
+        ].filter(Boolean);
+        access = {
+          account: m.email,
+          roles: [{ key: m.role, label: ROLE_LABELS[m.role] ?? m.role }],
+          can: { read: c('view'), create: c('production.run') || c('drafts.create'), approve: c('content.review'), export: c('view'), admin: c('workspace.manage') },
+          mfa: null,
+          sensitive,
+          adminPath: c('workspace.manage') ? '/settings?tab=members' : null,
+        };
+      }
+    }
+
     return reply.send({
       schemaVersion: '1.0',
       moduleId: TAKI_ONE_ID,
@@ -144,12 +175,13 @@ export async function takiOneRoutes(app: FastifyInstance, { pool }: { pool: Pool
         { label: 'Tổng quan', path: '/overview' },
         { label: 'Sản xuất video', path: '/production' },
         { label: 'Duyệt', path: '/approvals' },
-        { label: 'Lịch đăng', path: '/calendar' },
         { label: 'Kênh', path: '/channels' },
         { label: 'Phân tích', path: '/analytics' },
         { label: 'Cơ hội nội dung', path: '/opportunities' },
         { label: 'Agent', path: '/agents' },
+        { label: 'Nhật ký Agent', path: '/runs' },
       ],
+      ...(access ? { access } : {}),
     });
   });
 

@@ -37,6 +37,8 @@ export const appRoutes: RouteObject[] = [
       { path: 'agents/new', element: p(() => import('./pages/g3/AgentSetupPage')) },
       { path: 'agents/:id/setup', element: p(() => import('./pages/g3/AgentSetupPage')) },
       { path: 'agents/runs/:runId', element: p(() => import('./pages/g3/RunDetailPage')) },
+      { path: 'runs', element: p(() => import('./pages/g3/RunsPage')) },
+      { path: 'runs/:runId', element: p(() => import('./pages/g3/RunDetailPage')) },
       { path: 'agents/:id', element: p(() => import('./pages/g3/AgentDetailPage')) },
       // G4
       { path: 'production', element: p(() => import('./pages/g4/ProductionPage')) },

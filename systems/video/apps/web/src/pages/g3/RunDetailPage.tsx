@@ -1,5 +1,5 @@
 import {
-  AgentRunTimeline, Badge, Button, Card, CardHeader, ConfirmDialog, CostSummary, cx, DataTable, ErrorState, formatDateTime, formatDuration, formatMoney, KeyValue, LoadingState, MobileActionBar, PageHeader, ProgressBar, StatusBadge, Tabs, useToast,
+  Button, Card, CardHeader, ConfirmDialog, cx, DataTable, ErrorState, formatDateTime, formatDuration, formatMoney, KeyValue, LoadingState, MobileActionBar, StatusBadge, Tabs, useToast,
 } from '@tva/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { Ban, RefreshCw } from 'lucide-react';
@@ -8,7 +8,8 @@ import { useParams } from 'react-router';
 import { api, errorText, useApi } from '../../lib/api';
 import { useUrlState } from '../../lib/filters';
 import { useDenyReason } from '../../lib/session';
-import { JsonView, KLink, shortId, useBackoffInterval, useCrumbLink } from './_shared';
+import { JsonView, KLink, shortId, useBackoffInterval } from './_shared';
+import { M03Hero, ResultPanel, RunStrip, StepProgress } from './m03-layout';
 
 const ACTIVE = ['queued', 'running', 'cancel_requested'];
 const KIND: Record<string, string> = { production: 'Sản xuất', test: 'Chạy thử', scene_regenerate: 'Tạo lại cảnh', preview: 'Bản thử', render: 'Dựng' };
@@ -20,7 +21,6 @@ export default function RunDetailPage() {
   const q = useApi<any>(['run', runId], `/runs/${runId}`, { refetchInterval: backoff });
   const toast = useToast();
   const deny = useDenyReason();
-  const crumb = useCrumbLink();
   const qc = useQueryClient();
   const [busy, setBusy] = useState<string | null>(null);
   const [confirmCancel, setConfirmCancel] = useState(false);
@@ -64,49 +64,22 @@ export default function RunDetailPage() {
 
   return (
     <div>
-      <PageHeader
-        title={`Lần chạy ${shortId(r.id)}`}
-        code="S15"
-        description="Timeline bước có trạng thái, đầu vào đã che bí mật, đầu ra, lỗi, thời gian và chi phí."
-        crumbs={[{ label: 'Quản lý agent', to: '/agents' }, ...(r.agent_id ? [{ label: r.agent_name ?? 'Agent', to: `/agents/${r.agent_id}` }] : []), { label: `Lần chạy ${shortId(r.id)}` }]}
-        renderLink={crumb}
-        extra={
-          <div className="flex flex-wrap items-center gap-2">
-            <StatusBadge kind="run" status={r.status} />
-            <Badge tone="neutral">{KIND[r.kind] ?? r.kind}</Badge>
-            {r.config_version && <Badge tone="neutral">Cấu hình v{r.config_version}</Badge>}
-            {r.is_demo && <Badge tone="muted">Demo</Badge>}
-            {ACTIVE.includes(r.status) && <span className="flex items-center gap-1 text-[12px] text-muted"><RefreshCw className={cx('size-3.5', q.isFetching && 'animate-spin')} /> Tự cập nhật</span>}
-          </div>
-        }
-        actions={<Button variant="danger" icon={<Ban className="size-4" />} loading={busy === 'cancel'} disabledReason={deny('production.run', !['queued', 'running'].includes(r.status) ? (r.status === 'cancel_requested' ? 'Đã yêu cầu huỷ, chờ bước đang chạy kết thúc' : 'Lần chạy đã kết thúc') : null)} onClick={() => setConfirmCancel(true)}>Huỷ lần chạy</Button>}
+      <M03Hero
+        tab="trace"
+        title={`Lượt chạy ${shortId(r.id)}`}
+        sub={`${r.agent_name ? `Agent ${r.agent_name}` : 'Không gắn agent'}${r.video_code ? ` · video ${r.video_code}` : ''}${r.task_title ? ` · ${r.task_title}` : ''}`}
+        right={<span className="flex items-center gap-2 rounded-xl bg-white/15 px-3 py-2 text-[13px] font-semibold backdrop-blur">Mã chạy: <span className="font-mono">{shortId(r.id)}</span>{ACTIVE.includes(r.status) && <RefreshCw className={cx('size-3.5', q.isFetching && 'animate-spin')} aria-label="Tự cập nhật" />}</span>}
       />
-      {r.status === 'cancel_requested' && <p role="status" className="mb-4 rounded-card border border-amber-200 bg-amber-50 px-4 py-3 text-[13px] text-warning">Đã yêu cầu huỷ: nhà cung cấp có thể chưa dừng được bước đang chạy; mọi bước tiếp theo đã bị chặn.</p>}
-      {r.error?.error?.message && r.status === 'failed' && <p role="alert" className="mb-4 rounded-card border border-red-200 bg-red-50 px-4 py-3 text-[13px] text-danger">Lỗi tại bước {r.error.step_key ?? ''}: {r.error.error.message}</p>}
-      <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Card className="p-4"><p className="text-[12px] text-muted">Tiến độ</p><p className="text-lg font-bold">{r.counts.succeeded}/{r.counts.total} bước</p><ProgressBar value={r.counts.total ? r.counts.succeeded / r.counts.total : null} tone={r.status === 'failed' ? 'danger' : 'info'} /></Card>
-        <Card className="p-4"><p className="text-[12px] text-muted">Thời gian</p><p className="text-lg font-bold">{formatDuration(dur)}</p><p className="text-[12px] text-muted">Bắt đầu {formatDateTime(r.started_at)}</p></Card>
-        <Card className="p-4"><p className="text-[12px] text-muted">Chi phí (gồm mọi lần thử)</p><CostSummary totals={r.cost.totals} hasEstimate={r.cost.has_estimate} compact /></Card>
-        <Card className="p-4"><p className="text-[12px] text-muted">Liên kết</p><div className="text-[13px]">
-          {r.task_id ? <p>Nhiệm vụ: {r.opportunity_id ? <KLink to={`/opportunities/${r.opportunity_id}`} className="text-primary hover:underline">{r.task_title}</KLink> : r.task_title}</p> : <p className="text-muted">Không gắn nhiệm vụ</p>}
-          {r.video_id ? <p>Video: <KLink to={`/production/videos/${r.video_id}`} className="text-primary hover:underline">{r.video_code}</KLink></p> : null}
-          <p className="text-muted">Tạo bởi {r.created_by_name ?? 'hệ thống'} ({r.trigger})</p>
-        </div></Card>
+      <RunStrip r={r} dur={dur} />
+      <div className="mb-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(340px,0.42fr)]">
+        <StepProgress steps={shown} ledger={r.ledger} selectedId={selected?.id} onSelect={(id) => setU({ step: id })} onRetry={(k) => retry(k)} retrying={busy}
+          retryDeny={deny('production.run', ['canceled', 'cancel_requested'].includes(r.status) ? 'Lần chạy đã huỷ; tạo lần chạy mới' : null)} showAll={!!u.history} onToggleAll={(v) => setU({ history: v ? '1' : '' })} />
+        <ResultPanel r={r} onCancel={() => setConfirmCancel(true)} cancelling={busy === 'cancel'}
+          cancelDeny={deny('production.run', !['queued', 'running'].includes(r.status) ? (r.status === 'cancel_requested' ? 'Đã yêu cầu huỷ, chờ bước đang chạy kết thúc' : 'Lần chạy đã kết thúc') : null)}
+          retryFailed={(() => { const f = latest.find((s: any) => s.can_retry); return f ? () => retry(f.step_key) : null; })()}
+          retryDeny={deny('production.run', ['canceled', 'cancel_requested'].includes(r.status) ? 'Lần chạy đã huỷ; tạo lần chạy mới' : null)} />
       </div>
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <Card>
-          <CardHeader title="Các bước" actions={<label className="flex items-center gap-2 text-[13px]"><input type="checkbox" checked={!!u.history} onChange={(e) => setU({ history: e.target.checked ? '1' : '' })} /> Hiện mọi lần thử</label>} />
-          <div className="px-3 pb-3">
-            <AgentRunTimeline
-              steps={shown.map((s: any) => ({ ...s }))}
-              onSelect={(s) => setU({ step: s.id })}
-              selectedId={selected?.id}
-              onRetry={(k) => retry(k)}
-              retrying={busy}
-              retryDisabledReason={deny('production.run', ['canceled', 'cancel_requested'].includes(r.status) ? 'Lần chạy đã huỷ; tạo lần chạy mới' : null)}
-            />
-          </div>
-        </Card>
+      <div>
         <Card className="min-w-0">
           {selected ? (
             <>

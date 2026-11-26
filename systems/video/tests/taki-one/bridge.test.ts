@@ -131,6 +131,25 @@ describe('TAKI ONE summary', () => {
     const real = await pool.query(`select count(*)::int n from channels where workspace_id = $1 and status = 'active'`, [b.tenantId]);
     expect(b.metrics.find((m: any) => m.key === 'active_channels').value).toBe(real.rows[0].n);
   });
+  it('access (v1.3) phản ánh quyền thật theo vai trò, không có email thì bỏ access', async () => {
+    const call = async (email?: string) => (await app.inject({ method: 'GET', url: '/api/taki/v1/summary', headers: { authorization: bearer(), ...(email ? { 'x-taki-one-email': email } : {}) } })).json();
+    const mgr = await call(USERS.manager.email!);
+    expect(mgr.access.account.toLowerCase()).toBe(USERS.manager.email!.toLowerCase());
+    expect(mgr.access.roles[0].key).toBe('manager');
+    expect(mgr.access.can).toEqual({ read: true, create: true, approve: true, export: true, admin: false });
+    expect(mgr.access.adminPath).toBeNull();
+    expect(mgr.access.mfa).toBeNull();
+    expect(mgr.access.sensitive.length).toBeLessThanOrEqual(6);
+    const op = await call(USERS.operator.email!);
+    expect(op.access.can.approve).toBe(false);
+    expect(op.access.can.create).toBe(true);
+    const own = await call(OWNER_EMAIL);
+    expect(own.access.can.admin).toBe(true);
+    expect(own.access.adminPath).toBe('/settings?tab=members');
+    expect((await call()).access).toBeUndefined();
+    expect(mgr.links.length).toBeLessThanOrEqual(8);
+    expect(mgr.links.some((l: any) => l.path === '/runs')).toBe(true);
+  });
 });
 
 describe('TAKI ONE approvals', () => {

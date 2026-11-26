@@ -13,6 +13,7 @@ export const NAV_ITEMS: { to: string; label: string; match: string[] }[] = [
   { to: '/skills', label: 'Thư viện skill', match: ['/skills'] },
   { to: '/styles', label: 'Phong cách video', match: ['/styles'] },
   { to: '/agents', label: 'Quản lý agent', match: ['/agents'] },
+  { to: '/runs', label: 'Nhật ký Agent', match: ['/runs'] },
   { to: '/production', label: 'Xưởng sản xuất', match: ['/production'] },
   { to: '/approvals', label: 'Duyệt & lịch đăng', match: ['/approvals', '/calendar'] },
   { to: '/analytics', label: 'Hiệu quả & cải tiến', match: ['/analytics', '/learning'] },

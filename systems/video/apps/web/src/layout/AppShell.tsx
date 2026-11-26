@@ -2,7 +2,7 @@ import { NAV_ITEMS, PLATFORM_LABELS, ROLE_LABELS } from '@tva/contracts';
 import { Button, cx, DemoBadge, formatRelative, Select, useToast } from '@tva/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import {
-  Bell, Bot, CalendarCheck2, ChevronDown, Clapperboard, Flame, FolderOpen, Home, Layers, LogOut, Menu, Palette, PanelLeftClose, PanelLeftOpen, Radar, Search, Settings, ShieldAlert, Sparkles, TrendingUp, X,
+  Activity, Bell, Bot, CalendarCheck2, ChevronDown, Clapperboard, Flame, FolderOpen, Home, Layers, LogOut, Menu, Palette, PanelLeftClose, PanelLeftOpen, Radar, Search, Settings, ShieldAlert, Sparkles, TrendingUp, X,
 } from 'lucide-react';
 import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
@@ -19,6 +19,7 @@ const NAV_ICONS: Record<string, ReactNode> = {
   '/skills': <Sparkles className="size-[18px]" />,
   '/styles': <Palette className="size-[18px]" />,
   '/agents': <Bot className="size-[18px]" />,
+  '/runs': <Activity className="size-[18px]" />,
   '/production': <Clapperboard className="size-[18px]" />,
   '/approvals': <CalendarCheck2 className="size-[18px]" />,
   '/analytics': <TrendingUp className="size-[18px]" />,
