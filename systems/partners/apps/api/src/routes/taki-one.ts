@@ -6,6 +6,8 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { localParts } from "@taki/domain";
+import { navForShell, permissionsForRoles, type Permission } from "@taki/contracts";
+import { loadMembership, membershipActive } from "../context";
 import type { ServerDeps } from "../server";
 import type { AuthHelpers } from "./auth";
 
@@ -86,12 +88,26 @@ export async function registerTakiOneRoutes(app: FastifyInstance, deps: ServerDe
     const emailHdr = req.headers["x-taki-one-email"];
     const email = typeof emailHdr === "string" ? emailHdr.trim() : "";
     let tenantId: string | null = null;
+    let userId: string | null = null;
     if (email) {
       const u = (await db.system.query<{ id: string }>("SELECT id FROM users WHERE lower(email) = lower($1) AND status = 'active' AND NOT is_service", [email])).rows[0];
+      if (u) userId = u.id;
       if (u) tenantId = (await auth.workspacesOf(u.id, "employee")).map((w) => w.tenant_id).sort()[0] ?? null;
     }
     const tenant = (await db.system.query<{ id: string; name: string; timezone: string }>("SELECT id, name, timezone FROM tenants WHERE status = 'active' AND ($1::text IS NULL OR id = $1) ORDER BY id LIMIT 1", [tenantId])).rows[0];
     if (!tenant) return reply.status(404).send({ error: "NO_TENANT" });
+
+    // Menu trái: dùng chung cấu hình với web (@taki/contracts nav.ts). Lọc theo quyền của tài khoản trong X-Taki-One-Email
+    // bằng chính permissionsForRoles như /api/v1/me; không xác định được thì trả đầy đủ (web vẫn chặn khi mở trang).
+    let can: ((p: Permission) => boolean) | undefined;
+    if (userId) {
+      const m = await loadMembership(db, tenant.id, userId);
+      if (m && m.kind === "employee" && membershipActive(m, localParts(clock.now(), tenant.timezone).date)) {
+        const perms = permissionsForRoles(m.roles);
+        can = (p) => perms.has(p);
+      }
+    }
+    const nav = navForShell(can);
 
     const num = (v: unknown) => Number(v ?? 0) || 0;
     const one = async (sql: string, params: unknown[] = []) => num((await db.tq<{ n: string }>(tenant.id, sql, params))[0]?.n);
@@ -115,6 +131,7 @@ export async function registerTakiOneRoutes(app: FastifyInstance, deps: ServerDe
       tenantName: tenant.name,
       updatedAt: clock.nowIso(),
       metrics,
+      nav,
       links: [
         { label: "Tổng quan", path: "/dashboard" },
         { label: "Đối tác", path: "/partners" },

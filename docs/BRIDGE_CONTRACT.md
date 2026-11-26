@@ -61,3 +61,40 @@ Web app hiện chặn nhúng (`X-Frame-Options` + `frame-ancestors 'self'`). Khi
 ## Kiểm thử bắt buộc trong mỗi app
 
 Test tự động (vitest có sẵn của app): SSO hợp lệ tạo phiên và cookie dùng gọi `/api/v1/me` (hoặc route tương đương) được; chữ ký sai, sai aud, hết hạn, jti dùng lại, email không tồn tại đều bị từ chối; summary sai token 401, đúng token trả đúng schema; không có `TAKI_ONE_SECRET` → 404.
+
+## 4. Chế độ nhúng (v1.1)
+
+Mục tiêu: khi app nằm trong khung TAKI ONE thì chỉ còn MỘT lớp giao diện là của TAKI ONE. App chỉ vẽ phần nội dung trang.
+
+**Nhận biết:** app đang ở chế độ nhúng khi `window.self !== window.top` (frame-ancestors ở mục 3 đã đảm bảo chỉ TAKI ONE nhúng được). Phải đặt cờ TRƯỚC lần vẽ đầu tiên để không nháy khung: một script nội tuyến chặn (blocking) đặt sớm nhất trong `<head>` của layout gốc (Next.js: `app/layout.tsx`; Vite: `index.html`):
+
+```html
+<script>try{if(window.self!==window.top)document.documentElement.setAttribute("data-taki-embed","1")}catch(e){document.documentElement.setAttribute("data-taki-embed","1")}</script>
+```
+
+React cũng phải đọc được cờ này (hook `useTakiEmbed()` đọc `document.documentElement.dataset.takiEmbed === "1"`) để không render khung khi cần, nhưng ưu tiên ẩn bằng CSS `html[data-taki-embed="1"] …{display:none!important}` để tránh lệch SSR/hydration.
+
+**Ẩn khi nhúng** (chỉ khi nhúng; mở app độc lập ở cổng gốc phải giữ nguyên 100% như cũ):
+- Menu trái/sidebar, nút mở menu và thanh điều hướng điện thoại (bottom bar, drawer).
+- Thanh trên toàn cục của app: logo/tên sản phẩm, ô tìm kiếm toàn cục, chuông thông báo, avatar/menu tài khoản, nút đăng xuất, bộ chọn doanh nghiệp/không gian, nhãn "demo" chung.
+- Phần đệm/lề do sidebar và topbar tạo ra: nội dung phải chiếm trọn chiều ngang khung, không còn khoảng trống bên trái hay bên trên.
+- GIỮ: tiêu đề trang, breadcrumb trong trang, bộ lọc, tab trong trang, nút hành động, hộp thoại, toast của app.
+- Trang đăng nhập của app: giữ nguyên (khi phiên hết hạn vỏ còn nút "Đăng nhập lại").
+
+**Báo đường dẫn cho vỏ:** mỗi lần route đổi (kể cả lần đầu), app gửi:
+
+```js
+window.parent.postMessage({ type: "taki-one:route", app: "<id>", path: location.pathname + location.search, title: document.title }, "*");
+```
+
+Chỉ gửi khi ở chế độ nhúng. Payload không chứa dữ liệu nghiệp vụ hay dữ liệu cá nhân (chỉ đường dẫn và tiêu đề tab), nên dùng `"*"` được; vỏ tự kiểm `event.origin`.
+
+**Menu đầy đủ cho vỏ:** thêm trường `nav` vào payload `GET /api/taki/v1/summary`:
+
+```json
+"nav": [ { "group": "Bán hàng", "items": [ { "label": "Lead", "path": "/leads" }, { "label": "Pipeline", "path": "/pipeline" } ] } ]
+```
+
+- Phản ánh đúng menu trái hiện có của app (cùng nhóm, cùng nhãn tiếng Việt, cùng thứ tự). Lấy từ chính cấu hình menu của app nếu có (import cấu hình dùng chung giữa web và api, hoặc chép thành hằng số cạnh route và ghi chú phải sửa cùng lúc). Tối đa 60 mục, nhãn ≤ 60 ký tự, path là trang web thật bắt đầu bằng `/`.
+- Nếu menu của app lọc theo quyền: trả các mục mà tài khoản trong `X-Taki-One-Email` được thấy, nếu làm được bằng logic quyền sẵn có; không thì trả đầy đủ (app vẫn chặn khi mở trang).
+- `links` giữ nguyên (vỏ dùng làm lối tắt).

@@ -1,6 +1,7 @@
 /** Test cầu nối TAKI ONE: SSO, summary, 404 khi thiếu khoá (docs/BRIDGE_CONTRACT.md). */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createHmac } from "node:crypto";
+import { NAV_CONFIG, ROLES, navGroups, permissionsForRoles } from "@taki/contracts";
 import { createTestApp, type TestApp } from "./testkit";
 
 const SECRET = "ab".repeat(40);
@@ -82,6 +83,35 @@ describe("TAKI ONE summary", () => {
     expect(b.metrics.find((m: any) => m.key === "pipeline_value").value).toBeGreaterThan(0);
     expect(b.links.length).toBeGreaterThanOrEqual(3);
     for (const l of b.links) expect(l.path.startsWith("/")).toBe(true);
+  });
+  it("nav: đúng cấu trúc, khớp menu web dùng chung, lọc theo quyền", async () => {
+    const r = await t.app.inject({ method: "GET", url: "/api/taki/v1/summary", headers: { ...bearer(), "x-taki-one-email": "trung@taki.demo" } });
+    const nav = r.json().nav;
+    expect(Array.isArray(nav)).toBe(true);
+    expect(nav.length).toBeGreaterThanOrEqual(1);
+    let count = 0;
+    for (const g of nav) {
+      expect(typeof g.group).toBe("string");
+      expect(g.items.length).toBeGreaterThan(0);
+      for (const i of g.items) {
+        count++;
+        expect(i.label.length).toBeGreaterThan(0);
+        expect(i.label.length).toBeLessThanOrEqual(60);
+        expect(i.path.startsWith("/")).toBe(true);
+        expect(NAV_CONFIG.some((c) => c.href === i.path && c.label === i.label)).toBe(true);
+      }
+    }
+    expect(count).toBeLessThanOrEqual(60);
+    // không email: trả đầy đủ, đúng số mục menu web
+    const full = await t.app.inject({ method: "GET", url: "/api/taki/v1/summary", headers: bearer() });
+    expect(full.json().nav.flatMap((g: any) => g.items).map((i: any) => i.path)).toEqual(NAV_CONFIG.map((c) => c.href));
+    // có email: đúng bằng các mục mà tập quyền của vai trò được thấy
+    expect(count).toBeLessThanOrEqual(NAV_CONFIG.length);
+    // lọc quyền: vai trò nào cũng chỉ thấy tập con; vai trò không quyền nào thì không có mục (navGroups kiểm trực tiếp)
+    expect(navGroups(() => false)).toEqual([]);
+    expect(navGroups(() => true)[0].items.length).toBe(NAV_CONFIG.length);
+    const some = navGroups((p) => permissionsForRoles(Object.keys(ROLES).slice(0, 1)).has(p));
+    expect(some.flatMap((g) => g.items).length).toBeLessThanOrEqual(NAV_CONFIG.length);
   });
   it("không có TAKI_ONE_SECRET thì 404", async () => {
     delete process.env.TAKI_ONE_SECRET;

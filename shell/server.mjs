@@ -153,7 +153,7 @@ function serveStatic(res, baseDir, rel) {
   if (!file.startsWith(baseDir) || !existsSync(file) || !statSync(file).isFile()) return false;
   const ext = extname(file);
   const csp = ext === ".html" ? { "content-security-policy": `default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self' 'unsafe-inline'; frame-src http://${HOST}:* http://localhost:* http://127.0.0.1:*; connect-src 'self'` } : {};
-  res.writeHead(200, { ...SECURITY_HEADERS, ...csp, "content-type": MIME[ext] ?? "application/octet-stream", "cache-control": ext === ".html" ? "no-store" : "max-age=60" });
+  res.writeHead(200, { ...SECURITY_HEADERS, ...csp, "content-type": MIME[ext] ?? "application/octet-stream", "cache-control": ext === ".html" ? "no-store" : "no-cache" });
   res.end(readFileSync(file));
   return true;
 }

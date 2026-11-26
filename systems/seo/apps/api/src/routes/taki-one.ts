@@ -5,6 +5,7 @@
  */
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { FastifyInstance } from "fastify";
+import { NAV_GROUPS, permissionsForRoles, type Permission } from "@taki/contracts";
 import type { ServerDeps } from "../server";
 import { createAuthKit } from "./auth";
 
@@ -18,6 +19,13 @@ function secret(): string | null {
 function b64urlDecode(s: string): Buffer { return Buffer.from(s, "base64url"); }
 
 function eq(a: Buffer, b: Buffer): boolean { return a.length === b.length && timingSafeEqual(a, b); }
+
+/** Menu trái cho vỏ TAKI ONE: cùng nguồn NAV_GROUPS với web; có `perms` (người dùng đã xác định) thì lọc mục theo quyền như sidebar. */
+export function buildNav(perms?: Set<Permission>): { group: string; items: { label: string; path: string }[] }[] {
+  return NAV_GROUPS
+    .map((g) => ({ group: g.label, items: g.items.filter((i) => !i.perm || !perms || perms.has(i.perm)).map((i) => ({ label: i.label, path: i.href })) }))
+    .filter((g) => g.items.length);
+}
 
 export async function registerTakiOneRoutes(app: FastifyInstance, deps: ServerDeps) {
   const { db, clock } = deps;
@@ -78,11 +86,16 @@ export async function registerTakiOneRoutes(app: FastifyInstance, deps: ServerDe
     // Chọn doanh nghiệp: membership hoạt động đầu tiên (theo tenant id) của email, không có thì tenant hoạt động đầu tiên
     const email = String(req.headers["x-taki-one-email"] ?? "").trim();
     let tenant: { id: string; name: string } | undefined;
+    let perms: Set<Permission> | undefined;
     if (email) {
       const u = (await db.system.query<{ id: string; status: string }>("SELECT id, status FROM users WHERE lower(email) = lower($1)", [email])).rows[0];
       if (u && u.status === "active") {
         const w = (await kit.workspacesOf(u.id)).sort((a, b) => (a.tenant_id < b.tenant_id ? -1 : 1))[0];
-        if (w) tenant = { id: w.tenant_id, name: w.name };
+        if (w) {
+          tenant = { id: w.tenant_id, name: w.name };
+          const m = await kit.membership(w.tenant_id, u.id);
+          if (m) perms = permissionsForRoles(m.roles);
+        }
       }
     }
     if (!tenant) tenant = (await db.system.query<{ id: string; name: string }>("SELECT id, name FROM tenants WHERE status = 'active' ORDER BY id LIMIT 1")).rows[0];
@@ -109,6 +122,6 @@ export async function registerTakiOneRoutes(app: FastifyInstance, deps: ServerDe
       { label: "Cơ hội", path: "/opportunities" },
       { label: "Mục tiêu", path: "/goals" }
     ];
-    return { schemaVersion: "1.0", moduleId: MODULE_ID, tenantId: tenant.id, tenantName: tenant.name, updatedAt: clock.nowIso(), metrics, links };
+    return { schemaVersion: "1.0", moduleId: MODULE_ID, tenantId: tenant.id, tenantName: tenant.name, updatedAt: clock.nowIso(), metrics, links, nav: buildNav(perms) };
   });
 }

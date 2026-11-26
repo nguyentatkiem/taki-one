@@ -1,4 +1,4 @@
-import { PLATFORM_LABELS, ROLE_LABELS } from '@tva/contracts';
+import { NAV_ITEMS, PLATFORM_LABELS, ROLE_LABELS } from '@tva/contracts';
 import { Button, cx, DemoBadge, formatRelative, Select, useToast } from '@tva/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -10,20 +10,22 @@ import { api, errorText, useApi } from '../lib/api';
 import { UnsavedChangesGuard, useGlobalFilters, useKeepGlobal, useUrlState } from '../lib/filters';
 import { useSession } from '../lib/session';
 
-export const NAV: { to: string; label: string; icon: ReactNode; match: string[] }[] = [
-  { to: '/overview', label: 'Tổng quan', icon: <Home className="size-[18px]" />, match: ['/overview'] },
-  { to: '/brands', label: 'Thương hiệu & kênh', icon: <Layers className="size-[18px]" />, match: ['/brands', '/channels'] },
-  { to: '/radar', label: 'Radar thị trường', icon: <Radar className="size-[18px]" />, match: ['/radar'] },
-  { to: '/opportunities', label: 'Cơ hội viral', icon: <Flame className="size-[18px]" />, match: ['/opportunities'] },
-  { to: '/skills', label: 'Thư viện skill', icon: <Sparkles className="size-[18px]" />, match: ['/skills'] },
-  { to: '/styles', label: 'Phong cách video', icon: <Palette className="size-[18px]" />, match: ['/styles'] },
-  { to: '/agents', label: 'Quản lý agent', icon: <Bot className="size-[18px]" />, match: ['/agents'] },
-  { to: '/production', label: 'Xưởng sản xuất', icon: <Clapperboard className="size-[18px]" />, match: ['/production'] },
-  { to: '/approvals', label: 'Duyệt & lịch đăng', icon: <CalendarCheck2 className="size-[18px]" />, match: ['/approvals', '/calendar'] },
-  { to: '/analytics', label: 'Hiệu quả & cải tiến', icon: <TrendingUp className="size-[18px]" />, match: ['/analytics', '/learning'] },
-  { to: '/assets', label: 'Kho tài nguyên', icon: <FolderOpen className="size-[18px]" />, match: ['/assets'] },
-  { to: '/settings', label: 'Cài đặt', icon: <Settings className="size-[18px]" />, match: ['/settings', '/operations'] },
-];
+const NAV_ICONS: Record<string, ReactNode> = {
+  '/overview': <Home className="size-[18px]" />,
+  '/brands': <Layers className="size-[18px]" />,
+  '/radar': <Radar className="size-[18px]" />,
+  '/opportunities': <Flame className="size-[18px]" />,
+  '/skills': <Sparkles className="size-[18px]" />,
+  '/styles': <Palette className="size-[18px]" />,
+  '/agents': <Bot className="size-[18px]" />,
+  '/production': <Clapperboard className="size-[18px]" />,
+  '/approvals': <CalendarCheck2 className="size-[18px]" />,
+  '/analytics': <TrendingUp className="size-[18px]" />,
+  '/assets': <FolderOpen className="size-[18px]" />,
+  '/settings': <Settings className="size-[18px]" />,
+};
+/** Menu lấy từ @tva/contracts (dùng chung với trường nav của cầu nối TAKI ONE). */
+export const NAV = NAV_ITEMS.map((n) => ({ ...n, icon: NAV_ICONS[n.to] }));
 
 function Logo({ compact }: { compact?: boolean }) {
   return (
@@ -253,7 +255,7 @@ export function AppShell() {
   return (
     <div className="min-h-dvh">
       <UnsavedChangesGuard />
-      <header className="sticky top-0 z-30 flex h-header items-center gap-3 border-b border-line bg-surface px-3 md:px-5">
+      <header data-taki-chrome="topbar" className="sticky top-0 z-30 flex h-header items-center gap-3 border-b border-line bg-surface px-3 md:px-5">
         <button type="button" className="rounded p-2 text-slate-600 hover:bg-slate-100 lg:hidden" onClick={() => setMobileOpen(true)} aria-label="Mở menu"><Menu className="size-5" /></button>
         <div className="hidden w-[220px] shrink-0 lg:block"><Logo /></div>
         <div className="lg:hidden"><Logo compact /></div>
@@ -272,14 +274,14 @@ export function AppShell() {
         </div>
       )}
       <div className="flex">
-        <aside className={cx('sticky top-header hidden h-[calc(100dvh-var(--spacing-header))] shrink-0 flex-col overflow-y-auto border-r border-line bg-surface lg:flex', collapsed ? 'w-[72px]' : 'w-sidebar')}>
+        <aside data-taki-chrome="sidebar" className={cx('sticky top-header hidden h-[calc(100dvh-var(--spacing-header))] shrink-0 flex-col overflow-y-auto border-r border-line bg-surface lg:flex', collapsed ? 'w-[72px]' : 'w-sidebar')}>
           <div className="flex-1"><Sidebar collapsed={collapsed} /></div>
           <button type="button" onClick={toggle} className="m-3 flex items-center justify-center gap-2 rounded-input py-2 text-[13px] text-muted hover:bg-slate-100" aria-label={collapsed ? 'Mở rộng menu' : 'Thu gọn menu'}>
             {collapsed ? <PanelLeftOpen className="size-4" /> : <><PanelLeftClose className="size-4" /> Thu gọn</>}
           </button>
         </aside>
         {mobileOpen && (
-          <div className="fixed inset-0 z-40 bg-slate-900/30 lg:hidden" onClick={() => setMobileOpen(false)}>
+          <div data-taki-chrome="drawer" className="fixed inset-0 z-40 bg-slate-900/30 lg:hidden" onClick={() => setMobileOpen(false)}>
             <div className="h-full w-[280px] overflow-y-auto bg-surface" onClick={(e) => e.stopPropagation()}>
               <div className="flex h-header items-center justify-between border-b border-line px-4"><Logo /><button type="button" onClick={() => setMobileOpen(false)} aria-label="Đóng menu"><X className="size-5" /></button></div>
               <div className="space-y-2 border-b border-line p-3"><WorkspaceSwitcher /><GlobalFilters stacked /></div>
@@ -287,7 +289,7 @@ export function AppShell() {
             </div>
           </div>
         )}
-        <main className="min-w-0 flex-1 px-4 py-5 pb-24 md:px-6 md:pb-8">
+        <main data-taki-main className="min-w-0 flex-1 px-4 py-5 pb-24 md:px-6 md:pb-8">
           <Suspense fallback={<div className="p-10 text-center text-muted">Đang tải màn hình…</div>}>
             <Outlet />
           </Suspense>

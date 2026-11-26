@@ -5,6 +5,7 @@
  */
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { FastifyInstance, FastifyRequest } from "fastify";
+import { NAV_GROUPS, permissionsForRoles } from "@taki/contracts";
 import { localParts } from "@taki/domain";
 import type { ServerDeps } from "../server";
 import { authHelpers } from "./auth";
@@ -20,6 +21,16 @@ const MODULE_LINKS = [
   { label: "Kỳ lương", path: "/payroll/runs" },
   { label: "Đánh giá hiệu suất", path: "/performance/reviews" }
 ];
+
+/** Menu trái đầy đủ cho vỏ: cùng nguồn NAV_GROUPS với web (packages/contracts/src/nav.ts). perms undefined = không lọc quyền. */
+export function buildNav(perms?: ReadonlySet<string>) {
+  return NAV_GROUPS
+    .map((g) => ({
+      group: g.label,
+      items: g.items.filter((i) => !perms || !i.perms || i.perms.some((p) => perms.has(p))).map((i) => ({ label: i.label, path: i.href }))
+    }))
+    .filter((g) => g.items.length);
+}
 
 function secretOf(): string | null {
   const s = process.env.TAKI_ONE_SECRET?.trim();
@@ -64,7 +75,7 @@ function verifyAssertion(raw: unknown, secret: string, nowSec: number): Payload 
 
 export async function register(app: FastifyInstance, deps: ServerDeps) {
   const { db, clock } = deps;
-  const { workspacesOf, issueSession } = authHelpers(deps);
+  const { workspacesOf, issueSession, membership } = authHelpers(deps);
   const notFound = (reply: { status(n: number): { send(b: unknown): unknown } }) => reply.status(404).send({ error: "NOT_FOUND" });
 
   app.post("/api/taki/v1/sso", async (req, reply) => {
@@ -118,6 +129,13 @@ export async function register(app: FastifyInstance, deps: ServerDeps) {
     const emailHdr = req.headers["x-taki-one-email"];
     const tenant = await pickTenant(typeof emailHdr === "string" && emailHdr.trim() ? emailHdr.trim() : undefined);
     if (!tenant) return reply.status(404).send({ error: "NO_TENANT" });
+    // Lọc menu theo quyền của tài khoản trong X-Taki-One-Email (cùng logic quyền với web); không xác định được thì trả đầy đủ.
+    let perms: Set<string> | undefined;
+    if (typeof emailHdr === "string" && emailHdr.trim()) {
+      const u = (await db.system.query<{ id: string }>("SELECT id FROM users WHERE lower(email) = lower($1) AND status = 'active' AND NOT is_service", [emailHdr.trim()])).rows[0];
+      const m = u ? await membership(tenant.id, u.id) : null;
+      if (m && m.status === "active") perms = permissionsForRoles(m.roles);
+    }
     const today = localParts(clock.now(), tenant.timezone).date;
     const n = async (sql: string, params: unknown[] = []) => Number((await db.tq<{ v: string }>(tenant.id, sql, params))[0]?.v ?? 0);
     const [active, late, openExc, leave, ot, approvals, openRuns] = await Promise.all([
@@ -140,6 +158,6 @@ export async function register(app: FastifyInstance, deps: ServerDeps) {
       { key: "open_payroll_runs", label: "Kỳ lương đang mở (chưa khoá)", value: openRuns, unit: "count" },
       { key: "latest_payroll_gross", label: "Tổng quỹ lương gộp kỳ gần nhất (VND)", value: gross, unit: "VND" }
     ];
-    return { schemaVersion: "1.0", moduleId: MODULE_ID, tenantId: tenant.id, tenantName: tenant.name, updatedAt: clock.nowIso(), metrics, links: MODULE_LINKS };
+    return { schemaVersion: "1.0", moduleId: MODULE_ID, tenantId: tenant.id, tenantName: tenant.name, updatedAt: clock.nowIso(), metrics, links: MODULE_LINKS, nav: buildNav(perms) };
   });
 }

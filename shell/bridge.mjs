@@ -72,9 +72,18 @@ export function validateSummary(body, moduleId) {
   const links = Array.isArray(body.links)
     ? body.links.filter((l) => l && typeof l.label === "string" && typeof l.path === "string" && l.path.startsWith("/") && !l.path.startsWith("//")).slice(0, 12)
     : [];
+  const okPath = (p) => typeof p === "string" && p.startsWith("/") && !p.startsWith("//") && p.length <= 300;
+  const nav = Array.isArray(body.nav)
+    ? body.nav
+        .filter((g) => g && Array.isArray(g.items))
+        .map((g) => ({ group: typeof g.group === "string" ? g.group.slice(0, 60) : "", items: g.items.filter((i) => i && typeof i.label === "string" && okPath(i.path)).map((i) => ({ label: i.label.slice(0, 60), path: i.path })) }))
+        .filter((g) => g.items.length)
+        .slice(0, 20)
+    : [];
   return {
     ok: true,
     value: {
+      nav,
       moduleId,
       tenantId: body.tenantId,
       tenantName: typeof body.tenantName === "string" ? body.tenantName.slice(0, 120) : null,

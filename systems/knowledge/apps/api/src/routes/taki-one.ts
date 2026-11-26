@@ -5,7 +5,9 @@
  */
 import type { FastifyInstance } from "fastify";
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { buildTakiOneNav, permissionsForRoles, type Permission } from "@taki/contracts";
 import { localParts } from "@taki/domain";
+import { loadMembership, membershipActive } from "../context";
 import type { ServerDeps } from "../server";
 
 const MODULE_ID = "knowledge";
@@ -69,9 +71,11 @@ export async function registerTakiOneRoutes(app: FastifyInstance, deps: ServerDe
 
     const email = String(req.headers["x-taki-one-email"] ?? "").trim();
     let tenant: { id: string; name: string; timezone: string } | undefined;
+    let navUserId: string | null = null;
     if (email) {
       const u = (await db.system.query<{ id: string }>("SELECT id FROM users WHERE lower(email) = lower($1) AND status = 'active' AND is_service = false", [email])).rows[0];
       if (u) {
+        navUserId = u.id;
         const ws = await auth.workspacesOf(u.id);
         const ids = ws.map((w) => w.tenant_id).sort();
         if (ids[0]) tenant = (await db.system.query<{ id: string; name: string; timezone: string }>("SELECT id, name, timezone FROM tenants WHERE id = $1", [ids[0]])).rows[0];
@@ -82,6 +86,12 @@ export async function registerTakiOneRoutes(app: FastifyInstance, deps: ServerDe
 
     const now = clock.now();
     const today = localParts(now, tenant.timezone).date;
+    // Menu trái: dùng chung NAV_ENTRIES với web; lọc theo quyền của email nếu có vai trò hiện hành, không thì trả đầy đủ
+    let can: ((p: Permission) => boolean) | undefined;
+    if (navUserId) {
+      const m = await loadMembership(db, tenant.id, navUserId);
+      if (membershipActive(m, today)) { const perms = permissionsForRoles(m.roles); can = (p) => perms.has(p); }
+    }
     const weekAgo = new Date(now.getTime() - 7 * 86_400_000).toISOString();
     const n = async (sql: string, params: unknown[] = []) => Number((await db.tq<{ n: number }>(tenant!.id, sql, params))[0]?.n ?? 0);
     const metrics = [
@@ -101,6 +111,7 @@ export async function registerTakiOneRoutes(app: FastifyInstance, deps: ServerDe
       tenantName: tenant.name,
       updatedAt: clock.nowIso(),
       metrics,
+      nav: buildTakiOneNav(can),
       links: [
         { label: "Tổng quan", path: "/dashboard" },
         { label: "Thư viện tài liệu", path: "/library" },

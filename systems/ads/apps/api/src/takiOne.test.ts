@@ -1,5 +1,6 @@
 import { createHmac, randomBytes } from "node:crypto";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { NAV_GROUPS } from "@taki/contracts";
 import { createTestApp, type TestApp } from "./testkit";
 
 const SECRET = "ab".repeat(40);
@@ -99,6 +100,37 @@ describe("Cầu nối TAKI ONE: summary", () => {
     for (const l of j.links) expect(l.path.startsWith("/")).toBe(true);
     const want = (await t.db.tq(j.tenantId, "SELECT count(*)::text AS n FROM recommendations WHERE state = 'awaiting_approval'"))[0] as { n: string };
     expect(j.metrics.find((m: { key: string }) => m.key === "recommendations_awaiting_approval").value).toBe(Number(want.n));
+  });
+  it("nav: đúng cấu trúc, path bắt đầu /, khớp menu web", async () => {
+    const r = await t.app.inject({ method: "GET", url: "/api/taki/v1/summary", headers: { authorization: bearer() } });
+    const nav = r.json().nav as { group: string; items: { label: string; path: string }[] }[];
+    expect(Array.isArray(nav)).toBe(true);
+    expect(nav.length).toBeGreaterThan(0);
+    let count = 0;
+    for (const g of nav) {
+      expect(typeof g.group).toBe("string");
+      expect(g.items.length).toBeGreaterThan(0);
+      for (const i of g.items) {
+        count += 1;
+        expect(i.path.startsWith("/")).toBe(true);
+        expect(i.label.length).toBeGreaterThan(0);
+        expect(i.label.length).toBeLessThanOrEqual(60);
+      }
+    }
+    expect(count).toBeLessThanOrEqual(60);
+    // không email: không lọc quyền, khớp 100% cấu hình menu của web
+    expect(nav).toEqual(NAV_GROUPS.map((g) => ({ group: g.group, items: g.items.map((i) => ({ label: i.label, path: i.href })) })));
+    expect(count).toBe(NAV_GROUPS.reduce((n, g) => n + g.items.length, 0));
+  });
+  it("nav lọc theo quyền khi có email: là tập con của menu web, giữ thứ tự", async () => {
+    const all = NAV_GROUPS.flatMap((g) => g.items.map((i) => i.href));
+    for (const email of ["nguyenkhanh@example.com", "lythanh@example.com"]) {
+      const r = await t.app.inject({ method: "GET", url: "/api/taki/v1/summary", headers: { authorization: bearer(), "x-taki-one-email": email } });
+      const paths = (r.json().nav as { items: { path: string }[] }[]).flatMap((g) => g.items.map((i) => i.path));
+      expect(paths.length).toBeGreaterThan(0);
+      expect(paths.every((p) => all.includes(p))).toBe(true);
+      expect(paths).toEqual(all.filter((p) => paths.includes(p)));
+    }
   });
   it("email chọn doanh nghiệp theo membership đầu tiên", async () => {
     const r = await t.app.inject({ method: "GET", url: "/api/taki/v1/summary", headers: { authorization: bearer(), "x-taki-one-email": "lythanh@example.com" } });

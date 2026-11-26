@@ -168,7 +168,7 @@ export function useMinWidth(px: number): boolean {
 }
 
 /** Chiều cao vùng chat tràn viền: trừ thanh trên (máy tính) hoặc thanh 5 mục dưới đáy (điện thoại). */
-export const CHAT_HEIGHT = "h-[calc(100dvh-5rem)] md:h-[calc(100dvh-3.5rem)]";
+export const CHAT_HEIGHT = "taki-fill h-[calc(100dvh-5rem)] md:h-[calc(100dvh-3.5rem)]";
 
 const ICONS: Record<string, React.ComponentType<{ className?: string }>> = { users: Users, rocket: Rocket, building: Building2, lock: Lock, hash: Hash, file: FileText, video: Video, book: BookOpen, user: User };
 

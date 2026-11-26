@@ -15,7 +15,7 @@ import {
   BarChart3, Bell, Building2, CalendarClock, CheckSquare, ClipboardCheck, Columns3, FileText, Home, LayoutGrid, LogOut, Menu, PackageCheck, ReceiptText, RotateCcw, Search, Settings2, Sparkles, WifiOff
 } from "lucide-react";
 import { cn, ToastProvider } from "@taki/design-system";
-import type { Permission } from "@taki/contracts";
+import { NAV_ENTRIES, type Permission } from "@taki/contracts";
 import { api, useApi } from "@/lib/api";
 import { SessionProvider, useSession } from "@/lib/session";
 import { RealtimeProvider, useRealtime, useRealtimeStatus, useOnline } from "@/lib/realtime";
@@ -24,20 +24,23 @@ import { Avatar } from "./common";
 
 interface NavItem { href: string; label: string; icon: React.ComponentType<{ className?: string }>; perms?: Permission[]; badge?: keyof Badges; match: RegExp }
 
-export const NAV: NavItem[] = [
-  { href: "/dashboard", label: "Tổng quan", icon: Home, perms: ["dashboard.read"], match: /^\/(dashboard|my-work|reports)/ },
-  { href: "/orders", label: "Đơn hàng", icon: FileText, perms: ["order.read"], match: /^\/orders(?!\/[^/]+\/schedule)/ },
-  { href: "/contracts", label: "Hợp đồng", icon: FileText, perms: ["contract.read"], match: /^\/contracts/ },
-  { href: "/approvals", label: "Phê duyệt", icon: CheckSquare, perms: ["approval.decide", "order.adjust.request", "refund.request", "contract.draft", "schedule.manage", "bank_account.propose"], badge: "approvals_pending", match: /^\/approvals/ },
-  { href: "/payments", label: "Thu tiền", icon: BarChart3, perms: ["receipt.read", "payment_request.create"], badge: "receipts_pending", match: /^\/(payments|payment-requests|orders\/[^/]+\/schedule)/ },
-  { href: "/reconciliation", label: "Đối soát", icon: Columns3, perms: ["reconcile.run", "exception.manage"], badge: "exceptions_open", match: /^\/reconciliation/ },
-  { href: "/receivables", label: "Công nợ", icon: CalendarClock, perms: ["ar.read"], match: /^\/receivables/ },
-  { href: "/refunds", label: "Hoàn tiền", icon: RotateCcw, perms: ["refund.request", "refund.execute", "dispute.manage", "approval.decide"], match: /^\/refunds/ },
-  { href: "/invoices", label: "Chứng từ", icon: ReceiptText, perms: ["invoice.request", "invoice.manage"], match: /^\/invoices/ },
-  { href: "/handoff", label: "Bàn giao", icon: PackageCheck, perms: ["fulfillment.read"], match: /^\/handoff/ },
-  { href: "/assistant", label: "Trợ lý AI", icon: Sparkles, perms: ["ai.use"], match: /^\/assistant/ },
-  { href: "/admin/policies", label: "Quản trị", icon: Settings2, perms: ["admin.policies", "admin.integrations", "admin.roles", "audit.read", "approval.decide"], match: /^\/admin/ }
-];
+/** Nhãn, thứ tự, quyền lấy từ @taki/contracts (NAV_ENTRIES, dùng chung với cầu nối TAKI ONE); ở đây chỉ thêm biểu tượng, huy hiệu, regex. */
+const NAV_VIEW: Record<string, Pick<NavItem, "icon" | "badge" | "match">> = {
+  "/dashboard": { icon: Home, match: /^\/(dashboard|my-work|reports)/ },
+  "/orders": { icon: FileText, match: /^\/orders(?!\/[^/]+\/schedule)/ },
+  "/contracts": { icon: FileText, match: /^\/contracts/ },
+  "/approvals": { icon: CheckSquare, badge: "approvals_pending", match: /^\/approvals/ },
+  "/payments": { icon: BarChart3, badge: "receipts_pending", match: /^\/(payments|payment-requests|orders\/[^/]+\/schedule)/ },
+  "/reconciliation": { icon: Columns3, badge: "exceptions_open", match: /^\/reconciliation/ },
+  "/receivables": { icon: CalendarClock, match: /^\/receivables/ },
+  "/refunds": { icon: RotateCcw, match: /^\/refunds/ },
+  "/invoices": { icon: ReceiptText, match: /^\/invoices/ },
+  "/handoff": { icon: PackageCheck, match: /^\/handoff/ },
+  "/assistant": { icon: Sparkles, match: /^\/assistant/ },
+  "/admin/policies": { icon: Settings2, match: /^\/admin/ }
+};
+
+export const NAV: NavItem[] = NAV_ENTRIES.map((e) => ({ ...e, ...NAV_VIEW[e.href] }));
 
 const MOBILE_TABS = [
   { href: "/my-work", label: "Hôm nay", icon: Home, match: /^\/(my-work|dashboard)/ },
@@ -178,7 +181,7 @@ function TopBar({ badges }: { badges: Badges | null }) {
     return () => window.removeEventListener("keydown", k);
   }, []);
   return (
-    <header className="sticky top-0 z-30 hidden h-[60px] items-center gap-5 border-b border-border bg-surface px-6 md:flex">
+    <header data-taki-chrome="topbar" className="sticky top-0 z-30 hidden h-[60px] items-center gap-5 border-b border-border bg-surface px-6 md:flex">
       <span className="hidden whitespace-nowrap text-sm text-muted lg:block">Giao dịch{scr ? ` / ${scr.code}` : ""}</span>
       <form role="search" className="relative max-w-xl flex-1" onSubmit={(e) => { e.preventDefault(); router.push(`/orders?q=${encodeURIComponent(q.trim())}`); }}>
         <label htmlFor="global-search" className="sr-only">Tìm đơn hàng, hợp đồng, giao dịch</label>
@@ -200,7 +203,7 @@ function TopBar({ badges }: { badges: Badges | null }) {
 function MobileTopBar() {
   const { session } = useSession();
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border bg-surface px-4 pt-[env(safe-area-inset-top)] md:hidden">
+    <header data-taki-chrome="mobile-topbar" className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border bg-surface px-4 pt-[env(safe-area-inset-top)] md:hidden">
       <Link href="/my-work" className="flex items-baseline gap-3" aria-label="TAKI Giao dịch, về Hôm nay">
         <span className="text-[30px] font-extrabold leading-none text-primary">TAKI</span>
         <span className="text-base font-bold text-navy">GIAO DỊCH</span>
@@ -213,7 +216,7 @@ function MobileTopBar() {
 function MobileTabs({ badges }: { badges: Badges | null }) {
   const path = usePathname();
   return (
-    <nav aria-label="Điều hướng điện thoại" className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">
+    <nav data-taki-chrome="mobile-tabs" aria-label="Điều hướng điện thoại" className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">
       <ul className="grid grid-cols-5">
         {MOBILE_TABS.map((t) => {
           const active = t.match.test(path);
@@ -270,13 +273,13 @@ function ShellInner({ children }: { children: React.ReactNode }) {
   return (
     <ChromeCtx.Provider value={ctxValue}>
       <div className="flex min-h-screen bg-bg">
-        <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-surface focus:px-3 focus:py-2">Bỏ qua tới nội dung</a>
-        <aside className="sticky top-0 hidden h-screen w-[84px] shrink-0 flex-col border-r border-border bg-surface py-5 md:flex lg:hidden">
+        <a href="#main" data-taki-chrome="skip" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-surface focus:px-3 focus:py-2">Bỏ qua tới nội dung</a>
+        <aside data-taki-chrome="sidebar" className="sticky top-0 hidden h-screen w-[84px] shrink-0 flex-col border-r border-border bg-surface py-5 md:flex lg:hidden">
           <div className="mb-6 flex justify-center"><Logo compact /></div>
           <SideNav badges={badges} compact />
           <UserBox compact />
         </aside>
-        <aside className="sticky top-0 hidden h-screen w-[212px] shrink-0 flex-col border-r border-border bg-surface pb-4 pt-6 lg:flex">
+        <aside data-taki-chrome="sidebar" className="sticky top-0 hidden h-screen w-[212px] shrink-0 flex-col border-r border-border bg-surface pb-4 pt-6 lg:flex">
           <div className="mb-5 px-5"><Logo /></div>
           <div className="mx-3 mb-5 rounded-xl border border-border px-4 py-3">
             <p className="truncate text-[15px] font-bold text-navy">{session.current.tenant.short_name}</p>
@@ -289,9 +292,9 @@ function ShellInner({ children }: { children: React.ReactNode }) {
           {chrome.mobileTopBar === false ? null : <MobileTopBar />}
           <TopBar badges={badges} />
           <ConnectionBanner />
-          <main id="main" className={cn("min-w-0 flex-1 px-4 pb-24 pt-5 md:px-6 md:pb-6 md:pt-7 lg:px-10")}>
+          <main id="main" data-taki-main className={cn("min-w-0 flex-1 px-4 pb-24 pt-5 md:px-6 md:pb-6 md:pt-7 lg:px-10")}>
             {children}
-            <footer className="mt-10 hidden items-center justify-between gap-4 border-t border-border pt-4 text-xs text-muted md:flex">
+            <footer data-taki-chrome="footer" className="mt-10 hidden items-center justify-between gap-4 border-t border-border pt-4 text-xs text-muted md:flex">
               <span>{scr ? `${scr.code} / M40 · ` : ""}TAKI Đơn hàng · Hợp đồng · Thanh toán · bản 1.0</span>
               <span>{session.current.tenant.is_demo ? "Dữ liệu mô phỏng · không thực hiện giao dịch thật" : ""}</span>
             </footer>

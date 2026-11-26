@@ -2,7 +2,7 @@
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const ICONS = { users: "👥", cart: "🛒", handshake: "🤝", id: "🪪", layers: "🗂️", book: "📚", megaphone: "📣", search: "🔎", play: "🎬" };
-const state = { me: null, modules: [], summaries: null, summaryAt: null, sso: {}, status: null };
+const state = { me: null, modules: [], summaries: null, summaryAt: null, sso: {}, status: null, appPath: {}, accounts: {}, lastSub: {} };
 
 async function api(path, opts = {}) {
   const res = await fetch(path, { credentials: "same-origin", headers: { "content-type": "application/json" }, ...opts });
@@ -61,14 +61,39 @@ function moduleStatus(id) {
   if (!s) return "";
   return s.status === "connected" ? "ok" : s.status === "offline" ? "err" : "wait";
 }
+function currentApp() {
+  const m = (location.hash.slice(1) || "/").match(/^\/app\/([a-z]+)/);
+  return m ? m[1] : null;
+}
+/** Mục menu khớp đường dẫn hiện tại của app: tiền tố dài nhất thắng. */
+function activeSubPath(id) {
+  const cur = (state.appPath[id] ?? "").split("?")[0];
+  let best = null;
+  for (const g of state.summaries?.find((x) => x.id === id)?.nav ?? [])
+    for (const i of g.items) {
+      const p = i.path.split("?")[0];
+      if ((cur === p || cur.startsWith(p.endsWith("/") ? p : p + "/")) && (!best || p.length > best.length)) best = p;
+    }
+  // Trang chi tiết không có trong menu: giữ mục vừa mở trước đó
+  if (best) state.lastSub[id] = best;
+  return best ?? state.lastSub[id] ?? null;
+}
 function renderNav() {
   const route = location.hash.slice(1) || "/";
-  const link = (href, ico, label, dot = "") => `<a href="#${href}" class="${route === href || (href !== "/" && route.startsWith(href)) ? "active" : ""}"><span class="ico">${ico}</span>${esc(label)}${dot ? `<i class="dot ${dot}"></i>` : ""}</a>`;
+  const appId = currentApp();
+  const link = (href, ico, label, dot = "", active = route === href) => `<a href="#${href}" class="${active ? "active" : ""}"><span class="ico">${ico}</span>${esc(label)}${dot ? `<i class="dot ${dot}"></i>` : ""}</a>`;
+  const subNav = (m) => {
+    const nav = state.summaries?.find((x) => x.id === m.id)?.nav ?? [];
+    if (!nav.length) return "";
+    const act = activeSubPath(m.id);
+    return `<div class="subnav">${nav.map((g) => (g.group ? `<h5>${esc(g.group)}</h5>` : "") + g.items.map((i) => `<a href="#/app/${m.id}?p=${encodeURIComponent(i.path)}" class="${i.path.split("?")[0] === act ? "active" : ""}">${esc(i.label)}</a>`).join("")).join("")}</div>`;
+  };
   const groups = [...new Set(state.modules.map((m) => m.group))];
   $("#nav").innerHTML =
     `<h4>Điều hành</h4>${link("/", "🏠", "Tổng quan CEO")}${link("/apps", "▦", "Hệ sinh thái ứng dụng")}` +
-    groups.map((g) => `<h4>${esc(g)}</h4>` + state.modules.filter((m) => m.group === g).map((m) => link(`/app/${m.id}`, ICONS[m.icon] ?? "•", m.short, moduleStatus(m.id))).join("")).join("") +
+    groups.map((g) => `<h4>${esc(g)}</h4>` + state.modules.filter((m) => m.group === g).map((m) => link(`/app/${m.id}`, ICONS[m.icon] ?? "•", m.short, moduleStatus(m.id), appId === m.id).replace('<a ', `<a data-mod="${m.id}" `) + (appId === m.id ? subNav(m) : "")).join("")).join("") +
     `<h4>Hệ thống</h4>${link("/connections", "🔗", "Trung tâm kết nối")}${link("/design", "🧭", "Thiết kế 60 màn")}`;
+  $("#nav .subnav a.active")?.scrollIntoView({ block: "nearest" });
 }
 $("#menu").addEventListener("click", () => $("#sidebar").classList.toggle("open"));
 $("#nav").addEventListener("click", () => $("#sidebar").classList.remove("open"));
@@ -137,33 +162,58 @@ async function viewApps(el) {
   el.querySelectorAll("[data-open]").forEach((b) => (b.onclick = () => (location.hash = `/app/${b.dataset.open}`)));
 }
 
-/* ---------- Màn: Ứng dụng nhúng ---------- */
+/* ---------- Màn: Ứng dụng nhúng (chế độ nhúng: app chỉ vẽ nội dung, menu duy nhất là của TAKI ONE) ---------- */
+function setContext(m) {
+  const ctx = $("#ctx");
+  if (!m) { ctx.innerHTML = ""; return; }
+  const acc = state.accounts[m.id];
+  ctx.innerHTML = `<span class="ctx-app">${ICONS[m.icon]} ${esc(m.short)}</span>${acc ? `<span class="ctx-acc" title="Tài khoản đang dùng trong ${esc(m.short)}">${esc(acc)}</span>` : ""}
+    <button id="resso" title="Xin lại phiên đăng nhập một lần cho ${esc(m.short)}">↻</button><button id="newtab" title="Mở ${esc(m.short)} ở tab riêng">↗</button>`;
+  $("#newtab").onclick = () => window.open(`${m.webUrl}${state.appPath[m.id] ?? "/"}`, "_blank", "noopener");
+  $("#resso").onclick = async () => {
+    try { await api(`/api/one/sso/${m.id}`, { method: "POST", body: "{}" }); const f = $("#frame"); if (f) f.src = f.src; toast(`Đã đăng nhập lại ${m.short}`); }
+    catch (e) { toast(`Không đăng nhập được ${m.short}: ${e.body?.data?.error ?? e.message}`); }
+  };
+}
 async function viewApp(el, id, sub) {
   const m = state.modules.find((x) => x.id === id);
   if (!m) { el.innerHTML = `<div class="notice amber">Không có ứng dụng "${esc(id)}".</div>`; return; }
   await loadSummaries().catch(() => null);
   const s = state.summaries?.find((x) => x.id === id);
-  const links = s?.links ?? [];
-  const path = sub && sub.startsWith("/") && !sub.startsWith("//") ? sub : links[0]?.path ?? "/";
+  const first = s?.nav?.[0]?.items?.[0]?.path ?? s?.links?.[0]?.path ?? "/";
+  const path = sub && sub.startsWith("/") && !sub.startsWith("//") ? sub : state.appPath[id] ?? first;
   const src = `${m.webUrl}${path}`;
-  el.innerHTML = `<div class="app-bar"><div class="app-icon">${ICONS[m.icon]}</div><h1>${esc(m.name)}</h1><span class="spacer"></span>
-      <button id="resso" title="Xin lại phiên đăng nhập một lần cho ứng dụng này">↻ Đăng nhập lại</button>
-      <button id="newtab">Mở tab riêng ↗</button></div>
-    ${links.length ? `<div class="tabs">${links.map((l) => `<button data-p="${esc(l.path)}" class="${l.path === path ? "active" : ""}">${esc(l.label)}</button>`).join("")}</div>` : ""}
-    <div class="frame-wrap"><div class="state" id="fstate">Đang mở ${esc(m.short)}…</div><iframe id="frame" title="${esc(m.name)}" src="${esc(src)}"></iframe></div>`;
-  const frame = $("#frame");
-  frame.addEventListener("load", () => $("#fstate")?.remove());
+  el.classList.add("full");
+  setContext(m);
+  const existing = $("#frame");
+  if (existing && existing.dataset.app === id) {
+    // Cùng app: chỉ đổi trang khi đường dẫn khác trang app đang hiện
+    if (state.appPath[id] !== path) { state.appPath[id] = path; existing.src = src; }
+    renderNav();
+    return;
+  }
+  state.appPath[id] = path;
+  el.innerHTML = `<div class="frame-wrap"><div class="state" id="fstate">Đang mở ${esc(m.short)}…</div><iframe id="frame" data-app="${esc(id)}" title="${esc(m.name)}" src="${esc(src)}"></iframe></div>`;
+  renderNav();
+  $("#frame").addEventListener("load", () => $("#fstate")?.remove());
   setTimeout(() => {
     const st = $("#fstate");
     if (st) st.innerHTML = `Ứng dụng chưa phản hồi ở <code>${esc(m.webUrl)}</code>.<br/>Kiểm tra <a href="#/connections">Trung tâm kết nối</a> hoặc chạy <code>npm run up</code>.`;
   }, 15000);
-  el.querySelectorAll("[data-p]").forEach((b) => (b.onclick = () => (location.hash = `/app/${id}?p=${encodeURIComponent(b.dataset.p)}`)));
-  $("#newtab").onclick = () => window.open(src, "_blank", "noopener");
-  $("#resso").onclick = async () => {
-    try { await api(`/api/one/sso/${id}`, { method: "POST", body: "{}" }); frame.src = src; toast(`Đã đăng nhập lại ${m.short}`); }
-    catch (e) { toast(`Không đăng nhập được ${m.short}: ${e.body?.data?.error ?? e.message}`); }
-  };
 }
+/** App nhúng báo đường dẫn mỗi lần đổi trang: cập nhật địa chỉ và menu, không tải lại khung. */
+window.addEventListener("message", (e) => {
+  const d = e.data;
+  if (!d || d.type !== "taki-one:route" || typeof d.path !== "string" || !d.path.startsWith("/")) return;
+  const m = state.modules.find((x) => x.id === d.app);
+  if (!m || new URL(m.webUrl).origin !== e.origin) return;
+  state.appPath[m.id] = d.path.slice(0, 500);
+  if (currentApp() === m.id) {
+    history.replaceState(null, "", `#/app/${m.id}?p=${encodeURIComponent(state.appPath[m.id])}`);
+    document.title = `${typeof d.title === "string" && d.title ? d.title.slice(0, 80) : m.short} · TAKI ONE`;
+    renderNav();
+  }
+});
 
 /* ---------- Màn: Trung tâm kết nối ---------- */
 async function viewConnections(el) {
@@ -197,7 +247,13 @@ function paletteItems() {
   const items = [{ label: "Tổng quan CEO", hint: "Điều hành", go: "/" }, { label: "Hệ sinh thái ứng dụng", hint: "Điều hành", go: "/apps" }, { label: "Trung tâm kết nối", hint: "Hệ thống", go: "/connections" }, { label: "Thiết kế 60 màn", hint: "Hệ thống", go: "/design" }];
   for (const m of state.modules) {
     items.push({ label: m.name, hint: "Ứng dụng", go: `/app/${m.id}` });
-    for (const l of state.summaries?.find((x) => x.id === m.id)?.links ?? []) items.push({ label: `${m.short} › ${l.label}`, hint: l.path, go: `/app/${m.id}?p=${encodeURIComponent(l.path)}` });
+    const sm = state.summaries?.find((x) => x.id === m.id);
+    const seen = new Set();
+    for (const l of [...(sm?.nav ?? []).flatMap((g) => g.items.map((i) => ({ ...i, group: g.group }))), ...(sm?.links ?? [])]) {
+      if (seen.has(l.path)) continue;
+      seen.add(l.path);
+      items.push({ label: `${m.short} › ${l.group ? `${l.group} › ` : ""}${l.label}`, hint: l.path, go: `/app/${m.id}?p=${encodeURIComponent(l.path)}` });
+    }
     for (const x of state.summaries?.find((s) => s.id === m.id && s.status === "connected")?.metrics ?? []) items.push({ label: `${x.label}: ${fmt(x)}`, hint: m.short, go: `/app/${m.id}` });
   }
   return items;
@@ -232,6 +288,7 @@ async function route() {
   const el = $("#view");
   const [path, qs] = (location.hash.slice(1) || "/").split("?");
   const params = new URLSearchParams(qs ?? "");
+  if (!path.startsWith("/app/")) { el.classList.remove("full"); setContext(null); document.title = "TAKI ONE · Enterprise OS"; }
   try {
     if (path === "/" || path === "") await viewOverview(el);
     else if (path === "/apps") await viewApps(el);
@@ -249,6 +306,7 @@ async function boot() {
   try {
     const me = await api("/api/one/me");
     state.me = me.data.user;
+    state.accounts = me.data.accounts ?? {};
     state.modules = (await api("/api/one/modules")).data;
   } catch { return; }
   $("#login").hidden = true; $("#shell").hidden = false;

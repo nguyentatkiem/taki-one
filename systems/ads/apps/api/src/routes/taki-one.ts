@@ -6,6 +6,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import { localDate } from "@taki/domain";
+import { navForShell, permissionsForRoles } from "@taki/contracts";
 import { errorBody, minor } from "../http";
 import { issueSession, workspacesOfUser } from "./auth";
 import type { ServerDeps } from "../server";
@@ -91,13 +92,22 @@ export async function register(app: FastifyInstance, deps: ServerDeps) {
     const emailHdr = req.headers["x-taki-one-email"];
     const email = typeof emailHdr === "string" ? emailHdr.trim() : "";
     let tenantId: string | undefined;
+    let userId: string | undefined;
     if (email) {
       const u = (await db.system.query<{ id: string }>("SELECT id FROM users WHERE lower(email) = lower($1)", [email])).rows[0];
+      userId = u?.id;
       if (u) tenantId = (await workspacesOfUser(db, u.id)).map((w) => w!.tenant_id).sort()[0];
     }
     if (!tenantId) tenantId = (await db.system.query<{ id: string }>("SELECT id FROM tenants WHERE status = 'active' ORDER BY id LIMIT 1")).rows[0]?.id;
     if (!tenantId) return reply.status(404).send({ error: "NO_TENANT" });
     const tenant = (await db.system.query<{ id: string; name: string; timezone: string }>("SELECT id, name, timezone FROM tenants WHERE id = $1", [tenantId])).rows[0]!;
+
+    // Menu trái cho vỏ: cùng nguồn với web (packages/contracts/src/nav.ts), lọc theo quyền của email trong doanh nghiệp đã chọn
+    let perms: Set<import("@taki/contracts").Permission> | undefined;
+    if (userId) {
+      const mem = (await db.tenantTx(tenantId, (q) => q.query<{ roles: string[]; status: string }>("SELECT roles, status FROM memberships WHERE user_id = $1", [userId]), { userId })).rows[0];
+      if (mem && mem.status === "active") perms = permissionsForRoles(mem.roles);
+    }
 
     const today = localDate(clock.now(), tenant.timezone);
     const d7 = addDays(today, -6);
@@ -144,6 +154,7 @@ export async function register(app: FastifyInstance, deps: ServerDeps) {
       tenantName: tenant.name,
       updatedAt: clock.nowIso(),
       metrics,
+      nav: navForShell(perms),
       links: [
         { label: "Tổng quan điều hành", path: "/overview" },
         { label: "Chiến dịch", path: "/campaigns" },

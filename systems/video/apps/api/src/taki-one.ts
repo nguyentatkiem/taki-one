@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { FastifyInstance, FastifyReply } from 'fastify';
+import { takiOneNav } from '@tva/contracts';
 import { audit, one, q, type Pool } from '@tva/domain';
 import { newToken, SESSION_TTL_DAYS, setSessionCookie, tokenHash } from './context';
 
@@ -137,6 +138,8 @@ export async function takiOneRoutes(app: FastifyInstance, { pool }: { pool: Pool
         { key: 'views_7d', label: 'Lượt xem 7 ngày qua (bài mới đăng)', value: views7, unit: 'count' },
         { key: 'failed_jobs', label: 'Tác vụ nền lỗi', value: failedJobs, unit: 'count' },
       ],
+      // Menu trái đầy đủ cho vỏ; cùng nguồn với web (packages/contracts/src/nav.ts), menu web không lọc theo quyền.
+      nav: takiOneNav(),
       links: [
         { label: 'Tổng quan', path: '/overview' },
         { label: 'Sản xuất video', path: '/production' },

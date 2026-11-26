@@ -2,6 +2,7 @@ import { createHmac, randomBytes } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import type { Pool } from '@tva/domain';
+import { NAV_ITEMS } from '../../packages/contracts/src/nav';
 import { USERS } from '../../fixtures/demo/ids';
 import { makeApp, OWNER_EMAIL, setupTestDb } from '../helpers';
 
@@ -71,6 +72,27 @@ describe('TAKI ONE SSO', () => {
 });
 
 describe('TAKI ONE summary', () => {
+  it('trường nav đúng cấu trúc và khớp menu web', async () => {
+    const r = await app.inject({ method: 'GET', url: '/api/taki/v1/summary', headers: { authorization: bearer(), 'x-taki-one-email': OWNER_EMAIL } });
+    const nav = r.json().nav;
+    expect(Array.isArray(nav)).toBe(true);
+    expect(nav.length).toBeGreaterThanOrEqual(1);
+    const items = nav.flatMap((g: any) => {
+      expect(typeof g.group).toBe('string');
+      expect(g.group.length).toBeGreaterThan(0);
+      return g.items;
+    });
+    expect(items.length).toBe(NAV_ITEMS.length);
+    expect(items.length).toBeLessThanOrEqual(60);
+    for (const it of items) {
+      expect(it.label.length).toBeGreaterThan(0);
+      expect(it.label.length).toBeLessThanOrEqual(60);
+      expect(it.path.startsWith('/')).toBe(true);
+    }
+    expect(items.map((i: any) => i.path)).toEqual(NAV_ITEMS.map((n) => n.to));
+    expect(items.map((i: any) => i.label)).toEqual(NAV_ITEMS.map((n) => n.label));
+  });
+
   it('sai token 401, thiếu token 401', async () => {
     expect((await app.inject({ method: 'GET', url: '/api/taki/v1/summary' })).statusCode).toBe(401);
     const r = await app.inject({ method: 'GET', url: '/api/taki/v1/summary', headers: { authorization: bearer(randomBytes(32).toString('hex')) } });

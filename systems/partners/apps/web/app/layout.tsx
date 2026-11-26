@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
+import { TakiEmbedRoute } from "@/components/taki-embed-route";
 
 const inter = Inter({ subsets: ["latin", "vietnamese"], variable: "--font-inter", display: "swap" });
 
@@ -12,10 +13,19 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#1260E8", viewportFit: "cover" };
 
+const EMBED_FLAG_SCRIPT = 'try{if(window.self!==window.top)document.documentElement.setAttribute("data-taki-embed","1")}catch(e){document.documentElement.setAttribute("data-taki-embed","1")}';
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="vi" className={inter.variable}>
-      <body className="min-h-screen antialiased">{children}</body>
+    <html lang="vi" className={inter.variable} suppressHydrationWarning>
+      <head>
+        {/* Chế độ nhúng TAKI ONE (BRIDGE_CONTRACT mục 4): chặn, đặt cờ trước lần vẽ đầu tiên. */}
+        <script dangerouslySetInnerHTML={{ __html: EMBED_FLAG_SCRIPT }} />
+      </head>
+      <body className="min-h-screen antialiased">
+        <TakiEmbedRoute />
+        {children}
+      </body>
     </html>
   );
 }

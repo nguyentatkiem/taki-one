@@ -5,7 +5,9 @@
  */
 import type { FastifyInstance } from "fastify";
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { buildWorkspaceNav, permissionsForRoles } from "@taki/contracts";
 import { localParts } from "@taki/domain";
+import { loadMembership, membershipActive } from "../context";
 import type { ServerDeps } from "../server";
 
 const APP_ID = "workspace";
@@ -123,6 +125,16 @@ export async function registerTakiOneRoutes(app: FastifyInstance, deps: ServerDe
       n("SELECT count(*)::text AS n FROM projects WHERE status = 'active'")
     ]);
     const doneAll = await n("SELECT count(*)::text AS n FROM tasks WHERE status = 'done'");
+    // Menu trái: cùng nguồn với web (packages/contracts/src/workspace-nav.ts), lọc theo quyền của tài khoản trong X-Taki-One-Email
+    let nav = buildWorkspaceNav();
+    if (email) {
+      const u = (await db.system.query<{ id: string }>("SELECT id FROM users WHERE lower(email) = lower($1) AND status = 'active' AND is_service = false", [email])).rows[0];
+      const mem = u ? await loadMembership(db, tenantId, u.id) : null;
+      if (membershipActive(mem, today)) {
+        const perms = permissionsForRoles(mem.roles);
+        nav = buildWorkspaceNav((p) => perms.has(p), mem.kind === "guest" || mem.roles.includes("guest"));
+      }
+    }
     const rate = total > 0 ? Math.round((doneAll / total) * 1000) / 10 : 0;
     return {
       schemaVersion: "1.0",
@@ -140,6 +152,7 @@ export async function registerTakiOneRoutes(app: FastifyInstance, deps: ServerDe
         { key: "meetings_week", label: "Cuộc họp trong 7 ngày tới", value: meetWeek, unit: "count" },
         { key: "active_projects", label: "Dự án đang chạy", value: projects, unit: "count" }
       ],
+      nav,
       links: LINKS
     };
   });

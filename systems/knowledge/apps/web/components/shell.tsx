@@ -15,7 +15,7 @@ import {
   BarChart3, Bell, BookOpenCheck, Boxes, Building2, CheckSquare, Columns3, FileText, Home, LayoutGrid, ListChecks, LogOut, Search, Settings2, Sparkles, User, WifiOff
 } from "lucide-react";
 import { cn, ToastProvider } from "@taki/design-system";
-import type { Permission } from "@taki/contracts";
+import { NAV_ENTRIES, type Permission } from "@taki/contracts";
 import { api, useApi } from "@/lib/api";
 import { SessionProvider, useSession } from "@/lib/session";
 import { RealtimeProvider, useRealtime, useRealtimeStatus, useOnline } from "@/lib/realtime";
@@ -24,19 +24,22 @@ import { Avatar } from "./common";
 
 interface NavItem { href: string; label: string; icon: React.ComponentType<{ className?: string }>; perms?: Permission[]; badge?: keyof Badges; match: RegExp }
 
-export const NAV: NavItem[] = [
-  { href: "/dashboard", label: "Tổng quan", icon: Home, perms: ["dashboard.read"], match: /^\/(dashboard|my-work)/ },
-  { href: "/library", label: "Kho tài liệu", icon: FileText, perms: ["doc.read"], match: /^\/(library|collections|imports|duplicates|documents)/ },
-  { href: "/dna", label: "DNA doanh nghiệp", icon: Columns3, perms: ["dna.read"], match: /^\/dna/ },
-  { href: "/sops", label: "Quy trình SOP", icon: CheckSquare, perms: ["sop.read"], match: /^\/(sops|runs)/ },
-  { href: "/approvals", label: "Phê duyệt", icon: ListChecks, perms: ["approval.decide", "doc.submit", "release.publish"], badge: "approvals_pending", match: /^\/(approvals|releases)/ },
-  { href: "/reading", label: "Đọc và đào tạo", icon: BookOpenCheck, perms: ["reading.read", "reading.assign"], badge: "reading_pending", match: /^\/reading/ },
-  { href: "/search", label: "Tìm kiếm", icon: Search, perms: ["search.use"], match: /^\/search/ },
-  { href: "/ask", label: "Hỏi AI", icon: Sparkles, perms: ["ai.use"], match: /^\/(ask|feedback)/ },
-  { href: "/bundles", label: "Gói cho Agent", icon: Boxes, perms: ["bundle.manage", "bundle.activate", "eval.run"], match: /^\/(bundles|eval)/ },
-  { href: "/health", label: "Chất lượng kho", icon: BarChart3, perms: ["health.read"], match: /^\/health/ },
-  { href: "/admin/permissions", label: "Quản trị", icon: Settings2, perms: ["acl.inspect", "acl.manage", "audit.read", "admin.integrations", "admin.ops", "retention.manage"], match: /^\/admin/ }
-];
+const NAV_EXTRA: Record<string, Omit<NavItem, "href" | "label" | "perms">> = {
+  "/dashboard": { icon: Home, match: /^\/(dashboard|my-work)/ },
+  "/library": { icon: FileText, match: /^\/(library|collections|imports|duplicates|documents)/ },
+  "/dna": { icon: Columns3, match: /^\/dna/ },
+  "/sops": { icon: CheckSquare, match: /^\/(sops|runs)/ },
+  "/approvals": { icon: ListChecks, badge: "approvals_pending", match: /^\/(approvals|releases)/ },
+  "/reading": { icon: BookOpenCheck, badge: "reading_pending", match: /^\/reading/ },
+  "/search": { icon: Search, match: /^\/search/ },
+  "/ask": { icon: Sparkles, match: /^\/(ask|feedback)/ },
+  "/bundles": { icon: Boxes, match: /^\/(bundles|eval)/ },
+  "/health": { icon: BarChart3, match: /^\/health/ },
+  "/admin/permissions": { icon: Settings2, match: /^\/admin/ }
+};
+
+/** Nhãn, thứ tự, quyền lấy từ NAV_ENTRIES (@taki/contracts), dùng chung với trường nav của cầu nối TAKI ONE. */
+export const NAV: NavItem[] = NAV_ENTRIES.map((e) => ({ href: e.href, label: e.label, perms: e.perms, ...NAV_EXTRA[e.href] }));
 
 const MOBILE_TABS = [
   { href: "/m", label: "Trang chủ", icon: Home, match: /^\/(m$|m\/?$|dashboard)/ },
@@ -177,7 +180,7 @@ function TopBar({ badges }: { badges: Badges | null }) {
     return () => window.removeEventListener("keydown", k);
   }, []);
   return (
-    <header className="sticky top-0 z-30 hidden h-[60px] items-center gap-5 border-b border-border bg-surface px-6 md:flex">
+    <header data-taki-chrome="topbar" className="sticky top-0 z-30 hidden h-[60px] items-center gap-5 border-b border-border bg-surface px-6 md:flex">
       <span className="hidden whitespace-nowrap text-sm text-muted lg:block">Tri thức{scr ? ` / ${scr.code}` : ""}</span>
       <form role="search" className="relative max-w-xl flex-1" onSubmit={(e) => { e.preventDefault(); router.push(`/search?q=${encodeURIComponent(q.trim())}`); }}>
         <label htmlFor="global-search" className="sr-only">Tìm tài liệu, DNA, SOP trong phạm vi của bạn</label>
@@ -199,7 +202,7 @@ function TopBar({ badges }: { badges: Badges | null }) {
 function MobileTopBar() {
   const { session } = useSession();
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border bg-surface px-4 pt-[env(safe-area-inset-top)] md:hidden">
+    <header data-taki-chrome="mobile-topbar" className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border bg-surface px-4 pt-[env(safe-area-inset-top)] md:hidden">
       <Link href="/m" className="flex items-baseline gap-3" aria-label="TAKI Tri thức, về Trang chủ">
         <span className="text-[30px] font-extrabold leading-none text-primary">TAKI</span>
         <span className="text-base font-bold text-navy">TRI THỨC</span>
@@ -212,7 +215,7 @@ function MobileTopBar() {
 function MobileTabs({ badges }: { badges: Badges | null }) {
   const path = usePathname();
   return (
-    <nav aria-label="Điều hướng điện thoại" className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">
+    <nav data-taki-chrome="mobile-tabs" aria-label="Điều hướng điện thoại" className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">
       <ul className="grid grid-cols-5">
         {MOBILE_TABS.map((t) => {
           const active = t.match.test(path);
@@ -270,12 +273,12 @@ function ShellInner({ children }: { children: React.ReactNode }) {
     <ChromeCtx.Provider value={ctxValue}>
       <div className="flex min-h-screen bg-bg">
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-surface focus:px-3 focus:py-2">Bỏ qua tới nội dung</a>
-        <aside className="sticky top-0 hidden h-screen w-[84px] shrink-0 flex-col border-r border-border bg-surface py-5 md:flex lg:hidden">
+        <aside data-taki-chrome="sidebar" className="sticky top-0 hidden h-screen w-[84px] shrink-0 flex-col border-r border-border bg-surface py-5 md:flex lg:hidden">
           <div className="mb-6 flex justify-center"><Logo compact /></div>
           <SideNav badges={badges} compact />
           <UserBox compact />
         </aside>
-        <aside className="sticky top-0 hidden h-screen w-[212px] shrink-0 flex-col border-r border-border bg-surface pb-4 pt-6 lg:flex">
+        <aside data-taki-chrome="sidebar" className="sticky top-0 hidden h-screen w-[212px] shrink-0 flex-col border-r border-border bg-surface pb-4 pt-6 lg:flex">
           <div className="mb-5 px-5"><Logo /></div>
           <div className="mx-3 mb-5 rounded-xl border border-border px-4 py-3">
             <p className="truncate text-[15px] font-bold text-navy">{session.current.tenant.short_name}</p>
@@ -288,7 +291,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
           {chrome.mobileTopBar === false ? null : <MobileTopBar />}
           <TopBar badges={badges} />
           <ConnectionBanner />
-          <main id="main" className={cn("min-w-0 flex-1 px-4 pb-24 pt-5 md:px-6 md:pb-6 md:pt-7 lg:px-10")}>
+          <main id="main" data-taki-main className={cn("min-w-0 flex-1 px-4 pb-24 pt-5 md:px-6 md:pb-6 md:pt-7 lg:px-10")}>
             {children}
             <footer className="mt-10 hidden items-center justify-between gap-4 border-t border-border pt-4 text-xs text-muted md:flex">
               <span>{scr ? `${scr.code} / M40 · ` : ""}TAKI Kho tri thức · DNA · SOP · bản 1.0</span>

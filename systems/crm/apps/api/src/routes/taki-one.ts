@@ -5,6 +5,7 @@
  */
 import type { FastifyInstance } from "fastify";
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { navGroups, permissionsForRoles } from "@taki/contracts";
 import type { ServerDeps } from "../server";
 import type { registerAuthRoutes } from "./auth";
 
@@ -92,13 +93,28 @@ export async function registerTakiOneRoutes(app: FastifyInstance, deps: ServerDe
 
     let tenantId: string | null = null;
     const email = String(req.headers["x-taki-one-email"] ?? "").trim();
+    let userId: string | null = null;
     if (email) {
       const u = (await db.system.query<{ id: string }>("SELECT id FROM users WHERE lower(email) = lower($1) AND status = 'active' AND is_service = false", [email])).rows[0];
-      if (u) tenantId = (await auth.workspacesOf(u.id)).map((w) => w.tenant_id).sort()[0] ?? null;
+      if (u) {
+        userId = u.id;
+        tenantId = (await auth.workspacesOf(u.id)).map((w) => w.tenant_id).sort()[0] ?? null;
+      }
     }
     if (!tenantId) tenantId = (await db.system.query<{ id: string }>("SELECT id FROM tenants WHERE status = 'active' ORDER BY id LIMIT 1")).rows[0]?.id ?? null;
     if (!tenantId) return reply.status(404).send({ error: "NO_TENANT" });
     const tenant = (await db.system.query<{ name: string }>("SELECT name FROM tenants WHERE id = $1", [tenantId])).rows[0];
+
+    // Menu trái đầy đủ cho vỏ: cùng nguồn NAV_CONFIG với web; có email hợp lệ thì lọc theo quyền như visibleNav, không thì trả đầy đủ
+    let can: ((p: import("@taki/contracts").Permission) => boolean) | undefined;
+    if (userId) {
+      const m = await db.userTx(userId, (q) => q.query<{ roles: string[] }>("SELECT roles FROM memberships WHERE user_id = $1 AND tenant_id = $2 AND status = 'active'", [userId, tenantId]));
+      if (m.rows.length) {
+        const perms = permissionsForRoles(m.rows.flatMap((r) => r.roles));
+        can = (p) => perms.has(p);
+      }
+    }
+    const nav = navGroups(can);
 
     const one = async (sql: string): Promise<number> => {
       const r = (await db.tq<{ v: string | number | null }>(tenantId!, sql))[0];
@@ -130,7 +146,8 @@ export async function registerTakiOneRoutes(app: FastifyInstance, deps: ServerDe
         { key: "win_rate", label: "Tỷ lệ thắng cơ hội", value: winRate, unit: "percent" },
         { key: "payments_received", label: "Tiền đã thu thực (ròng)", value: Math.round(received), unit: "VND" }
       ],
-      links: LINKS
+      links: LINKS,
+      nav
     };
   });
 }

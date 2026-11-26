@@ -12,68 +12,20 @@ import {
   Sparkles, Target, Users, Wallet, X
 } from "lucide-react";
 import { Button, Field, Input, Modal, cn, ToastProvider } from "@taki/design-system";
-import type { Permission } from "@taki/contracts";
+import { NAV_GROUPS, type Permission } from "@taki/contracts";
 import { api } from "@/lib/api";
 import { SessionProvider, useSession } from "@/lib/session";
 
 interface NavLeaf { href: string; label: string; perms?: Permission[]; match?: RegExp }
 interface NavGroup { key: string; label: string; icon: React.ComponentType<{ className?: string }>; items: NavLeaf[] }
 
-/** 40 màn S01-S40 theo nhóm menu của đặc tả (screen_contracts.json, trường nav). */
-export const NAV: NavGroup[] = [
-  { key: "overview", label: "Tổng quan", icon: Home, items: [{ href: "/overview", label: "Tổng quan nhân sự", perms: ["overview.read"] }] },
-  { key: "people", label: "Nhân sự", icon: Users, items: [
-    { href: "/employees", label: "Danh sách nhân sự", perms: ["employee.read"], match: /^\/employees\/[^/]+$/ },
-    { href: "/onboarding", label: "Tiếp nhận và thử việc", perms: ["onboarding.manage", "employee.read"] },
-    { href: "/contracts", label: "Hợp đồng và hồ sơ", perms: ["contract.read"] },
-    { href: "/offboarding", label: "Nghỉ việc và bàn giao", perms: ["offboarding.manage", "employee.read"] },
-    { href: "/me", label: "Cổng nhân viên", perms: ["self.portal"] }
-  ] },
-  { key: "org", label: "Tổ chức", icon: Network, items: [{ href: "/organization", label: "Cơ cấu và định biên", perms: ["org.read"] }] },
-  { key: "time", label: "Chấm công", icon: Clock, items: [
-    { href: "/attendance", label: "Tổng quan chấm công", perms: ["time.read"] },
-    { href: "/attendance/events", label: "Nhật ký chấm công gốc", perms: ["time.read", "audit.read"] },
-    { href: "/attendance/exceptions", label: "Ngoại lệ và giải trình", perms: ["time.read", "self.portal"] },
-    { href: "/clock", label: "Chấm công di động", perms: ["self.portal"] },
-    { href: "/overtime", label: "Làm thêm và công tác", perms: ["time.read", "self.portal"] },
-    { href: "/timesheets", label: "Bảng công tháng", perms: ["time.read", "self.portal"] },
-    { href: "/time-periods", label: "Khoá kỳ công", perms: ["time.read", "time.close"] }
-  ] },
-  { key: "shifts", label: "Ca làm", icon: CalendarDays, items: [
-    { href: "/shifts", label: "Thư viện ca và quy tắc", perms: ["time.read"] },
-    { href: "/rosters", label: "Xếp ca và đổi ca", perms: ["time.read", "roster.manage"] }
-  ] },
-  { key: "leave", label: "Nghỉ phép", icon: Plane, items: [{ href: "/leave", label: "Nghỉ phép và số dư", perms: ["time.read", "self.portal"] }] },
-  { key: "payroll", label: "Tính lương", icon: Wallet, items: [
-    { href: "/payroll/runs", label: "Kỳ tính lương", perms: ["payroll.read"], match: /^\/payroll\/runs\// },
-    { href: "/payroll/validation", label: "Đối soát và kiểm tra", perms: ["payroll.read"] },
-    { href: "/payroll/approval", label: "Phê duyệt và khoá", perms: ["payroll.read"] },
-    { href: "/payments", label: "Chi trả và đối soát", perms: ["payroll.read", "treasury.reconcile"] },
-    { href: "/payslips", label: "Phiếu lương và khiếu nại", perms: ["payroll.read", "ticket.handle", "self.portal"] },
-    { href: "/compensation", label: "Cơ cấu thu nhập", perms: ["comp.read"] },
-    { href: "/variable-pay", label: "Thưởng và hoa hồng", perms: ["variable_pay.manage", "variable_pay.approve", "payroll.read"] },
-    { href: "/payroll/policies", label: "Chính sách và công thức", perms: ["payroll.read", "policy.manage"] }
-  ] },
-  { key: "statutory", label: "Thuế & BH", icon: Landmark, items: [
-    { href: "/statutory-rules", label: "Bộ quy tắc thuế và BH", perms: ["statutory.read", "rulepack.manage", "rulepack.review"] },
-    { href: "/tax-insurance", label: "Hồ sơ thuế, BH, người phụ thuộc", perms: ["statutory.read"] }
-  ] },
-  { key: "performance", label: "Hiệu suất", icon: Target, items: [
-    { href: "/performance/strategy", label: "Chiến lược và OKR", perms: ["performance.read", "self.portal"] },
-    { href: "/performance/metrics", label: "Thư viện KPI", perms: ["performance.read"] },
-    { href: "/performance/scorecards", label: "Giao KPI và cam kết", perms: ["performance.read", "self.portal"] },
-    { href: "/performance/checkins", label: "Check-in và bằng chứng", perms: ["performance.read", "self.portal"] },
-    { href: "/performance/reviews", label: "Đánh giá và 360", perms: ["performance.read", "self.portal"] },
-    { href: "/performance/calibration", label: "Hiệu chỉnh đánh giá", perms: ["calibration.decide", "performance.manage"] }
-  ] },
-  { key: "development", label: "Phát triển", icon: GraduationCap, items: [{ href: "/development", label: "Năng lực và phát triển", perms: ["performance.read", "development.manage", "self.portal"] }] },
-  { key: "agents", label: "AI Agent", icon: Sparkles, items: [{ href: "/agents", label: "AI Agent và cải tiến", perms: ["agent.read"] }] },
-  { key: "reports", label: "Báo cáo", icon: BarChart3, items: [{ href: "/analytics", label: "Phân tích nguồn lực và chi phí", perms: ["analytics.read"] }] },
-  { key: "admin", label: "Quản trị", icon: Settings, items: [
-    { href: "/approvals", label: "Hộp phê duyệt và uỷ quyền", perms: ["approval.read"] },
-    { href: "/settings", label: "Quản trị và bảo vệ dữ liệu", perms: ["settings.read", "audit.read", "privacy.manage"] }
-  ] }
-];
+const NAV_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
+  overview: Home, people: Users, org: Network, time: Clock, shifts: CalendarDays, leave: Plane, payroll: Wallet,
+  statutory: Landmark, performance: Target, development: GraduationCap, agents: Sparkles, reports: BarChart3, admin: Settings
+};
+
+/** Menu lấy từ @taki/contracts (dùng chung với trường nav của /api/taki/v1/summary), gắn icon theo key nhóm. */
+export const NAV: NavGroup[] = NAV_GROUPS.map((g) => ({ ...g, icon: NAV_ICONS[g.key] ?? Home }));
 
 function isActive(path: string, i: NavLeaf): boolean {
   if (path === i.href) return true;
@@ -351,8 +303,8 @@ function ShellInner({ children }: { children: React.ReactNode }) {
   React.useEffect(() => setDrawer(false), [path]);
   return (
     <div className="min-h-screen">
-      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[80] focus:rounded focus:bg-primary focus:px-3 focus:py-2 focus:text-white">Bỏ qua điều hướng</a>
-      <header className="sticky top-0 z-40 flex h-16 items-center gap-3 bg-navy px-4 text-white md:px-6">
+      <a href="#main" data-taki-chrome="skip" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[80] focus:rounded focus:bg-primary focus:px-3 focus:py-2 focus:text-white">Bỏ qua điều hướng</a>
+      <header data-taki-chrome="topbar" className="sticky top-0 z-40 flex h-16 items-center gap-3 bg-navy px-4 text-white md:px-6">
         <button type="button" className="rounded-md p-2 text-white hover:bg-white/10 md:hidden" onClick={() => setDrawer(true)} aria-label="Mở điều hướng">
           <Menu className="h-5 w-5" />
         </button>
@@ -368,7 +320,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
         </div>
       </header>
       <div className="flex">
-        <aside className="sticky top-16 hidden h-[calc(100vh-64px)] w-[72px] shrink-0 overflow-y-auto border-r border-border bg-surface md:block xl:w-[232px]">
+        <aside data-taki-chrome="sidebar" className="sticky top-16 hidden h-[calc(100vh-64px)] w-[72px] shrink-0 overflow-y-auto border-r border-border bg-surface md:block xl:w-[232px]">
           <div className="hidden xl:block"><Sidebar /></div>
           <div className="xl:hidden"><Sidebar collapsed /></div>
         </aside>
@@ -378,7 +330,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
         </main>
       </div>
       {drawer ? (
-        <div className="fixed inset-0 z-50 bg-navy/40 md:hidden" onClick={() => setDrawer(false)}>
+        <div data-taki-chrome="drawer" className="fixed inset-0 z-50 bg-navy/40 md:hidden" onClick={() => setDrawer(false)}>
           <div className="h-full w-[280px] overflow-y-auto bg-surface" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Điều hướng">
             <div className="flex h-16 items-center justify-between border-b border-border px-4">
               <Logo />

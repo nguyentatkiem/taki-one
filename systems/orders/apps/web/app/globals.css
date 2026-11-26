@@ -66,3 +66,8 @@ caption.sr-only { position: static; }
     min-height: 44px;
   }
 }
+
+/* Chế độ nhúng TAKI ONE (docs/BRIDGE_CONTRACT.md mục 4): chỉ có hiệu lực khi app nằm trong iframe (cờ do script trong <head> đặt).
+   Ẩn khung của app (thanh bên, thanh trên, điều hướng điện thoại, chân trang chung); giữ tiêu đề trang, bộ lọc, tab, nút, hộp thoại, toast. */
+html[data-taki-embed="1"] [data-taki-chrome] { display: none !important; }
+html[data-taki-embed="1"] [data-taki-main] { padding: 16px !important; }

@@ -1,6 +1,7 @@
 /** Test cầu nối TAKI ONE: SSO + summary + 404 khi không có khoá. */
 import { createHmac, randomBytes } from "node:crypto";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { NAV_GROUPS } from "@taki/contracts";
 import { createTestApp, type TestApp } from "./testkit";
 
 const SECRET = randomBytes(40).toString("hex");
@@ -70,6 +71,36 @@ describe("TAKI ONE SSO", () => {
 
 describe("TAKI ONE summary", () => {
   const get = (headers: Record<string, string>) => t.app.inject({ method: "GET", url: "/api/taki/v1/summary", headers });
+  it("nav: đúng cấu trúc, khớp menu web (nguồn chung NAV_GROUPS), path bắt đầu /", async () => {
+    const r = await get({ authorization: `Bearer ${token}` });
+    const nav = r.json().nav as { group: string; items: { label: string; path: string }[] }[];
+    expect(Array.isArray(nav)).toBe(true);
+    expect(nav.length).toBeGreaterThan(0);
+    let total = 0;
+    for (const g of nav) {
+      expect(g.group.length).toBeGreaterThan(0);
+      expect(g.items.length).toBeGreaterThan(0);
+      for (const it of g.items) {
+        total++;
+        expect(it.label.length).toBeGreaterThan(0);
+        expect(it.label.length).toBeLessThanOrEqual(60);
+        expect(it.path.startsWith("/")).toBe(true);
+      }
+    }
+    expect(total).toBeLessThanOrEqual(60);
+    // Không có email: trả đủ toàn bộ mục menu web.
+    expect(total).toBe(NAV_GROUPS.reduce((n, g) => n + g.items.length, 0));
+    expect(nav.map((g) => g.group)).toEqual(NAV_GROUPS.map((g) => g.label));
+  });
+  it("nav lọc theo quyền của X-Taki-One-Email", async () => {
+    const all = (await get({ authorization: `Bearer ${token}` })).json().nav as { items: unknown[] }[];
+    const emp = (await get({ authorization: `Bearer ${token}`, "x-taki-one-email": "linh@example.com" })).json().nav as { items: { path: string }[] }[];
+    const paths = emp.flatMap((g) => g.items.map((i) => i.path));
+    expect(paths).toContain("/me");
+    expect(paths).not.toContain("/payroll/runs");
+    expect(paths.length).toBeLessThan(all.reduce((n, g) => n + g.items.length, 0));
+  });
+
   it("sai hoặc thiếu token trả 401", async () => {
     expect((await get({})).statusCode).toBe(401);
     expect((await get({ authorization: "Bearer deadbeef" })).statusCode).toBe(401);

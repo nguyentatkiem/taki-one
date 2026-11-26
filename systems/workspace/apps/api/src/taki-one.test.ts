@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createHmac, randomBytes } from "node:crypto";
+import { WORKSPACE_NAV_ADMIN, WORKSPACE_NAV_MAIN } from "@taki/contracts";
 import { createTestApp, type TestApp } from "./testkit";
 import { SESSION_COOKIE } from "./context";
 
@@ -87,6 +88,34 @@ describe("Cầu nối TAKI ONE", () => {
     expect(j.links.length).toBeGreaterThanOrEqual(3);
     for (const l of j.links) expect(l.path.startsWith("/")).toBe(true);
     expect(JSON.stringify(j)).not.toMatch(/content|message/i);
+  });
+
+  it("summary: có nav đúng cấu trúc, khớp menu web, lọc theo quyền", async () => {
+    const get = async (email?: string) => (await t.app.inject({ method: "GET", url: "/api/taki/v1/summary", headers: { ...bearer(), ...(email ? { "x-taki-one-email": email } : {}) } })).json();
+    const full = (await get()).nav;
+    const total = (n: any[]) => n.reduce((a, g) => a + g.items.length, 0);
+    expect(Array.isArray(full)).toBe(true);
+    expect(full.length).toBeGreaterThan(0);
+    expect(total(full)).toBe(WORKSPACE_NAV_MAIN.length + WORKSPACE_NAV_ADMIN.length);
+    expect(total(full)).toBeLessThanOrEqual(60);
+    const paths: string[] = [];
+    for (const g of full) {
+      expect(typeof g.group).toBe("string");
+      expect(g.items.length).toBeGreaterThan(0);
+      for (const i of g.items) {
+        expect(i.label.length).toBeGreaterThan(0);
+        expect(i.label.length).toBeLessThanOrEqual(60);
+        expect(i.path.startsWith("/")).toBe(true);
+        paths.push(i.path);
+      }
+    }
+    expect(new Set(paths).size).toBe(paths.length);
+    expect(full[0].items.map((i: any) => i.label)).toEqual(["Chat", "Bảng tin", "Công việc", "Dự án", "Lịch", "Tài liệu", "Danh bạ", "Hiệu suất", "Phê duyệt", "Trợ lý AI"]);
+    // lọc theo quyền: tài khoản thường không thấy hết nhóm Quản trị nếu thiếu quyền; luôn là tập con của menu đầy đủ
+    const nam = (await get("nam@taki.demo")).nav;
+    expect(total(nam)).toBeGreaterThan(0);
+    expect(total(nam)).toBeLessThanOrEqual(total(full));
+    for (const g of nam) for (const i of g.items) expect(paths).toContain(i.path);
   });
 
   it("không có TAKI_ONE_SECRET (hoặc quá ngắn) thì 404", async () => {

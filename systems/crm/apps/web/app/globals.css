@@ -40,3 +40,20 @@ caption.sr-only { position: static; }
 @layer base {
   :where(.overflow-x-auto, .overflow-auto) { position: relative; }
 }
+
+/* Chế độ nhúng TAKI ONE (BRIDGE_CONTRACT mục 4): vỏ lo menu, thanh trên, tài khoản; app chỉ vẽ nội dung trang.
+   Cờ do script trong app/layout.tsx đặt khi nằm trong iframe; mở độc lập thì không có cờ nên giao diện giữ nguyên. */
+html[data-taki-embed="1"] [data-taki-chrome="sidebar"],
+html[data-taki-embed="1"] [data-taki-chrome="topbar"],
+html[data-taki-embed="1"] [data-taki-chrome="topbar-mobile"],
+html[data-taki-embed="1"] [data-taki-chrome="tabbar"] {
+  display: none !important;
+}
+/* Bỏ lề do khung tạo ra: đệm đáy chừa chỗ cho thanh dưới điện thoại và đệm rộng của vùng chính */
+html[data-taki-embed="1"] [data-taki-main="pad"] {
+  padding: 1.25rem 1rem !important;
+}
+/* Hộp thư điện thoại cao bằng khung trừ topbar 64px: khi nhúng không còn topbar */
+html[data-taki-embed="1"] [data-taki-fill] {
+  height: 100dvh !important;
+}

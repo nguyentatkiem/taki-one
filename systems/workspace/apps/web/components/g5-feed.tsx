@@ -146,7 +146,7 @@ export function FeedScreen() {
           <Link href="/communities" className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md px-2 text-sm font-semibold text-white/90"><Users className="h-5 w-5" aria-hidden />Cộng đồng</Link>
         </div>
       </div>
-      <div className="sticky top-14 z-20 flex gap-2 overflow-x-auto border-b border-border bg-surface px-4 py-2.5 md:hidden" role="tablist" aria-label="Lọc bảng tin">
+      <div className="taki-sticky-top sticky top-14 z-20 flex gap-2 overflow-x-auto border-b border-border bg-surface px-4 py-2.5 md:hidden" role="tablist" aria-label="Lọc bảng tin">
         {TABS.map((t) => (
           <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} onClick={() => setF({ tab: t.key === "all" ? null : t.key })} className={cn("min-h-[40px] shrink-0 rounded-full border px-4 text-sm font-semibold", tab === t.key ? "border-primary bg-primary text-white" : "border-border-strong bg-surface text-navy")}>
             {t.label}

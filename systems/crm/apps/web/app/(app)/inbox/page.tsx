@@ -88,7 +88,7 @@ export default function InboxPage() {
         {url.id ? (
           <ApiState state={detail}>
             {(t) => (
-              <div className="-mx-4 -my-5 flex h-[calc(100dvh-64px)] flex-col bg-surface">
+              <div data-taki-fill className="-mx-4 -my-5 flex h-[calc(100dvh-64px)] flex-col bg-surface">
                 <div className="flex flex-wrap gap-2 px-4 pt-3">
                   <StatusBadge tone="info">{t.title}</StatusBadge>
                   <StatusBadge tone="neutral">{t.channel_label} · {t.connector.can_send ? "Demo" : "Chưa kết nối"}</StatusBadge>

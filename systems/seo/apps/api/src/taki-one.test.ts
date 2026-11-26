@@ -3,6 +3,7 @@ import { createHmac } from "node:crypto";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { createTestApp, type TestApp } from "./testkit";
 import { SESSION_COOKIE } from "./context";
+import { NAV_GROUPS } from "@taki/contracts";
 
 const SECRET = "a".repeat(64);
 let t: TestApp;
@@ -108,5 +109,30 @@ describe("TAKI ONE summary", () => {
     process.env.TAKI_ONE_SECRET = SECRET;
     expect((await summary({ "x-taki-one-email": "thanh@example.com" })).json().tenantId).toBe("tn_beta");
     expect((await summary({ "x-taki-one-email": "lan@example.com" })).json().tenantId).toBe("tn_taki");
+  });
+  it("nav: đúng cấu trúc, path bắt đầu '/', khớp số mục menu web (nguồn chung)", async () => {
+    process.env.TAKI_ONE_SECRET = SECRET;
+    const b = (await summary({ "x-taki-one-email": "lan@example.com" })).json();
+    expect(Array.isArray(b.nav)).toBe(true);
+    expect(b.nav.length).toBeGreaterThan(0);
+    let total = 0;
+    for (const g of b.nav) {
+      expect(typeof g.group).toBe("string");
+      expect(g.items.length).toBeGreaterThan(0);
+      for (const i of g.items) {
+        total++;
+        expect(i.label.length).toBeGreaterThan(0);
+        expect(i.label.length).toBeLessThanOrEqual(60);
+        expect(i.path.startsWith("/")).toBe(true);
+      }
+    }
+    expect(total).toBeLessThanOrEqual(60);
+    // Không có email: không lọc quyền, phải đủ toàn bộ menu web
+    const full = (await summary()).json().nav;
+    const all = NAV_GROUPS.reduce((n, g) => n + g.items.length, 0);
+    expect(full.reduce((n: number, g: any) => n + g.items.length, 0)).toBe(all);
+    expect(full.map((g: any) => g.group)).toEqual(NAV_GROUPS.map((g) => g.label));
+    // Có email: số mục không vượt đủ menu
+    expect(total).toBeLessThanOrEqual(all);
   });
 });

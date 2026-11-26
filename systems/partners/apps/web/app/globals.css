@@ -66,3 +66,12 @@ caption.sr-only { position: static; }
     min-height: 44px;
   }
 }
+
+/* Chế độ nhúng TAKI ONE (docs/BRIDGE_CONTRACT.md mục 4): vỏ lo menu và thanh trên, app chỉ vẽ nội dung trang.
+   Chỉ áp khi nằm trong iframe (script ở app/layout.tsx đặt cờ); mở độc lập giữ nguyên. Phần tử khung đánh dấu data-taki-chrome trong components/shell.tsx. */
+html[data-taki-embed="1"] [data-taki-chrome] {
+  display: none !important;
+}
+html[data-taki-embed="1"] [data-taki-main] {
+  padding: 1rem !important;
+}

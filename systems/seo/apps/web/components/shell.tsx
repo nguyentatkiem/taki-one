@@ -12,73 +12,19 @@ import {
   Sparkles, Swords, TrendingUp, Bot, X, BarChart3, Building2
 } from "lucide-react";
 import { cn, ToastProvider } from "@taki/design-system";
-import type { Permission } from "@taki/contracts";
+import { NAV_GROUPS, type NavLeaf } from "@taki/contracts";
 import { api } from "@/lib/api";
 import { SessionProvider, useSession } from "@/lib/session";
 
-interface NavLeaf { href: string; label: string; perm?: Permission; match?: string[] }
 interface NavGroup { key: string; label: string; icon: React.ComponentType<{ className?: string }>; items: NavLeaf[] }
 
-export const NAV: NavGroup[] = [
-  { key: "overview", label: "Tổng quan", icon: Home, items: [{ href: "/overview", label: "Tổng quan điều hành", perm: "overview.read" }] },
-  { key: "website", label: "Website", icon: Monitor, items: [
-    { href: "/projects", label: "Danh mục website", perm: "project.read" },
-    { href: "/projects/new", label: "Khởi tạo dự án", perm: "project.manage" },
-    { href: "/connections", label: "Kết nối & dữ liệu", perm: "connection.read" },
-    { href: "/local", label: "SEO địa phương", perm: "specialty.read" }
-  ] },
-  { key: "brain", label: "Bộ não SEO", icon: BrainCircuit, items: [
-    { href: "/knowledge", label: "Bộ não doanh nghiệp", perm: "knowledge.read" },
-    { href: "/knowledge/claims", label: "Nguồn & claim", perm: "knowledge.read" }
-  ] },
-  { key: "kpi", label: "KPI", icon: ChartNoAxesColumn, items: [
-    { href: "/goals", label: "KPI & năng lực", perm: "goal.read" },
-    { href: "/roadmap", label: "Lộ trình & backlog", perm: "roadmap.read" }
-  ] },
-  { key: "keywords", label: "Từ khóa", icon: Search, items: [
-    { href: "/keywords", label: "Kho từ khóa", perm: "keyword.read" },
-    { href: "/keywords/clusters", label: "Phân cụm & ý định", perm: "keyword.read" },
-    { href: "/topics", label: "Bản đồ chủ đề", perm: "topic.read" }
-  ] },
-  { key: "competitors", label: "Đối thủ", icon: Swords, items: [
-    { href: "/research/serp", label: "Đối thủ & SERP", perm: "serp.read" },
-    { href: "/opportunities", label: "Khoảng trống & cơ hội", perm: "opportunity.read" }
-  ] },
-  { key: "content", label: "Nội dung", icon: FileText, items: [
-    { href: "/content", label: "Kho nội dung", perm: "content.read", match: ["/content/"] },
-    { href: "/briefs", label: "Brief", perm: "brief.read" },
-    { href: "/reviews", label: "Kiểm duyệt", perm: "review.read" },
-    { href: "/assets", label: "Thư viện media", perm: "asset.read" },
-    { href: "/calendar", label: "Lịch biên tập", perm: "calendar.read" },
-    { href: "/publishing", label: "Xuất bản CMS", perm: "publish.read" },
-    { href: "/refresh", label: "Suy giảm & làm mới", perm: "content.read" },
-    { href: "/commerce", label: "Sản phẩm & trang mẫu", perm: "specialty.read" }
-  ] },
-  { key: "technical", label: "Kỹ thuật", icon: Code2, items: [
-    { href: "/technical/crawls", label: "Crawl & kiểm toán", perm: "technical.read", match: ["/technical/urls"] },
-    { href: "/technical/indexing", label: "Index & sitemap", perm: "index.read" },
-    { href: "/technical/performance", label: "Core Web Vitals", perm: "technical.read" },
-    { href: "/technical/schema", label: "Schema", perm: "technical.read" },
-    { href: "/technical/migrations", label: "Redirect & migration", perm: "migration.read" },
-    { href: "/international", label: "Đa ngôn ngữ", perm: "specialty.read" }
-  ] },
-  { key: "links", label: "Liên kết", icon: Link2, items: [
-    { href: "/links/internal", label: "Liên kết nội bộ", perm: "technical.read" },
-    { href: "/authority", label: "Backlink & PR", perm: "specialty.read" }
-  ] },
-  { key: "rankings", label: "Thứ hạng", icon: TrendingUp, items: [{ href: "/rankings", label: "Theo dõi thứ hạng", perm: "rank.read" }] },
-  { key: "ai", label: "Hiện diện AI", icon: Sparkles, items: [{ href: "/ai-visibility", label: "Hiện diện tìm kiếm AI", perm: "ai_visibility.read" }] },
-  { key: "agents", label: "AI Agent", icon: Bot, items: [
-    { href: "/agents", label: "Trung tâm điều phối", perm: "agent.read" },
-    { href: "/experiments", label: "Thử nghiệm & bài học", perm: "experiment.read" },
-    { href: "/operations", label: "Cảnh báo & vận hành", perm: "operations.read" }
-  ] },
-  { key: "reports", label: "Báo cáo", icon: BarChart3, items: [
-    { href: "/revenue", label: "Chuyển đổi & doanh thu", perm: "revenue.read" },
-    { href: "/assistant", label: "Trợ lý CEO", perm: "assistant.use" }
-  ] },
-  { key: "admin", label: "Quản trị", icon: Settings, items: [{ href: "/policies", label: "Quyền tự động & chi phí", perm: "policy.read" }] }
-];
+const NAV_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
+  overview: Home, website: Monitor, brain: BrainCircuit, kpi: ChartNoAxesColumn, keywords: Search, competitors: Swords, content: FileText,
+  technical: Code2, links: Link2, rankings: TrendingUp, ai: Sparkles, agents: Bot, reports: BarChart3, admin: Settings
+};
+
+/** Menu lấy từ @taki/contracts (dùng chung với cầu nối TAKI ONE), ghép icon theo key nhóm. */
+export const NAV: NavGroup[] = NAV_GROUPS.map((g) => ({ ...g, icon: NAV_ICONS[g.key] ?? Home }));
 
 function isActive(path: string, i: NavLeaf): boolean {
   return path === i.href || (i.href !== "/projects" && i.href !== "/content" && i.href !== "/knowledge" && i.href !== "/keywords" && path.startsWith(`${i.href}/`)) || (i.match ?? []).some((m) => path.startsWith(m));
@@ -287,8 +233,8 @@ function ShellInner({ children }: { children: React.ReactNode }) {
   React.useEffect(() => setDrawer(false), [path]);
   return (
     <div className="min-h-screen">
-      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[80] focus:rounded focus:bg-primary focus:px-3 focus:py-2 focus:text-white">Bỏ qua điều hướng</a>
-      <header className="sticky top-0 z-40 flex h-16 items-center gap-3 border-b border-border bg-surface px-4 md:px-6">
+      <a href="#main" data-taki-chrome="skip" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[80] focus:rounded focus:bg-primary focus:px-3 focus:py-2 focus:text-white">Bỏ qua điều hướng</a>
+      <header data-taki-chrome="topbar" className="sticky top-0 z-40 flex h-16 items-center gap-3 border-b border-border bg-surface px-4 md:px-6">
         <button type="button" className="rounded-md p-2 hover:bg-subtle md:hidden" onClick={() => setDrawer(true)} aria-label="Mở điều hướng">
           <Menu className="h-5 w-5" />
         </button>
@@ -304,17 +250,17 @@ function ShellInner({ children }: { children: React.ReactNode }) {
         </div>
       </header>
       <div className="flex">
-        <aside className="sticky top-16 hidden h-[calc(100vh-64px)] w-[72px] shrink-0 overflow-y-auto border-r border-border bg-surface md:block xl:w-[232px]">
+        <aside data-taki-chrome="sidebar" className="sticky top-16 hidden h-[calc(100vh-64px)] w-[72px] shrink-0 overflow-y-auto border-r border-border bg-surface md:block xl:w-[232px]">
           <div className="hidden xl:block"><Sidebar /></div>
           <div className="xl:hidden"><Sidebar collapsed /></div>
         </aside>
-        <main id="main" className="min-w-0 flex-1 px-4 py-5 md:px-6 md:py-6">
+        <main id="main" data-taki-main="" className="min-w-0 flex-1 px-4 py-5 md:px-6 md:py-6">
           {session ? children : <div className="p-10 text-center text-muted" role="status">Đang tải phiên làm việc...</div>}
           <p className="mt-8 text-xs italic text-muted">Lưu ý: số liệu ở chế độ demo là dữ liệu minh hoạ để trình bày nghiệp vụ. Hệ thống không cam kết thứ hạng, index hay xuất hiện trong câu trả lời AI.</p>
         </main>
       </div>
       {drawer ? (
-        <div className="fixed inset-0 z-50 bg-navy/40 md:hidden" onClick={() => setDrawer(false)}>
+        <div data-taki-chrome="drawer" className="fixed inset-0 z-50 bg-navy/40 md:hidden" onClick={() => setDrawer(false)}>
           <div className="h-full w-[280px] overflow-y-auto bg-surface" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Điều hướng">
             <div className="flex h-16 items-center justify-between border-b border-border px-4">
               <Logo />

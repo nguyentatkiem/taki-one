@@ -2,6 +2,7 @@
 import { createHmac } from "node:crypto";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { createTestApp, type TestApp } from "./testkit";
+import { NAV_CONFIG } from "@taki/contracts";
 import { PORTAL_COOKIE, SESSION_COOKIE } from "./context";
 
 const SECRET = "ab".repeat(40);
@@ -110,5 +111,31 @@ describe("TAKI ONE summary", () => {
     const r = await t.app.inject({ method: "GET", url: "/api/taki/v1/summary", headers: { authorization: bearer(), "x-taki-one-email": "thanh@beta.demo" } });
     expect(r.statusCode).toBe(200);
     expect(r.json().tenantId).toBe("tn_beta");
+  });
+
+  it("nav: đúng cấu trúc, path bắt đầu '/', khớp cấu hình menu web dùng chung", async () => {
+    process.env.TAKI_ONE_SECRET = SECRET;
+    const r = await t.app.inject({ method: "GET", url: "/api/taki/v1/summary", headers: { authorization: bearer(), "x-taki-one-email": "trung@taki.demo" } });
+    const nav = r.json().nav;
+    expect(Array.isArray(nav)).toBe(true);
+    expect(nav.length).toBeGreaterThanOrEqual(1);
+    let total = 0;
+    for (const g of nav) {
+      expect(typeof g.group).toBe("string");
+      expect(g.group.length).toBeGreaterThan(0);
+      for (const i of g.items) {
+        total++;
+        expect(i.label.length).toBeGreaterThan(0);
+        expect(i.label.length).toBeLessThanOrEqual(60);
+        expect(i.path.startsWith("/")).toBe(true);
+      }
+    }
+    expect(total).toBeGreaterThan(0);
+    expect(total).toBeLessThanOrEqual(60);
+    expect(total).toBeLessThanOrEqual(NAV_CONFIG.length);
+    // Không có email: trả đầy đủ, đúng số mục menu web.
+    const full = await t.app.inject({ method: "GET", url: "/api/taki/v1/summary", headers: { authorization: bearer() } });
+    const items = full.json().nav.flatMap((g: any) => g.items);
+    expect(items.map((i: any) => i.label)).toEqual(NAV_CONFIG.map((c) => c.label));
   });
 });

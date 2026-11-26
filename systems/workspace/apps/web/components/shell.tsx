@@ -15,7 +15,7 @@ import {
   Search, Settings2, ShieldCheck, Sparkles, Target, User, UserCog, Users, WifiOff, Workflow, X
 } from "lucide-react";
 import { cn, ToastProvider } from "@taki/design-system";
-import type { Permission } from "@taki/contracts";
+import { WORKSPACE_NAV_ADMIN, WORKSPACE_NAV_MAIN, type Permission, type WorkspaceNavEntry } from "@taki/contracts";
 import { api, useApi } from "@/lib/api";
 import { SessionProvider, useSession } from "@/lib/session";
 import { RealtimeProvider, useRealtime, useRealtimeStatus, useOnline } from "@/lib/realtime";
@@ -23,24 +23,17 @@ import { Avatar } from "./common";
 
 interface NavItem { href: string; label: string; icon: React.ComponentType<{ className?: string }>; perms?: Permission[]; badge?: "chat" | "approvals" | "notifications"; match?: RegExp; guest?: boolean }
 
-export const NAV: NavItem[] = [
-  { href: "/chat", label: "Chat", icon: MessageCircle, badge: "chat", match: /^\/chat/, guest: true },
-  { href: "/feed", label: "Bảng tin", icon: Newspaper, perms: ["feed.read"], match: /^\/(feed|communities|announcements)/ },
-  { href: "/tasks", label: "Công việc", icon: CheckSquare, match: /^\/tasks/, guest: true },
-  { href: "/projects", label: "Dự án", icon: FolderKanban, perms: ["task.use"], match: /^\/projects/ },
-  { href: "/calendar", label: "Lịch", icon: CalendarDays, match: /^\/(calendar|meetings)/, guest: true },
-  { href: "/documents", label: "Tài liệu", icon: FileText, match: /^\/(documents|files)/, guest: true },
-  { href: "/directory", label: "Danh bạ", icon: Users, perms: ["directory.read"], match: /^\/directory/ },
-  { href: "/performance/goals", label: "Hiệu suất", icon: Target, perms: ["performance.self"], match: /^\/performance/ },
-  { href: "/approvals", label: "Phê duyệt", icon: ClipboardCheck, perms: ["approval.request", "approval.decide"], badge: "approvals", match: /^\/approvals/ },
-  { href: "/assistant", label: "Trợ lý AI", icon: Sparkles, perms: ["ai.use"], match: /^\/assistant/ }
-];
+/** Nguồn menu dùng chung với API (packages/contracts/src/workspace-nav.ts, trường `nav` của summary): sửa menu ở đó. */
+const NAV_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
+  "/chat": MessageCircle, "/feed": Newspaper, "/tasks": CheckSquare, "/projects": FolderKanban, "/calendar": CalendarDays, "/documents": FileText,
+  "/directory": Users, "/performance/goals": Target, "/approvals": ClipboardCheck, "/assistant": Sparkles,
+  "/automation": Workflow, "/admin/members": UserCog, "/admin/security": ShieldCheck
+};
+const toNavItem = (e: WorkspaceNavEntry): NavItem => ({ href: e.href, label: e.label, icon: NAV_ICONS[e.href] ?? LayoutGrid, perms: e.perms, badge: e.badge, match: e.match ? new RegExp(e.match) : undefined, guest: e.guest });
 
-export const ADMIN_NAV: NavItem[] = [
-  { href: "/automation", label: "AI & tự động hoá", icon: Workflow, perms: ["ai.manage", "automation.manage"], match: /^\/automation/ },
-  { href: "/admin/members", label: "Thành viên & quyền", icon: UserCog, perms: ["admin.members", "admin.roles", "member.offboard"], match: /^\/admin\/members/ },
-  { href: "/admin/security", label: "Bảo mật & tích hợp", icon: ShieldCheck, perms: ["admin.security", "admin.integrations", "audit.read"], match: /^\/admin\/security/ }
-];
+export const NAV: NavItem[] = WORKSPACE_NAV_MAIN.map(toNavItem);
+
+export const ADMIN_NAV: NavItem[] = WORKSPACE_NAV_ADMIN.map(toNavItem);
 
 const MOBILE_TABS = [
   { href: "/chat", label: "Chat", icon: MessageCircle, badge: "chat" as const, match: /^\/chat/ },
@@ -217,7 +210,7 @@ function TopBar({ badges }: { badges: Badges | null }) {
   }, []);
   const items = CREATE_ITEMS.filter((i) => (isGuest ? i.guest : !i.perms || i.perms.some((p) => can(p))));
   return (
-    <header className="sticky top-0 z-30 hidden h-14 items-center gap-3 border-b border-border bg-surface px-4 md:flex lg:px-6">
+    <header data-taki-chrome="topbar" className="sticky top-0 z-30 hidden h-14 items-center gap-3 border-b border-border bg-surface px-4 md:flex lg:px-6">
       <form
         role="search"
         className="relative max-w-xl flex-1"
@@ -255,7 +248,7 @@ function TopBar({ badges }: { badges: Badges | null }) {
 function MobileTopBar() {
   const router = useRouter();
   return (
-    <header className="sticky top-0 z-30 flex h-14 items-center justify-between bg-primary px-4 pt-[env(safe-area-inset-top)] md:hidden">
+    <header data-taki-chrome="mobile-topbar" className="sticky top-0 z-30 flex h-14 items-center justify-between bg-primary px-4 pt-[env(safe-area-inset-top)] md:hidden">
       <Logo />
       <div className="flex items-center gap-1 text-white">
         <button type="button" onClick={() => router.push("/search")} className="grid h-11 w-11 place-items-center rounded-lg hover:bg-white/10" aria-label="Tìm kiếm"><Search className="h-5 w-5" aria-hidden /></button>
@@ -268,7 +261,7 @@ function MobileTopBar() {
 function MobileTabs({ badges }: { badges: Badges | null }) {
   const path = usePathname();
   return (
-    <nav aria-label="Điều hướng điện thoại" className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">
+    <nav data-taki-chrome="mobile-tabs" aria-label="Điều hướng điện thoại" className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">
       <ul className="grid grid-cols-5">
         {MOBILE_TABS.map((t) => {
           const active = t.match.test(path);
@@ -325,13 +318,13 @@ function ShellInner({ children }: { children: React.ReactNode }) {
       <div className="flex min-h-screen bg-bg">
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-surface focus:px-3 focus:py-2">Bỏ qua tới nội dung</a>
         {/* Máy tính bảng: thanh 72px */}
-        <aside className="sticky top-0 hidden h-screen w-[76px] shrink-0 flex-col bg-rail py-3 md:flex lg:hidden">
+        <aside data-taki-chrome="sidebar" className="sticky top-0 hidden h-screen w-[76px] shrink-0 flex-col bg-rail py-3 md:flex lg:hidden">
           <div className="mb-3 flex justify-center"><Logo compact /></div>
           <div className="min-h-0 flex-1 overflow-y-auto"><SideNav badges={badges} compact /></div>
           <AccountMenu compact />
         </aside>
         {/* Máy tính: thanh có nhãn */}
-        <aside className="sticky top-0 hidden h-screen w-[216px] shrink-0 flex-col bg-rail py-4 lg:flex">
+        <aside data-taki-chrome="sidebar" className="sticky top-0 hidden h-screen w-[216px] shrink-0 flex-col bg-rail py-4 lg:flex">
           <div className="mb-5 px-5"><Logo /></div>
           <div className="min-h-0 flex-1 overflow-y-auto"><SideNav badges={badges} compact={false} /></div>
           <AccountMenu compact={false} />
@@ -340,7 +333,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
           {chrome.mobileTopBar === false ? null : <MobileTopBar />}
           <TopBar badges={badges} />
           <ConnectionBanner />
-          <main id="main" className={cn("min-w-0 flex-1", chrome.fullBleed ? "" : "p-4 md:p-6", chrome.mobileBottomTabs === false ? "" : "pb-20 md:pb-0", !chrome.fullBleed && "md:pb-6")}>
+          <main id="main" data-taki-main="" data-fullbleed={chrome.fullBleed ? "1" : undefined} className={cn("min-w-0 flex-1", chrome.fullBleed ? "" : "p-4 md:p-6", chrome.mobileBottomTabs === false ? "" : "pb-20 md:pb-0", !chrome.fullBleed && "md:pb-6")}>
             {children}
           </main>
         </div>

@@ -15,7 +15,7 @@ import {
   Bell, BarChart3, Building2, CalendarDays, CheckSquare, Columns3, FileText, Home, LayoutGrid, LogOut, Mail, MoreHorizontal, Search, Settings2, Sparkles, User, Users, WifiOff
 } from "lucide-react";
 import { cn, ToastProvider } from "@taki/design-system";
-import type { Permission } from "@taki/contracts";
+import { NAV_CONFIG, type Permission } from "@taki/contracts";
 import { api, useApi } from "@/lib/api";
 import { SessionProvider, useSession } from "@/lib/session";
 import { RealtimeProvider, useRealtime, useRealtimeStatus, useOnline } from "@/lib/realtime";
@@ -24,19 +24,22 @@ import { Avatar } from "./common";
 
 interface NavItem { href: string; label: string; icon: React.ComponentType<{ className?: string }>; perms?: Permission[]; badge?: keyof Badges; match: RegExp }
 
-export const NAV: NavItem[] = [
-  { href: "/dashboard", label: "Tổng quan", icon: Home, perms: ["report.self", "report.team", "report.org"], match: /^\/dashboard/ },
-  { href: "/workspace", label: "Bàn làm việc", icon: CheckSquare, perms: ["lead.accept", "activity.use", "handoff.receive"], badge: "leads_to_accept", match: /^\/workspace/ },
-  { href: "/leads", label: "Lead", icon: User, perms: ["lead.read", "lead.create", "lead.import"], badge: "lead_queue", match: /^\/leads/ },
-  { href: "/customers", label: "Khách hàng", icon: Users, perms: ["customer.read"], match: /^\/(customers|accounts|segments|renewals|search)/ },
-  { href: "/pipeline", label: "Pipeline", icon: Columns3, perms: ["opportunity.read"], match: /^\/(pipeline|opportunities)/ },
-  { href: "/activities", label: "Hoạt động", icon: CalendarDays, perms: ["activity.use"], badge: "activities_overdue", match: /^\/(activities|calls)/ },
-  { href: "/inbox", label: "Hộp thư", icon: Mail, perms: ["inbox.read"], badge: "inbox_unread", match: /^\/(inbox|sequences)/ },
-  { href: "/quotes", label: "Báo giá", icon: FileText, perms: ["quote.create", "quote.approve", "payment.read", "product.read"], badge: "approvals_pending", match: /^\/(quotes|approvals|products|orders|payments)/ },
-  { href: "/reports", label: "Báo cáo", icon: BarChart3, perms: ["report.team", "report.org", "report.marketing", "report.self"], match: /^\/(reports|forecast)/ },
-  { href: "/assistant", label: "Trợ lý AI", icon: Sparkles, perms: ["ai.use"], match: /^\/assistant/ },
-  { href: "/admin", label: "Quản trị", icon: Settings2, perms: ["admin.roles", "admin.integrations", "admin.security", "admin.backup", "agent.configure", "agent.approve", "agent.propose", "pipeline.configure", "routing.manage", "scoring.manage", "audit.read", "data.export", "member.offboard", "webhook.replay"], match: /^\/(admin|agents)/ }
-];
+/** Nhãn, đường dẫn, quyền lấy từ NAV_CONFIG (@taki/contracts, dùng chung với API cho trường nav của TAKI ONE); ở đây chỉ thêm icon, huy hiệu và regex trang đang mở. */
+const NAV_UI: Record<string, Pick<NavItem, "icon" | "badge" | "match">> = {
+  "/dashboard": { icon: Home, match: /^\/dashboard/ },
+  "/workspace": { icon: CheckSquare, badge: "leads_to_accept", match: /^\/workspace/ },
+  "/leads": { icon: User, badge: "lead_queue", match: /^\/leads/ },
+  "/customers": { icon: Users, match: /^\/(customers|accounts|segments|renewals|search)/ },
+  "/pipeline": { icon: Columns3, match: /^\/(pipeline|opportunities)/ },
+  "/activities": { icon: CalendarDays, badge: "activities_overdue", match: /^\/(activities|calls)/ },
+  "/inbox": { icon: Mail, badge: "inbox_unread", match: /^\/(inbox|sequences)/ },
+  "/quotes": { icon: FileText, badge: "approvals_pending", match: /^\/(quotes|approvals|products|orders|payments)/ },
+  "/reports": { icon: BarChart3, match: /^\/(reports|forecast)/ },
+  "/assistant": { icon: Sparkles, match: /^\/assistant/ },
+  "/admin": { icon: Settings2, match: /^\/(admin|agents)/ }
+};
+
+export const NAV: NavItem[] = NAV_CONFIG.map((c) => ({ ...c, ...NAV_UI[c.href] }));
 
 const MOBILE_TABS: { href: string; label: string; icon: React.ComponentType<{ className?: string }>; match: RegExp; badge?: keyof Badges }[] = [
   { href: "/workspace", label: "Hôm nay", icon: Home, match: /^\/(workspace|dashboard)/, badge: "leads_to_accept" },
@@ -200,7 +203,7 @@ function TopBar({ badges }: { badges: Badges | null }) {
   }, []);
   const me = session?.current?.member;
   return (
-    <header className="sticky top-0 z-30 hidden h-[68px] items-center gap-4 border-b border-border bg-surface px-4 md:flex lg:px-8">
+    <header data-taki-chrome="topbar" className="sticky top-0 z-30 hidden h-[68px] items-center gap-4 border-b border-border bg-surface px-4 md:flex lg:px-8">
       <span className="hidden shrink-0 text-sm text-muted xl:inline">CRM{screen ? ` / ${screen.code}` : ""}</span>
       <form role="search" className="relative max-w-xl flex-1" onSubmit={(e) => { e.preventDefault(); if (q.trim()) router.push(`/search?q=${encodeURIComponent(q.trim())}`); }}>
         <label htmlFor="global-search" className="sr-only">Tìm kiếm toàn cục</label>
@@ -228,7 +231,7 @@ function MobileTopBar() {
   const { session } = useSession();
   const [open, setOpen] = React.useState(false);
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border bg-surface px-4 pt-[env(safe-area-inset-top)] md:hidden">
+    <header data-taki-chrome="topbar-mobile" className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border bg-surface px-4 pt-[env(safe-area-inset-top)] md:hidden">
       <Link href="/workspace" className="leading-none">
         <span className="block text-[22px] font-extrabold text-primary">TAKI CRM</span>
         {session?.current?.tenant.is_demo ? <span className="block text-[10px] font-bold uppercase tracking-wide text-muted">Dữ liệu mô phỏng</span> : null}
@@ -245,7 +248,7 @@ function MobileTopBar() {
 function MobileTabs({ badges }: { badges: Badges | null }) {
   const path = usePathname();
   return (
-    <nav aria-label="Điều hướng điện thoại" className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">
+    <nav data-taki-chrome="tabbar" aria-label="Điều hướng điện thoại" className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">
       <ul className="grid grid-cols-5">
         {MOBILE_TABS.map((t) => {
           const active = t.match.test(path);
@@ -311,14 +314,14 @@ function ShellInner({ children }: { children: React.ReactNode }) {
   const badges = badgesState.data;
   return (
     <ChromeCtx.Provider value={ctxValue}>
-      <div className="flex min-h-screen bg-bg">
-        <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-surface focus:px-3 focus:py-2">Bỏ qua tới nội dung</a>
-        <aside className="sticky top-0 hidden h-screen w-[76px] shrink-0 flex-col border-r border-border bg-surface py-4 md:flex lg:hidden">
+      <div className="flex min-h-screen bg-bg" data-taki-frame>
+        <a data-taki-chrome="skip" href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-surface focus:px-3 focus:py-2">Bỏ qua tới nội dung</a>
+        <aside data-taki-chrome="sidebar" className="sticky top-0 hidden h-screen w-[76px] shrink-0 flex-col border-r border-border bg-surface py-4 md:flex lg:hidden">
           <div className="mb-4 flex justify-center"><Logo compact /></div>
           <div className="min-h-0 flex-1 overflow-y-auto"><SideNav badges={badges} compact /></div>
           <AccountMenu compact />
         </aside>
-        <aside className="sticky top-0 hidden h-screen w-[220px] shrink-0 flex-col border-r border-border bg-surface pt-7 lg:flex">
+        <aside data-taki-chrome="sidebar" className="sticky top-0 hidden h-screen w-[220px] shrink-0 flex-col border-r border-border bg-surface pt-7 lg:flex">
           <div className="mb-7 px-6"><Logo /></div>
           <TenantCard compact={false} />
           <div className="min-h-0 flex-1 overflow-y-auto"><SideNav badges={badges} compact={false} /></div>
@@ -328,7 +331,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
           {chrome.mobileTopBar === false ? null : <MobileTopBar />}
           <TopBar badges={badges} />
           <ConnectionBanner />
-          <main id="main" className={cn("min-w-0 flex-1", chrome.fullBleed ? "" : "px-4 py-5 md:px-8 md:py-7", chrome.mobileBottomTabs === false ? "" : "pb-24 md:pb-7")}>
+          <main id="main" data-taki-main={chrome.fullBleed ? "bleed" : "pad"} className={cn("min-w-0 flex-1", chrome.fullBleed ? "" : "px-4 py-5 md:px-8 md:py-7", chrome.mobileBottomTabs === false ? "" : "pb-24 md:pb-7")}>
             {children}
           </main>
         </div>

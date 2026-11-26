@@ -42,7 +42,7 @@ function MobileInner() {
   if (!session) return <p className="p-6 text-center text-muted" role="status">Đang tải phiên làm việc...</p>;
   return (
     <div className="mx-auto flex min-h-screen max-w-md flex-col bg-bg">
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-surface px-4">
+      <header data-taki-chrome="topbar" className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-surface px-4">
         <Link href="/mobile/overview" className="flex items-center gap-2" aria-label="TAKI ADS AI OS">
           <span className="flex h-8 w-8 items-center justify-center rounded-md bg-primary font-black text-white">T</span>
           <span className="font-extrabold text-navy">TAKI ADS AI OS</span>
@@ -52,11 +52,11 @@ function MobileInner() {
           <button type="button" onClick={() => go("alerts")} className="flex h-11 w-11 items-center justify-center rounded-md hover:bg-subtle" aria-label="Cảnh báo"><Bell className="h-5 w-5 text-navy" /></button>
         </div>
       </header>
-      <main id="main" className="flex-1 px-4 pb-24 pt-4">
+      <main id="main" data-taki-mobile-main="" className="flex-1 px-4 pb-24 pt-4">
         <p className="text-xs text-muted">{session.current?.tenant.name} · {session.current?.role_labels.join(", ")} · Dữ liệu minh hoạ</p>
         {tab === "overview" ? <OverviewTab go={go} /> : tab === "alerts" ? <AlertsTab /> : tab === "approvals" ? <ApprovalsTab canApprove={can("recommendation.approve")} /> : <AiTab />}
       </main>
-      <nav aria-label="Điều hướng di động" className="fixed bottom-0 left-1/2 z-30 flex w-full max-w-md -translate-x-1/2 border-t border-border bg-surface">
+      <nav data-taki-chrome="bottombar" aria-label="Điều hướng di động" className="fixed bottom-0 left-1/2 z-30 flex w-full max-w-md -translate-x-1/2 border-t border-border bg-surface">
         {([
           ["overview", "Tổng quan", Home],
           ["alerts", "Cảnh báo", AlertTriangle],

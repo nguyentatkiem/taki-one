@@ -32,3 +32,8 @@ body {
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
+
+/* Chế độ nhúng TAKI ONE (docs/BRIDGE_CONTRACT.md mục 4): chỉ áp dụng khi nằm trong iframe, độc lập không đổi.
+   Ẩn khung của app (thanh trên, sidebar, drawer điện thoại, link bỏ qua) và bỏ lề/đệm do chúng tạo ra. */
+html[data-taki-embed="1"] [data-taki-chrome] { display: none !important; }
+html[data-taki-embed="1"] [data-taki-main] { padding-top: 0 !important; padding-left: 0 !important; padding-right: 0 !important; }

@@ -66,3 +66,7 @@ caption.sr-only { position: static; }
     min-height: 44px;
   }
 }
+
+/* Chế độ nhúng TAKI ONE (BRIDGE_CONTRACT mục 4): chỉ khi nằm trong iframe; mở độc lập giữ nguyên. */
+html[data-taki-embed="1"] [data-taki-chrome] { display: none !important; }
+html[data-taki-embed="1"] [data-taki-main] { padding: 1rem !important; }

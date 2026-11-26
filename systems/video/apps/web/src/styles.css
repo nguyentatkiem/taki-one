@@ -33,3 +33,6 @@ body {
 
 /* Phần tử con của lưới không giữ bề rộng nội dung tối thiểu: tránh tràn ngang trên điện thoại */
 .grid > * { min-width: 0; }
+
+/* Chế độ nhúng TAKI ONE: vỏ lo khung, app chỉ vẽ nội dung trang (BRIDGE_CONTRACT mục 4). */
+html[data-taki-embed="1"] [data-taki-chrome] { display: none !important; }

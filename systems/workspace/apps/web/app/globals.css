@@ -40,3 +40,26 @@ caption.sr-only { position: static; }
 @layer base {
   :where(.overflow-x-auto, .overflow-auto) { position: relative; }
 }
+
+/* Chế độ nhúng TAKI ONE (BRIDGE_CONTRACT mục 4): chỉ khi nằm trong iframe; mở độc lập giữ nguyên.
+   Cờ do script nội tuyến trong <head> (app/layout.tsx) đặt. Phần tử khung gắn data-taki-chrome ở components/shell.tsx. */
+html[data-taki-embed="1"] [data-taki-chrome] {
+  display: none !important;
+}
+html[data-taki-embed="1"] main[data-taki-main] {
+  padding-bottom: 1rem !important;
+}
+html[data-taki-embed="1"] main[data-taki-main][data-fullbleed] {
+  padding-bottom: 0 !important;
+}
+@media (min-width: 768px) {
+  html[data-taki-embed="1"] main[data-taki-main]:not([data-fullbleed]) {
+    padding-bottom: 1.5rem !important;
+  }
+}
+html[data-taki-embed="1"] .taki-fill {
+  height: 100dvh !important;
+}
+html[data-taki-embed="1"] .taki-sticky-top {
+  top: 0 !important;
+}

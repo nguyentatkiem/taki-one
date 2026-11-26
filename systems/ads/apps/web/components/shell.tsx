@@ -11,41 +11,19 @@ import {
   Bot, Settings, Search, ChevronDown, Menu, X, LogOut, Smartphone, Database, ShieldCheck, Activity, Rocket, Home
 } from "lucide-react";
 import { cn, ToastProvider } from "@taki/design-system";
-import type { Permission } from "@taki/contracts";
+import { NAV_GROUPS, type Permission } from "@taki/contracts";
 import { api } from "@/lib/api";
 import { SessionProvider, useSession } from "@/lib/session";
 
 interface NavItem { href: string; label: string; icon: React.ComponentType<{ className?: string }>; perm?: Permission; match?: string[] }
-const NAV: { group: string; items: NavItem[] }[] = [
-  { group: "Điều hành", items: [
-    { href: "/overview", label: "Tổng quan", icon: Home, perm: "overview.read" },
-    { href: "/organizations", label: "Doanh nghiệp", icon: Building2, perm: "overview.read" },
-    { href: "/knowledge", label: "Bộ não doanh nghiệp", icon: BrainCircuit, perm: "knowledge.read" },
-    { href: "/products", label: "Sản phẩm", icon: Boxes, perm: "product.read" }
-  ] },
-  { group: "Quảng cáo", items: [
-    { href: "/goals", label: "KPI & ngân sách", icon: ChartNoAxesColumn, perm: "goal.read" },
-    { href: "/ad-accounts", label: "Tài khoản quảng cáo", icon: Layers, perm: "account.read", match: ["/connections"] },
-    { href: "/campaigns", label: "Chiến dịch", icon: Megaphone, perm: "campaign.read" },
-    { href: "/revenue", label: "Phễu & doanh thu", icon: Filter, perm: "revenue.read" },
-    { href: "/alerts", label: "Cảnh báo", icon: TriangleAlert, perm: "alert.read" }
-  ] },
-  { group: "AI & nội dung", items: [
-    { href: "/recommendations", label: "Đề xuất & duyệt", icon: CircleCheckBig, perm: "recommendation.read" },
-    { href: "/automation", label: "Tự động hoá", icon: Zap, perm: "automation.read" },
-    { href: "/allocation", label: "Điều phối ngân sách", icon: Shuffle, perm: "allocation.read" },
-    { href: "/creatives", label: "Xưởng nội dung", icon: ImageIcon, perm: "creative.read" },
-    { href: "/campaign-builder", label: "Tạo chiến dịch", icon: Rocket, perm: "campaign_draft.manage" },
-    { href: "/experiments", label: "Thử nghiệm", icon: FlaskConical, perm: "experiment.read" },
-    { href: "/assistant", label: "Trợ lý AI", icon: Bot, perm: "assistant.use" }
-  ] },
-  { group: "Hệ thống", items: [
-    { href: "/data-sources", label: "Nguồn dữ liệu", icon: Database, perm: "data.read" },
-    { href: "/data-quality", label: "Chất lượng dữ liệu", icon: ShieldCheck, perm: "data.read" },
-    { href: "/operations", label: "Thực thi & dừng khẩn cấp", icon: Activity, perm: "operations.read" },
-    { href: "/settings", label: "Quản trị", icon: Settings, perm: "member.read", match: ["/onboarding"] }
-  ] }
-];
+// Cấu hình menu dùng chung với API (packages/contracts/src/nav.ts); ở đây chỉ gắn icon theo href
+const NAV_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
+  "/overview": Home, "/organizations": Building2, "/knowledge": BrainCircuit, "/products": Boxes,
+  "/goals": ChartNoAxesColumn, "/ad-accounts": Layers, "/campaigns": Megaphone, "/revenue": Filter, "/alerts": TriangleAlert,
+  "/recommendations": CircleCheckBig, "/automation": Zap, "/allocation": Shuffle, "/creatives": ImageIcon, "/campaign-builder": Rocket,
+  "/experiments": FlaskConical, "/assistant": Bot, "/data-sources": Database, "/data-quality": ShieldCheck, "/operations": Activity, "/settings": Settings
+};
+const NAV: { group: string; items: NavItem[] }[] = NAV_GROUPS.map((g) => ({ group: g.group, items: g.items.map((i) => ({ ...i, icon: NAV_ICONS[i.href] ?? Home })) }));
 
 function Logo({ compact }: { compact?: boolean }) {
   return (
@@ -210,8 +188,8 @@ function ShellInner({ children }: { children: React.ReactNode }) {
   React.useEffect(() => setDrawer(false), [path]);
   return (
     <div className="min-h-screen">
-      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[80] focus:rounded focus:bg-primary focus:px-3 focus:py-2 focus:text-white">Bỏ qua điều hướng</a>
-      <header className="sticky top-0 z-40 flex h-16 items-center gap-3 border-b border-border bg-surface px-4 md:px-6">
+      <a data-taki-chrome="skip" href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[80] focus:rounded focus:bg-primary focus:px-3 focus:py-2 focus:text-white">Bỏ qua điều hướng</a>
+      <header data-taki-chrome="topbar" className="sticky top-0 z-40 flex h-16 items-center gap-3 border-b border-border bg-surface px-4 md:px-6">
         <button type="button" className="rounded-md p-2 hover:bg-subtle md:hidden" onClick={() => setDrawer(true)} aria-label="Mở điều hướng">
           <Menu className="h-5 w-5" />
         </button>
@@ -227,7 +205,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
         </div>
       </header>
       <div className="flex">
-        <aside className="sticky top-16 hidden h-[calc(100vh-64px)] w-[72px] shrink-0 overflow-y-auto border-r border-border bg-surface md:block xl:w-[240px]">
+        <aside data-taki-chrome="sidebar" className="sticky top-16 hidden h-[calc(100vh-64px)] w-[72px] shrink-0 overflow-y-auto border-r border-border bg-surface md:block xl:w-[240px]">
           <div className="hidden xl:block"><Sidebar /></div>
           <div className="xl:hidden"><Sidebar collapsed /></div>
         </aside>
@@ -236,7 +214,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
         </main>
       </div>
       {drawer ? (
-        <div className="fixed inset-0 z-50 bg-navy/40 md:hidden" onClick={() => setDrawer(false)}>
+        <div data-taki-chrome="drawer" className="fixed inset-0 z-50 bg-navy/40 md:hidden" onClick={() => setDrawer(false)}>
           <div className="h-full w-[280px] overflow-y-auto bg-surface" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Điều hướng">
             <div className="flex h-16 items-center justify-between border-b border-border px-4">
               <Logo />

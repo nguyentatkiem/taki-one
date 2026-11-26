@@ -1,6 +1,8 @@
 /** Test cầu nối TAKI ONE: SSO, summary, trạng thái tắt khi không có TAKI_ONE_SECRET. */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createHmac, randomBytes } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { NAV_ENTRIES } from "@taki/contracts";
 import { createTestApp, type TestApp } from "./testkit";
 
 const SECRET = "ab".repeat(40);
@@ -118,5 +120,39 @@ describe("TAKI ONE summary", () => {
     const r = await t.app.inject({ method: "GET", url: "/api/taki/v1/summary", headers: { authorization: bearer(), "x-taki-one-email": "thanh@beta.demo" } });
     expect(r.statusCode).toBe(200);
     expect(r.json().tenantId).toBe("tn_beta");
+  });
+  it("nav: đúng cấu trúc, path bắt đầu bằng /, khớp nguồn menu dùng chung với web", async () => {
+    const r = await t.app.inject({ method: "GET", url: "/api/taki/v1/summary", headers: { authorization: bearer(), "x-taki-one-email": "trung@taki.demo" } });
+    const nav = r.json().nav;
+    expect(Array.isArray(nav)).toBe(true);
+    expect(nav.length).toBeGreaterThanOrEqual(1);
+    let total = 0;
+    for (const g of nav) {
+      expect(typeof g.group).toBe("string");
+      expect(g.items.length).toBeGreaterThan(0);
+      for (const it of g.items) {
+        total++;
+        expect(it.label.length).toBeGreaterThan(0);
+        expect(it.label.length).toBeLessThanOrEqual(60);
+        expect(it.path.startsWith("/")).toBe(true);
+      }
+    }
+    expect(total).toBeLessThanOrEqual(60);
+    // Giám đốc không thấy mọi mục (lọc theo quyền như menu web) nhưng mọi mục trả về đều thuộc menu chung
+    const hrefs = new Set(NAV_ENTRIES.map((e) => e.href));
+    for (const g of nav) for (const it of g.items) expect(hrefs.has(it.path)).toBe(true);
+    expect(nav[0].items.map((i: any) => i.label)).toContain("Tổng quan");
+  });
+  it("nav: lọc theo quyền; email lạ nhận đủ menu", async () => {
+    const labels = async (email: string) => (await t.app.inject({ method: "GET", url: "/api/taki/v1/summary", headers: { authorization: bearer(), "x-taki-one-email": email } })).json().nav.flatMap((g: any) => g.items.map((i: any) => i.label));
+    const tech = await labels("huy@taki.demo");
+    expect(tech).toContain("Quản trị");
+    expect(tech).not.toContain("Đơn hàng");
+    expect(await labels("khong.ton.tai@x.demo")).toHaveLength(NAV_ENTRIES.length);
+  });
+  it("nav: web dùng chung nguồn NAV_ENTRIES và có biểu tượng cho từng mục", () => {
+    const shell = readFileSync(new URL("../../web/components/shell.tsx", import.meta.url), "utf8");
+    expect(shell).toContain("NAV_ENTRIES.map");
+    for (const e of NAV_ENTRIES) expect(shell).toContain(`"${e.href}": {`);
   });
 });

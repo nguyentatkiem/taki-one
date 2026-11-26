@@ -43,7 +43,7 @@ export function G4RoomPage() {
     timer.current = setTimeout(() => state.reload(), 150);
   });
   return (
-    <div className="flex h-[100dvh] flex-col bg-bg md:h-[calc(100dvh-56px)]">
+    <div className="taki-fill flex h-[100dvh] flex-col bg-bg md:h-[calc(100dvh-56px)]">
       <ApiState state={state} skeletonRows={8}>
         {(r) => (r.me?.state === "in_room" ? <Room r={r} reload={state.reload} reactions={reactions} /> : <Gate r={r} />)}
       </ApiState>

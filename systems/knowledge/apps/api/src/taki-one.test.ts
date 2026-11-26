@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createHmac, randomBytes } from "node:crypto";
 import { createTestApp, type TestApp } from "./testkit";
 import { SESSION_COOKIE } from "./context";
+import { NAV_ENTRIES, NAV_GROUP_LABEL, buildTakiOneNav } from "@taki/contracts";
 
 const SECRET = "a".repeat(64);
 let t: TestApp;
@@ -93,6 +94,41 @@ describe("TAKI ONE summary", () => {
   it("email Beta chọn doanh nghiệp Beta", async () => {
     const r = await t.app.inject({ method: "GET", url: "/api/taki/v1/summary", headers: { authorization: bearer(), "x-taki-one-email": "thanh@beta.demo" } });
     expect(r.json().tenantId).toBe("tn_beta");
+  });
+});
+
+describe("TAKI ONE summary: trường nav (chế độ nhúng)", () => {
+  const get = (email: string) => t.app.inject({ method: "GET", url: "/api/taki/v1/summary", headers: { authorization: bearer(), "x-taki-one-email": email } });
+  it("có nav đúng cấu trúc, path bắt đầu bằng /, tối đa 60 mục, nhãn ≤ 60 ký tự", async () => {
+    const nav = (await get("lananh@taki.demo")).json().nav as { group: string; items: { label: string; path: string }[] }[];
+    expect(Array.isArray(nav)).toBe(true);
+    expect(nav.length).toBeGreaterThan(0);
+    let count = 0;
+    for (const g of nav) {
+      expect(typeof g.group).toBe("string");
+      expect(g.items.length).toBeGreaterThan(0);
+      for (const i of g.items) {
+        count++;
+        expect(i.path.startsWith("/")).toBe(true);
+        expect(i.label.length).toBeGreaterThan(0);
+        expect(i.label.length).toBeLessThanOrEqual(60);
+      }
+    }
+    expect(count).toBeLessThanOrEqual(60);
+  });
+  it("khớp nguồn menu dùng chung với web (cùng thứ tự, nhãn, đường dẫn); không email thì đầy đủ", async () => {
+    const full = buildTakiOneNav();
+    expect(full[0].group).toBe(NAV_GROUP_LABEL);
+    expect(full[0].items).toEqual(NAV_ENTRIES.map((e) => ({ label: e.label, path: e.href })));
+    const r = await t.app.inject({ method: "GET", url: "/api/taki/v1/summary", headers: { authorization: bearer() } });
+    expect(r.json().nav).toEqual(full);
+  });
+  it("lọc theo quyền: tài khoản có quyền thấy tập con của menu đầy đủ, theo đúng thứ tự", async () => {
+    const full = NAV_ENTRIES.map((e) => e.href);
+    const got = ((await get("lananh@taki.demo")).json().nav[0].items as { path: string }[]).map((i) => i.path);
+    expect(got.length).toBeGreaterThan(0);
+    expect(got.every((p) => full.includes(p))).toBe(true);
+    expect(got).toEqual(full.filter((p) => got.includes(p)));
   });
 });
 

@@ -7,6 +7,7 @@
  */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { NAV_ENTRIES, NAV_GROUP_LABEL, filterNavEntries, permissionsForRoles } from "@taki/contracts";
 import { loadBookTotals } from "../lib/ledger";
 import type { ServerDeps } from "../server";
 
@@ -29,6 +30,15 @@ const LINKS = [
   { label: "Đối soát", path: "/reconciliation" },
   { label: "Báo cáo", path: "/reports" }
 ];
+
+/**
+ * Menu trái cho vỏ TAKI ONE: lấy từ NAV_ENTRIES (@taki/contracts), cùng nguồn với menu web.
+ * Lọc theo quyền của email trong X-Taki-One-Email ở doanh nghiệp đang chọn; không xác định được thì trả đầy đủ.
+ */
+export function buildNav(roles: string[] | null) {
+  const entries = roles ? filterNavEntries((p) => permissionsForRoles(roles).has(p)) : NAV_ENTRIES;
+  return [{ group: NAV_GROUP_LABEL, items: entries.map((e) => ({ label: e.label, path: e.href })) }];
+}
 
 function secret(): string | null {
   const s = process.env.TAKI_ONE_SECRET;
@@ -110,14 +120,16 @@ export async function registerTakiOneRoutes(app: FastifyInstance, deps: ServerDe
     // Chọn doanh nghiệp: membership đang hoạt động đầu tiên (theo tenant id) của email; không có thì doanh nghiệp đầu tiên
     const email = String(req.headers["x-taki-one-email"] ?? "").trim();
     let tenantId: string | null = null;
+    let roles: string[] | null = null;
     if (email) {
       const u = (await db.system.query<{ id: string }>("SELECT id FROM users WHERE lower(email) = lower($1) AND status = 'active' AND is_service = false", [email])).rows[0];
       if (u) {
         // memberships có RLS theo user: đọc qua userTx
-        const ms = await db.userTx(u.id, (q) => q.query<{ tenant_id: string }>("SELECT tenant_id FROM memberships WHERE user_id = $1 AND status = 'active' AND kind = 'employee' ORDER BY tenant_id", [u.id]));
+        const ms = await db.userTx(u.id, (q) => q.query<{ tenant_id: string; roles: string[] }>("SELECT tenant_id, roles FROM memberships WHERE user_id = $1 AND status = 'active' AND kind = 'employee' ORDER BY tenant_id", [u.id]));
         for (const m of ms.rows) {
           if ((await db.system.query("SELECT 1 FROM tenants WHERE id = $1 AND status = 'active'", [m.tenant_id])).rows.length) {
             tenantId = m.tenant_id;
+            roles = m.roles;
             break;
           }
         }
@@ -153,6 +165,7 @@ export async function registerTakiOneRoutes(app: FastifyInstance, deps: ServerDe
         { key: "contracts_awaiting_signature", label: "Hợp đồng đang chờ duyệt hoặc chờ ký", value: num(out.pendingContracts), unit: "count" },
         { key: "approvals_pending", label: "Yêu cầu phê duyệt đang chờ", value: num(out.pendingApprovals), unit: "count" }
       ],
+      nav: buildNav(roles),
       links: LINKS
     };
   });
