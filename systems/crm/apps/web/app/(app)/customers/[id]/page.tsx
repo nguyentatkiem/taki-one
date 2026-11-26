@@ -7,19 +7,19 @@
 import * as React from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { ClipboardList, Mail, Pencil, Plus, Share2, Sparkles } from "lucide-react";
-import { Button, Card, KeyValue, Notice, StatusBadge, Tabs } from "@taki/design-system";
+import { ClipboardList, Mail } from "lucide-react";
+import { Button, Card, KeyValue, Notice } from "@taki/design-system";
 import { ApiState, MetaBar, PageHeader } from "@/components/page";
 import { Avatar, Money } from "@/components/common";
 import { useApi, useUrlState } from "@/lib/api";
 import { useRealtime, type RtEvent } from "@/lib/realtime";
 import { useSession } from "@/lib/session";
-import { dmy, timeOf } from "@/lib/format";
 import { LifecyclePill, type Customer360 } from "@/components/g2-common";
 import { CareTaskDialog, CreateOpportunityDialog, EditCustomerDialog, MergeDialog, QuickCall, ShareDialog } from "@/components/g2-dialogs";
-import { CareTab, ConsentTab, ContactsTab, DealsTab, DuplicatesPanel, FocusPanel, OwnerLine, PrimaryContactLine, SourceText, Timeline } from "@/components/g2-customer360";
+import { CareTab, ConsentTab, ContactsTab, DealsTab, DuplicatesPanel, Timeline } from "@/components/g2-customer360";
+import { C360Activity, C360Hero, C360Journey, C360Notices, C360Opportunities, C360Profile, C360Revenue, C360Tasks, type C360Tab } from "@/components/c360-layout";
 
-type TabKey = "overview" | "contacts" | "deals" | "care" | "consent";
+type TabKey = C360Tab;
 
 function longDate(iso: string | undefined): string {
   if (!iso) return "";
@@ -45,13 +45,6 @@ export default function CustomerDetailPage() {
         const primary = d.contacts.find((x) => x.is_primary) ?? d.contacts[0] ?? null;
         const allowedPhones = d.contacts.filter((x) => x.callable);
         const recentOpen = d.focus;
-        const tabs: { key: TabKey; label: string; badge?: React.ReactNode }[] = [
-          { key: "overview", label: "Tổng quan" },
-          { key: "contacts", label: "Người liên hệ", badge: <span className="rounded-full bg-subtle px-1.5 text-xs">{d.contacts.length}</span> },
-          { key: "deals", label: "Giao dịch", badge: <span className="rounded-full bg-subtle px-1.5 text-xs">{d.opportunities.length}</span> },
-          { key: "care", label: "Chăm sóc" },
-          { key: "consent", label: "Quyền liên hệ" }
-        ];
         const aiHref = `/assistant?context=customer:${c.id}`;
         return (
           <>
@@ -88,69 +81,38 @@ export default function CustomerDetailPage() {
               </div>
             </div>
 
-            {/* ---------------- M09 máy tính ---------------- */}
+            {/* ---------------- M09 máy tính: bố cục TAKI ONE C03 ---------------- */}
             <div className="hidden md:block">
-              <PageHeader code="M09" title="Hồ sơ khách hàng 360" subtitle="Cá nhân hoặc doanh nghiệp · Theo quyền và phạm vi được cấp"
-                badges={d.access === "read" ? <StatusBadge tone="neutral">Chỉ xem</StatusBadge> : undefined}
-                actions={<>
-                  <Link href={aiHref} aria-disabled={!d.can.ask_ai} className={`inline-flex h-10 items-center gap-2 rounded-md border border-border-strong bg-surface px-4 text-sm font-semibold text-ai hover:bg-ai-soft ${d.can.ask_ai ? "" : "pointer-events-none opacity-50"}`}><Sparkles className="h-4 w-4" aria-hidden />Hỏi AI về khách này</Link>
-                  <Button icon={<Share2 className="h-4 w-4" />} disabledReason={d.can.share ? null : "Cần quyền sửa hồ sơ để chia sẻ"} onClick={() => setDialog("share")}>Chia sẻ</Button>
-                  <Button icon={<Pencil className="h-4 w-4" />} disabledReason={d.can.edit ? null : "Bạn chỉ có quyền xem hồ sơ này"} onClick={() => setDialog("edit")}>Sửa</Button>
-                  <Button variant="primary" icon={<Plus className="h-4 w-4" />} disabledReason={d.can.create_opportunity ? null : "Cần quyền sửa hồ sơ và tạo cơ hội"} onClick={() => setDialog("opp")}>Tạo cơ hội</Button>
-                </>} />
-              <div className="mb-4"><MetaBar meta={state.meta} onRefresh={state.reload} /></div>
-              {c.is_test ? <div className="mb-4"><Notice tone="warning" title="Bản ghi kiểm thử: loại khỏi báo cáo" /></div> : null}
-              <div className="grid grid-cols-1 gap-5 xl:grid-cols-[320px_minmax(0,1fr)_340px]">
-                <Card title="Khách hàng">
-                  <div className="flex flex-col items-start gap-3">
-                    <Avatar member={{ display_name: c.display_name, full_name: c.display_name, avatar_color: "#1260E8" }} size={72} />
-                    <div>
-                      <h2 className="text-[22px] font-bold text-navy">{c.display_name}</h2>
-                      <p className="text-sm text-muted">{c.code} · {c.kind_label}{c.region ? ` · ${c.region}` : ""}</p>
-                    </div>
-                    <LifecyclePill value={c.lifecycle} labelText={c.lifecycle_label} />
+              <C360Hero d={d} tab={tab} onTab={(v) => setUrl({ tab: v === "overview" ? null : v })} onTask={() => setDialog("task")} onOpp={() => setDialog("opp")} onShare={() => setDialog("share")} onEdit={() => setDialog("edit")} aiHref={aiHref} />
+              <C360Notices d={d} />
+              {tab === "overview" ? (
+                <div className="grid grid-cols-1 gap-5 lg:grid-cols-[310px_minmax(0,1fr)_320px] 2xl:grid-cols-[330px_minmax(0,1fr)_360px]">
+                  <C360Profile d={d} onFull={() => setUrl({ tab: "contacts" })} actions={<>{d.can.open_inbox ? <Link href={`/inbox?customer=${c.id}`} className="inline-flex h-10 items-center justify-center gap-2 rounded-md border border-border-strong px-3 text-sm font-semibold text-navy hover:bg-subtle"><Mail className="h-4 w-4" aria-hidden />Mở hộp thư</Link> : <Button disabledReason="Bạn không có quyền đọc hộp thư">Mở hộp thư</Button>}<QuickCall contact={allowedPhones[0] ?? primary} size="md" /></>} />
+                  <div className="min-w-0 space-y-5">
+                    <C360Journey d={d} />
+                    <C360Activity d={d} onAll={() => setUrl({ tab: "activity" })} />
+                    <C360Opportunities d={d} onNew={() => setDialog("opp")} />
                   </div>
-                  <KeyValue className="mt-4" items={[
-                    { label: "Phụ trách", value: <OwnerLine data={d} /> },
-                    { label: "Điện thoại", value: <PrimaryContactLine data={d} /> },
-                    { label: "Nguồn", value: <SourceText data={d} /> },
-                    { label: "Liên hệ", value: primary?.verified_at ? "Đã xác nhận" : "Chưa xác minh" },
-                    ...(c.tags.length ? [{ label: "Thẻ", value: c.tags.join(", ") }] : []),
-                    ...(d.accounts.length ? [{ label: "Doanh nghiệp", value: <span className="flex flex-col items-end gap-0.5">{d.accounts.map((a) => <Link key={a.id} href={a.link} className="text-primary hover:underline">{a.short_name ?? a.legal_name}</Link>)}</span> }] : [])
-                  ]} />
-                  <div className="mt-5 flex flex-wrap gap-2">
-                    {d.can.open_inbox ? <Link href={`/inbox?customer=${c.id}`} className="inline-flex h-10 items-center gap-2 rounded-md border border-border-strong px-4 text-sm font-semibold text-navy hover:bg-subtle"><Mail className="h-4 w-4" aria-hidden />Mở hộp thư</Link> : <Button disabledReason="Bạn không có quyền đọc hộp thư">Mở hộp thư</Button>}
-                    <QuickCall contact={allowedPhones[0] ?? primary} size="md" />
-                    <Button icon={<ClipboardList className="h-4 w-4" />} disabledReason={d.can.create_task ? null : "Bạn không có quyền tạo việc"} onClick={() => setDialog("task")}>Tạo việc chăm sóc</Button>
+                  <div className="space-y-5">
+                    <C360Revenue d={d} />
+                    <C360Tasks d={d} nowIso={nowIso} onCreate={() => setDialog("task")} />
+                    <DuplicatesPanel data={d} onMerge={(other, candidate) => setMerge({ other, candidate })} />
                   </div>
-                </Card>
-
-                <Card title="Nhu cầu và hành trình khách hàng" bodyClassName="p-0">
-                  <Tabs className="px-5 pt-2" tabs={tabs} value={tab} onChange={(v) => setUrl({ tab: v === "overview" ? null : v })} />
-                  <div className="p-5">
-                    {tab === "overview" ? (
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 gap-5 lg:grid-cols-[310px_minmax(0,1fr)] 2xl:grid-cols-[330px_minmax(0,1fr)]">
+                  <C360Profile d={d} onFull={() => setUrl({ tab: "contacts" })} actions={<>{d.can.open_inbox ? <Link href={`/inbox?customer=${c.id}`} className="inline-flex h-10 items-center justify-center gap-2 rounded-md border border-border-strong px-3 text-sm font-semibold text-navy hover:bg-subtle"><Mail className="h-4 w-4" aria-hidden />Mở hộp thư</Link> : <Button disabledReason="Bạn không có quyền đọc hộp thư">Mở hộp thư</Button>}<QuickCall contact={allowedPhones[0] ?? primary} size="md" /></>} />
+                  <Card bodyClassName="p-5">
+                    {tab === "activity" ? (
                       <div className="space-y-4">
                         <Notice tone="info">Mỗi dữ liệu có nguồn và được hiển thị theo quyền truy cập. Ghi chú riêng của người khác không xuất hiện.</Notice>
                         <Timeline customerId={c.id} />
                       </div>
                     ) : tab === "contacts" ? <ContactsTab data={d} /> : tab === "deals" ? <DealsTab data={d} /> : tab === "care" ? <CareTab data={d} /> : <ConsentTab data={d} onChanged={state.reload} />}
-                  </div>
-                </Card>
-
-                <div className="space-y-5">
-                  <Card title="Ưu tiên và bước tiếp"><FocusPanel data={d} /></Card>
-                  <DuplicatesPanel data={d} onMerge={(other, candidate) => setMerge({ other, candidate })} />
-                  <Card title="Tổng giao dịch" subtitle="Chỉ gồm cơ hội bạn được xem">
-                    <KeyValue items={[
-                      { label: "Cơ hội đang mở", value: `${d.totals.open_count}` },
-                      ...d.totals.open_amounts.map((a) => ({ label: `Giá trị mở (${a.currency})`, value: <Money value={a.amount} currency={a.currency} /> })),
-                      { label: "Cơ hội thắng", value: `${d.totals.won_count}` },
-                      ...d.totals.won_amounts.map((a) => ({ label: `Doanh số chốt (${a.currency})`, value: <Money value={a.amount} currency={a.currency} /> }))
-                    ]} />
-                    <p className="mt-2 text-xs text-muted">Cập nhật {dmy(c.updated_at)} {timeOf(c.updated_at)} · phiên bản {c.version}</p>
                   </Card>
                 </div>
-              </div>
+              )}
+              <div className="mt-4"><MetaBar meta={state.meta} onRefresh={state.reload} /></div>
             </div>
 
             {dialog === "opp" ? <CreateOpportunityDialog data={d} open onClose={() => setDialog(null)} nowIso={nowIso} /> : null}
