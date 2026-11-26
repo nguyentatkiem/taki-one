@@ -6,7 +6,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import { localDate } from "@taki/domain";
-import { navForShell, permissionsForRoles } from "@taki/contracts";
+import { ACTION_KIND_LABEL, navForShell, permissionsForRoles, type Permission } from "@taki/contracts";
 import { errorBody, minor } from "../http";
 import { issueSession, workspacesOfUser } from "./auth";
 import type { ServerDeps } from "../server";
@@ -165,5 +165,89 @@ export async function register(app: FastifyInstance, deps: ServerDeps) {
         { label: "Doanh thu", path: "/revenue" }
       ]
     };
+  });
+
+  // ---- Yêu cầu chờ duyệt (BRIDGE_CONTRACT mục 5): chỉ đọc, lọc theo quyền duyệt của email trong app ----
+  app.get("/api/taki/v1/approvals", async (req, reply) => {
+    const key = secret();
+    if (!key) return notFound(req, reply);
+    const auth = req.headers.authorization ?? "";
+    const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
+    const want = createHmac("sha256", key).update(`approvals:${MODULE_ID}`).digest("hex");
+    if (!token || !eq(token, want)) return reply.status(401).send({ error: "UNAUTHORIZED" });
+
+    const emailHdr = req.headers["x-taki-one-email"];
+    const email = typeof emailHdr === "string" ? emailHdr.trim() : "";
+    let tenantId: string | undefined;
+    let userId: string | undefined;
+    if (email) {
+      const u = (await db.system.query<{ id: string }>("SELECT id FROM users WHERE lower(email) = lower($1)", [email])).rows[0];
+      userId = u?.id;
+      if (u) tenantId = (await workspacesOfUser(db, u.id)).map((w) => w!.tenant_id).sort()[0];
+    }
+    if (!tenantId) tenantId = (await db.system.query<{ id: string }>("SELECT id FROM tenants WHERE status = 'active' ORDER BY id LIMIT 1")).rows[0]?.id;
+    if (!tenantId) return reply.status(404).send({ error: "NO_TENANT" });
+    const tid = tenantId;
+    const tq = <T extends Record<string, unknown>>(sql: string, params: unknown[] = []) => db.tq<T>(tid, sql, params);
+
+    // Quyền và phạm vi: không email = hàng chờ cả doanh nghiệp; có email = chỉ mục người đó có quyền duyệt trong phạm vi của họ
+    let can = (_p: Permission) => true;
+    let brands: string[] | null = null;
+    let accounts: string[] | null = null;
+    let unscoped = true;
+    if (email) {
+      const mem = userId
+        ? (await db.tenantTx(tid, (q) => q.query<{ roles: string[]; status: string; scope_json: { brand_ids: string[] | null; account_ids: string[] | null } | null }>("SELECT roles, status, scope_json FROM memberships WHERE user_id = $1", [userId]), { userId })).rows[0]
+        : undefined;
+      const perms = mem && mem.status === "active" ? permissionsForRoles(mem.roles) : new Set<Permission>();
+      can = (p) => perms.has(p);
+      const sc = mem?.scope_json ?? { brand_ids: null, account_ids: null };
+      if (sc.brand_ids || sc.account_ids) {
+        unscoped = false;
+        if (sc.brand_ids) brands = (await tq<{ id: string }>("WITH RECURSIVE t AS (SELECT id FROM brands WHERE id = ANY($1) UNION SELECT b.id FROM brands b JOIN t ON b.parent_brand_id = t.id) SELECT id FROM t", [sc.brand_ids])).map((r) => r.id);
+        accounts = (await tq<{ id: string }>("SELECT id FROM ad_accounts WHERE ($1::text[] IS NULL OR brand_id = ANY($1)) AND ($2::text[] IS NULL OR id = ANY($2))", [brands, sc.account_ids])).map((r) => r.id);
+      }
+    }
+
+    const nowMs = clock.now().getTime();
+    type Item = { id: string; title: string; kind: string; amountVnd: number | null; status: "pending" | "overdue"; priority: "high" | "medium" | "low" | null; requester: string | null; createdAt: string; dueAt: string | null; path: string };
+    const items: Item[] = [];
+    let total = 0;
+    const iso = (v: unknown) => (v ? new Date(v as string).toISOString() : null);
+    const mk = (id: string, title: string, kind: string, amount: unknown, priority: Item["priority"], requester: string | null, created: unknown, due: unknown, path: string): Item => {
+      const dueAt = iso(due);
+      const n = amount === null || amount === undefined ? null : Number(minor(amount));
+      return { id, title: title.slice(0, 200), kind: kind.slice(0, 40), amountVnd: n !== null && Number.isFinite(n) ? n : null, status: dueAt && Date.parse(dueAt) < nowMs ? "overdue" : "pending", priority, requester, createdAt: iso(created)!, dueAt, path };
+    };
+    const count = async (sql: string, params: unknown[]) => Number((await tq<{ n: string }>(sql, params))[0]!.n);
+
+    if (can("recommendation.approve")) {
+      const w = "state = 'awaiting_approval' AND ($1::text[] IS NULL OR account_id = ANY($1))";
+      total += await count(`SELECT count(*)::text AS n FROM recommendations WHERE ${w}`, [accounts]);
+      const rows = await tq<any>(`SELECT r.id, r.kind, r.title, r.priority, r.estimated_budget_delta_minor, r.created_by, r.created_at, r.expires_at, u.name AS creator FROM recommendations r LEFT JOIN users u ON u.id = r.created_by WHERE ${w.replace(/\b(state|account_id)\b/g, "r.$1")} ORDER BY r.created_at DESC, r.id LIMIT 50`, [accounts]);
+      for (const r of rows) items.push(mk(r.id, r.title, ACTION_KIND_LABEL[r.kind as keyof typeof ACTION_KIND_LABEL] ?? r.kind, r.estimated_budget_delta_minor, r.priority, String(r.created_by).startsWith("agent:") ? null : (r.creator ?? null), r.created_at, r.expires_at, `/recommendations/${r.id}`));
+    }
+    if (can("creative.approve")) {
+      const w = "status = 'in_review' AND ($1::text[] IS NULL OR brand_id = ANY($1))";
+      total += await count(`SELECT count(*)::text AS n FROM creatives WHERE ${w}`, [brands]);
+      const rows = await tq<any>(`SELECT c.id, c.name, c.created_at, c.updated_at, u.name AS creator FROM creatives c LEFT JOIN users u ON u.id = c.created_by WHERE ${w.replace(/\b(status|brand_id)\b/g, "c.$1")} ORDER BY c.updated_at DESC, c.id LIMIT 50`, [brands]);
+      for (const r of rows) items.push(mk(r.id, `Kiểm duyệt mẫu quảng cáo: ${r.name}`, "Mẫu quảng cáo", null, null, r.creator ?? null, r.updated_at ?? r.created_at, null, `/creatives/${r.id}`));
+    }
+    if (unscoped && can("allocation.manage") && (can("recommendation.approve") || can("goal.approve"))) {
+      total += await count("SELECT count(*)::text AS n FROM allocation_scenarios WHERE state = 'awaiting_approval'", []);
+      const rows = await tq<any>("SELECT s.id, s.name, s.vector, s.updated_at, u.name AS creator FROM allocation_scenarios s LEFT JOIN users u ON u.id = s.created_by WHERE s.state = 'awaiting_approval' ORDER BY s.updated_at DESC, s.id LIMIT 50");
+      for (const r of rows) {
+        const sum = Object.values((r.vector ?? {}) as Record<string, unknown>).reduce<number>((a, v) => a + Number(minor(v)), 0);
+        items.push(mk(r.id, `Duyệt phân bổ ngân sách: ${r.name}`, "Phân bổ ngân sách", Number.isFinite(sum) && sum > 0 ? sum : null, null, r.creator ?? null, r.updated_at, null, `/allocation/scenarios/${r.id}`));
+      }
+    }
+    if (can("goal.approve")) {
+      const w = "state = 'validated' AND ($1::text[] IS NULL OR scope_brand_id = ANY($1))";
+      total += await count(`SELECT count(*)::text AS n FROM goal_plans WHERE ${w}`, [brands]);
+      const rows = await tq<any>(`SELECT g.id, g.name, g.assumptions, g.updated_at, u.name AS creator FROM goal_plans g LEFT JOIN users u ON u.id = g.owner_id WHERE ${w.replace(/\b(state|scope_brand_id)\b/g, "g.$1")} ORDER BY g.updated_at DESC, g.id LIMIT 50`, [brands]);
+      for (const r of rows) items.push(mk(r.id, `Duyệt KPI và ngân sách: ${r.name}`, "Mục tiêu và ngân sách", r.assumptions?.budget_ceiling_minor ?? null, null, r.creator ?? null, r.updated_at, null, "/goals"));
+    }
+    items.sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : a.id.localeCompare(b.id)));
+    return { schemaVersion: "1.0", moduleId: MODULE_ID, tenantId: tid, total, items: items.slice(0, 50) };
   });
 }

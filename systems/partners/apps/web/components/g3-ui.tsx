@@ -126,7 +126,7 @@ export interface LeadCaseData {
 /** Thẻ trắng có tiêu đề như ảnh mẫu (M14-M17). */
 export function G3Card({ title, actions, children, className, id }: { title?: React.ReactNode; actions?: React.ReactNode; children: React.ReactNode; className?: string; id?: string }) {
   return (
-    <section id={id} className={cn("min-w-0 rounded-xl border border-border bg-surface p-5 shadow-card md:p-6", className)}>
+    <section id={id} data-taki-card className={cn("min-w-0 rounded-xl border border-border bg-surface p-5 shadow-card md:p-6", className)}>
       {title || actions ? (
         <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
           {title ? <h2 className="text-lg font-bold text-navy md:text-xl">{title}</h2> : <span />}

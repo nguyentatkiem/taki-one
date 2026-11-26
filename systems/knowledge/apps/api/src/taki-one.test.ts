@@ -132,6 +132,72 @@ describe("TAKI ONE summary: trường nav (chế độ nhúng)", () => {
   });
 });
 
+describe("TAKI ONE approvals (v1.2)", () => {
+  const abearer = (key = SECRET) => `Bearer ${createHmac("sha256", key).update("approvals:knowledge").digest("hex")}`;
+  const get = (email?: string, auth: string | null = abearer()) => t.app.inject({ method: "GET", url: "/api/taki/v1/approvals", headers: { ...(auth ? { authorization: auth } : {}), ...(email ? { "x-taki-one-email": email } : {}) } });
+  const check = (b: any, tenant?: string) => {
+    expect(b.schemaVersion).toBe("1.0");
+    expect(b.moduleId).toBe("knowledge");
+    if (tenant) expect(b.tenantId).toBe(tenant);
+    expect(b.total).toBeGreaterThanOrEqual(b.items.length);
+    expect(b.items.length).toBeLessThanOrEqual(50);
+    for (const i of b.items) {
+      expect(typeof i.id).toBe("string");
+      expect(i.title.length).toBeGreaterThan(0);
+      expect(i.kind.length).toBeLessThanOrEqual(40);
+      expect(i.amountVnd === null || Number.isInteger(i.amountVnd)).toBe(true);
+      expect(["pending", "overdue"]).toContain(i.status);
+      expect(["high", "medium", "low", null]).toContain(i.priority);
+      expect(i.requester === null || typeof i.requester === "string").toBe(true);
+      expect(Number.isNaN(Date.parse(i.createdAt))).toBe(false);
+      expect(i.dueAt === null || !Number.isNaN(Date.parse(i.dueAt))).toBe(true);
+      expect(i.path.startsWith("/")).toBe(true);
+    }
+    const times = b.items.map((i: any) => Date.parse(i.createdAt));
+    expect(times).toEqual([...times].sort((x: number, y: number) => y - x));
+  };
+  it("sai token 401, không token 401", async () => {
+    expect((await get(undefined, abearer("c".repeat(64)))).statusCode).toBe(401);
+    expect((await get(undefined, null)).statusCode).toBe(401);
+    expect((await t.app.inject({ method: "GET", url: "/api/taki/v1/approvals", headers: { authorization: `Bearer ${createHmac("sha256", SECRET).update("summary:knowledge").digest("hex")}` } })).statusCode).toBe(401);
+  });
+  const countOf = async (tenant: string) => {
+    const a = (await t.db.tq<{ n: number }>(tenant, "SELECT count(*)::int AS n FROM approvals a WHERE state = 'pending' AND NOT (version_id IS NOT NULL AND EXISTS (SELECT 1 FROM document_versions v WHERE v.id = a.version_id AND v.content_hash <> a.content_hash))"))[0].n;
+    const d = (await t.db.tq<{ n: number }>(tenant, "SELECT count(*)::int AS n FROM dna_statements WHERE status = 'pending_verification'"))[0].n;
+    return a + d;
+  };
+  it("không email: hàng chờ cả tenant (doanh nghiệp hoạt động đầu tiên), đúng schema, total khớp đếm DB", async () => {
+    const r = await get();
+    expect(r.statusCode).toBe(200);
+    const b = r.json();
+    check(b);
+    expect(b.total).toBe(await countOf(b.tenantId));
+  });
+  it("có email: lọc theo quyền, tập con của hàng chờ tenant, path trỏ trang thật", async () => {
+    const tenantTotal = await countOf("tn_taki");
+    expect(tenantTotal).toBeGreaterThan(0);
+    const ids = new Set((await t.db.tq<{ id: string }>("tn_taki", "SELECT id FROM approvals WHERE state = 'pending' UNION SELECT id FROM dna_statements WHERE status = 'pending_verification'")).map((r) => r.id));
+    for (const email of ["lananh@taki.demo", "trung@taki.demo", "hung@taki.demo", "thao@taki.demo"]) {
+      const r = await get(email);
+      expect(r.statusCode).toBe(200);
+      const b = r.json();
+      check(b, "tn_taki");
+      for (const i of b.items) { expect(ids.has(i.id)).toBe(true); expect(i.path === `/approvals?open=${i.id}` || i.path === `/dna/statements/${i.id}`).toBe(true); }
+      expect(b.total).toBeLessThanOrEqual(tenantTotal);
+    }
+  });
+  it("email Beta chọn doanh nghiệp Beta; không có secret → 404", async () => {
+    expect((await get("thanh@beta.demo")).json().tenantId).toBe("tn_beta");
+    const saved = process.env.TAKI_ONE_SECRET;
+    try {
+      delete process.env.TAKI_ONE_SECRET;
+      expect((await get()).statusCode).toBe(404);
+    } finally {
+      process.env.TAKI_ONE_SECRET = saved;
+    }
+  });
+});
+
 describe("TAKI ONE tắt khi không có khoá", () => {
   it("không có TAKI_ONE_SECRET (hoặc ngắn) → 404", async () => {
     const saved = process.env.TAKI_ONE_SECRET;

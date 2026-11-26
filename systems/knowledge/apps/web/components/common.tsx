@@ -9,7 +9,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { AlertTriangle, Ban, Check, Hash, PlugZap, Search, ShieldCheck, X } from "lucide-react";
-import { Button, Field, Input, Modal, StatusBadge, Textarea, cn } from "@taki/design-system";
+import { Button, Field, Input, KpiIcon, Modal, StatusBadge, Textarea, cn } from "@taki/design-system";
 import { AI_READINESS, CLASSIFICATION, CONTENT_STATE, INDEX_STATE, PROCESSING_STATE, REVIEW_STATE, type Tone } from "@taki/contracts";
 import { initials } from "@taki/domain";
 import { api } from "@/lib/api";
@@ -163,7 +163,7 @@ export function CitationChip({ code, version, section, anchorId, onOpen, blocked
 export function SimpleTable({ head, rows, caption }: { head: string[]; rows: React.ReactNode[][]; caption?: string }) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[480px] text-left text-sm">
+      <table data-taki-table className="w-full min-w-[480px] text-left text-sm">
         {caption ? <caption className="sr-only">{caption}</caption> : null}
         <thead>
           <tr className="bg-table-head text-muted">
@@ -397,10 +397,13 @@ export function SearchBox({ value, onChange, placeholder, label, className }: { 
 /** Ô chỉ số lớn như M01 ("Nghĩa vụ hiện tại · 254 triệu · 4 đơn · DEMO-A"). Có liên kết drill-down. */
 export function StatTile({ label, value, hint, href, tone = "neutral" }: { label: string; value: React.ReactNode; hint?: React.ReactNode; href?: string; tone?: "neutral" | "warn" | "bad" | "good" }) {
   const body = (
-    <div className={cn("h-full rounded-xl border border-border bg-surface p-5 shadow-card", href && "transition-colors hover:border-primary")}>
-      <p className="text-[15px] text-muted">{label}</p>
-      <p className={cn("mt-3 text-[30px] font-extrabold leading-none tabular-nums md:text-[34px]", tone === "bad" ? "text-danger" : tone === "warn" ? "text-warning" : tone === "good" ? "text-success" : "text-navy")}>{value}</p>
-      {hint ? <p className="mt-3 text-sm text-muted">{hint}</p> : null}
+    <div data-taki-kpi className={cn("h-full rounded-xl border border-border bg-surface p-5 shadow-card", href && "transition-colors hover:border-primary")}>
+      <KpiIcon label={label} />
+      <div data-taki-kpi-body>
+        <p data-taki-kpi-label className="text-[15px] text-muted">{label}</p>
+        <p data-taki-kpi-value className={cn("mt-3 text-[30px] font-extrabold leading-none tabular-nums md:text-[34px]", tone === "bad" ? "text-danger" : tone === "warn" ? "text-warning" : tone === "good" ? "text-success" : "text-navy")}>{value}</p>
+        {hint ? <p data-taki-kpi-hint className="mt-3 text-sm text-muted">{hint}</p> : null}
+      </div>
     </div>
   );
   return href ? <Link href={href} className="block h-full focus-visible:outline-none">{body}</Link> : body;

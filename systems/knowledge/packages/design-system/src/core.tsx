@@ -4,7 +4,7 @@
  * Nhãn trạng thái luôn có chữ + icon, không chỉ màu. Nút disabled luôn có lý do.
  */
 import * as React from "react";
-import { AlertTriangle, CheckCircle2, CircleDashed, Clock3, Info, Loader2, Lock, MinusCircle, ShieldAlert, XCircle } from "lucide-react";
+import { AlertTriangle, BarChart3, BookOpen, CheckCircle2, CircleDashed, ClipboardCheck, Clock3, FileText, Info, Loader2, Lock, MinusCircle, ShieldAlert, ShieldCheck, Sparkles, Users, XCircle } from "lucide-react";
 
 export function cn(...c: (string | false | null | undefined)[]): string {
   return c.filter(Boolean).join(" ");
@@ -45,6 +45,8 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function 
       <button
         ref={ref}
         type={rest.type ?? "button"}
+        data-taki-btn={variant}
+        data-taki-size={size}
         disabled={isDisabled}
         aria-disabled={isDisabled}
         aria-describedby={disabledReason ? `${id}-why` : undefined}
@@ -92,7 +94,7 @@ const TONE_ICON: Record<Tone, React.ComponentType<{ className?: string }>> = {
 export function StatusBadge({ tone = "neutral", children, icon, className, title }: { tone?: Tone; children: React.ReactNode; icon?: React.ReactNode | false; className?: string; title?: string }) {
   const Ico = TONE_ICON[tone];
   return (
-    <span title={title} className={cn("inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-semibold", TONE_CLASS[tone], className)}>
+    <span title={title} data-taki-badge={tone} className={cn("inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-semibold", TONE_CLASS[tone], className)}>
       {icon === false ? null : icon ?? <Ico className="h-3.5 w-3.5" aria-hidden />}
       {children}
     </span>
@@ -101,7 +103,7 @@ export function StatusBadge({ tone = "neutral", children, icon, className, title
 
 export function DemoBadge() {
   return (
-    <span className="inline-flex items-center rounded-full border border-primary/30 bg-primary-soft px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-primary" title="Số liệu là dữ liệu minh hoạ, không phải tài khoản thật">
+    <span data-taki-demo-badge className="inline-flex items-center rounded-full border border-primary/30 bg-primary-soft px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-primary" title="Số liệu là dữ liệu minh hoạ, không phải tài khoản thật">
       Dữ liệu minh hoạ
     </span>
   );
@@ -109,13 +111,13 @@ export function DemoBadge() {
 
 export function Card({ title, subtitle, actions, children, className, bodyClassName, icon, id }: { title?: React.ReactNode; subtitle?: React.ReactNode; actions?: React.ReactNode; children?: React.ReactNode; className?: string; bodyClassName?: string; icon?: React.ReactNode; id?: string }) {
   return (
-    <section id={id} className={cn("min-w-0 rounded-lg border border-border bg-surface shadow-card", className)}>
+    <section id={id} data-taki-card className={cn("min-w-0 rounded-lg border border-border bg-surface shadow-card", className)}>
       {title || actions ? (
-        <header className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-5 py-4">
+        <header data-taki-card-head className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-5 py-4">
           <div className="flex min-w-0 items-start gap-2.5">
             {icon ? <span className="mt-0.5 text-primary">{icon}</span> : null}
             <div className="min-w-0">
-              {title ? <h2 className="text-base font-bold text-navy">{title}</h2> : null}
+              {title ? <h2 data-taki-card-title className="text-base font-bold text-navy">{title}</h2> : null}
               {subtitle ? <p className="mt-0.5 text-[13px] text-muted">{subtitle}</p> : null}
             </div>
           </div>
@@ -203,7 +205,7 @@ export function Notice({ tone = "info", title, children, className }: { tone?: T
 export function Tabs<T extends string>({ tabs, value, onChange, className }: { tabs: { key: T; label: React.ReactNode; badge?: React.ReactNode }[]; value: T; onChange: (v: T) => void; className?: string }) {
   const refs = React.useRef<(HTMLButtonElement | null)[]>([]);
   return (
-    <div role="tablist" className={cn("flex max-w-full min-w-0 gap-1 overflow-x-auto border-b border-border", className)}>
+    <div role="tablist" data-taki-tabs className={cn("flex max-w-full min-w-0 gap-1 overflow-x-auto border-b border-border", className)}>
       {tabs.map((t, i) => (
         <button
           key={t.key}
@@ -257,5 +259,19 @@ export function ProgressBar({ value, max = 1, tone = "info", label }: { value: n
         <div className={cn("h-full rounded-full", color)} style={{ width: `${pct * 100}%` }} />
       </div>
     </div>
+  );
+}
+
+/**
+ * Ô icon của thẻ chỉ số. Chỉ hiện khi nhúng TAKI ONE (CSS `[data-taki-kpi-icon]` mặc định ẩn); chọn icon theo nghĩa của nhãn.
+ * Màu gradient xoay vòng theo thứ tự thẻ do CSS đảm nhiệm.
+ */
+export function KpiIcon({ label }: { label: React.ReactNode }) {
+  const t = typeof label === "string" ? label.toLowerCase() : "";
+  const Ico = /duyệt|chờ/.test(t) ? ClipboardCheck : /hạn|trễ|quá|rà soát/.test(t) ? Clock3 : /ai|kiểm thử|agent/.test(t) ? Sparkles : /người|đọc|xác nhận|giao/.test(t) ? Users : /mâu thuẫn|cảnh báo|rủi ro|khoảng trống/.test(t) ? AlertTriangle : /dna|sức khoẻ|an toàn|tuyên bố/.test(t) ? ShieldCheck : /sop|quy trình/.test(t) ? BookOpen : /tài liệu|hiện hành|phiên bản/.test(t) ? FileText : BarChart3;
+  return (
+    <span data-taki-kpi-icon aria-hidden className="shrink-0">
+      <Ico className="h-6 w-6" />
+    </span>
   );
 }

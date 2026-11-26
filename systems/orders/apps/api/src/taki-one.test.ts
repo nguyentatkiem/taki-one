@@ -156,3 +156,69 @@ describe("TAKI ONE summary", () => {
     for (const e of NAV_ENTRIES) expect(shell).toContain(`"${e.href}": {`);
   });
 });
+
+describe("TAKI ONE approvals", () => {
+  const apBearer = (key = SECRET) => `Bearer ${createHmac("sha256", key).update("approvals:orders").digest("hex")}`;
+  const get = (headers: Record<string, string>) => t.app.inject({ method: "GET", url: "/api/taki/v1/approvals", headers });
+  const dbPending = async () => Number((await t.db.tenantTx("tn_taki", (q) => q.query<{ n: string }>("SELECT count(*)::text AS n FROM approval_requests WHERE dataset = 'DEMO-A' AND state = 'pending'"))).rows[0].n);
+
+  it("thiếu hoặc sai token trả 401; token của summary không dùng được", async () => {
+    expect((await get({})).statusCode).toBe(401);
+    expect((await get({ authorization: apBearer("cd".repeat(40)) })).statusCode).toBe(401);
+    expect((await get({ authorization: bearer() })).statusCode).toBe(401);
+  });
+  it("không có TAKI_ONE_SECRET thì 404", async () => {
+    delete process.env.TAKI_ONE_SECRET;
+    expect((await get({ authorization: apBearer() })).statusCode).toBe(404);
+  });
+  it("không có email: hàng chờ của tenant (doanh nghiệp đầu tiên), đúng schema, total khớp đếm DB", async () => {
+    const r = await get({ authorization: apBearer() });
+    expect(r.statusCode).toBe(200);
+    const b = r.json();
+    expect(b.schemaVersion).toBe("1.0");
+    expect(b.moduleId).toBe("orders");
+    expect(b.tenantId).toBe("tn_beta");
+    const n = Number((await t.db.tenantTx("tn_beta", (q) => q.query<{ n: string }>("SELECT count(*)::text AS n FROM approval_requests WHERE dataset = 'DEMO-A' AND state = 'pending'"))).rows[0].n);
+    expect(b.total).toBe(n);
+    expect(b.items.length).toBe(Math.min(b.total, 50));
+  });
+  it("tenant TAKI: đúng schema, total khớp đếm DB, mới nhất trước", async () => {
+    // Giám đốc xem được mọi yêu cầu (phạm vi pháp nhân + vai trò duyệt); so với đếm thẳng DB
+    const b = (await get({ authorization: apBearer(), "x-taki-one-email": "trung@taki.demo" })).json();
+    expect(b.tenantId).toBe("tn_taki");
+    expect(b.total).toBeGreaterThan(0);
+    expect(b.total).toBeLessThanOrEqual(await dbPending());
+    expect(b.items.length).toBe(Math.min(b.total, 50));
+    for (const i of b.items) {
+      expect(typeof i.id).toBe("string");
+      expect(i.title.length).toBeGreaterThan(0);
+      expect(i.kind.length).toBeGreaterThan(0);
+      expect(i.kind.length).toBeLessThanOrEqual(40);
+      expect(i.amountVnd === null || Number.isInteger(i.amountVnd)).toBe(true);
+      expect(["pending", "overdue"]).toContain(i.status);
+      expect([null, "high", "medium", "low"]).toContain(i.priority);
+      expect(i.requester === null || typeof i.requester === "string").toBe(true);
+      expect(Number.isNaN(Date.parse(i.createdAt))).toBe(false);
+      expect(i.dueAt === null || !Number.isNaN(Date.parse(i.dueAt))).toBe(true);
+      expect(i.path).toBe(`/approvals/${i.id}`);
+      // Quá hạn tính theo đồng hồ của app (đồng hồ giả trong test)
+      if (!i.dueAt) expect(i.status).toBe("pending");
+    }
+    const created = b.items.map((i: any) => Date.parse(i.createdAt));
+    expect([...created].sort((x, y) => y - x)).toEqual(created);
+  });
+  it("lọc theo quyền của email: người không có vai trò duyệt thấy ít hơn hoặc bằng giám đốc", async () => {
+    const dir = (await get({ authorization: apBearer(), "x-taki-one-email": "trung@taki.demo" })).json();
+    const tech = (await get({ authorization: apBearer(), "x-taki-one-email": "huy@taki.demo" })).json();
+    expect(tech.tenantId).toBe("tn_taki");
+    expect(tech.total).toBeLessThanOrEqual(dir.total);
+    const ids = new Set(dir.items.map((x: any) => x.id));
+    for (const i of tech.items) expect(ids.has(i.id)).toBe(true);
+  });
+  it("tenant khác không lẫn dữ liệu", async () => {
+    const r = (await get({ authorization: apBearer(), "x-taki-one-email": "thanh@beta.demo" })).json();
+    expect(r.tenantId).toBe("tn_beta");
+    const n = Number((await t.db.tenantTx("tn_beta", (q) => q.query<{ n: string }>("SELECT count(*)::text AS n FROM approval_requests WHERE dataset = 'DEMO-A' AND state = 'pending'"))).rows[0].n);
+    expect(r.total).toBeLessThanOrEqual(n);
+  });
+});

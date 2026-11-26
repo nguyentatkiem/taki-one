@@ -3,7 +3,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import type { Pool } from '@tva/domain';
 import { NAV_ITEMS } from '../../packages/contracts/src/nav';
-import { USERS } from '../../fixtures/demo/ids';
+import { submitVersionForReview } from '@tva/domain';
+import { CHANNELS, USERS } from '../../fixtures/demo/ids';
+import { createVersion, createVideo, WS } from '../factories';
 import { makeApp, OWNER_EMAIL, setupTestDb } from '../helpers';
 
 const SECRET = randomBytes(32).toString('hex');
@@ -18,6 +20,7 @@ const claims = (over: Record<string, unknown> = {}) => {
   const now = Math.floor(Date.now() / 1000);
   return { v: 1, aud: 'video', email: OWNER_EMAIL, iat: now, exp: now + 60, jti: randomBytes(8).toString('hex'), ...over };
 };
+const bearerApr = (key = SECRET, id = 'video') => `Bearer ${createHmac('sha256', key).update(`approvals:${id}`).digest('hex')}`;
 const sso = (assertion: string) => app.inject({ method: 'POST', url: '/api/taki/v1/sso', payload: { assertion } });
 const bearer = (key = SECRET, id = 'video') => `Bearer ${createHmac('sha256', key).update(`summary:${id}`).digest('hex')}`;
 
@@ -130,6 +133,66 @@ describe('TAKI ONE summary', () => {
   });
 });
 
+describe('TAKI ONE approvals', () => {
+  const get = (headers: Record<string, string>) => app.inject({ method: 'GET', url: '/api/taki/v1/approvals', headers });
+  it('sai token 401, thiếu token 401, token của summary không dùng được', async () => {
+    expect((await get({})).statusCode).toBe(401);
+    expect((await get({ authorization: bearerApr(randomBytes(32).toString('hex')) })).statusCode).toBe(401);
+    expect((await get({ authorization: bearer() })).statusCode).toBe(401);
+  });
+  it('đúng token trả đúng schema, total khớp đếm DB', async () => {
+    // Tạo dữ liệu thật trong database kiểm thử riêng: 2 yêu cầu duyệt, một cái quá hạn.
+    const ids: string[] = [];
+    for (let i = 0; i < 2; i++) {
+      const videoId = await createVideo(pool, { channel_id: CHANNELS.taki_tt, stage: 'checking', title: `Video chờ duyệt ${i}` });
+      const v = await createVersion(pool, videoId, { status: 'checking' });
+      ids.push((await submitVersionForReview(pool, WS, v.id)).id);
+    }
+    await pool.query(`update approvals set due_at = now() - interval '1 day' where id = $1`, [ids[0]]);
+    const r = await get({ authorization: bearerApr(), 'x-taki-one-email': USERS.manager.email! });
+    expect(r.statusCode).toBe(200);
+    const b = r.json();
+    expect(b.schemaVersion).toBe('1.0');
+    expect(b.moduleId).toBe('video');
+    expect(typeof b.tenantId).toBe('string');
+    const real = await pool.query(`select count(*)::int n from approvals where workspace_id = $1 and decision = 'pending'`, [b.tenantId]);
+    expect(b.total).toBe(real.rows[0].n);
+    expect(b.items.length).toBe(Math.min(50, b.total));
+    expect(b.total).toBeGreaterThan(0);
+    for (const it of b.items) {
+      expect(typeof it.id).toBe('string');
+      expect(it.title.length).toBeGreaterThan(0);
+      expect(it.kind.length).toBeLessThanOrEqual(40);
+      expect(['pending', 'overdue']).toContain(it.status);
+      expect([null, 'high', 'medium', 'low']).toContain(it.priority);
+      expect(it.amountVnd === null || Number.isInteger(it.amountVnd)).toBe(true);
+      expect(it.requester === null || typeof it.requester === 'string').toBe(true);
+      expect(Number.isNaN(Date.parse(it.createdAt))).toBe(false);
+      expect(it.path).toBe(`/approvals/${it.id}`);
+    }
+    expect(b.tenantId).toBe(WS);
+    expect(b.items.find((i: any) => i.id === ids[0]).status).toBe('overdue');
+    expect(b.items.find((i: any) => i.id === ids[1]).status).toBe('pending');
+    expect(b.items.find((i: any) => i.id === ids[1]).title).toContain('Video chờ duyệt 1');
+    const times = b.items.map((i: any) => Date.parse(i.createdAt));
+    expect([...times].sort((x, y) => y - x)).toEqual(times);
+  });
+});
+
+describe('TAKI ONE approvals theo phạm vi kênh', () => {
+  it('operator chỉ thấy yêu cầu thuộc kênh được giao; manager thấy tất cả', async () => {
+    const videoId = await createVideo(pool, { channel_id: CHANNELS.remin_fb, stage: 'checking', title: 'Video kênh ngoài phạm vi' });
+    const v = await createVersion(pool, videoId, { status: 'checking' });
+    const out = (await submitVersionForReview(pool, WS, v.id)).id;
+    const call = (email: string) => app.inject({ method: 'GET', url: '/api/taki/v1/approvals', headers: { authorization: bearerApr(), 'x-taki-one-email': email } });
+    const mgr = (await call(USERS.manager.email!)).json();
+    const op = (await call(USERS.operator.email!)).json();
+    expect(mgr.items.some((i: any) => i.id === out)).toBe(true);
+    expect(op.items.some((i: any) => i.id === out)).toBe(false);
+    expect(op.total).toBe(mgr.total - 1);
+  });
+});
+
 describe('TAKI ONE khi không có TAKI_ONE_SECRET', () => {
   it('mọi route trả 404', async () => {
     const saved = process.env.TAKI_ONE_SECRET;
@@ -137,6 +200,7 @@ describe('TAKI ONE khi không có TAKI_ONE_SECRET', () => {
     try {
       expect((await sso(sign(claims()))).statusCode).toBe(404);
       expect((await app.inject({ method: 'GET', url: '/api/taki/v1/summary', headers: { authorization: bearer() } })).statusCode).toBe(404);
+      expect((await app.inject({ method: 'GET', url: '/api/taki/v1/approvals', headers: { authorization: bearerApr() } })).statusCode).toBe(404);
     } finally {
       process.env.TAKI_ONE_SECRET = saved;
     }

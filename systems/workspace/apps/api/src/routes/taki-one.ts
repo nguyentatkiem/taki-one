@@ -8,6 +8,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { buildWorkspaceNav, permissionsForRoles } from "@taki/contracts";
 import { localParts } from "@taki/domain";
 import { loadMembership, membershipActive } from "../context";
+import { APPROVAL_KIND_LABELS } from "./modules/g3-shared";
 import type { ServerDeps } from "../server";
 
 const APP_ID = "workspace";
@@ -154,6 +155,67 @@ export async function registerTakiOneRoutes(app: FastifyInstance, deps: ServerDe
       ],
       nav,
       links: LINKS
+    };
+  });
+
+  // Yêu cầu chờ duyệt (BRIDGE_CONTRACT mục 5): chỉ đọc, không đưa nội dung chat. Quyền xem = logic của trang /approvals
+  // (người gửi hoặc người duyệt của hồ sơ). Không có email: hàng chờ của cả doanh nghiệp.
+  app.get("/api/taki/v1/approvals", async (req, reply) => {
+    const secret = secretOf();
+    if (!secret) return notFound(reply);
+    const m = /^Bearer (.+)$/.exec(String(req.headers.authorization ?? ""));
+    const want = createHmac("sha256", secret).update(`approvals:${APP_ID}`).digest("hex");
+    if (!m || !eq(m[1], want)) return reply.status(401).send({ error: "UNAUTHORIZED" });
+
+    const email = String(req.headers["x-taki-one-email"] ?? "").trim();
+    let tenantId: string | null = null;
+    let userId: string | null = null;
+    if (email) {
+      const u = (await db.system.query<{ id: string }>("SELECT id FROM users WHERE lower(email) = lower($1) AND status = 'active' AND is_service = false", [email])).rows[0];
+      userId = u?.id ?? null;
+      if (u) tenantId = (await auth.workspacesOf(u.id)).map((w) => w.tenant_id).sort()[0] ?? null;
+    }
+    if (!tenantId) tenantId = (await db.system.query<{ id: string }>("SELECT id FROM tenants WHERE status = 'active' ORDER BY id LIMIT 1")).rows[0]?.id ?? null;
+    if (!tenantId) return reply.status(404).send({ error: "NO_TENANT" });
+    const tenant = (await db.system.query<{ id: string; timezone: string }>("SELECT id, timezone FROM tenants WHERE id = $1", [tenantId])).rows[0];
+
+    // Có email: chỉ hồ sơ người đó được phép xem; email lạ hoặc không còn hoạt động thì không có hồ sơ nào
+    let memberId: string | null = null;
+    let visible = true;
+    if (email) {
+      const mem = userId ? await loadMembership(db, tenantId, userId) : null;
+      if (membershipActive(mem, localParts(clock.now(), tenant.timezone).date)) memberId = mem.member_id;
+      else visible = false;
+    }
+    const scope = memberId ? " AND (requester_member_id = $1 OR $1 = ANY(approver_member_ids))" : "";
+    const params = memberId ? [memberId] : [];
+    type Row = { id: string; title: string; kind: string; requester: string | null; created_at: Date; due_at: Date | null };
+    const total = visible ? Number((await db.tq<{ n: string }>(tenantId, `SELECT count(*)::text AS n FROM approval_requests WHERE state = 'pending'${scope}`, params))[0]?.n ?? 0) : 0;
+    const rows = visible
+      ? await db.tq<Row>(
+          tenantId,
+          `SELECT r.id, r.title, r.kind, COALESCE(m.display_name, m.full_name) AS requester, r.created_at, r.due_at FROM approval_requests r LEFT JOIN members m ON m.id = r.requester_member_id WHERE r.state = 'pending'${scope.replace(/requester_member_id/g, "r.requester_member_id").replace(/approver_member_ids/g, "r.approver_member_ids")} ORDER BY r.created_at DESC, r.id LIMIT 50`,
+          params
+        )
+      : [];
+    const nowMs = clock.now().getTime();
+    return {
+      schemaVersion: "1.0",
+      moduleId: APP_ID,
+      tenantId: tenant.id,
+      total,
+      items: rows.map((r) => ({
+        id: r.id,
+        title: r.title.slice(0, 200),
+        kind: (APPROVAL_KIND_LABELS[r.kind] ?? r.kind).slice(0, 40),
+        amountVnd: null,
+        status: r.due_at && new Date(r.due_at).getTime() < nowMs ? "overdue" : "pending",
+        priority: null,
+        requester: r.requester ?? null,
+        createdAt: new Date(r.created_at).toISOString(),
+        dueAt: r.due_at ? new Date(r.due_at).toISOString() : null,
+        path: `/approvals?id=${encodeURIComponent(r.id)}`
+      }))
     };
   });
 }

@@ -161,9 +161,9 @@ export function ValidationScreen() {
 
 function Tile({ icon, label, value, sub, tone }: { icon: React.ReactNode; label: string; value: React.ReactNode; sub?: React.ReactNode; tone?: "success" | "danger" | "ai" }) {
   return (
-    <div className="flex items-start gap-3 rounded-lg border border-border bg-surface p-4 shadow-card">
-      <span className={cn("flex h-12 w-12 shrink-0 items-center justify-center rounded-lg", tone === "success" ? "bg-success-soft text-success" : tone === "danger" ? "bg-danger-soft text-danger" : tone === "ai" ? "bg-ai-soft text-ai" : "bg-primary-soft text-primary")} aria-hidden>{icon}</span>
-      <div><p className="text-sm font-semibold text-navy">{label}</p><p className="text-3xl font-extrabold tabular-nums text-navy">{value}</p>{sub ? <p className="text-xs text-muted">{sub}</p> : null}</div>
+    <div data-taki-kpi className="flex items-start gap-3 rounded-lg border border-border bg-surface p-4 shadow-card">
+      <span data-taki-kpi-icon className={cn("flex h-12 w-12 shrink-0 items-center justify-center rounded-lg", tone === "success" ? "bg-success-soft text-success" : tone === "danger" ? "bg-danger-soft text-danger" : tone === "ai" ? "bg-ai-soft text-ai" : "bg-primary-soft text-primary")} aria-hidden>{icon}</span>
+      <div><p data-taki-kpi-label className="text-sm font-semibold text-navy">{label}</p><p data-taki-kpi-value className="text-3xl font-extrabold tabular-nums text-navy">{value}</p>{sub ? <p className="text-xs text-muted">{sub}</p> : null}</div>
     </div>
   );
 }

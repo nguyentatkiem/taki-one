@@ -63,6 +63,15 @@ function delegationState(d: DelegationRow, nowMs: number): "active" | "scheduled
 
 type Via = "direct" | "role" | "delegation" | null;
 
+/** Yêu cầu đang chờ mà người dùng được thấy trong pháp nhân của ctx (cùng bộ lọc với tab "chờ tôi" của hộp phê duyệt). Dùng cho cầu nối TAKI ONE (/api/taki/v1/approvals). */
+export async function visiblePendingApprovals(ctx: Ctx): Promise<ApprovalRow[]> {
+  if (!ctx.has("approval.read")) return [];
+  const vis = await ctx.visibleEmploymentIds();
+  const dels = await myDelegations(ctx);
+  const nowMs = ctx.now().getTime();
+  return (await loadEntityApprovals(ctx)).filter((a) => a.state === "pending" && relation(ctx, a, dels, vis, nowMs).via !== null);
+}
+
 /** Quan hệ của người dùng với approval: giao trực tiếp, đúng vai trò (và đúng phạm vi), hoặc theo uỷ quyền (any = kể cả uỷ quyền đã hết hạn). */
 function relation(ctx: Ctx, a: ApprovalRow, dels: DelegationRow[], vis: string[] | null, nowMs: number, any = false): { via: Via; delegated_from: string | null } {
   if (a.assignee_id && a.assignee_id === ctx.user.id) return { via: "direct", delegated_from: null };

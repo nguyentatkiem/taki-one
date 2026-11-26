@@ -6,7 +6,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
-import { StatusBadge, cn, type Tone } from "@taki/design-system";
+import { KpiIcon, StatusBadge, cn, type Tone } from "@taki/design-system";
 import type { MemberLite } from "./common";
 import { dmy, dueHint } from "@/lib/format";
 
@@ -191,10 +191,13 @@ export function WorkRow({ item, nowIso }: { item: WorkItem; nowIso: string }) {
 /** Ô số liệu lớn kiểu M01/M02/M30 (nhãn, số, dòng phụ); có thể bấm để mở chi tiết. */
 export function NumberTile({ label, value, hint, href, onClick, tone = "neutral" }: { label: string; value: React.ReactNode; hint?: React.ReactNode; href?: string; onClick?: () => void; tone?: "neutral" | "warn" | "bad" }) {
   const body = (
-    <div className={cn("h-full rounded-xl border border-border bg-surface p-5 text-left shadow-card", (href || onClick) && "transition-colors hover:border-primary")}>
-      <p className="text-[15px] text-muted">{label}</p>
-      <p className={cn("mt-3 text-[30px] font-extrabold leading-none tabular-nums md:text-[34px]", tone === "bad" ? "text-danger" : tone === "warn" ? "text-warning" : "text-navy")}>{value}</p>
-      {hint ? <p className="mt-3 text-sm text-muted">{hint}</p> : null}
+    <div data-taki-kpi className={cn("h-full rounded-xl border border-border bg-surface p-5 text-left shadow-card", (href || onClick) && "transition-colors hover:border-primary")}>
+      <KpiIcon label={label} />
+      <div data-taki-kpi-body>
+        <p data-taki-kpi-label className="text-[15px] text-muted">{label}</p>
+        <p data-taki-kpi-value className={cn("mt-3 text-[30px] font-extrabold leading-none tabular-nums md:text-[34px]", tone === "bad" ? "text-danger" : tone === "warn" ? "text-warning" : "text-navy")}>{value}</p>
+        {hint ? <p data-taki-kpi-hint className="mt-3 text-sm text-muted">{hint}</p> : null}
+      </div>
     </div>
   );
   if (href) return <Link href={href} className="block h-full rounded-xl focus-visible:outline-2 focus-visible:outline-primary">{body}</Link>;

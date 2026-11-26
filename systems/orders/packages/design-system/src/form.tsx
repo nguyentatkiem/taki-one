@@ -27,7 +27,7 @@ export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttribute
     <input
       ref={ref}
       aria-invalid={invalid || undefined}
-      className={cn("h-10 w-full rounded-md border bg-surface px-3 text-sm text-text placeholder:text-muted/70 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:bg-subtle", invalid ? "border-danger" : "border-border-strong", suffix ? "pr-14" : "", className)}
+      data-taki-input className={cn("h-10 w-full rounded-md border bg-surface px-3 text-sm text-text placeholder:text-muted/70 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:bg-subtle", invalid ? "border-danger" : "border-border-strong", suffix ? "pr-14" : "", className)}
       {...rest}
     />
   );
@@ -42,14 +42,14 @@ export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttribute
 
 export const Select = React.forwardRef<HTMLSelectElement, React.SelectHTMLAttributes<HTMLSelectElement> & { invalid?: boolean }>(function Select({ className, invalid, children, ...rest }, ref) {
   return (
-    <select ref={ref} aria-invalid={invalid || undefined} className={cn("h-10 w-full rounded-md border bg-surface px-3 text-sm text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:bg-subtle", invalid ? "border-danger" : "border-border-strong", className)} {...rest}>
+    <select ref={ref} data-taki-input aria-invalid={invalid || undefined} className={cn("h-10 w-full rounded-md border bg-surface px-3 text-sm text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:bg-subtle", invalid ? "border-danger" : "border-border-strong", className)} {...rest}>
       {children}
     </select>
   );
 });
 
 export const Textarea = React.forwardRef<HTMLTextAreaElement, React.TextareaHTMLAttributes<HTMLTextAreaElement> & { invalid?: boolean }>(function Textarea({ className, invalid, ...rest }, ref) {
-  return <textarea ref={ref} aria-invalid={invalid || undefined} className={cn("w-full rounded-md border bg-surface px-3 py-2 text-sm text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20", invalid ? "border-danger" : "border-border-strong", className)} {...rest} />;
+  return <textarea ref={ref} data-taki-input aria-invalid={invalid || undefined} className={cn("w-full rounded-md border bg-surface px-3 py-2 text-sm text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20", invalid ? "border-danger" : "border-border-strong", className)} {...rest} />;
 });
 
 export function Checkbox({ label, checked, onChange, disabled, description }: { label: React.ReactNode; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean; description?: React.ReactNode }) {
@@ -74,9 +74,9 @@ export function Toggle({ checked, onChange, label, disabled, disabledReason }: {
 
 export function SegmentedControl<T extends string>({ options, value, onChange, label }: { options: { key: T; label: React.ReactNode }[]; value: T; onChange: (v: T) => void; label: string }) {
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex rounded-md border border-border-strong bg-surface p-0.5">
+    <div role="radiogroup" data-taki-tabs aria-label={label} className="inline-flex rounded-md border border-border-strong bg-surface p-0.5">
       {options.map((o) => (
-        <button key={o.key} type="button" role="radio" aria-checked={value === o.key} onClick={() => onChange(o.key)} className={cn("rounded px-3 py-1.5 text-[13px] font-semibold", value === o.key ? "bg-primary text-white" : "text-muted hover:text-navy")}>
+        <button key={o.key} type="button" role="radio" data-taki-tab aria-checked={value === o.key} onClick={() => onChange(o.key)} className={cn("rounded px-3 py-1.5 text-[13px] font-semibold", value === o.key ? "bg-primary text-white" : "text-muted hover:text-navy")}>
           {o.label}
         </button>
       ))}

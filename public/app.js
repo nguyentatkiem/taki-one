@@ -1,8 +1,11 @@
-/* TAKI ONE · giao diện vỏ. Định tuyến bằng hash: #/ , #/apps , #/app/<id>?p=/duong-dan , #/connections , #/design */
+/* TAKI ONE · giao diện vỏ theo design/concepts. Định tuyến hash:
+   #/  #/apps  #/approvals  #/app/<id>?p=/duong-dan  #/connections  #/design
+   Mọi con số lấy từ /api/one/* (số thật của 9 hệ thống). Không có dữ liệu thì nói không có. */
+import { icon, MODULE_ICON, MODULE_TILE } from "/icons.js";
+
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-const ICONS = { users: "👥", cart: "🛒", handshake: "🤝", id: "🪪", layers: "🗂️", book: "📚", megaphone: "📣", search: "🔎", play: "🎬" };
-const state = { me: null, modules: [], summaries: null, summaryAt: null, sso: {}, status: null, appPath: {}, accounts: {}, lastSub: {} };
+const state = { me: null, modules: [], summaries: null, summaryAt: 0, approvals: null, approvalsAt: 0, history: null, sso: {}, appPath: {}, accounts: {}, lastSub: {}, apSel: null, apFilter: null };
 
 async function api(path, opts = {}) {
   const res = await fetch(path, { credentials: "same-origin", headers: { "content-type": "application/json" }, ...opts });
@@ -13,24 +16,27 @@ async function api(path, opts = {}) {
 }
 function toast(msg) { const t = $("#toast"); t.textContent = msg; clearTimeout(toast.t); toast.t = setTimeout(() => (t.textContent = ""), 4200); }
 
-/* ---------- Định dạng số theo kiểu Việt Nam ---------- */
+/* ---------- Định dạng kiểu Việt Nam ---------- */
 const nf = new Intl.NumberFormat("vi-VN");
-function fmt(m) {
-  if (m.unit === "percent") return `${nf.format(Math.round(m.value * 10) / 10)}%`;
-  if (m.unit === "VND") {
-    const v = m.value, a = Math.abs(v);
-    if (a >= 1e9) return `${nf.format(Math.round(v / 1e7) / 100)} tỷ`;
-    if (a >= 1e6) return `${nf.format(Math.round(v / 1e5) / 10)} triệu`;
-    return `${nf.format(v)} đ`;
-  }
-  return nf.format(m.value);
+function money(v) {
+  const a = Math.abs(v);
+  if (a >= 1e9) return `${nf.format(Math.round(v / 1e7) / 100)} tỷ`;
+  if (a >= 1e6) return `${nf.format(Math.round(v / 1e5) / 10)} triệu`;
+  return `${nf.format(v)} đ`;
 }
+const fmt = (m) => (m.unit === "percent" ? `${nf.format(Math.round(m.value * 10) / 10)}%` : m.unit === "VND" ? money(m.value) : nf.format(m.value));
+const fullVnd = (v) => `${nf.format(v)} đ`;
 const ago = (iso) => {
   if (!iso) return "không rõ";
   const s = Math.round((Date.now() - new Date(iso).getTime()) / 1000);
   if (s < 0 || s > 86400 * 365) return new Date(iso).toLocaleString("vi-VN");
   return s < 60 ? "vừa xong" : s < 3600 ? `${Math.round(s / 60)} phút trước` : s < 86400 ? `${Math.round(s / 3600)} giờ trước` : `${Math.round(s / 86400)} ngày trước`;
 };
+const ddmm = (d) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
+const monthLabel = () => { const d = new Date(); return `Tháng ${d.getMonth() + 1}, ${d.getFullYear()}`; };
+const tile = (cls, ic, sm) => `<div class="tile ${cls}${sm ? " sm" : ""}">${icon(ic, sm ? 22 : 30, 2)}</div>`;
+const modOf = (id) => state.modules.find((m) => m.id === id);
+const modTile = (id, sm = true) => tile(MODULE_TILE[id] ?? "blue", MODULE_ICON[modOf(id)?.icon] ?? "grid", sm);
 
 /* ---------- Đăng nhập ---------- */
 function showLogin() { $("#shell").hidden = true; $("#login").hidden = false; }
@@ -42,133 +48,289 @@ $("#login-form").addEventListener("submit", async (e) => {
   try {
     const r = await api("/api/one/login", { method: "POST", body: JSON.stringify({ email: f.get("email"), password: f.get("password") }) });
     state.sso = Object.fromEntries(r.data.sso.map((s) => [s.id, s]));
-    const ok = r.data.sso.filter((s) => s.ok).length;
     await boot();
-    toast(`Đã đăng nhập một lần vào ${ok}/${r.data.sso.length} hệ thống`);
+    toast(`Đã đăng nhập một lần vào ${r.data.sso.filter((s) => s.ok).length}/${r.data.sso.length} hệ thống`);
   } catch (err) {
     if (err.message !== "AUTH") $("#login-error").textContent = err.message;
   } finally { btn.disabled = false; btn.textContent = "Đăng nhập"; }
 });
 $("#logout").addEventListener("click", async () => {
   await api("/api/one/logout", { method: "POST", body: "{}" }).catch(() => null);
-  state.summaries = null; state.sso = {};
+  Object.assign(state, { summaries: null, approvals: null, history: null, sso: {}, appPath: {} });
   showLogin();
 });
 
-/* ---------- Khung ---------- */
-function moduleStatus(id) {
-  const s = state.summaries?.find((x) => x.id === id);
-  if (!s) return "";
-  return s.status === "connected" ? "ok" : s.status === "offline" ? "err" : "wait";
-}
-function currentApp() {
-  const m = (location.hash.slice(1) || "/").match(/^\/app\/([a-z]+)/);
-  return m ? m[1] : null;
-}
-/** Mục menu khớp đường dẫn hiện tại của app: tiền tố dài nhất thắng. */
-function activeSubPath(id) {
-  const cur = (state.appPath[id] ?? "").split("?")[0];
-  let best = null;
-  for (const g of state.summaries?.find((x) => x.id === id)?.nav ?? [])
-    for (const i of g.items) {
-      const p = i.path.split("?")[0];
-      if ((cur === p || cur.startsWith(p.endsWith("/") ? p : p + "/")) && (!best || p.length > best.length)) best = p;
-    }
-  // Trang chi tiết không có trong menu: giữ mục vừa mở trước đó
-  if (best) state.lastSub[id] = best;
-  return best ?? state.lastSub[id] ?? null;
-}
-function renderNav() {
-  const route = location.hash.slice(1) || "/";
-  const appId = currentApp();
-  const link = (href, ico, label, dot = "", active = route === href) => `<a href="#${href}" class="${active ? "active" : ""}"><span class="ico">${ico}</span>${esc(label)}${dot ? `<i class="dot ${dot}"></i>` : ""}</a>`;
-  const subNav = (m) => {
-    const nav = state.summaries?.find((x) => x.id === m.id)?.nav ?? [];
-    if (!nav.length) return "";
-    const act = activeSubPath(m.id);
-    return `<div class="subnav">${nav.map((g) => (g.group ? `<h5>${esc(g.group)}</h5>` : "") + g.items.map((i) => `<a href="#/app/${m.id}?p=${encodeURIComponent(i.path)}" class="${i.path.split("?")[0] === act ? "active" : ""}">${esc(i.label)}</a>`).join("")).join("")}</div>`;
-  };
-  const groups = [...new Set(state.modules.map((m) => m.group))];
-  $("#nav").innerHTML =
-    `<h4>Điều hành</h4>${link("/", "🏠", "Tổng quan CEO")}${link("/apps", "▦", "Hệ sinh thái ứng dụng")}` +
-    groups.map((g) => `<h4>${esc(g)}</h4>` + state.modules.filter((m) => m.group === g).map((m) => link(`/app/${m.id}`, ICONS[m.icon] ?? "•", m.short, moduleStatus(m.id), appId === m.id).replace('<a ', `<a data-mod="${m.id}" `) + (appId === m.id ? subNav(m) : "")).join("")).join("") +
-    `<h4>Hệ thống</h4>${link("/connections", "🔗", "Trung tâm kết nối")}${link("/design", "🧭", "Thiết kế 60 màn")}`;
-  $("#nav .subnav a.active")?.scrollIntoView({ block: "nearest" });
-}
-$("#menu").addEventListener("click", () => $("#sidebar").classList.toggle("open"));
-$("#nav").addEventListener("click", () => $("#sidebar").classList.remove("open"));
-
+/* ---------- Dữ liệu ---------- */
 async function loadSummaries(force = false) {
   if (state.summaries && !force && Date.now() - state.summaryAt < 15000) return state.summaries;
   const r = await api("/api/one/summary");
   state.summaries = r.data; state.summaryAt = Date.now();
   const n = r.data.filter((s) => s.status === "connected").length;
   const b = $("#live-badge");
-  b.textContent = `Dữ liệu thật · ${n}/9 nguồn`;
-  b.className = `badge ${n === 9 ? "green" : n ? "amber" : "red"}`;
+  b.className = `live ${n === 9 ? "ok" : n ? "warn" : "bad"}`;
+  b.innerHTML = `${icon("database", 18)}<span class="lt">Dữ liệu thật · </span>${n}/9 nguồn`;
   renderNav();
   return r.data;
 }
-
-/* ---------- Màn: Tổng quan CEO ---------- */
-const HEADLINES = [["orders", "net_collected_vnd"], ["crm", "pipeline_value"], ["people", "active_employees"], ["workspace", "overdue_tasks"]];
-function metricOf(id, key) {
-  const s = state.summaries?.find((x) => x.id === id);
-  return s?.status === "connected" ? s.metrics.find((m) => m.key === key) ?? s.metrics[0] : null;
+async function loadApprovals(force = false) {
+  if (state.approvals && !force && Date.now() - state.approvalsAt < 15000) return state.approvals;
+  const r = await api("/api/one/approvals");
+  state.approvals = r.data; state.approvalsAt = Date.now();
+  $("#bell").innerHTML = icon("bell", 24) + (r.data.total ? `<span class="pip"></span>` : "");
+  renderNav();
+  return r.data;
 }
-function modName(id) { return state.modules.find((m) => m.id === id)?.short ?? id; }
+async function loadHistory() { state.history = (await api("/api/one/history")).data; return state.history; }
+const summaryOf = (id) => state.summaries?.find((x) => x.id === id);
+function metric(id, key) {
+  const s = summaryOf(id);
+  return s?.status === "connected" ? s.metrics.find((m) => m.key === key) ?? null : null;
+}
+/** So sánh với ảnh chụp cũ nhất trong khoảng 30 ngày gần đây (lịch sử do TAKI ONE tự lưu mỗi ngày). */
+function compare(id, key, value) {
+  const days = Object.keys(state.history ?? {}).sort();
+  const today = days.at(-1);
+  const older = days.filter((d) => d < today && state.history[d]?.[id]?.[key] !== undefined);
+  if (!older.length) return { text: days.length ? `Đang tích lũy lịch sử từ ${ddmm(days[0])}` : "Đang tích lũy lịch sử" };
+  const target = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
+  const base = older.find((d) => d >= target) ?? older.at(-1);
+  const prev = state.history[base][id][key];
+  if (!prev) return { text: `So với ${ddmm(base)}: ${prev === value ? "không đổi" : "trước đó bằng 0"}` };
+  const pct = ((value - prev) / Math.abs(prev)) * 100;
+  return { pct, text: `so với ${ddmm(base)}` };
+}
+
+/* ---------- Khung: menu, thanh trên ---------- */
+function currentApp() { const m = (location.hash.slice(1) || "/").match(/^\/app\/([a-z]+)/); return m ? m[1] : null; }
+function moduleStatus(id) {
+  const s = summaryOf(id);
+  return !s ? "" : s.status === "connected" ? "ok" : s.status === "offline" ? "err" : "wait";
+}
+function activeSubPath(id) {
+  const cur = (state.appPath[id] ?? "").split("?")[0];
+  let best = null;
+  for (const g of summaryOf(id)?.nav ?? [])
+    for (const i of g.items) {
+      const p = i.path.split("?")[0];
+      if ((cur === p || cur.startsWith(p.endsWith("/") ? p : p + "/")) && (!best || p.length > best.length)) best = p;
+    }
+  if (best) state.lastSub[id] = best;
+  return best ?? state.lastSub[id] ?? null;
+}
+function renderNav() {
+  const route = (location.hash.slice(1) || "/").split("?")[0];
+  const appId = currentApp();
+  const link = (href, ic, label, extra = "", active = route === href) => `<a href="#${href}" class="${active ? "active" : ""}">${icon(ic, 22)}<span>${esc(label)}</span>${extra}</a>`;
+  const subNav = (m) => {
+    const nav = summaryOf(m.id)?.nav ?? [];
+    if (!nav.length) return "";
+    const act = activeSubPath(m.id);
+    return `<div class="subnav">${nav.map((g) => (g.group ? `<h5>${esc(g.group)}</h5>` : "") + g.items.map((i) => `<a href="#/app/${m.id}?p=${encodeURIComponent(i.path)}" class="${i.path.split("?")[0] === act ? "active" : ""}">${esc(i.label)}</a>`).join("")).join("")}</div>`;
+  };
+  const apTotal = state.approvals?.total ?? 0;
+  $("#nav").innerHTML =
+    link("/", "home", "Tổng quan") + link("/apps", "grid", "Ứng dụng") +
+    link("/approvals", "check", "Phê duyệt", apTotal ? `<span class="badge-n">${apTotal > 99 ? "99+" : apTotal}</span>` : "") +
+    link("/connections", "share", "Trung tâm kết nối") +
+    `<h4>Không gian làm việc</h4>` +
+    state.modules.map((m) => {
+      const st = moduleStatus(m.id);
+      return link(`/app/${m.id}`, MODULE_ICON[m.icon] ?? "grid", m.short, st ? `<i class="dot ${st}"></i>` : "", appId === m.id) + (appId === m.id ? subNav(m) : "");
+    }).join("") +
+    `<h4>Hệ thống</h4>` + link("/design", "compass", "Thiết kế 60 màn");
+  $("#nav .subnav a.active")?.scrollIntoView({ block: "nearest" });
+}
+const closeMenu = () => { $("#sidebar").classList.remove("open"); $("#scrim").classList.remove("open"); };
+$("#menu").addEventListener("click", () => { $("#sidebar").classList.toggle("open"); $("#scrim").classList.toggle("open"); });
+$("#scrim").addEventListener("click", closeMenu);
+$("#nav").addEventListener("click", (e) => { if (e.target.closest("a")) closeMenu(); });
+$("#bell").addEventListener("click", () => (location.hash = "/approvals"));
+
+/* ---------- Biểu đồ đường (SVG) ---------- */
+function lineChart(points, series) {
+  const W = 760, H = 250, L = 56, R = 56, T = 16, B = 34;
+  const n = points.length, x = (i) => L + (n === 1 ? (W - L - R) / 2 : (i * (W - L - R)) / (n - 1));
+  const axes = series.map((s) => {
+    const vals = points.map((p) => p[s.key]).filter((v) => Number.isFinite(v));
+    const max = Math.max(...vals, 1), min = Math.min(...vals, 0);
+    const lo = min > 0 ? min * 0.8 : 0, hi = max * 1.1;
+    return { ...s, y: (v) => T + (H - T - B) * (1 - (v - lo) / (hi - lo || 1)), ticks: [0, 1, 2, 3, 4].map((k) => lo + ((hi - lo) * k) / 4) };
+  });
+  const grid = [0, 1, 2, 3, 4].map((k) => { const y = T + ((H - T - B) * k) / 4; return `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="#e7eef8"/>`; }).join("");
+  const labels = axes.map((a, ai) => a.ticks.map((t) => `<text x="${ai ? W - R + 8 : L - 8}" y="${a.y(t) + 4}" font-size="11" fill="#6b7b92" text-anchor="${ai ? "start" : "end"}">${esc(a.fmt(t))}</text>`).join("")).join("");
+  const xl = points.map((p, i) => (n <= 8 || i % Math.ceil(n / 8) === 0 || i === n - 1 ? `<text x="${x(i)}" y="${H - 10}" font-size="11.5" fill="#55667f" text-anchor="middle">${esc(p.label)}</text>` : "")).join("");
+  const lines = axes.map((a) => {
+    const pts = points.map((p, i) => (Number.isFinite(p[a.key]) ? [x(i), a.y(p[a.key])] : null)).filter(Boolean);
+    if (!pts.length) return "";
+    const d = pts.map((p, i) => `${i ? "L" : "M"}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join("");
+    const area = pts.length > 1 ? `<path d="${d}L${pts.at(-1)[0]},${H - B}L${pts[0][0]},${H - B}Z" fill="url(#g-${a.key})"/>` : "";
+    return `<defs><linearGradient id="g-${a.key}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a.color}" stop-opacity=".28"/><stop offset="1" stop-color="${a.color}" stop-opacity="0"/></linearGradient></defs>${area}<path d="${d}" fill="none" stroke="${a.color}" stroke-width="3" stroke-linejoin="round"/>` + pts.map((p, i) => `<circle cx="${p[0]}" cy="${p[1]}" r="${i === pts.length - 1 ? 6 : 4.5}" fill="${i === pts.length - 1 ? "#fff" : a.color}" stroke="${a.color}" stroke-width="2.5"/>`).join("");
+  }).join("");
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Biểu đồ tăng trưởng">${grid}${labels}${xl}${lines}</svg>`;
+}
+
+/* ---------- A01 · Tổng quan CEO ---------- */
+const KPI = [
+  { id: "orders", key: "net_collected_vnd", label: "Doanh thu đã thu", ic: "database", cls: "blue" },
+  { id: "crm", key: "customers", label: "Khách hàng", ic: "person", cls: "green" },
+  { id: "workspace", key: "task_completion_rate", label: "Hiệu suất công việc", ic: "chart", cls: "purple" },
+  { id: "ads", key: "spend_30d", label: "Chi phí Marketing", ic: "megaphone", cls: "cyan" }
+];
+function kpiCard(k) {
+  const m = metric(k.id, k.key), s = summaryOf(k.id);
+  if (!m) return `<div class="kpi empty" style="--tile:var(--t-${k.cls})">${tile(k.cls, k.ic)}<div class="kpi-body"><div class="kpi-label">${esc(k.label)}</div><div class="kpi-value">Chưa có dữ liệu</div><div class="kpi-sub">${esc(s?.error ?? `Nguồn ${modOf(k.id)?.short} chưa kết nối`)}</div></div></div>`;
+  const c = compare(k.id, k.key, m.value);
+  const good = k.key === "spend_30d" ? c.pct < 0 : c.pct > 0;
+  const delta = Number.isFinite(c.pct) ? `<span class="${good ? "up" : "down"}">${icon(c.pct >= 0 ? "arrowUp" : "arrowDown", 14, 2.6)}${c.pct >= 0 ? "+" : ""}${nf.format(Math.round(c.pct * 10) / 10)}%</span>` : "";
+  if (k.key === "spend_30d") c.text = `30 ngày · ${c.text}`;
+  return `<div class="kpi ${k.cls}" title="${esc(m.label)} · nguồn ${esc(modOf(k.id)?.name)}">${tile(k.cls, k.ic)}<div class="kpi-body"><div class="kpi-label">${esc(k.label)}</div><div class="kpi-value num">${esc(fmt(m))}</div><div class="kpi-sub">${delta}${esc(c.text)}</div></div></div>`;
+}
+function insights() {
+  const out = [], ap = state.approvals;
+  if (ap?.total) out.push({ ic: "check", t: `${nf.format(ap.total)} yêu cầu chờ bạn duyệt`, s: ap.overdue ? `${ap.overdue} yêu cầu đã quá hạn, nên xử lý trước` : `Từ ${ap.modules.filter((x) => x.total).length} hệ thống` });
+  const od = metric("orders", "overdue_vnd"), rc = metric("orders", "receivable_vnd");
+  if (od?.value) out.push({ ic: "alert", t: `Công nợ quá hạn ${money(od.value)}`, s: rc ? `Trên tổng phải thu ${money(rc.value)}` : "Theo hệ thống Đơn hàng" });
+  const ot = metric("workspace", "overdue_tasks"), bt = metric("workspace", "blocked_tasks");
+  if (ot?.value) out.push({ ic: "clock", t: `${nf.format(ot.value)} công việc quá hạn`, s: bt?.value ? `${nf.format(bt.value)} việc đang bị chặn` : "Theo Workspace" });
+  const al = metric("ads", "open_alerts"), roas = metric("ads", "roas_internal_30d");
+  if (al?.value) out.push({ ic: "megaphone", t: `${nf.format(al.value)} cảnh báo quảng cáo mở`, s: roas ? `ROAS nội bộ 30 ngày ${nf.format(Math.round(roas.value) / 100)} lần` : "Theo Ads AI" });
+  const wr = metric("crm", "win_rate"), pv = metric("crm", "pipeline_value");
+  if (wr) out.push({ ic: "trend", t: `Tỷ lệ thắng ${nf.format(wr.value)}%`, s: pv ? `Pipeline đang mở ${money(pv.value)}` : "Theo CRM" });
+  return out.slice(0, 3);
+}
+function approvalRows(items, limit) {
+  if (!items.length) return `<div class="empty-box">Không có yêu cầu nào đang chờ trong 9 hệ thống.</div>`;
+  return items.slice(0, limit).map((i) => `<div class="aprow">${modTile(i.moduleId)}<div class="txt"><strong title="${esc(i.title)}">${esc(i.title)}</strong><small>${esc(modOf(i.moduleId)?.short)}${i.kind ? ` · ${esc(i.kind)}` : ""}${i.amountVnd ? ` · ${esc(fullVnd(i.amountVnd))}` : ""}${i.status === "overdue" ? " · quá hạn" : ""}</small></div><button class="btn" data-go="/app/${i.moduleId}?p=${encodeURIComponent(i.path)}">Xem xét</button></div>`).join("");
+}
+function appCards(big) {
+  return state.modules.map((m) => {
+    const s = summaryOf(m.id);
+    const st = s?.status === "connected" ? `<span class="tag ok">Đã kết nối</span>` : s?.status === "offline" ? `<span class="tag bad">Ngoại tuyến</span>` : `<span class="tag warn">Chờ kết nối</span>`;
+    const extra = big
+      ? `<div class="minimetrics">${(s?.metrics ?? []).slice(0, 4).map((x) => `<div><b class="num">${esc(fmt(x))}</b><span>${esc(x.label)}</span></div>`).join("") || `<div style="grid-column:1/-1"><span>${esc(s?.error ?? "Chưa có số liệu")}</span></div>`}</div>
+         <div class="quicklinks">${(s?.links ?? []).slice(0, 4).map((l) => `<a href="#/app/${m.id}?p=${encodeURIComponent(l.path)}">${esc(l.label)}</a>`).join("")}</div>`
+      : "";
+    return `<article class="appcard"><header>${modTile(m.id)}<div class="t"><div class="trow"><h3>${esc(big ? m.name : m.short)}</h3>${st}</div><p>${esc(m.desc)}</p></div></header>${extra}<button class="open" data-go="/app/${m.id}">Mở ứng dụng ${icon("arrowRight", 16)}</button></article>`;
+  }).join("");
+}
+function dataStrip() {
+  const S = state.summaries ?? [], ok = S.filter((s) => s.status === "connected");
+  // Đồng hồ demo của vài app neo ngày giả, nên độ tươi tính theo lúc TAKI ONE đọc số
+  const newest = state.summaryAt ? new Date(state.summaryAt).toISOString() : null;
+  const days = Object.keys(state.history ?? {}).length;
+  return `<div class="datastrip">
+    <div><span class="ic">${icon("database", 28)}</span><strong style="font-size:18px">Tình trạng dữ liệu</strong></div>
+    <div><span class="ic ok">${icon("check", 26)}</span><div><strong>${ok.length}/9 nguồn đã kết nối</strong><span>${esc(ok.map((s) => modOf(s.id)?.short).join(", "))}</span></div></div>
+    <div><span class="ic">${icon("clock", 26)}</span><div><strong>Độ tươi dữ liệu</strong><span>Đọc trực tiếp ${esc(ago(newest))}</span></div></div>
+    <div><span class="ic">${icon("refresh", 26)}</span><div><strong>Chu kỳ đồng bộ</strong><span>Đọc trực tiếp, bộ đệm 15 giây</span></div></div>
+    <div><span class="ic">${icon("calendar", 26)}</span><div><strong>Lịch sử số liệu</strong><span>${days} ngày đã lưu</span></div></div>
+    <div style="margin-left:auto"><button class="btn soft" data-go="/connections">${icon("database", 18)} Chi tiết nguồn &amp; lịch sử</button></div>
+  </div>`;
+}
+function bindGo(root) { root.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => (location.hash = b.dataset.go))); }
 
 async function viewOverview(el) {
-  el.innerHTML = `<div class="hero"><div><div class="eyebrow">A01 · CEO Command Center</div><h1>Toàn cảnh doanh nghiệp</h1><p>Số liệu đọc trực tiếp từ database của 9 hệ thống qua cầu nối TAKI ONE. Nguồn nào mất kết nối sẽ báo lỗi, không thay bằng số minh hoạ.</p></div><button id="refresh">↻ Làm mới</button></div><div id="ov">Đang tải số liệu 9 nguồn…</div>`;
-  $("#refresh").onclick = () => viewOverview(el).then(() => loadSummaries(true)).then(() => paintOverview());
-  await loadSummaries();
-  paintOverview();
-}
-function paintOverview() {
+  const first = (state.me?.name ?? "").toUpperCase();
+  el.innerHTML = `<div class="hero"><div class="hero-main"><h1>Toàn cảnh doanh nghiệp</h1><p>Một điểm chạm. Toàn bộ TAKI.</p>
+      <div class="hero-actions"><button class="pill white" data-go="/apps">${icon("grid", 22)} Mở ứng dụng</button><button class="pill" data-go="/connections">${icon("share", 22)} Trung tâm kết nối</button><span class="hero-tag"><b>${esc(first)}</b> · CEO WORKSPACE</span></div></div>
+      <div class="datepill">${icon("calendar", 20)} ${esc(monthLabel())}</div></div>
+    <div id="ov"><div class="kpis">${KPI.map(() => `<div class="kpi empty"><div class="kpi-body"><div class="kpi-value">Đang tải…</div></div></div>`).join("")}</div></div>`;
+  bindGo(el);
+  await Promise.all([loadSummaries(), loadApprovals().catch(() => null)]);
+  await loadHistory().catch(() => null);
   const box = $("#ov");
   if (!box) return;
-  const S = state.summaries ?? [];
-  const tiles = HEADLINES.map(([id, key]) => {
-    const m = metricOf(id, key);
-    const s = S.find((x) => x.id === id);
-    return m
-      ? `<div class="stat"><div class="label">${ICONS[state.modules.find((x) => x.id === id)?.icon] ?? ""} ${esc(m.label)}</div><strong>${esc(fmt(m))}</strong><small>Nguồn: ${esc(modName(id))} · ${esc(ago(s.updatedAt))}</small></div>`
-      : `<div class="stat empty"><div class="label">${esc(modName(id))}</div><strong>Chưa có dữ liệu</strong><small>${esc(s?.error ?? "Đang kiểm tra")}</small></div>`;
-  }).join("");
-  const rows = S.map((s) => {
-    const m = state.modules.find((x) => x.id === s.id);
-    const badge = s.status === "connected" ? `<span class="badge green">Đã kết nối</span>` : s.status === "offline" ? `<span class="badge red">Ngoại tuyến</span>` : `<span class="badge amber">${s.status === "not_configured" ? "Chưa bật cầu nối" : "Lỗi"}</span>`;
-    const cells = s.status === "connected" ? s.metrics.slice(0, 4).map((x) => `<div><b>${esc(fmt(x))}</b><span>${esc(x.label)}</span></div>`).join("") : `<div style="grid-column:1/-1"><span>${esc(s.error)}</span></div>`;
-    return `<article class="mod-card"><header><div class="app-icon">${ICONS[m?.icon] ?? "•"}</div><div><h3>${esc(m?.name)}</h3><div class="sub">${esc(s.tenantName ?? m?.desc ?? "")}</div></div></header><div class="metrics">${cells}</div><footer>${badge}<button data-open="${s.id}">Mở ứng dụng →</button></footer></article>`;
-  }).join("");
-  const connected = S.filter((s) => s.status === "connected");
-  const newest = connected.map((s) => s.updatedAt).filter(Boolean).sort().pop();
-  box.innerHTML = `<div class="stats">${tiles}</div>
-    <section class="panel"><div class="panel-head"><div><h2>Hiệu suất liên module</h2><div class="sub">Mỗi thẻ là số thật của doanh nghiệp đang đăng nhập trong hệ thống đó. Không cộng chéo các chỉ số giữa hệ thống.</div></div></div><div class="panel-body"><div class="mod-grid">${rows}</div></div></section>
-    <section class="panel"><div class="panel-head"><div><h2>Tất cả chỉ số</h2><div class="sub">Bảng đầy đủ từ /api/taki/v1/summary của từng hệ thống.</div></div></div><div class="table-scroll"><table><thead><tr><th>Hệ thống</th><th>Chỉ số</th><th style="text-align:right">Giá trị</th><th>Cập nhật</th></tr></thead><tbody>${connected.flatMap((s) => s.metrics.map((x, i) => `<tr><td>${i ? "" : esc(modName(s.id))}</td><td>${esc(x.label)}</td><td class="num">${esc(fmt(x))}</td><td>${i ? "" : esc(ago(s.updatedAt))}</td></tr>`)).join("")}</tbody></table></div></section>
-    <div class="datafoot"><span>Nguồn đã kết nối: <b>${connected.length}/9</b></span><span>Mới nhất: <b>${esc(ago(newest))}</b></span><span>Bộ đệm gateway: <b>15 giây</b></span><span>Hợp đồng: <b>docs/BRIDGE_CONTRACT.md</b></span></div>`;
-  box.querySelectorAll("[data-open]").forEach((b) => (b.onclick = () => (location.hash = `/app/${b.dataset.open}`)));
+  const days = Object.keys(state.history ?? {}).sort().slice(-12);
+  const pts = days.map((d) => ({ label: ddmm(d), rev: state.history[d]?.orders?.net_collected_vnd, cus: state.history[d]?.crm?.customers }));
+  const chart = days.length >= 2
+    ? lineChart(pts, [{ key: "rev", color: "#0755ec", fmt: (v) => money(v) }, { key: "cus", color: "#12b886", fmt: (v) => nf.format(Math.round(v)) }])
+    : `<div class="chart-empty"><div>${icon("trend", 34)}<br/><b>Biểu đồ cần ít nhất 2 ngày số liệu.</b><br/>TAKI ONE tự lưu số liệu thật mỗi ngày${days[0] ? ` từ ${ddmm(days[0])}` : ""}; biểu đồ sẽ đầy dần, không dùng số minh hoạ.</div></div>`;
+  const ins = insights();
+  box.innerHTML = `<div class="kpis">${KPI.map(kpiCard).join("")}</div>
+    <div class="row r-2-1">
+      <section class="panel"><div class="panel-head"><div><h2>Tăng trưởng kinh doanh</h2><div class="sub">Doanh thu đã thu và số khách hàng theo ngày</div></div><div class="legend"><span><i style="background:#0755ec"></i>Doanh thu (đã thu ròng)</span><span><i style="background:#12b886"></i>Khách hàng</span></div></div><div class="panel-body">${chart}</div></section>
+      <section class="intel"><div class="intel-head">${icon("sparkles", 34, 1.8)}<div><h2>TAKI Intelligence</h2><div class="sub">Gợi ý từ số liệu thật của 9 hệ thống</div></div></div>
+        ${ins.map((x) => `<div class="insight"><div class="ib">${icon(x.ic, 22)}</div><div><strong>${esc(x.t)}</strong><span>${esc(x.s)}</span></div></div>`).join("") || `<div class="insight"><div><strong>Chưa có điểm cần chú ý</strong><span>Các chỉ số chính đang ổn</span></div></div>`}
+        <button class="btn" data-go="/approvals">Mở Trung tâm phê duyệt</button><small>Quy tắc tự động trên số liệu, không phải dự báo AI</small></section>
+    </div>
+    <div class="row r-2-1">
+      <section class="panel"><div class="panel-head"><div><h2>Hệ sinh thái ứng dụng</h2><div class="sub">Kết nối và vận hành toàn bộ doanh nghiệp trên TAKI ONE</div></div><a class="link-more" href="#/apps">Quản lý ứng dụng ${icon("arrowRight", 16)}</a></div><div class="panel-body"><div class="apps">${appCards(false)}</div></div></section>
+      <section class="panel"><div class="panel-head"><div><h2>Cần bạn phê duyệt</h2><div class="sub">${state.approvals ? `${nf.format(state.approvals.total)} yêu cầu đang chờ trong 9 hệ thống` : "Chưa đọc được hàng chờ"}</div></div><a class="link-more" href="#/approvals">Xem tất cả ${icon("arrowRight", 16)}</a></div><div class="panel-body"><div class="approvals-list">${approvalRows(state.approvals?.items ?? [], 4)}</div></div></section>
+    </div>
+    ${dataStrip()}
+    <div class="foot">Số liệu thật từ database của 9 hệ thống · tài khoản demo của từng hệ thống theo config/sso-map.json</div>`;
+  bindGo(box);
 }
 
-/* ---------- Màn: Hệ sinh thái ---------- */
+/* ---------- B01 · Hệ sinh thái ---------- */
 async function viewApps(el) {
+  el.innerHTML = `<div class="hero"><div class="hero-main"><div class="crumb">TAKI ONE ${icon("arrowRight", 14)} Ứng dụng</div><h1>Hệ sinh thái ứng dụng</h1><p>9 hệ thống cốt lõi, một lần đăng nhập. Mỗi hệ thống giữ database, phân quyền và nghiệp vụ riêng.</p>
+    <div class="hero-actions"><button class="pill white" data-go="/connections">${icon("share", 22)} Trung tâm kết nối</button><button class="pill" data-go="/approvals">${icon("check", 22)} Phê duyệt</button></div></div></div><div id="apps-box" style="margin-top:20px">Đang tải…</div>`;
+  bindGo(el);
   await loadSummaries();
-  el.innerHTML = `<div class="hero"><div><div class="eyebrow">B01 · Hệ sinh thái</div><h1>9 ứng dụng, một lần đăng nhập</h1><p>Mỗi ứng dụng giữ nguyên database, phân quyền và nghiệp vụ riêng trong <code style="color:#123">systems/</code>; TAKI ONE mở chúng trong cùng một khung làm việc.</p></div></div>
-  <div class="mod-grid" style="margin-top:18px">${state.modules.map((m) => {
-    const s = state.summaries?.find((x) => x.id === m.id);
-    const links = (s?.links ?? []).slice(0, 4).map((l) => `<a href="#/app/${m.id}?p=${encodeURIComponent(l.path)}">${esc(l.label)}</a>`).join(" · ");
-    return `<article class="mod-card"><header><div class="app-icon">${ICONS[m.icon]}</div><div><h3>${esc(m.name)}</h3><div class="sub">${esc(m.desc)}</div></div></header><div class="sub">${links || "Chưa đọc được danh sách trang"}</div><div class="sub">Repo gốc: ${esc(m.repo)} · web :${m.webPort} · api :${m.apiPort}</div><footer><button data-open="${m.id}">Mở ứng dụng →</button></footer></article>`;
-  }).join("")}</div>`;
-  el.querySelectorAll("[data-open]").forEach((b) => (b.onclick = () => (location.hash = `/app/${b.dataset.open}`)));
+  $("#apps-box").innerHTML = `<div class="apps big">${appCards(true)}</div>`;
+  bindGo($("#apps-box"));
 }
 
-/* ---------- Màn: Ứng dụng nhúng (chế độ nhúng: app chỉ vẽ nội dung, menu duy nhất là của TAKI ONE) ---------- */
+/* ---------- B05 · Trung tâm phê duyệt ---------- */
+async function viewApprovals(el) {
+  el.innerHTML = `<div class="hero"><div class="hero-main"><h1>Trung tâm phê duyệt</h1><p>Toàn bộ yêu cầu đang chờ duyệt trong 9 hệ thống. Duyệt hoặc từ chối trong hệ thống gốc để giữ đúng quyền, uỷ quyền và nhật ký kiểm toán.</p>
+    <div class="hero-actions"><button class="pill white">${icon("check", 22)} Trung tâm phê duyệt</button><button class="pill" id="ap-refresh">${icon("refresh", 22)} Làm mới</button></div></div><div class="datepill">${icon("calendar", 20)} ${esc(monthLabel())}</div></div><div id="ap">Đang đọc hàng chờ của 9 hệ thống…</div>`;
+  $("#ap-refresh").onclick = async () => { await loadApprovals(true); paintApprovals(); };
+  await Promise.all([loadApprovals(), loadSummaries()]);
+  paintApprovals();
+}
+function paintApprovals() {
+  const box = $("#ap");
+  if (!box) return;
+  const A = state.approvals, items = A.items;
+  const f = (state.apFilter ??= { status: new Set(["pending", "overdue"]), mods: new Set(state.modules.map((m) => m.id)) });
+  const shown = items.filter((i) => f.status.has(i.status) && f.mods.has(i.moduleId));
+  const sel = shown.find((i) => `${i.moduleId}:${i.id}` === state.apSel) ?? shown[0];
+  const sum = items.reduce((n, i) => n + (i.amountVnd ?? 0), 0);
+  const withReq = A.modules.filter((m) => m.total).length;
+  const broken = A.modules.filter((m) => m.status !== "connected");
+  const kpi = (cls, ic, label, val, sub) => `<div class="kpi ${cls}">${tile(cls, ic)}<div class="kpi-body"><div class="kpi-label">${label}</div><div class="kpi-value num">${val}</div><div class="kpi-sub">${sub}</div></div></div>`;
+  const cnt = (pred) => items.filter(pred).length;
+  box.innerHTML = `<div class="kpis">
+      ${kpi("blue", "inbox", "Chờ phê duyệt", nf.format(A.total), `${nf.format(items.length)} yêu cầu đang hiện`)}
+      ${kpi("red", "clock", "Quá hạn", nf.format(A.overdue), "Theo hạn xử lý của từng hệ thống")}
+      ${kpi("green", "grid", "Hệ thống có yêu cầu", `${withReq}/9`, `${9 - broken.length}/9 hệ thống trả được hàng chờ`)}
+      ${kpi("purple", "wallet", "Giá trị chờ duyệt", esc(money(sum)), "Tổng số tiền của yêu cầu có số tiền")}
+    </div>
+    ${broken.length ? `<div class="notice amber" style="margin-bottom:16px">Chưa đọc được hàng chờ của: ${broken.map((m) => `<b>${esc(modOf(m.id)?.short)}</b> (${esc(m.error)})`).join(", ")}.</div>` : ""}
+    <div class="row r-3">
+      <section class="panel filters"><h3>Trạng thái</h3>
+        ${[["pending", "Chờ phê duyệt"], ["overdue", "Quá hạn"]].map(([k, l]) => `<label><input type="checkbox" data-st="${k}" ${f.status.has(k) ? "checked" : ""}/> ${l}<span class="n">${cnt((i) => i.status === k)}</span></label>`).join("")}
+        <h3>Hệ thống</h3>
+        ${state.modules.map((m) => `<label><input type="checkbox" data-mod="${m.id}" ${f.mods.has(m.id) ? "checked" : ""}/> ${esc(m.short)}<span class="n">${A.modules.find((x) => x.id === m.id)?.total ?? 0}</span></label>`).join("")}
+      </section>
+      <section class="panel"><div class="panel-head"><div><h2>Danh sách yêu cầu (${shown.length})</h2><div class="sub">Quá hạn lên trước, mới nhất trước</div></div></div>
+        <div class="table-scroll"><table><thead><tr><th>Yêu cầu</th><th>Hệ thống</th><th style="text-align:right">Số tiền</th><th>Trạng thái</th></tr></thead><tbody>
+        ${shown.map((i) => `<tr data-sel="${esc(i.moduleId)}:${esc(i.id)}" class="${i === sel ? "sel" : ""}" style="cursor:pointer"><td><b>${esc(i.title)}</b><div class="sub">${[i.kind, i.requester, i.createdAt ? new Date(i.createdAt).toLocaleDateString("vi-VN") : null].filter(Boolean).map(esc).join(" · ")}</div></td><td><span class="modcell">${esc(modOf(i.moduleId)?.short)}</span></td><td class="r">${i.amountVnd ? esc(fullVnd(i.amountVnd)) : "—"}</td><td>${i.status === "overdue" ? `<span class="tag bad">Quá hạn</span>` : `<span class="tag warn">Chờ phê duyệt</span>`}</td></tr>`).join("") || `<tr><td colspan="4"><div class="empty-box">Không có yêu cầu nào theo bộ lọc này.</div></td></tr>`}
+        </tbody></table></div></section>
+      <section class="panel"><div class="panel-head"><div><h2>Chi tiết yêu cầu</h2></div></div>
+        ${sel ? `<div class="detail"><div style="display:flex;gap:12px;align-items:center">${modTile(sel.moduleId)}<h3>${esc(sel.title)}</h3></div>
+          <dl class="kv"><dt>Hệ thống</dt><dd>${esc(modOf(sel.moduleId)?.name)}</dd><dt>Loại</dt><dd>${esc(sel.kind ?? "—")}</dd><dt>Người tạo</dt><dd>${esc(sel.requester ?? "—")}</dd><dt>Ngày tạo</dt><dd>${sel.createdAt ? esc(new Date(sel.createdAt).toLocaleString("vi-VN")) : "—"}</dd><dt>Hạn xử lý</dt><dd>${sel.dueAt ? esc(new Date(sel.dueAt).toLocaleString("vi-VN")) : "Không đặt hạn"}</dd><dt>Ưu tiên</dt><dd>${{ high: `<span class="tag bad">Cao</span>`, medium: `<span class="tag warn">Trung bình</span>`, low: `<span class="tag info">Thấp</span>` }[sel.priority] ?? "—"}</dd></dl>
+          ${sel.amountVnd ? `<div class="amount-box"><small>Số tiền đề xuất</small><b class="num">${esc(fullVnd(sel.amountVnd))}</b></div>` : ""}
+          <button class="btn primary big" data-go="/app/${sel.moduleId}?p=${encodeURIComponent(sel.path)}">${icon("check", 20)} Mở trong ${esc(modOf(sel.moduleId)?.short)} để duyệt</button>
+          <div class="notice">Duyệt, từ chối và uỷ quyền thực hiện trong ${esc(modOf(sel.moduleId)?.short)}, nơi kiểm quyền và ghi nhật ký kiểm toán. TAKI ONE không tự duyệt thay.</div></div>` : `<div class="detail"><div class="empty-box">Chọn một yêu cầu để xem chi tiết.</div></div>`}
+      </section>
+    </div>`;
+  box.querySelectorAll("[data-st]").forEach((c) => (c.onchange = () => { c.checked ? f.status.add(c.dataset.st) : f.status.delete(c.dataset.st); paintApprovals(); }));
+  box.querySelectorAll("[data-mod]").forEach((c) => (c.onchange = () => { c.checked ? f.mods.add(c.dataset.mod) : f.mods.delete(c.dataset.mod); paintApprovals(); }));
+  box.querySelectorAll("[data-sel]").forEach((r) => (r.onclick = () => { state.apSel = r.dataset.sel; paintApprovals(); }));
+  bindGo(box);
+}
+
+/* ---------- Ứng dụng nhúng (chế độ nhúng: app chỉ vẽ nội dung) ---------- */
 function setContext(m) {
   const ctx = $("#ctx");
   if (!m) { ctx.innerHTML = ""; return; }
   const acc = state.accounts[m.id];
-  ctx.innerHTML = `<span class="ctx-app">${ICONS[m.icon]} ${esc(m.short)}</span>${acc ? `<span class="ctx-acc" title="Tài khoản đang dùng trong ${esc(m.short)}">${esc(acc)}</span>` : ""}
-    <button id="resso" title="Xin lại phiên đăng nhập một lần cho ${esc(m.short)}">↻</button><button id="newtab" title="Mở ${esc(m.short)} ở tab riêng">↗</button>`;
+  ctx.innerHTML = `<span class="ctx-app">${modTile(m.id)}${esc(m.short)}</span>${acc ? `<span class="ctx-acc" title="Tài khoản đang dùng trong ${esc(m.short)}">${esc(acc)}</span>` : ""}
+    <button class="iconbtn" id="resso" title="Đăng nhập lại ${esc(m.short)}">${icon("refresh", 20)}</button><button class="iconbtn" id="newtab" title="Mở ${esc(m.short)} ở tab riêng">${icon("external", 20)}</button>`;
+  ctx.querySelector(".tile").style.cssText = "width:34px;height:34px;border-radius:10px";
   $("#newtab").onclick = () => window.open(`${m.webUrl}${state.appPath[m.id] ?? "/"}`, "_blank", "noopener");
   $("#resso").onclick = async () => {
     try { await api(`/api/one/sso/${m.id}`, { method: "POST", body: "{}" }); const f = $("#frame"); if (f) f.src = f.src; toast(`Đã đăng nhập lại ${m.short}`); }
@@ -176,10 +338,10 @@ function setContext(m) {
   };
 }
 async function viewApp(el, id, sub) {
-  const m = state.modules.find((x) => x.id === id);
+  const m = modOf(id);
   if (!m) { el.innerHTML = `<div class="notice amber">Không có ứng dụng "${esc(id)}".</div>`; return; }
   await loadSummaries().catch(() => null);
-  const s = state.summaries?.find((x) => x.id === id);
+  const s = summaryOf(id);
   const first = s?.nav?.[0]?.items?.[0]?.path ?? s?.links?.[0]?.path ?? "/";
   const path = sub && sub.startsWith("/") && !sub.startsWith("//") ? sub : state.appPath[id] ?? first;
   const src = `${m.webUrl}${path}`;
@@ -187,7 +349,6 @@ async function viewApp(el, id, sub) {
   setContext(m);
   const existing = $("#frame");
   if (existing && existing.dataset.app === id) {
-    // Cùng app: chỉ đổi trang khi đường dẫn khác trang app đang hiện
     if (state.appPath[id] !== path) { state.appPath[id] = path; existing.src = src; }
     renderNav();
     return;
@@ -201,11 +362,10 @@ async function viewApp(el, id, sub) {
     if (st) st.innerHTML = `Ứng dụng chưa phản hồi ở <code>${esc(m.webUrl)}</code>.<br/>Kiểm tra <a href="#/connections">Trung tâm kết nối</a> hoặc chạy <code>npm run up</code>.`;
   }, 15000);
 }
-/** App nhúng báo đường dẫn mỗi lần đổi trang: cập nhật địa chỉ và menu, không tải lại khung. */
 window.addEventListener("message", (e) => {
   const d = e.data;
   if (!d || d.type !== "taki-one:route" || typeof d.path !== "string" || !d.path.startsWith("/")) return;
-  const m = state.modules.find((x) => x.id === d.app);
+  const m = modOf(d.app);
   if (!m || new URL(m.webUrl).origin !== e.origin) return;
   state.appPath[m.id] = d.path.slice(0, 500);
   if (currentApp() === m.id) {
@@ -215,19 +375,34 @@ window.addEventListener("message", (e) => {
   }
 });
 
-/* ---------- Màn: Trung tâm kết nối ---------- */
+/* ---------- L01 · Trung tâm kết nối ---------- */
 async function viewConnections(el) {
-  el.innerHTML = `<div class="hero"><div><div class="eyebrow">L01 · Trung tâm kết nối</div><h1>Sức khoẻ 9 hệ thống</h1><p>Kiểm tra trực tiếp cổng web, cổng API, phiên đăng nhập một lần và hợp đồng số liệu của từng hệ thống.</p></div><button id="recheck">↻ Kiểm tra lại</button></div><div id="conn" style="margin-top:18px">Đang kiểm tra…</div>`;
+  el.innerHTML = `<div class="hero"><div class="hero-main"><h1>Trung tâm kết nối</h1><p>Kiểm tra trực tiếp cổng web, cổng API, đăng nhập một lần, hợp đồng số liệu và hàng chờ phê duyệt của từng hệ thống.</p>
+    <div class="hero-actions"><button class="pill white" id="recheck">${icon("refresh", 22)} Kiểm tra lại</button><button class="pill" data-go="/apps">${icon("grid", 22)} Hệ sinh thái</button></div></div></div><div id="conn" style="margin-top:20px">Đang kiểm tra…</div>`;
   $("#recheck").onclick = () => viewConnections(el);
-  const [st, sum, me] = await Promise.all([api("/api/one/status"), loadSummaries(true), api("/api/one/me")]);
-  const up = (x) => (x.up ? `<span class="badge green">Chạy · ${x.ms}ms</span>` : `<span class="badge red">${esc(x.error ?? `HTTP ${x.status}`)}</span>`);
-  $("#conn").innerHTML = `<section class="panel"><div class="table-scroll"><table><thead><tr><th>Hệ thống</th><th>Web</th><th>API</th><th>Số liệu</th><th>Tài khoản trong app</th><th>Đăng nhập một lần</th></tr></thead><tbody>${state.modules.map((m) => {
-    const h = st.data.find((x) => x.id === m.id), s = sum.find((x) => x.id === m.id), sso = state.sso[m.id];
-    const sb = s.status === "connected" ? `<span class="badge green">Đúng hợp đồng · ${s.metrics.length} chỉ số</span>` : `<span class="badge ${s.status === "offline" ? "red" : "amber"}">${esc(s.error)}</span>`;
-    const ssoCell = sso ? (sso.ok ? `<span class="badge green">Đã cấp phiên</span>` : `<span class="badge red">${esc(sso.error)}</span>`) : `<span class="badge">Chưa thử trong lần tải này</span>`;
-    return `<tr><td><b>${esc(m.short)}</b><div class="sub">${esc(m.repo)}</div></td><td>${up(h.web)}<div class="sub">:${m.webPort}</div></td><td>${up(h.api)}<div class="sub">:${m.apiPort}</div></td><td>${sb}</td><td><code>${esc(me.data.accounts[m.id] ?? "chưa gán")}</code></td><td>${ssoCell} <button data-sso="${m.id}" style="min-height:34px;padding:5px 10px;font-size:12px">Thử lại</button></td></tr>`;
-  }).join("")}</tbody></table></div></section>
-  <div class="notice">Mức kết nối hiện tại: <b>Mức 2</b> (đọc số liệu thật qua adapter) và <b>Mức 3 một phần</b> (đăng nhập một lần bằng assertion ký HMAC, quyền vẫn do từng hệ thống kiểm). Chưa có luồng nghiệp vụ ghi xuyên hệ thống (outbox/sự kiện): xem docs/ROADMAP.md.</div>`;
+  bindGo(el);
+  const [st, sum, me, ap] = await Promise.all([api("/api/one/status"), loadSummaries(true), api("/api/one/me"), loadApprovals(true).catch(() => null)]);
+  await loadHistory().catch(() => null);
+  const up = (x) => (x.up ? `<span class="tag ok">Chạy · ${x.ms}ms</span>` : `<span class="tag bad">${esc(x.error ?? `HTTP ${x.status}`)}</span>`);
+  const okN = sum.filter((s) => s.status === "connected").length;
+  const ssoN = Object.values(state.sso).filter((s) => s.ok).length;
+  const apN = ap ? ap.modules.filter((m) => m.status === "connected").length : 0;
+  const days = Object.keys(state.history ?? {}).length;
+  const kpi = (cls, ic, label, val, sub) => `<div class="kpi ${cls}">${tile(cls, ic)}<div class="kpi-body"><div class="kpi-label">${label}</div><div class="kpi-value num">${val}</div><div class="kpi-sub">${sub}</div></div></div>`;
+  $("#conn").innerHTML = `<div class="kpis" style="margin-top:0">
+      ${kpi("blue", "database", "Nguồn số liệu", `${okN}/9`, "Đúng hợp đồng summary")}
+      ${kpi("green", "shield", "Đăng nhập một lần", Object.keys(state.sso).length ? `${ssoN}/9` : "—", Object.keys(state.sso).length ? "Ở lần đăng nhập gần nhất" : "Bấm Thử lại để kiểm tra")}
+      ${kpi("purple", "check", "Hàng chờ phê duyệt", `${apN}/9`, "Hệ thống trả được hàng chờ")}
+      ${kpi("cyan", "calendar", "Lịch sử số liệu", nf.format(days), "Ngày đã lưu để so sánh")}
+    </div>
+    <section class="panel"><div class="table-scroll"><table><thead><tr><th>Hệ thống</th><th>Web</th><th>API</th><th>Số liệu</th><th>Phê duyệt</th><th>Tài khoản trong app</th><th>Đăng nhập một lần</th></tr></thead><tbody>${state.modules.map((m) => {
+      const h = st.data.find((x) => x.id === m.id), s = sum.find((x) => x.id === m.id), sso = state.sso[m.id], a = ap?.modules.find((x) => x.id === m.id);
+      const sb = s.status === "connected" ? `<span class="tag ok">${s.metrics.length} chỉ số</span>` : `<span class="tag ${s.status === "offline" ? "bad" : "warn"}">${esc(s.error)}</span>`;
+      const ab = !a ? `<span class="tag mute">—</span>` : a.status === "connected" ? `<span class="tag ok">${a.total} đang chờ</span>` : `<span class="tag warn">${esc(a.error)}</span>`;
+      const ssoCell = sso ? (sso.ok ? `<span class="tag ok">Đã cấp phiên</span>` : `<span class="tag bad">${esc(sso.error)}</span>`) : `<span class="tag mute">Chưa thử</span>`;
+      return `<tr><td><span class="modcell">${modTile(m.id)}<span>${esc(m.short)}<div class="sub" style="font-weight:500">${esc(m.repo)}</div></span></span></td><td>${up(h.web)}<div class="sub">:${m.webPort}</div></td><td>${up(h.api)}<div class="sub">:${m.apiPort}</div></td><td>${sb}</td><td>${ab}</td><td><code>${esc(me.data.accounts[m.id] ?? "chưa gán")}</code></td><td>${ssoCell} <button class="btn sm" data-sso="${m.id}">Thử lại</button></td></tr>`;
+    }).join("")}</tbody></table></div></section>
+    <div class="notice">Mức kết nối: đọc số liệu thật và hàng chờ phê duyệt qua adapter, đăng nhập một lần bằng assertion ký HMAC; quyền vẫn do từng hệ thống kiểm. Chưa có luồng ghi xuyên hệ thống (outbox/sự kiện), xem docs/ROADMAP.md.</div>`;
   $("#conn").querySelectorAll("[data-sso]").forEach((b) => (b.onclick = async () => {
     const id = b.dataset.sso;
     try { const r = await api(`/api/one/sso/${id}`, { method: "POST", body: "{}" }); state.sso[id] = r.data; }
@@ -237,25 +412,24 @@ async function viewConnections(el) {
 }
 
 function viewDesign(el) {
-  el.innerHTML = `<div class="app-bar"><h1>Atlas thiết kế 60 màn hình</h1><span class="spacer"></span><button onclick="window.open('/design/TAKI_ONE_60_MAN_HINH.html','_blank','noopener')">Mở tab riêng ↗</button></div>
-  <div class="notice amber">Đây là thiết kế mục tiêu, số liệu trong atlas là minh hoạ. Màn đã chạy thật nằm ở Tổng quan CEO, Hệ sinh thái, Trung tâm kết nối và giao diện của 9 ứng dụng.</div>
+  el.innerHTML = `<div class="hero" style="margin-bottom:16px"><div class="hero-main"><h1>Atlas thiết kế 60 màn</h1><p>Thiết kế mục tiêu với số liệu minh hoạ. Màn đã chạy thật: Tổng quan, Ứng dụng, Phê duyệt, Trung tâm kết nối và giao diện của 9 hệ thống.</p></div><button class="pill white" onclick="window.open('/design/TAKI_ONE_60_MAN_HINH.html','_blank','noopener')">${icon("external", 20)} Mở tab riêng</button></div>
   <div class="frame-wrap"><iframe title="Atlas" src="/design/TAKI_ONE_60_MAN_HINH.html"></iframe></div>`;
 }
 
 /* ---------- Bảng lệnh ⌘K ---------- */
 function paletteItems() {
-  const items = [{ label: "Tổng quan CEO", hint: "Điều hành", go: "/" }, { label: "Hệ sinh thái ứng dụng", hint: "Điều hành", go: "/apps" }, { label: "Trung tâm kết nối", hint: "Hệ thống", go: "/connections" }, { label: "Thiết kế 60 màn", hint: "Hệ thống", go: "/design" }];
+  const items = [["Tổng quan CEO", "/"], ["Hệ sinh thái ứng dụng", "/apps"], ["Trung tâm phê duyệt", "/approvals"], ["Trung tâm kết nối", "/connections"], ["Thiết kế 60 màn", "/design"]].map(([label, go]) => ({ label, hint: "TAKI ONE", go }));
   for (const m of state.modules) {
     items.push({ label: m.name, hint: "Ứng dụng", go: `/app/${m.id}` });
-    const sm = state.summaries?.find((x) => x.id === m.id);
-    const seen = new Set();
+    const sm = summaryOf(m.id), seen = new Set();
     for (const l of [...(sm?.nav ?? []).flatMap((g) => g.items.map((i) => ({ ...i, group: g.group }))), ...(sm?.links ?? [])]) {
       if (seen.has(l.path)) continue;
       seen.add(l.path);
       items.push({ label: `${m.short} › ${l.group ? `${l.group} › ` : ""}${l.label}`, hint: l.path, go: `/app/${m.id}?p=${encodeURIComponent(l.path)}` });
     }
-    for (const x of state.summaries?.find((s) => s.id === m.id && s.status === "connected")?.metrics ?? []) items.push({ label: `${x.label}: ${fmt(x)}`, hint: m.short, go: `/app/${m.id}` });
+    for (const x of sm?.status === "connected" ? sm.metrics : []) items.push({ label: `${x.label}: ${fmt(x)}`, hint: m.short, go: `/app/${m.id}` });
   }
+  for (const a of state.approvals?.items ?? []) items.push({ label: `Duyệt: ${a.title}`, hint: modOf(a.moduleId)?.short, go: `/app/${a.moduleId}?p=${encodeURIComponent(a.path)}` });
   return items;
 }
 const norm = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/gi, "d").toLowerCase();
@@ -292,6 +466,7 @@ async function route() {
   try {
     if (path === "/" || path === "") await viewOverview(el);
     else if (path === "/apps") await viewApps(el);
+    else if (path === "/approvals") await viewApprovals(el);
     else if (path.startsWith("/app/")) await viewApp(el, path.slice(5), params.get("p"));
     else if (path === "/connections") await viewConnections(el);
     else if (path === "/design") viewDesign(el);
@@ -310,9 +485,15 @@ async function boot() {
     state.modules = (await api("/api/one/modules")).data;
   } catch { return; }
   $("#login").hidden = true; $("#shell").hidden = false;
+  $("#menu").innerHTML = icon("menu", 24);
+  $(".search-ico").innerHTML = icon("search", 22);
+  $("#bell").innerHTML = icon("bell", 24);
+  $("#logout").innerHTML = icon("logout", 20);
   $("#me-name").textContent = state.me.name;
-  $("#me-email").textContent = state.me.email;
-  $("#me-avatar").textContent = (state.me.name || "?").trim().split(/\s+/).pop()[0]?.toUpperCase() ?? "?";
+  $("#me-role").textContent = state.me.role === "owner" ? "CEO" : state.me.role;
+  const initial = (state.me.name || "?").trim().split(/\s+/)[0][0]?.toUpperCase() ?? "?";
+  $("#me-avatar").textContent = initial; $("#top-avatar").textContent = initial;
+  loadApprovals().catch(() => null);
   route();
 }
 boot();

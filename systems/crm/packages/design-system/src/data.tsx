@@ -67,18 +67,18 @@ export function MetricCard({ label, value, unit, icon, change, tone = "neutral",
   const up = (change ?? 0) > 0;
   const color = tone === "good" ? "text-success" : tone === "bad" ? "text-danger" : "text-muted";
   return (
-    <div className={cn("flex min-w-0 gap-4 rounded-lg border border-border bg-surface p-5 shadow-card", onClick && "cursor-pointer hover:border-primary/50", className)} onClick={onClick}>
-      {icon ? <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary">{icon}</div> : null}
+    <div data-taki-kpi="" className={cn("flex min-w-0 gap-4 rounded-lg border border-border bg-surface p-5 shadow-card", onClick && "cursor-pointer hover:border-primary/50", className)} onClick={onClick}>
+      {icon ? <div data-taki-kpi-icon="" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary">{icon}</div> : null}
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5">
-          <p className="truncate text-sm font-medium text-text">{label}</p>
+          <p data-taki-kpi-label="" className="truncate text-sm font-medium text-text">{label}</p>
           {definition ? (
             <button type="button" onClick={(e) => { e.stopPropagation(); setOpen(true); }} className="rounded text-muted hover:text-primary" aria-label={`Định nghĩa ${label}`}>
               <HelpCircle className="h-3.5 w-3.5" />
             </button>
           ) : null}
         </div>
-        <p className="mt-1 truncate text-[28px] font-bold leading-tight text-navy tabular-nums">
+        <p data-taki-kpi-value="" className="mt-1 truncate text-[28px] font-bold leading-tight text-navy tabular-nums">
           {value}
           {unit ? <span className="ml-1 text-base font-semibold text-muted">{unit}</span> : null}
         </p>
@@ -197,10 +197,10 @@ export function DataTable<T>({ columns, rows, rowKey, loading, sort, onSortChang
           ))}
         </div>
       ) : null}
-      <div className={cn("overflow-x-auto rounded-lg border border-border", mobileCard && "hidden md:block")}>
+      <div data-taki-table="" className={cn("overflow-x-auto rounded-lg border border-border", mobileCard && "hidden md:block")}>
         <table className="w-full border-collapse text-sm">
           {caption ? <caption className="sr-only">{caption}</caption> : null}
-          <thead className="bg-table-head">
+          <thead data-taki-thead="" className="bg-table-head">
             <tr>
               {selectable ? (
                 <th className="sticky left-0 z-10 w-10 bg-table-head px-3 py-3 text-left">
@@ -239,7 +239,7 @@ export function DataTable<T>({ columns, rows, rowKey, loading, sort, onSortChang
                 const k = rowKey(r);
                 const can = isRowSelectable ? isRowSelectable(r) : true;
                 return (
-                  <tr key={k} onClick={() => onRowClick?.(r)} className={cn("border-t border-border bg-surface", onRowClick && "cursor-pointer hover:bg-primary-soft/40", selected.includes(k) && "bg-primary-soft/50")}>
+                  <tr key={k} data-taki-row="" onClick={() => onRowClick?.(r)} className={cn("border-t border-border bg-surface", onRowClick && "cursor-pointer hover:bg-primary-soft/40", selected.includes(k) && "bg-primary-soft/50")}>
                     {selectable ? (
                       <td className="sticky left-0 z-[1] bg-inherit px-3 py-2.5" onClick={(e) => e.stopPropagation()}>
                         <input type="checkbox" disabled={!can} aria-label="Chọn hàng" title={can ? undefined : "Không đủ quyền hoặc capability cho hàng này"} checked={selected.includes(k)} onChange={() => onSelectedChange?.(selected.includes(k) ? selected.filter((x) => x !== k) : [...selected, k])} className="h-4 w-4 accent-[var(--color-primary)]" />

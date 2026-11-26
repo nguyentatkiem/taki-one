@@ -15,6 +15,7 @@ function assertion(over: Record<string, unknown> = {}, secret = SECRET): string 
 }
 const sso = (a: string) => t.app.inject({ method: "POST", url: "/api/taki/v1/sso", payload: { assertion: a } });
 const token = createHmac("sha256", SECRET).update("summary:people").digest("hex");
+const aprToken = createHmac("sha256", SECRET).update("approvals:people").digest("hex");
 
 beforeAll(async () => {
   process.env.TAKI_ONE_SECRET = SECRET;
@@ -137,6 +138,73 @@ describe("TAKI ONE summary", () => {
     const r = await get({ authorization: `Bearer ${token}`, "x-taki-one-email": "thanh@example.com" });
     expect(r.statusCode).toBe(200);
     expect(r.json().tenantId).not.toBe("tn_taki");
+  });
+});
+
+describe("TAKI ONE approvals", () => {
+  const get = (headers: Record<string, string>) => t.app.inject({ method: "GET", url: "/api/taki/v1/approvals", headers });
+  type Item = { id: string; title: string; kind: string; amountVnd: number | null; status: string; priority: string | null; requester: string | null; createdAt: string; dueAt: string | null; path: string };
+  it("sai hoặc thiếu token trả 401 (token của summary không dùng được)", async () => {
+    expect((await get({})).statusCode).toBe(401);
+    expect((await get({ authorization: "Bearer deadbeef" })).statusCode).toBe(401);
+    expect((await get({ authorization: `Bearer ${token}` })).statusCode).toBe(401);
+  });
+  it("không có TAKI_ONE_SECRET trả 404", async () => {
+    delete process.env.TAKI_ONE_SECRET;
+    expect((await get({ authorization: `Bearer ${aprToken}` })).statusCode).toBe(404);
+  });
+  it("đúng schema, total khớp số yêu cầu chờ trong database, mới nhất trước", async () => {
+    const r = await get({ authorization: `Bearer ${aprToken}` });
+    expect(r.statusCode).toBe(200);
+    const j = r.json();
+    expect(j).toMatchObject({ schemaVersion: "1.0", moduleId: "people", tenantId: "tn_taki" });
+    const real = await t.db.tq<{ n: string }>("tn_taki", "SELECT count(*)::text AS n FROM approval_requests WHERE state = 'pending'");
+    expect(j.total).toBe(Number(real[0].n));
+    expect(j.total).toBeGreaterThan(0);
+    expect(j.items.length).toBe(Math.min(50, j.total));
+    const items = j.items as Item[];
+    for (const it of items) {
+      expect(it.id.length).toBeGreaterThan(0);
+      expect(it.title.length).toBeGreaterThan(0);
+      expect(it.kind.length).toBeGreaterThan(0);
+      expect(it.kind.length).toBeLessThanOrEqual(40);
+      expect(it.amountVnd === null || Number.isInteger(it.amountVnd)).toBe(true);
+      expect(["pending", "overdue"]).toContain(it.status);
+      expect(["high", "medium", "low", null]).toContain(it.priority);
+      expect(Number.isNaN(Date.parse(it.createdAt))).toBe(false);
+      expect(it.dueAt === null || !Number.isNaN(Date.parse(it.dueAt))).toBe(true);
+      expect(it.path.startsWith("/")).toBe(true);
+      // overdue so với giờ thật, không phải đồng hồ demo
+      expect(it.status === "overdue").toBe(it.dueAt !== null && Date.parse(it.dueAt) < Date.now());
+    }
+    for (let i = 1; i < items.length; i++) expect(Date.parse(items[i - 1].createdAt)).toBeGreaterThanOrEqual(Date.parse(items[i].createdAt));
+    expect(items.map((i) => i.id)).toEqual((await t.db.tq<{ id: string }>("tn_taki", "SELECT id FROM approval_requests WHERE state = 'pending' ORDER BY created_at DESC, id LIMIT 50")).map((x) => x.id));
+  });
+  it("lọc theo quyền: CEO chỉ thấy yêu cầu được giao, amountVnd là tổng kỳ hoặc null, không lộ lương cá nhân", async () => {
+    const all = (await get({ authorization: `Bearer ${aprToken}` })).json();
+    const r = await get({ authorization: `Bearer ${aprToken}`, "x-taki-one-email": "bao@example.com" });
+    expect(r.statusCode).toBe(200);
+    const j = r.json();
+    expect(j.total).toBeLessThanOrEqual(all.total);
+    expect(j.items.length).toBe(Math.min(50, j.total));
+    const ids = new Set((all.items as Item[]).map((i) => i.id));
+    for (const it of j.items as Item[]) expect(ids.has(it.id) || all.total > 50).toBe(true);
+    // Chỉ bảng lương có số tiền (tổng kỳ); các loại khác null
+    const runs = await t.db.tq<{ id: string; v: string | null }>("tn_taki", "SELECT a.id, round((p.totals->>'gross')::numeric)::text AS v FROM approval_requests a JOIN payroll_runs p ON p.id = a.subject_id WHERE a.subject_type = 'payroll_run'");
+    const gross = new Map(runs.map((x) => [x.id, x.v === null ? null : Number(x.v)]));
+    for (const it of j.items as Item[]) if (it.amountVnd !== null) expect(it.amountVnd).toBe(gross.get(it.id));
+    const comp = await t.db.tq<{ id: string }>("tn_taki", "SELECT id FROM approval_requests WHERE subject_type IN ('compensation_revision','variable_pay_batch')");
+    const compIds = new Set(comp.map((c) => c.id));
+    for (const it of j.items as Item[]) if (compIds.has(it.id)) expect(it.amountVnd).toBeNull();
+  });
+  it("nhân viên thường không có quyền duyệt: danh sách rỗng", async () => {
+    const r = await get({ authorization: `Bearer ${aprToken}`, "x-taki-one-email": "linh@example.com" });
+    expect(r.statusCode).toBe(200);
+    expect(r.json()).toMatchObject({ total: 0, items: [] });
+  });
+  it("email không tồn tại: không trả gì", async () => {
+    const r = await get({ authorization: `Bearer ${aprToken}`, "x-taki-one-email": "khong-co@example.com" });
+    expect(r.json()).toMatchObject({ total: 0, items: [] });
   });
 });
 

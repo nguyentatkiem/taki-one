@@ -107,9 +107,9 @@ function Editor({ d, reload, meta }: { d: CreativeDetail; reload: () => void; me
       {d.can.edit_reason && !viewing ? <Notice tone="info" className="mt-4">{d.can.edit_reason}. Bạn vẫn xem được nội dung, xem trước và kết quả kiểm tra.</Notice> : null}
       <div className="mt-4 grid grid-cols-1 gap-5 xl:grid-cols-3">
         <Card bodyClassName="p-0">
-          <div role="tablist" aria-label="Kênh" className="flex border-b border-border">
+          <div role="tablist" aria-label="Kênh" data-taki-tabs className="flex border-b border-border">
             {PLATFORM_TABS.map((t) => (
-              <button key={t.key} role="tab" type="button" aria-selected={tab === t.key} onClick={() => setTab(t.key)} className={`-mb-px flex flex-1 items-center justify-center gap-2 border-b-2 px-3 py-3 text-sm font-semibold ${tab === t.key ? "border-primary text-primary" : "border-transparent text-muted hover:text-navy"}`}>
+              <button key={t.key} role="tab" type="button" data-taki-tab aria-selected={tab === t.key} onClick={() => setTab(t.key)} className={`-mb-px flex flex-1 items-center justify-center gap-2 border-b-2 px-3 py-3 text-sm font-semibold ${tab === t.key ? "border-primary text-primary" : "border-transparent text-muted hover:text-navy"}`}>
                 <PlatformIcon provider={t.key} size={18} />{t.label}{!d.platforms.includes(t.key) ? <span className="text-[10px] font-normal text-muted">(chưa gắn)</span> : null}
               </button>
             ))}

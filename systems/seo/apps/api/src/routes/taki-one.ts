@@ -7,6 +7,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import { NAV_GROUPS, permissionsForRoles, type Permission } from "@taki/contracts";
 import type { ServerDeps } from "../server";
+import { projectAllowed, rolesFor, type MembershipRow } from "../context";
 import { createAuthKit } from "./auth";
 
 const MODULE_ID = "seo";
@@ -75,6 +76,29 @@ export async function registerTakiOneRoutes(app: FastifyInstance, deps: ServerDe
     return { data: { ok: true, user: { email: user.email, name: user.name }, tenant_id: tenantId } };
   });
 
+  /** Chọn doanh nghiệp: membership hoạt động đầu tiên (theo tenant id) của email, không có thì tenant hoạt động đầu tiên. */
+  async function pickTenant(req: { headers: Record<string, unknown> }) {
+    const email = String(req.headers["x-taki-one-email"] ?? "").trim();
+    let tenant: { id: string; name: string } | undefined;
+    let perms: Set<Permission> | undefined;
+    let mem: MembershipRow | null = null;
+    let userId: string | null = null;
+    if (email) {
+      const u = (await db.system.query<{ id: string; status: string }>("SELECT id, status FROM users WHERE lower(email) = lower($1)", [email])).rows[0];
+      if (u && u.status === "active") {
+        const w = (await kit.workspacesOf(u.id)).sort((a, b) => (a.tenant_id < b.tenant_id ? -1 : 1))[0];
+        if (w) {
+          tenant = { id: w.tenant_id, name: w.name };
+          mem = await kit.membership(w.tenant_id, u.id);
+          userId = u.id;
+          if (mem) perms = permissionsForRoles(mem.roles);
+        }
+      }
+    }
+    if (!tenant) tenant = (await db.system.query<{ id: string; name: string }>("SELECT id, name FROM tenants WHERE status = 'active' ORDER BY id LIMIT 1")).rows[0];
+    return { tenant, perms, mem, userId };
+  }
+
   app.get("/api/taki/v1/summary", async (req, reply) => {
     const key = secret();
     if (!key) return notFound(reply);
@@ -83,22 +107,7 @@ export async function registerTakiOneRoutes(app: FastifyInstance, deps: ServerDe
     const expect = Buffer.from(createHmac("sha256", key).update(`summary:${MODULE_ID}`).digest("hex"));
     if (!eq(Buffer.from(token), expect)) return reply.status(401).send({ error: "UNAUTHORIZED" });
 
-    // Chọn doanh nghiệp: membership hoạt động đầu tiên (theo tenant id) của email, không có thì tenant hoạt động đầu tiên
-    const email = String(req.headers["x-taki-one-email"] ?? "").trim();
-    let tenant: { id: string; name: string } | undefined;
-    let perms: Set<Permission> | undefined;
-    if (email) {
-      const u = (await db.system.query<{ id: string; status: string }>("SELECT id, status FROM users WHERE lower(email) = lower($1)", [email])).rows[0];
-      if (u && u.status === "active") {
-        const w = (await kit.workspacesOf(u.id)).sort((a, b) => (a.tenant_id < b.tenant_id ? -1 : 1))[0];
-        if (w) {
-          tenant = { id: w.tenant_id, name: w.name };
-          const m = await kit.membership(w.tenant_id, u.id);
-          if (m) perms = permissionsForRoles(m.roles);
-        }
-      }
-    }
-    if (!tenant) tenant = (await db.system.query<{ id: string; name: string }>("SELECT id, name FROM tenants WHERE status = 'active' ORDER BY id LIMIT 1")).rows[0];
+    const { tenant, perms } = await pickTenant(req);
     if (!tenant) return reply.status(404).send({ error: "NO_TENANT" });
 
     const one = async (sql: string): Promise<number> => Number((await db.tq<{ n: string | number | null }>(tenant!.id, sql))[0]?.n ?? 0);
@@ -123,5 +132,52 @@ export async function registerTakiOneRoutes(app: FastifyInstance, deps: ServerDe
       { label: "Mục tiêu", path: "/goals" }
     ];
     return { schemaVersion: "1.0", moduleId: MODULE_ID, tenantId: tenant.id, tenantName: tenant.name, updatedAt: clock.nowIso(), metrics, links, nav: buildNav(perms) };
+  });
+
+  /** Yêu cầu chờ duyệt cho Trung tâm phê duyệt của vỏ (BRIDGE_CONTRACT mục 5): brief chờ duyệt, bài chờ kiểm duyệt, thay đổi chờ duyệt xuất bản. Chỉ đọc. */
+  app.get("/api/taki/v1/approvals", async (req, reply) => {
+    const key = secret();
+    if (!key) return notFound(reply);
+    const auth = String(req.headers.authorization ?? "");
+    const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
+    const expect = Buffer.from(createHmac("sha256", key).update(`approvals:${MODULE_ID}`).digest("hex"));
+    if (!eq(Buffer.from(token), expect)) return reply.status(401).send({ error: "UNAUTHORIZED" });
+
+    const { tenant, mem } = await pickTenant(req);
+    if (!tenant) return reply.status(404).send({ error: "NO_TENANT" });
+    const tid = tenant.id;
+    const hasEmail = Boolean(String(req.headers["x-taki-one-email"] ?? "").trim());
+    // Có email hợp lệ: lọc theo phạm vi dự án và quyền xem theo vai trò (đúng dự án). Không có email: hàng chờ của tenant.
+    const allowed = (projectId: string, perm: Permission): boolean => {
+      if (!hasEmail) return true;
+      if (!mem) return false;
+      return projectAllowed(mem, projectId) && permissionsForRoles(rolesFor(mem, projectId)).has(perm);
+    };
+
+    interface Raw { id: string; title: string; kind: string; amountVnd: number | null; priority: "high" | "medium" | "low" | null; requesterId: string | null; requesterText: string | null; createdAt: Date | string; dueAt: Date | string | null; path: string; projectId: string; perm: Permission }
+    const toIso = (v: Date | string | null): string | null => (v ? new Date(v).toISOString() : null);
+    const all: Raw[] = [];
+
+    const briefs = await db.tq<{ id: string; project_id: string; title: string; owner_user_id: string | null; updated_at: Date | string }>(tid, "SELECT id, project_id, title, owner_user_id, updated_at FROM briefs WHERE status = 'in_review'");
+    for (const b of briefs) all.push({ id: `brief:${b.id}`, title: `Duyệt brief: ${b.title}`, kind: "Duyệt brief", amountVnd: null, priority: null, requesterId: b.owner_user_id, requesterText: null, createdAt: b.updated_at, dueAt: null, path: `/briefs/${b.id}`, projectId: b.project_id, perm: "brief.read" });
+
+    const contents = await db.tq<{ id: string; project_id: string; title: string; state: string; author_user_id: string | null; author_display: string | null; updated_at: Date | string }>(tid, "SELECT id, project_id, title, state, author_user_id, author_display, updated_at FROM content_items WHERE state IN ('factual_review','editorial_review')");
+    for (const c of contents) all.push({ id: `content:${c.id}`, title: `${c.state === "factual_review" ? "Kiểm chứng dữ kiện" : "Biên tập duyệt"}: ${c.title}`, kind: c.state === "factual_review" ? "Kiểm chứng bài" : "Biên tập bài", amountVnd: null, priority: null, requesterId: c.author_user_id, requesterText: c.author_display, createdAt: c.updated_at, dueAt: null, path: `/reviews/${c.id}`, projectId: c.project_id, perm: "review.read" });
+
+    const sets = await db.tq<{ id: string; project_id: string; title: string; risk: string; created_by: string; created_by_type: string; created_at: Date | string; expires_at: Date | string | null }>(tid, "SELECT id, project_id, title, risk, created_by, created_by_type, created_at, expires_at FROM changesets WHERE status = 'awaiting_approval'");
+    for (const c of sets) all.push({ id: `changeset:${c.id}`, title: `Duyệt xuất bản: ${c.title}`, kind: "Duyệt xuất bản", amountVnd: null, priority: c.risk === "critical" || c.risk === "high" ? "high" : c.risk === "medium" ? "medium" : "low", requesterId: c.created_by_type === "user" ? c.created_by : null, requesterText: c.created_by_type === "agent" ? "AI Agent" : null, createdAt: c.created_at, dueAt: c.expires_at, path: `/publishing/${c.id}`, projectId: c.project_id, perm: "publish.read" });
+
+    const visible = all.filter((x) => allowed(x.projectId, x.perm)).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime() || (a.id < b.id ? -1 : 1));
+    const top = visible.slice(0, 50);
+    const ids = [...new Set(top.map((x) => x.requesterId).filter((x): x is string => Boolean(x)))];
+    const names = new Map<string, string>();
+    if (ids.length) for (const u of (await db.system.query<{ id: string; name: string }>("SELECT id, name FROM users WHERE id = ANY($1)", [ids])).rows) names.set(u.id, u.name);
+    const now = Date.now(); // giờ thật: đồng hồ demo neo ngày giả nên không dùng cho hạn xử lý
+    const items = top.map((x) => {
+      const dueAt = toIso(x.dueAt);
+      const requester = (x.requesterId && x.requesterId !== "usr_ai_service" ? names.get(x.requesterId) : null) ?? x.requesterText ?? (x.requesterId === "usr_ai_service" ? "AI Agent" : null);
+      return { id: x.id, title: x.title.slice(0, 200), kind: x.kind, amountVnd: x.amountVnd, status: dueAt && Date.parse(dueAt) < now ? "overdue" : "pending", priority: x.priority, requester, createdAt: toIso(x.createdAt)!, dueAt, path: x.path };
+    });
+    return { schemaVersion: "1.0", moduleId: MODULE_ID, tenantId: tid, total: visible.length, items };
   });
 }

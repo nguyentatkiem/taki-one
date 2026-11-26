@@ -44,3 +44,131 @@ caption.sr-only { position: static; }
 /* Chế độ nhúng TAKI ONE (BRIDGE_CONTRACT mục 4): chỉ ẩn khung điều hướng khi nằm trong iframe; mở độc lập giữ nguyên.
    Header = logo, tìm kiếm, bộ chọn pháp nhân/doanh nghiệp, nhãn demo, chuông, tài khoản/đăng xuất, nút mở menu. */
 html[data-taki-embed="1"] [data-taki-chrome] { display: none !important; }
+
+/* ===== Theme TAKI ONE (docs/THEME.md): chỉ áp khi nhúng; mở độc lập giữ nguyên giao diện cũ.
+   Token đổi ở đây (Tailwind v4 đọc var(--color-*) lúc chạy); thành phần style qua thuộc tính data-taki-* ổn định
+   (gắn trong packages/design-system và components/page.tsx, các thẻ chỉ số). ===== */
+html[data-taki-embed="1"] {
+  --font-sans: var(--font-bevn), Inter, -apple-system, "Segoe UI", sans-serif;
+  --color-bg: #f0f5fc;
+  --color-text: #142544;
+  --color-navy: #142544;
+  --color-muted: #5d6d86;
+  --color-border: #dce5f1;
+  --color-border-strong: #cdd9e9;
+  --color-primary: #0755ec;
+  --color-primary-strong: #0647c9;
+  --color-primary-soft: #e9f1ff;
+  --color-subtle: #e9eff8;
+  --color-table-head: #f7f9fc;
+  --color-success: #12a56f;
+  --color-success-soft: #e6f7ef;
+  --color-warning: #c27803;
+  --color-warning-soft: #fff4dc;
+  --color-danger: #e5384f;
+  --color-danger-soft: #ffeef0;
+  --color-cyan: #12c2e9;
+  --color-purple: #7c5cff;
+  --shadow-card: 0 8px 24px rgba(18, 45, 85, 0.06);
+  --radius-md: 12px;
+  --radius-lg: 18px;
+}
+html[data-taki-embed="1"] body { font-family: var(--font-sans); }
+html[data-taki-embed="1"] h1,
+html[data-taki-embed="1"] h2,
+html[data-taki-embed="1"] h3 { font-weight: 700; }
+html[data-taki-embed="1"] .tabular-nums,
+html[data-taki-embed="1"] [data-taki-kpi-value],
+html[data-taki-embed="1"] td { font-variant-numeric: tabular-nums; }
+
+/* Đầu trang thành hero */
+html[data-taki-embed="1"] [data-taki-hero] {
+  align-items: center;
+  margin-bottom: 18px;
+  padding: 26px 28px;
+  border-radius: 22px;
+  color: #fff;
+  background: radial-gradient(ellipse at 100% 0, #00e3dd80, transparent 60%), linear-gradient(115deg, #102ba2, #0667ee 66%, #04a9d5);
+  box-shadow: 0 14px 30px #005ae521;
+}
+html[data-taki-embed="1"] [data-taki-hero-title] { color: #fff; font-size: 28px; font-weight: 800; line-height: 1.2; }
+html[data-taki-embed="1"] [data-taki-hero-sub] { color: rgba(255, 255, 255, 0.85); }
+html[data-taki-embed="1"] [data-taki-hero-crumb],
+html[data-taki-embed="1"] [data-taki-hero-crumb] a,
+html[data-taki-embed="1"] [data-taki-hero-crumb] span { color: rgba(255, 255, 255, 0.75); }
+html[data-taki-embed="1"] [data-taki-hero-crumb] a:hover { color: #fff; }
+html[data-taki-embed="1"] [data-taki-hero-crumb] span:not([aria-hidden]) { color: #fff; }
+html[data-taki-embed="1"] [data-taki-hero] [data-taki-demo],
+html[data-taki-embed="1"] [data-taki-hero] [data-taki-badge] { background: #ffffff26; border-color: transparent; color: #fff; }
+html[data-taki-embed="1"] [data-taki-hero] [data-taki-btn="primary"] { background: #fff; border-color: #fff; color: #0755ec; box-shadow: none; }
+html[data-taki-embed="1"] [data-taki-hero] [data-taki-btn="primary"]:hover { background: #f0f5fc; }
+html[data-taki-embed="1"] [data-taki-hero] [data-taki-btn="secondary"],
+html[data-taki-embed="1"] [data-taki-hero] [data-taki-btn="ghost"],
+html[data-taki-embed="1"] [data-taki-hero] [data-taki-btn="link"] { background: #ffffff1f; border-color: #ffffff40; color: #fff; }
+html[data-taki-embed="1"] [data-taki-hero] [data-taki-btn="secondary"]:hover,
+html[data-taki-embed="1"] [data-taki-hero] [data-taki-btn="ghost"]:hover { background: #ffffff33; }
+
+/* Thẻ */
+html[data-taki-embed="1"] [data-taki-card] { border-radius: 18px; box-shadow: var(--shadow-card); }
+html[data-taki-embed="1"] [data-taki-card-head] h2 { font-size: 16px; font-weight: 700; }
+
+/* Thẻ chỉ số: ô icon 4 màu xoay vòng (data-taki-kpi-i do KpiColors gắn) */
+html[data-taki-embed="1"] [data-taki-kpi] { align-items: center; gap: 14px; padding: 16px 18px; border-radius: 18px; box-shadow: var(--shadow-card); }
+html[data-taki-embed="1"] [data-taki-kpi-icon] {
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: 54px; height: 54px; margin: 0; border-radius: 16px; color: #fff;
+  background: linear-gradient(135deg, #1e6bff, #0a4fe0);
+}
+html[data-taki-embed="1"] [data-taki-kpi-i="1"] [data-taki-kpi-icon] { background: linear-gradient(135deg, #22c58b, #0fa572); }
+html[data-taki-embed="1"] [data-taki-kpi-i="2"] [data-taki-kpi-icon] { background: linear-gradient(135deg, #8b6cff, #5b3df5); }
+html[data-taki-embed="1"] [data-taki-kpi-i="3"] [data-taki-kpi-icon] { background: linear-gradient(135deg, #22d3ee, #0aa5c8); }
+html[data-taki-embed="1"] [data-taki-kpi-icon] svg { width: 26px; height: 26px; color: #fff; }
+html[data-taki-embed="1"] [data-taki-kpi-label] { font-size: 13px; font-weight: 600; color: #5d6d86; }
+html[data-taki-embed="1"] [data-taki-kpi-value] { font-size: 30px; font-weight: 800; line-height: 1.15; color: #142544; }
+
+/* Nút */
+html[data-taki-embed="1"] [data-taki-btn] { font-weight: 700; }
+html[data-taki-embed="1"] [data-taki-btn][data-taki-size="sm"] { min-height: 36px; }
+html[data-taki-embed="1"] [data-taki-btn][data-taki-size="md"] { min-height: 44px; }
+html[data-taki-embed="1"] [data-taki-btn][data-taki-size="lg"] { min-height: 48px; }
+html[data-taki-embed="1"] [data-taki-btn="primary"] {
+  background: linear-gradient(115deg, #073af0, #0786fa 65%, #00d6df); border-color: transparent; color: #fff;
+  box-shadow: 0 7px 18px #0755ec25;
+}
+html[data-taki-embed="1"] [data-taki-btn="primary"]:hover:not(:disabled) { filter: brightness(0.94); }
+html[data-taki-embed="1"] [data-taki-btn="secondary"] { background: #fff; border-color: #dce5f1; color: #142544; }
+html[data-taki-embed="1"] [data-taki-btn="secondary"]:hover:not(:disabled) { background: #f6faff; }
+html[data-taki-embed="1"] [data-taki-btn="danger"] { background: #ffeef0; border-color: transparent; color: #e5384f; }
+html[data-taki-embed="1"] [data-taki-btn="danger"]:hover:not(:disabled) { background: #ffdfe3; filter: none; }
+
+/* Tab trong trang và segmented */
+html[data-taki-embed="1"] [data-taki-tabs],
+html[data-taki-embed="1"] [data-taki-seg] { gap: 4px; padding: 4px; border: 0; border-radius: 12px; background: #e5ecf7; }
+html[data-taki-embed="1"] [data-taki-tabs] { width: fit-content; }
+html[data-taki-embed="1"] [data-taki-tab] { margin-bottom: 0; padding: 8px 14px; border: 0; border-radius: 9px; color: #5d6d86; }
+html[data-taki-embed="1"] [data-taki-tab]:hover { color: #142544; }
+html[data-taki-embed="1"] [data-taki-tab][aria-selected="true"],
+html[data-taki-embed="1"] [data-taki-seg] [aria-checked="true"] { background: #fff; color: #0755ec; box-shadow: 0 1px 4px rgba(18, 45, 85, 0.12); }
+html[data-taki-embed="1"] [data-taki-seg] [role="radio"] { border-radius: 9px; }
+
+/* Bảng */
+html[data-taki-embed="1"] [data-taki-table] { border-radius: 14px; border-color: #dce5f1; }
+html[data-taki-embed="1"] table thead th { background: #f7f9fc; color: #6b7b92; font-size: 11px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; }
+html[data-taki-embed="1"] table tbody td { height: 48px; }
+html[data-taki-embed="1"] table tbody tr:hover { background: #f6faff; }
+
+/* Badge trạng thái */
+html[data-taki-embed="1"] [data-taki-badge] { border-color: transparent; font-size: 12px; font-weight: 600; }
+
+/* Ô nhập, select */
+html[data-taki-embed="1"] [data-taki-input] { min-height: 44px; border-color: #cdd9e9; background: #fff; }
+html[data-taki-embed="1"] [data-taki-input]:focus { border-color: #0755ec; box-shadow: 0 0 0 3px #0755ec22; }
+
+@media (max-width: 800px) {
+  html[data-taki-embed="1"] [data-taki-hero] { padding: 18px; border-radius: 18px; }
+  html[data-taki-embed="1"] [data-taki-hero-title] { font-size: 22px; }
+  html[data-taki-embed="1"] [data-taki-kpi] { padding: 14px; }
+  html[data-taki-embed="1"] [data-taki-kpi-icon] { width: 44px; height: 44px; border-radius: 14px; }
+  html[data-taki-embed="1"] [data-taki-kpi-icon] svg { width: 22px; height: 22px; }
+  html[data-taki-embed="1"] [data-taki-kpi-value] { font-size: 24px; }
+}

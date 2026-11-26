@@ -66,7 +66,7 @@ function SettingsForm({ d, reload }: { d: Data; reload: () => void }) {
           <Field label="Phí mỗi dòng chi (đồng, số nguyên)" htmlFor="tax-fee"><Input id="tax-fee" inputMode="numeric" value={f.fee} onChange={(e) => setF({ ...f, fee: e.target.value })} /></Field>
         </div>
         <div className="mt-4 overflow-x-auto">
-          <table className="w-full min-w-[520px] text-left text-sm">
+          <table data-taki-table className="w-full min-w-[520px] text-left text-sm">
             <caption className="sr-only">Khấu trừ theo loại chủ thể</caption>
             <thead><tr className="bg-table-head text-muted"><th scope="col" className="px-3 py-2">Loại chủ thể</th><th scope="col" className="px-3 py-2">Khấu trừ (bps, 1000 = 10%)</th><th scope="col" className="px-3 py-2">Áp dụng từ gross (đồng)</th></tr></thead>
             <tbody className="divide-y divide-border">

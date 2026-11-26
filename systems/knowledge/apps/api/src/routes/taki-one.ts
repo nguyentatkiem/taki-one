@@ -7,7 +7,10 @@ import type { FastifyInstance } from "fastify";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { buildTakiOneNav, permissionsForRoles, type Permission } from "@taki/contracts";
 import { localParts } from "@taki/domain";
-import { loadMembership, membershipActive } from "../context";
+import { buildCtx, loadMembership, membershipActive, type Ctx, type SessionInfo } from "../context";
+import { approvalHandler } from "../lib/approvals";
+import { membersLite } from "../lib/common";
+import { visibleApprovals } from "./modules/g2-approvals";
 import type { ServerDeps } from "../server";
 
 const MODULE_ID = "knowledge";
@@ -31,6 +34,24 @@ export async function registerTakiOneRoutes(app: FastifyInstance, deps: ServerDe
   const { db, clock } = deps;
   const usedJti = new Map<string, number>();
   const hits = new Map<string, number[]>();
+
+  type TenantRow = { id: string; name: string; timezone: string };
+  /** Chọn doanh nghiệp theo email (membership đầu tiên theo id), không có thì doanh nghiệp hoạt động đầu tiên. */
+  async function pickTenant(email: string): Promise<{ tenant: TenantRow; userId: string | null } | null> {
+    let tenant: TenantRow | undefined;
+    let userId: string | null = null;
+    if (email) {
+      const u = (await db.system.query<{ id: string }>("SELECT id FROM users WHERE lower(email) = lower($1) AND status = 'active' AND is_service = false", [email])).rows[0];
+      if (u) {
+        userId = u.id;
+        const ws = await auth.workspacesOf(u.id);
+        const ids = ws.map((w) => w.tenant_id).sort();
+        if (ids[0]) tenant = (await db.system.query<TenantRow>("SELECT id, name, timezone FROM tenants WHERE id = $1", [ids[0]])).rows[0];
+      }
+    }
+    tenant ??= (await db.system.query<TenantRow>("SELECT id, name, timezone FROM tenants WHERE status = 'active' ORDER BY id LIMIT 1")).rows[0];
+    return tenant ? { tenant, userId } : null;
+  }
 
   app.post("/api/taki/v1/sso", async (req, reply) => {
     const key = secret();
@@ -69,20 +90,9 @@ export async function registerTakiOneRoutes(app: FastifyInstance, deps: ServerDe
     const expected = createHmac("sha256", key).update(`summary:${MODULE_ID}`).digest("hex");
     if (!h.startsWith("Bearer ") || !safeEq(h.slice(7).trim(), expected)) return reply.status(401).send({ error: "UNAUTHORIZED" });
 
-    const email = String(req.headers["x-taki-one-email"] ?? "").trim();
-    let tenant: { id: string; name: string; timezone: string } | undefined;
-    let navUserId: string | null = null;
-    if (email) {
-      const u = (await db.system.query<{ id: string }>("SELECT id FROM users WHERE lower(email) = lower($1) AND status = 'active' AND is_service = false", [email])).rows[0];
-      if (u) {
-        navUserId = u.id;
-        const ws = await auth.workspacesOf(u.id);
-        const ids = ws.map((w) => w.tenant_id).sort();
-        if (ids[0]) tenant = (await db.system.query<{ id: string; name: string; timezone: string }>("SELECT id, name, timezone FROM tenants WHERE id = $1", [ids[0]])).rows[0];
-      }
-    }
-    tenant ??= (await db.system.query<{ id: string; name: string; timezone: string }>("SELECT id, name, timezone FROM tenants WHERE status = 'active' ORDER BY id LIMIT 1")).rows[0];
-    if (!tenant) return reply.status(404).send({ error: "NO_TENANT" });
+    const picked = await pickTenant(String(req.headers["x-taki-one-email"] ?? "").trim());
+    if (!picked) return reply.status(404).send({ error: "NO_TENANT" });
+    const { tenant, userId: navUserId } = picked;
 
     const now = clock.now();
     const today = localParts(now, tenant.timezone).date;
@@ -93,7 +103,7 @@ export async function registerTakiOneRoutes(app: FastifyInstance, deps: ServerDe
       if (membershipActive(m, today)) { const perms = permissionsForRoles(m.roles); can = (p) => perms.has(p); }
     }
     const weekAgo = new Date(now.getTime() - 7 * 86_400_000).toISOString();
-    const n = async (sql: string, params: unknown[] = []) => Number((await db.tq<{ n: number }>(tenant!.id, sql, params))[0]?.n ?? 0);
+    const n = async (sql: string, params: unknown[] = []) => Number((await db.tq<{ n: number }>(tenant.id, sql, params))[0]?.n ?? 0);
     const metrics = [
       { key: "published_documents", label: "Tài liệu đã phát hành (đang phục vụ)", value: await n("SELECT count(*)::int AS n FROM documents WHERE lifecycle = 'active' AND current_version_id IS NOT NULL"), unit: "count" },
       { key: "pending_review_versions", label: "Bản chờ duyệt", value: await n("SELECT count(*)::int AS n FROM document_versions WHERE content_state = 'in_review'"), unit: "count" },
@@ -123,5 +133,59 @@ export async function registerTakiOneRoutes(app: FastifyInstance, deps: ServerDe
         { label: "Sức khoẻ kho", path: "/health" }
       ]
     };
+  });
+
+  /** v1.2 mục 5: yêu cầu chờ duyệt. Có email: đúng tập người đó thấy trong app (visibleApprovals); không email: hàng chờ cả tenant. */
+  app.get("/api/taki/v1/approvals", async (req, reply) => {
+    const key = secret();
+    if (!key) return reply.callNotFound();
+    const h = String(req.headers.authorization ?? "");
+    const expected = createHmac("sha256", key).update(`approvals:${MODULE_ID}`).digest("hex");
+    if (!h.startsWith("Bearer ") || !safeEq(h.slice(7).trim(), expected)) return reply.status(401).send({ error: "UNAUTHORIZED" });
+    const picked = await pickTenant(String(req.headers["x-taki-one-email"] ?? "").trim());
+    if (!picked) return reply.status(404).send({ error: "NO_TENANT" });
+    const { tenant, userId } = picked;
+    const nowMs = clock.now().getTime();
+
+    type Item = { id: string; title: string; kind: string; amountVnd: number | null; status: "pending" | "overdue"; priority: "high" | "medium" | "low" | null; requester: string | null; createdAt: string; dueAt: string | null; path: string };
+    const toIso = (v: unknown) => (v ? new Date(v as string).toISOString() : null);
+    const build = (id: string, title: string, kind: string, requester: string | null, createdAt: string, dueAt: string | null, path: string): Item => {
+      const overdue = dueAt !== null && Date.parse(dueAt) < nowMs;
+      // Ưu tiên suy ra từ hạn thật: quá hạn = cao, còn ≤ 2 ngày = trung bình, còn lại = thấp; không có hạn = null
+      const priority = dueAt === null ? null : overdue ? "high" : Date.parse(dueAt) - nowMs <= 2 * 86_400_000 ? "medium" : "low";
+      return { id, title: title.slice(0, 200), kind: kind.slice(0, 40), amountVnd: null, status: overdue ? "overdue" : "pending", priority, requester, createdAt, dueAt, path };
+    };
+    const KIND: Record<string, string> = { document_version: "Duyệt tài liệu", release: "Phát hành", bundle: "Gói agent", run_migration: "Chuyển phiên bản SOP", dna_statement: "Xác minh DNA", dna_exception: "Ngoại lệ DNA", sop_exception: "Ngoại lệ SOP", restore_release: "Khôi phục bản", acl_change: "Đổi phân quyền" };
+
+    let items: Item[] = [];
+    if (userId) {
+      const m = await loadMembership(db, tenant.id, userId);
+      const today = localParts(clock.now(), tenant.timezone).date;
+      if (!membershipActive(m, today)) return { schemaVersion: "1.0", moduleId: MODULE_ID, tenantId: tenant.id, total: 0, items: [] };
+      const session: SessionInfo = { id: "taki-one", user_id: userId, tenant_id: tenant.id, mfa_verified_at: null, last_seen_at: null, created_at: clock.nowIso() };
+      const ctx: Ctx = await buildCtx(req, deps, session);
+      // Người duyệt/phát hành thấy hàng chờ trong quyền; người khác chỉ thấy yêu cầu do chính mình gửi/soạn (logic sẵn có của app)
+      const { rows } = await visibleApprovals(ctx);
+      const pending = rows.filter((a) => a.state === "pending" && !(a.version_id && a.current_hash && a.current_hash !== a.content_hash));
+      const people = await membersLite(ctx, pending.map((a) => a.requested_by));
+      for (const a of pending) {
+        items.push(build(a.id, a.title, KIND[a.object_type] ?? approvalHandler(a.object_type)?.label ?? "Phê duyệt", people.get(a.requested_by)?.display_name ?? null, toIso(a.created_at)!, toIso(a.due_at), `/approvals?open=${a.id}`));
+      }
+      if (ctx.has("dna.verify")) {
+        const sts = await ctx.q<{ id: string; code: string; claim: string; created_by: string; created_at: string }>("SELECT id, code, claim, created_by, created_at FROM dna_statements WHERE status = 'pending_verification'");
+        const ppl = await membersLite(ctx, sts.map((x) => x.created_by));
+        for (const x of sts) items.push(build(x.id, `Xác minh ${x.code}: ${x.claim}`, KIND.dna_statement, ppl.get(x.created_by)?.display_name ?? null, toIso(x.created_at)!, null, `/dna/statements/${x.id}`));
+      }
+    } else {
+      const q = <T extends Record<string, unknown>>(sql: string) => db.tq<T>(tenant.id, sql, []);
+      const rows = await q<{ id: string; title: string; object_type: string; requested_by: string; created_at: string; due_at: string | null }>("SELECT id, title, object_type, requested_by, created_at, due_at FROM approvals WHERE state = 'pending' AND NOT (version_id IS NOT NULL AND EXISTS (SELECT 1 FROM document_versions v WHERE v.id = approvals.version_id AND v.content_hash <> approvals.content_hash))");
+      const sts = await q<{ id: string; code: string; claim: string; created_by: string; created_at: string }>("SELECT id, code, claim, created_by, created_at FROM dna_statements WHERE status = 'pending_verification'");
+      const ids = [...new Set([...rows.map((r) => r.requested_by), ...sts.map((r) => r.created_by)])];
+      const names = new Map((ids.length ? await db.tq<{ id: string; display_name: string }>(tenant.id, "SELECT id, display_name FROM members WHERE id = ANY($1)", [ids]) : []).map((r) => [r.id, r.display_name]));
+      for (const a of rows) items.push(build(a.id, a.title, KIND[a.object_type] ?? "Phê duyệt", names.get(a.requested_by) ?? null, toIso(a.created_at)!, toIso(a.due_at), `/approvals?open=${a.id}`));
+      for (const x of sts) items.push(build(x.id, `Xác minh ${x.code}: ${x.claim}`, KIND.dna_statement, names.get(x.created_by) ?? null, toIso(x.created_at)!, null, `/dna/statements/${x.id}`));
+    }
+    items.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+    return { schemaVersion: "1.0", moduleId: MODULE_ID, tenantId: tenant.id, total: items.length, items: items.slice(0, 50) };
   });
 }

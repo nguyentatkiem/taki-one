@@ -44,11 +44,11 @@ function shiftText(s: ShiftBrief | null) {
 function Tile({ icon, label, value, badge, tone = "primary" }: { icon: React.ReactNode; label: string; value: React.ReactNode; badge?: React.ReactNode; tone?: "primary" | "purple" | "success" | "ai" }) {
   const bg = tone === "purple" ? "bg-ai-soft text-ai" : tone === "success" ? "bg-success-soft text-success" : tone === "ai" ? "bg-ai-soft text-ai" : "bg-primary-soft text-primary";
   return (
-    <div className="flex h-full gap-3 rounded-lg border border-border bg-surface p-4 shadow-card">
-      <span className={cn("flex h-11 w-11 shrink-0 items-center justify-center rounded-lg", bg)} aria-hidden>{icon}</span>
+    <div data-taki-kpi className="flex h-full gap-3 rounded-lg border border-border bg-surface p-4 shadow-card">
+      <span data-taki-kpi-icon className={cn("flex h-11 w-11 shrink-0 items-center justify-center rounded-lg", bg)} aria-hidden>{icon}</span>
       <div className="min-w-0">
-        <p className="text-sm font-semibold text-navy">{label}</p>
-        <div className="mt-0.5 text-2xl font-extrabold tabular-nums text-navy">{value}</div>
+        <p data-taki-kpi-label className="text-sm font-semibold text-navy">{label}</p>
+        <div data-taki-kpi-value className="mt-0.5 text-2xl font-extrabold tabular-nums text-navy">{value}</div>
         {badge ? <div className="mt-1">{badge}</div> : null}
       </div>
     </div>

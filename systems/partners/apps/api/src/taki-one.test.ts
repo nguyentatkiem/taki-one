@@ -139,3 +139,68 @@ describe("TAKI ONE summary", () => {
     expect(items.map((i: any) => i.label)).toEqual(NAV_CONFIG.map((c) => c.label));
   });
 });
+
+describe("TAKI ONE approvals", () => {
+  const apprBearer = () => `Bearer ${createHmac("sha256", SECRET).update("approvals:partners").digest("hex")}`;
+  const get = (headers: Record<string, string>) => t.app.inject({ method: "GET", url: "/api/taki/v1/approvals", headers });
+
+  it("sai token 401; không có secret 404", async () => {
+    process.env.TAKI_ONE_SECRET = SECRET;
+    expect((await t.app.inject({ method: "GET", url: "/api/taki/v1/approvals" })).statusCode).toBe(401);
+    expect((await get({ authorization: "Bearer sai" })).statusCode).toBe(401);
+    // token của summary không dùng được cho approvals
+    expect((await get({ authorization: bearer() })).statusCode).toBe(401);
+    delete process.env.TAKI_ONE_SECRET;
+    expect((await get({ authorization: apprBearer() })).statusCode).toBe(404);
+  });
+
+  it("đúng schema, total khớp số đếm trong DB, path là trang thật", async () => {
+    process.env.TAKI_ONE_SECRET = SECRET;
+    const r = await get({ authorization: apprBearer(), "x-taki-one-email": "trung@taki.demo" });
+    expect(r.statusCode).toBe(200);
+    const b = r.json();
+    expect(b.schemaVersion).toBe("1.0");
+    expect(b.moduleId).toBe("partners");
+    expect(b.tenantId).toBe("tn_taki");
+    expect(b.items.length).toBeLessThanOrEqual(50);
+    expect(b.total).toBeGreaterThanOrEqual(b.items.length);
+    const cnt = async (sql: string) => Number((await t.db.tenantTx("tn_taki", (q) => q.query<{ n: string }>(sql))).rows[0].n);
+    const expectedTotal =
+      (await cnt("SELECT count(*)::text AS n FROM approvals a WHERE a.state = 'pending' AND EXISTS (SELECT 1 FROM approval_policies p WHERE p.object_type = a.object_type AND p.approver_roles && ARRAY['owner'])")) +
+      (await cnt("SELECT count(*)::text AS n FROM partner_applications WHERE state = 'submitted'")) +
+      (await cnt("SELECT count(*)::text AS n FROM periods WHERE state = 'closing'")) +
+      (await cnt("SELECT count(*)::text AS n FROM disputes WHERE state IN ('open','investigating')")) +
+      (await cnt("SELECT count(*)::text AS n FROM risk_cases WHERE state IN ('open','investigating')"));
+    expect(b.total).toBe(expectedTotal);
+    expect(b.total).toBeGreaterThan(0); // demo: 1 khiếu nại đang điều tra + 1 hồ sơ rủi ro
+    const ids = b.items.map((i: any) => i.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (let i = 0; i < b.items.length; i++) {
+      const it = b.items[i];
+      expect(typeof it.id).toBe("string");
+      expect(it.title.length).toBeGreaterThan(0);
+      expect(it.kind.length).toBeGreaterThan(0);
+      expect(it.kind.length).toBeLessThanOrEqual(40);
+      expect(it.amountVnd === null || Number.isInteger(it.amountVnd)).toBe(true);
+      expect(["pending", "overdue"]).toContain(it.status);
+      expect(["high", "medium", "low", null]).toContain(it.priority);
+      expect(it.requester === null || typeof it.requester === "string").toBe(true);
+      expect(Number.isNaN(Date.parse(it.createdAt))).toBe(false);
+      expect(it.dueAt === null || !Number.isNaN(Date.parse(it.dueAt))).toBe(true);
+      expect(it.path.startsWith("/")).toBe(true);
+      if (i > 0) expect(Date.parse(b.items[i - 1].createdAt)).toBeGreaterThanOrEqual(Date.parse(it.createdAt));
+    }
+  });
+
+  it("X-Taki-One-Email chọn tenant và lọc theo vai trò (hàng chờ duyệt chỉ gồm loại mà vai trò được duyệt)", async () => {
+    process.env.TAKI_ONE_SECRET = SECRET;
+    const beta = await get({ authorization: apprBearer(), "x-taki-one-email": "thanh@beta.demo" });
+    expect(beta.statusCode).toBe(200);
+    expect(beta.json().tenantId).toBe("tn_beta");
+    const trung = (await get({ authorization: apprBearer(), "x-taki-one-email": "trung@taki.demo" })).json();
+    const roles = (await t.db.tenantTx("tn_taki", (q) => q.query<{ roles: string[] }>("SELECT roles FROM memberships WHERE user_id = (SELECT id FROM users WHERE email = 'trung@taki.demo')"))).rows[0].roles;
+    const allowed = (await t.db.tenantTx("tn_taki", (q) => q.query<{ title: string }>("SELECT a.title FROM approvals a WHERE a.state = 'pending' AND EXISTS (SELECT 1 FROM approval_policies p WHERE p.object_type = a.object_type AND p.approver_roles && $1::text[])", [roles]))).rows.map((r) => r.title);
+    const approvalKinds = ["Chi trả hoa hồng", "Tài khoản nhận tiền", "Điều chỉnh hoa hồng", "Chính sách hoa hồng"];
+    expect(trung.items.filter((i: any) => approvalKinds.includes(i.kind)).every((i: any) => allowed.includes(i.title))).toBe(true);
+  });
+});

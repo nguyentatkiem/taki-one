@@ -16,15 +16,15 @@ import type { ApiError } from "@/lib/api";
  */
 export function PageHeader({ title, subtitle, actions, breadcrumb, badges, code }: { title: React.ReactNode; subtitle?: React.ReactNode; actions?: React.ReactNode; breadcrumb?: { href: string; label: string }[]; badges?: React.ReactNode; code?: string }) {
   return (
-    <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
+    <div data-taki-hero="" className="mb-6 flex flex-wrap items-start justify-between gap-4">
       <div className="min-w-0">
-        {code ? <p className="mb-1.5 text-[12px] font-bold uppercase tracking-wide text-primary"><span className="hidden md:inline">TAKI CRM &amp; SALES OS · </span>{code}</p> : null}
+        {code ? <p data-taki-eyebrow="" className="mb-1.5 text-[12px] font-bold uppercase tracking-wide text-primary"><span className="hidden md:inline">TAKI CRM &amp; SALES OS · </span>{code}</p> : null}
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-[26px] font-extrabold leading-tight text-navy md:text-[32px]">{title}</h1>
+          <h1 data-taki-title="" className="text-[26px] font-extrabold leading-tight text-navy md:text-[32px]">{title}</h1>
           {badges}
         </div>
         {breadcrumb?.length ? (
-          <nav aria-label="Breadcrumb" className="mt-1.5 flex flex-wrap items-center gap-1.5 text-sm text-muted">
+          <nav aria-label="Breadcrumb" data-taki-eyebrow="" className="mt-1.5 flex flex-wrap items-center gap-1.5 text-sm text-muted">
             <Link href={breadcrumb[0].href} className="inline-flex items-center gap-1 hover:text-primary" aria-label={`Quay lại ${breadcrumb[0].label}`}>
               <ArrowLeft className="h-4 w-4" aria-hidden />
             </Link>
@@ -36,10 +36,10 @@ export function PageHeader({ title, subtitle, actions, breadcrumb, badges, code 
             ))}
           </nav>
         ) : subtitle ? (
-          <p className="mt-1 text-[15px] text-muted">{subtitle}</p>
+          <p data-taki-sub="" className="mt-1 text-[15px] text-muted">{subtitle}</p>
         ) : null}
       </div>
-      {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
+      {actions ? <div data-taki-hero-actions="" className="flex flex-wrap items-center gap-2">{actions}</div> : null}
     </div>
   );
 }

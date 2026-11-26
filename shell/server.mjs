@@ -10,7 +10,7 @@ import { createHmac, randomBytes, scryptSync, timingSafeEqual } from "node:crypt
 import { existsSync, readFileSync, statSync, writeFileSync, mkdirSync } from "node:fs";
 import { extname, join, normalize, resolve } from "node:path";
 import { MODULES, SHELL_PORT, moduleById } from "./registry.mjs";
-import { callApp, pickSessionCookies, signAssertion, summaryToken, validateSummary } from "./bridge.mjs";
+import { approvalsToken, callApp, pickSessionCookies, signAssertion, summaryToken, validateApprovals, validateSummary } from "./bridge.mjs";
 import { loadEnv } from "./env.mjs";
 
 const ROOT = resolve(import.meta.dirname, "..");
@@ -115,9 +115,49 @@ function summaries(user) {
   const key = user.email;
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < 15_000) return hit.promise;
-  const promise = Promise.all(MODULES.map((m) => fetchSummary(m, appEmailFor(user, m.id))));
+  const promise = Promise.all(MODULES.map((m) => fetchSummary(m, appEmailFor(user, m.id)))).then((list) => { recordHistory(list); return list; });
   cache.set(key, { at: Date.now(), promise });
   return promise;
+}
+
+/* ---------- Yêu cầu chờ duyệt (gộp 9 app) ---------- */
+
+const approvalCache = new Map();
+async function fetchApprovals(m, email) {
+  const r = await callApp(m.apiPort, { path: "/api/taki/v1/approvals", headers: { authorization: `Bearer ${approvalsToken(SECRET, m.id)}`, ...(email ? { "x-taki-one-email": email } : {}) } });
+  if (r.status === 0) return { id: m.id, status: "offline", error: r.error, total: 0, items: [] };
+  if (r.status === 404) return { id: m.id, status: "not_configured", error: "App chưa có API yêu cầu chờ duyệt", total: 0, items: [] };
+  if (r.status !== 200) return { id: m.id, status: "error", error: `HTTP ${r.status}`, total: 0, items: [] };
+  const v = validateApprovals(r.body, m.id);
+  return v.ok ? { id: m.id, status: "connected", total: v.value.total, items: v.value.items } : { id: m.id, status: "error", error: `Sai hợp đồng: ${v.error}`, total: 0, items: [] };
+}
+async function approvals(user) {
+  const hit = approvalCache.get(user.email);
+  if (hit && Date.now() - hit.at < 15_000) return hit.promise;
+  const promise = Promise.all(MODULES.map((m) => fetchApprovals(m, appEmailFor(user, m.id)))).then((mods) => {
+    const items = mods.flatMap((x) => x.items).sort((a, b) => (a.status === b.status ? (b.createdAt ?? "").localeCompare(a.createdAt ?? "") : a.status === "overdue" ? -1 : 1));
+    return { modules: mods.map(({ items: _i, ...x }) => x), items, total: mods.reduce((n, x) => n + x.total, 0), overdue: items.filter((i) => i.status === "overdue").length };
+  });
+  approvalCache.set(user.email, { at: Date.now(), promise });
+  return promise;
+}
+
+/* ---------- Lịch sử số liệu: mỗi ngày một ảnh chụp, dùng cho so sánh và biểu đồ ---------- */
+
+const HISTORY_FILE = join(DATA, "history.json");
+const vnDate = (d = new Date()) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh" }).format(d);
+function readHistory() {
+  try { return JSON.parse(readFileSync(HISTORY_FILE, "utf8")); } catch { return {}; }
+}
+function recordHistory(list) {
+  const day = vnDate();
+  const h = readHistory();
+  const snap = h[day] ?? {};
+  for (const s of list) if (s.status === "connected") snap[s.id] = Object.fromEntries(s.metrics.map((m) => [m.key, m.value]));
+  h[day] = snap;
+  const days = Object.keys(h).sort();
+  for (const d of days.slice(0, Math.max(0, days.length - 400))) delete h[d];
+  try { mkdirSync(DATA, { recursive: true }); writeFileSync(HISTORY_FILE, JSON.stringify(h)); } catch (e) { console.error("Không ghi được lịch sử:", e.message); }
 }
 
 async function health() {
@@ -221,6 +261,8 @@ export function createServer() {
       if (path === "/api/one/modules") return send(res, 200, { data: MODULES.map((m) => publicModule(m, hostname)) });
       if (path === "/api/one/summary") return send(res, 200, { data: await summaries(session.user), generatedAt: new Date().toISOString() });
       if (path === "/api/one/status") return send(res, 200, { data: await health() });
+      if (path === "/api/one/approvals") return send(res, 200, { data: await approvals(session.user) });
+      if (path === "/api/one/history") return send(res, 200, { data: readHistory() });
 
       if (path.startsWith("/api/one/sso/") && req.method === "POST") {
         if (!sameOrigin(req)) return send(res, 403, { error: "ORIGIN_DENIED" });
@@ -242,6 +284,7 @@ export function createServer() {
         );
         sessions.delete(session.sid);
         cache.delete(session.user.email);
+        approvalCache.delete(session.user.email);
         return send(res, 200, { data: { ok: true } }, { "set-cookie": [expireCookie(COOKIE), ...MODULES.map((m) => expireCookie(m.cookie))] });
       }
 

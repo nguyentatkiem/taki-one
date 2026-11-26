@@ -1,9 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { Be_Vietnam_Pro, Inter } from "next/font/google";
 import "./globals.css";
 import { TakiEmbedReporter } from "@/components/taki-embed";
 
 const inter = Inter({ subsets: ["latin", "vietnamese"], variable: "--font-inter", display: "swap" });
+/** Font của theme TAKI ONE (chỉ dùng khi nhúng: globals.css đặt --font-sans dưới html[data-taki-embed="1"]). preload:false để mở độc lập không tải thêm. */
+const beVietnam = Be_Vietnam_Pro({ weight: ["400", "500", "600", "700", "800"], subsets: ["latin", "vietnamese"], variable: "--font-bevn", display: "swap", preload: false });
 
 export const metadata: Metadata = {
   title: { default: "TAKI PEOPLE OS", template: "%s · TAKI PEOPLE OS" },
@@ -18,7 +20,7 @@ const EMBED_FLAG_SCRIPT = 'try{if(window.self!==window.top)document.documentElem
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="vi" className={inter.variable} suppressHydrationWarning>
+    <html lang="vi" className={`${inter.variable} ${beVietnam.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: EMBED_FLAG_SCRIPT }} />
       </head>

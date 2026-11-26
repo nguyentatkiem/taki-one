@@ -645,8 +645,8 @@ export function SearchBox({ value, onChange, placeholder, label, className }: { 
 /** Ô KPI nhỏ cho bảng điều khiển. */
 export function StatTile({ label, value, hint, tone = "neutral", icon }: { label: string; value: React.ReactNode; hint?: React.ReactNode; tone?: "neutral" | "good" | "bad" | "warn"; icon?: React.ReactNode }) {
   return (
-    <div className="flex h-full gap-3 rounded-lg border border-border bg-surface p-4 shadow-card">
-      {icon ? <span className={cn("grid h-11 w-11 shrink-0 place-items-center rounded-full", tone === "good" ? "bg-success-soft text-success" : tone === "bad" ? "bg-danger-soft text-danger" : tone === "warn" ? "bg-warning-soft text-warning" : "bg-primary-soft text-primary")}>{icon}</span> : null}
+    <div data-taki-kpi="" className="flex h-full gap-3 rounded-lg border border-border bg-surface p-4 shadow-card">
+      {icon ? <span data-taki-kpi-icon="" className={cn("grid h-11 w-11 shrink-0 place-items-center rounded-full", tone === "good" ? "bg-success-soft text-success" : tone === "bad" ? "bg-danger-soft text-danger" : tone === "warn" ? "bg-warning-soft text-warning" : "bg-primary-soft text-primary")}>{icon}</span> : null}
       <div className="min-w-0">
         <p className="text-sm text-muted">{label}</p>
         <p className="mt-0.5 text-2xl font-extrabold tabular-nums text-navy">{value}</p>

@@ -7,8 +7,10 @@
  */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { NAV_ENTRIES, NAV_GROUP_LABEL, filterNavEntries, permissionsForRoles } from "@taki/contracts";
+import { NAV_ENTRIES, NAV_GROUP_LABEL, filterNavEntries, permissionsForRoles, scopeForRoles } from "@taki/contracts";
 import { loadBookTotals } from "../lib/ledger";
+import { approvalTypes } from "../lib/approvals";
+import { visibleSql, type ApprovalViewer } from "./approvals";
 import type { ServerDeps } from "../server";
 
 export const MODULE_ID = "orders";
@@ -110,6 +112,31 @@ export async function registerTakiOneRoutes(app: FastifyInstance, deps: ServerDe
     return { data: { ok: true, user: { email: user.email, name: user.name }, tenant_id: tenantId } };
   });
 
+  /** Chọn doanh nghiệp: membership đang hoạt động đầu tiên (theo tenant id) của email; không có thì doanh nghiệp đầu tiên. */
+  async function resolveTenant(req: FastifyRequest): Promise<{ tenantId: string; roles: string[] | null; memberId: string | null } | null> {
+    const email = String(req.headers["x-taki-one-email"] ?? "").trim();
+    let tenantId: string | null = null;
+    let roles: string[] | null = null;
+    let memberId: string | null = null;
+    if (email) {
+      const u = (await db.system.query<{ id: string }>("SELECT id FROM users WHERE lower(email) = lower($1) AND status = 'active' AND is_service = false", [email])).rows[0];
+      if (u) {
+        // memberships có RLS theo user: đọc qua userTx
+        const ms = await db.userTx(u.id, (q) => q.query<{ tenant_id: string; roles: string[]; member_id: string }>("SELECT tenant_id, roles, member_id FROM memberships WHERE user_id = $1 AND status = 'active' AND kind = 'employee' ORDER BY tenant_id", [u.id]));
+        for (const m of ms.rows) {
+          if ((await db.system.query("SELECT 1 FROM tenants WHERE id = $1 AND status = 'active'", [m.tenant_id])).rows.length) {
+            tenantId = m.tenant_id;
+            roles = m.roles;
+            memberId = m.member_id;
+            break;
+          }
+        }
+      }
+    }
+    if (!tenantId) tenantId = (await db.system.query<{ id: string }>("SELECT id FROM tenants WHERE status = 'active' ORDER BY id LIMIT 1")).rows[0]?.id ?? null;
+    return tenantId ? { tenantId, roles, memberId } : null;
+  }
+
   app.get("/api/taki/v1/summary", async (req, reply) => {
     const key = secret();
     if (!key) return reply.status(404).send({ error: "NOT_FOUND" });
@@ -117,26 +144,9 @@ export async function registerTakiOneRoutes(app: FastifyInstance, deps: ServerDe
     const want = createHmac("sha256", key).update(`summary:${MODULE_ID}`).digest("hex");
     if (!m || !safeEq(m[1], want)) return reply.status(401).send({ error: "UNAUTHORIZED" });
 
-    // Chọn doanh nghiệp: membership đang hoạt động đầu tiên (theo tenant id) của email; không có thì doanh nghiệp đầu tiên
-    const email = String(req.headers["x-taki-one-email"] ?? "").trim();
-    let tenantId: string | null = null;
-    let roles: string[] | null = null;
-    if (email) {
-      const u = (await db.system.query<{ id: string }>("SELECT id FROM users WHERE lower(email) = lower($1) AND status = 'active' AND is_service = false", [email])).rows[0];
-      if (u) {
-        // memberships có RLS theo user: đọc qua userTx
-        const ms = await db.userTx(u.id, (q) => q.query<{ tenant_id: string; roles: string[] }>("SELECT tenant_id, roles FROM memberships WHERE user_id = $1 AND status = 'active' AND kind = 'employee' ORDER BY tenant_id", [u.id]));
-        for (const m of ms.rows) {
-          if ((await db.system.query("SELECT 1 FROM tenants WHERE id = $1 AND status = 'active'", [m.tenant_id])).rows.length) {
-            tenantId = m.tenant_id;
-            roles = m.roles;
-            break;
-          }
-        }
-      }
-    }
-    if (!tenantId) tenantId = (await db.system.query<{ id: string }>("SELECT id FROM tenants WHERE status = 'active' ORDER BY id LIMIT 1")).rows[0]?.id ?? null;
-    if (!tenantId) return reply.status(404).send({ error: "NO_TENANT" });
+    const sel = await resolveTenant(req);
+    if (!sel) return reply.status(404).send({ error: "NO_TENANT" });
+    const { tenantId, roles } = sel;
     const tenant = (await db.system.query<{ id: string; name: string; timezone: string }>("SELECT id, name, timezone FROM tenants WHERE id = $1", [tenantId])).rows[0];
 
     const dataset = config.appMode === "demo" ? "DEMO-A" : "LIVE";
@@ -167,6 +177,64 @@ export async function registerTakiOneRoutes(app: FastifyInstance, deps: ServerDe
       ],
       nav: buildNav(roles),
       links: LINKS
+    };
+  });
+
+  app.get("/api/taki/v1/approvals", async (req, reply) => {
+    const key = secret();
+    if (!key) return reply.status(404).send({ error: "NOT_FOUND" });
+    const m = /^Bearer (.+)$/.exec(String(req.headers.authorization ?? ""));
+    const want = createHmac("sha256", key).update(`approvals:${MODULE_ID}`).digest("hex");
+    if (!m || !safeEq(m[1], want)) return reply.status(401).send({ error: "UNAUTHORIZED" });
+    const sel = await resolveTenant(req);
+    if (!sel) return reply.status(404).send({ error: "NO_TENANT" });
+    const { tenantId, roles, memberId } = sel;
+    const dataset = config.appMode === "demo" ? "DEMO-A" : "LIVE";
+    const now = clock.now();
+    const labels = new Map(approvalTypes().map((t) => [t.type, t.label]));
+    const out = await db.tenantTx(tenantId, async (q) => {
+      const params: unknown[] = [dataset];
+      let where = "a.dataset = $1 AND a.state = 'pending'";
+      // Có email xác định được: chỉ các yêu cầu người đó thấy trong app (người yêu cầu, vai trò duyệt, phạm vi pháp nhân, uỷ quyền còn hiệu lực)
+      if (roles && memberId) {
+        const les = (await q.query<{ id: string }>("SELECT id FROM legal_entities WHERE status = 'active' ORDER BY code")).rows.map((r) => r.id);
+        const own = (await q.query<{ legal_entity_ids: string[] | null }>("SELECT legal_entity_ids FROM members WHERE id = $1", [memberId])).rows[0]?.legal_entity_ids;
+        const viewer: ApprovalViewer = {
+          member: { id: memberId },
+          roles,
+          scope: scopeForRoles(roles),
+          legalEntityIds: own?.length ? les.filter((x) => own.includes(x)) : les,
+          has: (p) => permissionsForRoles(roles).has(p),
+          nowIso: () => now.toISOString()
+        };
+        where += ` AND ${visibleSql(viewer, params)}`;
+      }
+      const total = Number((await q.query<{ n: string }>(`SELECT count(*)::text AS n FROM approval_requests a WHERE ${where}`, params)).rows[0].n);
+      const rows = (await q.query<{ id: string; code: string; object_type: string; object_code: string | null; title: string; amount: string | null; requested_by: string; due_at: Date | null; created_at: Date }>(`SELECT a.id, a.code, a.object_type, a.object_code, a.title, a.amount, a.requested_by, a.due_at, a.created_at FROM approval_requests a WHERE ${where} ORDER BY a.created_at DESC, a.id LIMIT 50`, params)).rows;
+      const ids = [...new Set(rows.map((r) => r.requested_by))];
+      const names = ids.length ? (await q.query<{ id: string; display_name: string }>("SELECT id, display_name FROM members WHERE id = ANY($1::text[])", [ids])).rows : [];
+      return { total, rows, names: new Map(names.map((n) => [n.id, n.display_name])) };
+    });
+    return {
+      schemaVersion: "1.0",
+      moduleId: MODULE_ID,
+      tenantId,
+      total: out.total,
+      items: out.rows.map((r) => {
+        const due = r.due_at ? new Date(r.due_at) : null;
+        return {
+          id: r.id,
+          title: String(r.title).slice(0, 200),
+          kind: (labels.get(r.object_type) ?? r.object_type).slice(0, 40),
+          amountVnd: r.amount === null ? null : Math.round(Number(r.amount)),
+          status: due && due.getTime() < now.getTime() ? "overdue" : "pending",
+          priority: null,
+          requester: out.names.get(r.requested_by) ?? null,
+          createdAt: new Date(r.created_at).toISOString(),
+          dueAt: due ? due.toISOString() : null,
+          path: `/approvals/${r.id}`
+        };
+      })
     };
   });
 }

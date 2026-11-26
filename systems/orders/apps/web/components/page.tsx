@@ -19,12 +19,12 @@ export function PageHeader({ code, title, subtitle, actions, breadcrumb, badges 
   const { session } = useSession();
   const demo = Boolean(session?.current?.tenant.is_demo);
   return (
-    <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
+    <div data-taki-hero className="mb-6 flex flex-wrap items-start justify-between gap-4">
       <div className="min-w-0">
-        <p className="hidden text-xs font-bold uppercase tracking-wide text-primary md:block">TAKI · Đơn hàng / Hợp đồng / Thanh toán</p>
-        <p className="text-xs font-bold uppercase tracking-wide text-primary md:hidden">{code ? `${code} · ` : ""}{demo ? "Dữ liệu mô phỏng" : "Giao dịch"}</p>
+        <p data-taki-hero-eyebrow className="hidden text-xs font-bold uppercase tracking-wide text-primary md:block">TAKI · Đơn hàng / Hợp đồng / Thanh toán</p>
+        <p data-taki-hero-eyebrow className="text-xs font-bold uppercase tracking-wide text-primary md:hidden">{code ? `${code} · ` : ""}{demo ? "Dữ liệu mô phỏng" : "Giao dịch"}</p>
         {breadcrumb?.length ? (
-          <nav aria-label="Breadcrumb" className="mt-1 flex flex-wrap items-center gap-1.5 text-sm text-muted">
+          <nav data-taki-hero-crumb aria-label="Breadcrumb" className="mt-1 flex flex-wrap items-center gap-1.5 text-sm text-muted">
             <Link href={breadcrumb[0].href} className="inline-flex items-center gap-1 hover:text-primary" aria-label={`Quay lại ${breadcrumb[0].label}`}>
               <ArrowLeft className="h-4 w-4" aria-hidden />
             </Link>
@@ -37,12 +37,12 @@ export function PageHeader({ code, title, subtitle, actions, breadcrumb, badges 
           </nav>
         ) : null}
         <div className="mt-1.5 flex flex-wrap items-center gap-3">
-          <h1 className="text-[28px] font-extrabold leading-tight text-navy md:text-[32px]">{title}</h1>
+          <h1 data-taki-hero-title className="text-[28px] font-extrabold leading-tight text-navy md:text-[32px]">{title}</h1>
           {badges}
         </div>
-        {subtitle ? <p className="mt-1.5 text-[15px] text-muted">{subtitle}</p> : null}
+        {subtitle ? <p data-taki-hero-sub className="mt-1.5 text-[15px] text-muted">{subtitle}</p> : null}
       </div>
-      {actions ? <div className="flex w-full flex-wrap items-center gap-2 md:w-auto">{actions}</div> : null}
+      {actions ? <div data-taki-hero-actions className="flex w-full flex-wrap items-center gap-2 md:w-auto">{actions}</div> : null}
     </div>
   );
 }

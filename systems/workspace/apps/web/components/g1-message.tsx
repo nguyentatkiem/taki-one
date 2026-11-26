@@ -236,7 +236,7 @@ function MessageBody({ m, actions }: { m: MessageDto; actions: MessageActions })
   return (
     <div className={cn("flex min-w-0 flex-col", mine ? "items-end" : "items-start")}>
       {hasText || m.reply_to || m.forwarded_from ? (
-        <div className={cn("min-w-0 rounded-2xl px-3.5 py-2 text-[14px] leading-relaxed text-text", mine ? "rounded-tr-md bg-primary-soft" : "rounded-tl-md bg-subtle")}>
+        <div data-taki-bubble={mine ? "mine" : "other"} className={cn("min-w-0 rounded-2xl px-3.5 py-2 text-[14px] leading-relaxed text-text", mine ? "rounded-tr-md bg-primary-soft" : "rounded-tl-md bg-subtle")}>
           {m.forwarded_from ? <ForwardLabel f={m.forwarded_from} /> : null}
           {m.reply_to ? (
             <button type="button" onClick={() => m.reply_to && !m.reply_to.unavailable && actions.onJump?.(m.reply_to.id)} className="mb-1.5 block w-full rounded-md border-l-[3px] border-primary bg-surface/70 px-2 py-1 text-left text-xs">

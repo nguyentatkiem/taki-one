@@ -13,7 +13,7 @@ import { dmy, timeOf } from "@/lib/format";
 /** Thẻ khối có tiêu đề trong thẻ (như "Cơ sở hoa hồng", "Hiệu quả theo đối tác"). */
 export function G6Card({ title, actions, children, className, id }: { title?: React.ReactNode; actions?: React.ReactNode; children: React.ReactNode; className?: string; id?: string }) {
   return (
-    <section id={id} className={cn("min-w-0 rounded-xl border border-border bg-surface p-5 shadow-card md:p-6", className)}>
+    <section id={id} data-taki-card className={cn("min-w-0 rounded-xl border border-border bg-surface p-5 shadow-card md:p-6", className)}>
       {title || actions ? (
         <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
           {title ? <h2 className="text-lg font-bold text-navy">{title}</h2> : <span />}
@@ -146,7 +146,7 @@ export function AdminTabs() {
 export function G6Table({ head, rows, caption, minWidth = 640, empty }: { head: React.ReactNode[]; rows: { key: string; cells: React.ReactNode[] }[]; caption: string; minWidth?: number; empty?: React.ReactNode }) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-left text-[15px]" style={{ minWidth }}>
+      <table data-taki-table className="w-full text-left text-[15px]" style={{ minWidth }}>
         <caption className="sr-only">{caption}</caption>
         <thead>
           <tr className="bg-table-head text-sm text-muted">

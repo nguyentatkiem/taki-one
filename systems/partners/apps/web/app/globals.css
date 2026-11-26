@@ -75,3 +75,282 @@ html[data-taki-embed="1"] [data-taki-chrome] {
 html[data-taki-embed="1"] [data-taki-main] {
   padding: 1rem !important;
 }
+
+/* ===================================================================================================
+   Theme TAKI ONE (docs/THEME.md v1): chỉ áp khi nhúng. Đổi token trước, rồi style qua thuộc tính data-taki-*
+   (đặt ở packages/design-system và components/page.tsx, common.tsx, g*-ui.tsx). Mở độc lập giữ nguyên.
+   =================================================================================================== */
+html[data-taki-embed="1"] {
+  --font-sans: var(--font-be-vietnam), var(--font-inter), Inter, -apple-system, "Segoe UI", sans-serif;
+  --color-bg: #f0f5fc;
+  --color-text: #142544;
+  --color-navy: #142544;
+  --color-muted: #5d6d86;
+  --color-border: #dce5f1;
+  --color-border-strong: #cdd9e9;
+  --color-primary: #0755ec;
+  --color-primary-strong: #0647c9;
+  --color-primary-soft: #e9f1ff;
+  --color-subtle: #edf2f9;
+  --color-table-head: #f7f9fc;
+  --color-success: #12a56f;
+  --color-success-soft: #e6f7ef;
+  --color-warning: #c27803;
+  --color-warning-soft: #fff4dc;
+  --color-danger: #e5384f;
+  --color-danger-soft: #ffeef0;
+  --color-surface: #ffffff;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-xl: 18px;
+  --shadow-card: 0 8px 24px rgba(18, 45, 85, 0.06);
+  --taki-grad: linear-gradient(115deg, #073af0, #0786fa 65%, #00d6df);
+  --taki-hero: radial-gradient(ellipse at 100% 0, #00e3dd80, transparent 60%), linear-gradient(115deg, #102ba2, #0667ee 66%, #04a9d5);
+}
+html[data-taki-embed="1"] body {
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+}
+html[data-taki-embed="1"] h1,
+html[data-taki-embed="1"] h2,
+html[data-taki-embed="1"] h3 {
+  font-weight: 700;
+}
+
+/* 2. Đầu trang thành hero */
+html[data-taki-embed="1"] [data-taki-hero] {
+  margin-bottom: 18px;
+  padding: 24px 28px;
+  border-radius: 22px;
+  background: var(--taki-hero);
+  color: #fff;
+  box-shadow: 0 14px 30px #005ae521;
+}
+html[data-taki-embed="1"] [data-taki-hero] [data-taki-hero-title] {
+  color: #fff;
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+html[data-taki-embed="1"] [data-taki-hero] [data-taki-hero-sub] {
+  color: rgba(255, 255, 255, 0.85);
+}
+html[data-taki-embed="1"] [data-taki-hero] [data-taki-hero-eyebrow],
+html[data-taki-embed="1"] [data-taki-hero] [data-taki-hero-crumb],
+html[data-taki-embed="1"] [data-taki-hero] [data-taki-hero-crumb] a,
+html[data-taki-embed="1"] [data-taki-hero] [data-taki-hero-crumb] span {
+  color: rgba(255, 255, 255, 0.75);
+}
+html[data-taki-embed="1"] [data-taki-hero] [data-taki-hero-crumb] span:last-child {
+  color: #fff;
+}
+html[data-taki-embed="1"] [data-taki-hero] [data-taki-badge] {
+  background: #ffffff26;
+  border-color: transparent;
+  color: #fff;
+}
+html[data-taki-embed="1"] [data-taki-hero] [data-taki-btn="primary"] {
+  background: #fff;
+  border-color: #fff;
+  color: #0755ec;
+  background-image: none;
+  box-shadow: none;
+}
+html[data-taki-embed="1"] [data-taki-hero] [data-taki-btn]:not([data-taki-btn="primary"]) {
+  background: #ffffff1f;
+  border-color: #ffffff40;
+  color: #fff;
+}
+
+/* 3. Thẻ */
+html[data-taki-embed="1"] [data-taki-card] {
+  border-radius: 18px;
+  border-color: var(--color-border);
+  background: #fff;
+  box-shadow: var(--shadow-card);
+}
+html[data-taki-embed="1"] [data-taki-card] h2 {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+/* 4. Thẻ chỉ số: ô icon 4 màu xoay vòng theo thứ tự thẻ */
+html[data-taki-embed="1"] [data-taki-kpi-card] {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  border-radius: 18px;
+  border-color: var(--color-border);
+  box-shadow: var(--shadow-card);
+}
+html[data-taki-embed="1"] [data-taki-kpi-card]:not(:has([data-taki-kpi-icon]))::before {
+  content: "\25C6";
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 16px;
+  color: #fff;
+  font-size: 22px;
+  background: linear-gradient(135deg, #1e6bff, #0a4fe0);
+}
+html[data-taki-embed="1"] [data-taki-kpi-body] {
+  min-width: 0;
+  flex: 1;
+}
+html[data-taki-embed="1"] [data-taki-kpi-label] {
+  font-size: 13px;
+  color: var(--color-muted);
+}
+html[data-taki-embed="1"] [data-taki-kpi-value] {
+  margin-top: 4px;
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: #142544;
+  font-variant-numeric: tabular-nums;
+}
+html[data-taki-embed="1"] [data-taki-kpi-hint] {
+  margin-top: 4px;
+  font-size: 12px;
+}
+html[data-taki-embed="1"] [data-taki-kpi-icon] {
+  width: 54px;
+  height: 54px;
+  border-radius: 16px;
+  color: #fff;
+  background: linear-gradient(135deg, #1e6bff, #0a4fe0);
+}
+html[data-taki-embed="1"] [data-taki-kpi]:nth-child(4n + 2) [data-taki-kpi-card]:not(:has([data-taki-kpi-icon]))::before,
+html[data-taki-embed="1"] [data-taki-kpi]:nth-child(4n + 2) [data-taki-kpi-icon],
+html[data-taki-embed="1"] [data-taki-kpi][data-taki-kpi-card]:nth-child(4n + 2) [data-taki-kpi-icon] {
+  background: linear-gradient(135deg, #22c58b, #0fa572);
+}
+html[data-taki-embed="1"] [data-taki-kpi]:nth-child(4n + 3) [data-taki-kpi-card]:not(:has([data-taki-kpi-icon]))::before,
+html[data-taki-embed="1"] [data-taki-kpi]:nth-child(4n + 3) [data-taki-kpi-icon] {
+  background: linear-gradient(135deg, #8b6cff, #5b3df5);
+}
+html[data-taki-embed="1"] [data-taki-kpi]:nth-child(4n) [data-taki-kpi-card]:not(:has([data-taki-kpi-icon]))::before,
+html[data-taki-embed="1"] [data-taki-kpi]:nth-child(4n) [data-taki-kpi-icon] {
+  background: linear-gradient(135deg, #22d3ee, #0aa5c8);
+}
+/* MetricCard: chính nó vừa là thẻ vừa là phần tử xoay vòng */
+html[data-taki-embed="1"] [data-taki-kpi][data-taki-kpi-card]:nth-child(4n + 2) [data-taki-kpi-icon] {
+  background: linear-gradient(135deg, #22c58b, #0fa572);
+}
+html[data-taki-embed="1"] [data-taki-kpi][data-taki-kpi-card]:nth-child(4n + 3) [data-taki-kpi-icon] {
+  background: linear-gradient(135deg, #8b6cff, #5b3df5);
+}
+html[data-taki-embed="1"] [data-taki-kpi][data-taki-kpi-card]:nth-child(4n) [data-taki-kpi-icon] {
+  background: linear-gradient(135deg, #22d3ee, #0aa5c8);
+}
+
+/* 5. Nút */
+html[data-taki-embed="1"] [data-taki-btn] {
+  border-radius: 12px;
+  font-weight: 700;
+}
+html[data-taki-embed="1"] [data-taki-btn][data-taki-size="md"],
+html[data-taki-embed="1"] [data-taki-btn][data-taki-size="lg"] {
+  min-height: 44px;
+}
+html[data-taki-embed="1"] [data-taki-btn="primary"] {
+  background: var(--taki-grad);
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 7px 18px #0755ec25;
+}
+html[data-taki-embed="1"] [data-taki-btn="primary"]:hover:not(:disabled) {
+  background: #0647c9;
+}
+html[data-taki-embed="1"] [data-taki-btn="secondary"] {
+  background: #fff;
+  border-color: var(--color-border);
+  color: #142544;
+}
+html[data-taki-embed="1"] [data-taki-btn="danger"] {
+  background: #ffeef0;
+  border-color: #ffeef0;
+  color: #e5384f;
+}
+
+/* 6. Tab / segmented */
+html[data-taki-embed="1"] [data-taki-tabs] {
+  gap: 4px;
+  padding: 4px;
+  border: 0;
+  border-radius: 12px;
+  background: #e5ecf7;
+}
+html[data-taki-embed="1"] [data-taki-tabs] [data-taki-tab] {
+  margin: 0;
+  border: 0;
+  border-radius: 10px;
+  color: var(--color-muted);
+}
+html[data-taki-embed="1"] [data-taki-tabs] [data-taki-tab][aria-selected="true"],
+html[data-taki-embed="1"] [data-taki-tabs] [data-taki-tab][aria-checked="true"] {
+  background: #fff;
+  color: #0755ec;
+  box-shadow: 0 1px 4px rgba(18, 45, 85, 0.12);
+}
+
+/* 7. Bảng */
+html[data-taki-embed="1"] [data-taki-table] thead th {
+  background: #f7f9fc;
+  color: #6b7b92;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+html[data-taki-embed="1"] [data-taki-table] tbody tr {
+  height: 48px;
+}
+html[data-taki-embed="1"] [data-taki-table] tbody tr:hover {
+  background: #f6faff;
+}
+html[data-taki-embed="1"] [data-taki-table] td {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 8. Badge trạng thái */
+html[data-taki-embed="1"] [data-taki-badge] {
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  border-color: transparent;
+}
+html[data-taki-embed="1"] [data-taki-badge="success"] { background: #e6f7ef; color: #12a56f; }
+html[data-taki-embed="1"] [data-taki-badge="warning"] { background: #fff4dc; color: #c27803; }
+html[data-taki-embed="1"] [data-taki-badge="danger"] { background: #ffeef0; color: #e5384f; }
+html[data-taki-embed="1"] [data-taki-badge="info"],
+html[data-taki-embed="1"] [data-taki-badge="demo"] { background: #e9f1ff; color: #0755ec; }
+
+/* 9. Ô nhập, select */
+html[data-taki-embed="1"] [data-taki-input] {
+  min-height: 44px;
+  border-radius: 12px;
+  border-color: #cdd9e9;
+  background: #fff;
+}
+html[data-taki-embed="1"] textarea[data-taki-input] {
+  min-height: 88px;
+}
+html[data-taki-embed="1"] [data-taki-input]:focus {
+  border-color: #0755ec;
+  box-shadow: 0 0 0 3px #0755ec22;
+  outline: none;
+}
+
+/* Màn hình hẹp */
+@media (max-width: 800px) {
+  html[data-taki-embed="1"] [data-taki-hero] {
+    padding: 18px;
+  }
+  html[data-taki-embed="1"] [data-taki-hero] [data-taki-hero-title] {
+    font-size: 22px;
+  }
+}

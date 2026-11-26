@@ -123,3 +123,62 @@ describe("TAKI ONE summary", () => {
     }
   });
 });
+
+describe("TAKI ONE approvals (mục 5)", () => {
+  const ab = (secret = SECRET) => ({ authorization: `Bearer ${createHmac("sha256", secret).update("approvals:crm").digest("hex")}` });
+  const get = (headers: Record<string, string>) => t.app.inject({ method: "GET", url: "/api/taki/v1/approvals", headers });
+  it("sai token 401, không token 401, token của summary cũng 401", async () => {
+    expect((await get(ab("cd".repeat(40)))).statusCode).toBe(401);
+    expect((await t.app.inject({ method: "GET", url: "/api/taki/v1/approvals" })).statusCode).toBe(401);
+    expect((await get(bearer())).statusCode).toBe(401);
+  });
+  it("không email: hàng chờ của tenant đầu tiên, total khớp đếm DB", async () => {
+    const b = (await get(ab())).json();
+    expect(b).toMatchObject({ schemaVersion: "1.0", moduleId: "crm", items: expect.any(Array) });
+    const n = (await t.db.tq<{ n: number }>(b.tenantId, "SELECT count(*)::int AS n FROM approval_requests WHERE status = 'pending'"))[0].n;
+    expect(b.total).toBe(n);
+  });
+  it("đúng token trả đúng schema, total khớp đếm DB", async () => {
+    const r = await get({ ...ab(), "x-taki-one-email": "trung@taki.demo" });
+    expect(r.statusCode).toBe(200);
+    const b = r.json();
+    expect(b).toMatchObject({ schemaVersion: "1.0", moduleId: "crm", tenantId: "tn_taki" });
+    const n = (await t.db.tq<{ n: number }>("tn_taki", "SELECT count(*)::int AS n FROM approval_requests WHERE status = 'pending'"))[0].n;
+    expect(n).toBeGreaterThan(0);
+    expect(b.total).toBe(n);
+    expect(b.items.length).toBe(Math.min(n, 50));
+    for (const i of b.items) {
+      expect(typeof i.id).toBe("string");
+      expect(i.title.length).toBeGreaterThan(0);
+      expect(i.kind.length).toBeLessThanOrEqual(40);
+      expect(["pending", "overdue"]).toContain(i.status);
+      expect(["high", "medium", "low", null]).toContain(i.priority);
+      expect(i.amountVnd === null || Number.isInteger(i.amountVnd)).toBe(true);
+      expect(i.requester === null || typeof i.requester === "string").toBe(true);
+      expect(Number.isNaN(Date.parse(i.createdAt))).toBe(false);
+      expect(i.path.startsWith("/approvals")).toBe(true);
+    }
+    for (let k = 1; k < b.items.length; k++) expect(b.items[k - 1].createdAt >= b.items[k].createdAt).toBe(true);
+    expect(JSON.stringify(b)).not.toMatch(/content_hash|approver_member_ids/);
+  });
+  it("có email: chỉ yêu cầu chờ người đó duyệt, total khớp đếm DB", async () => {
+    const r = await get({ ...ab(), "x-taki-one-email": "trung@taki.demo" });
+    expect(r.statusCode).toBe(200);
+    const mem = (await t.db.tq<{ member_id: string }>("tn_taki", "SELECT m.member_id FROM memberships m JOIN users u ON u.id = m.user_id WHERE lower(u.email) = 'trung@taki.demo'"))[0].member_id;
+    const n = (await t.db.tq<{ n: number }>("tn_taki", "SELECT count(*)::int AS n FROM approval_requests WHERE status = 'pending' AND $1 = ANY(approver_member_ids) AND requested_by <> $1", [mem]))[0].n;
+    expect(r.json().total).toBe(n);
+    // người không có tên trong danh sách duyệt (người đề nghị Q-102) không thấy yêu cầu của chính mình
+    const own = await get({ ...ab(), "x-taki-one-email": "minhanh@taki.demo" });
+    expect(own.statusCode).toBe(200);
+    expect(own.json().total).toBe(0);
+  });
+  it("không có TAKI_ONE_SECRET thì 404", async () => {
+    const h = ab();
+    delete process.env.TAKI_ONE_SECRET;
+    try {
+      expect((await get(h)).statusCode).toBe(404);
+    } finally {
+      process.env.TAKI_ONE_SECRET = SECRET;
+    }
+  });
+});

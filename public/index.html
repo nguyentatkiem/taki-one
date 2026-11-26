@@ -4,46 +4,53 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>TAKI ONE · Enterprise OS</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230755ec'/%3E%3Ctext x='32' y='45' font-size='40' font-family='Arial' font-weight='900' fill='white' text-anchor='middle'%3ET%3C/text%3E%3C/svg%3E" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23073af0'/%3E%3Cstop offset='1' stop-color='%2300d6df'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ctext x='32' y='46' font-size='42' font-family='Arial' font-weight='900' fill='white' text-anchor='middle'%3ET%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" />
   <link rel="stylesheet" href="/app.css" />
 </head>
 <body>
   <div id="login" class="login" hidden>
     <form id="login-form" class="login-card" autocomplete="on">
-      <div class="brand big"><div class="logo">T</div><div><strong>TAKI ONE</strong><small>ENTERPRISE OS</small></div></div>
+      <div class="brand big"><div class="logo">T</div><div><strong>TAKI ONE</strong><small>Enterprise OS</small></div></div>
       <h1>Đăng nhập một lần</h1>
       <p class="sub">Một tài khoản mở cả 9 hệ thống: CRM, Đơn hàng, Đối tác, Nhân sự, Workspace, Tri thức, Ads, SEO, Video.</p>
       <label>Email<input name="email" type="email" required autocomplete="username" /></label>
       <label>Mật khẩu<input name="password" type="password" required autocomplete="current-password" /></label>
-      <button class="primary" type="submit">Đăng nhập</button>
+      <button class="btn primary big" type="submit">Đăng nhập</button>
       <p id="login-error" class="error" role="alert"></p>
-      <p class="hint">Tài khoản quản trị nằm trong file <code>.env</code> của thư mục taki-one (tạo bằng <code>npm run setup</code>).</p>
+      <p class="hint">Tài khoản quản trị nằm trong file <code>.env</code> của thư mục taki-one.</p>
     </form>
   </div>
 
   <div id="shell" class="shell" hidden>
     <aside class="sidebar" id="sidebar">
-      <div class="brand"><div class="logo">T</div><div><strong>TAKI ONE</strong><small>ENTERPRISE OS</small></div></div>
+      <div class="brand"><div class="logo">T</div><div><strong>TAKI ONE</strong><small>Enterprise OS</small></div></div>
       <nav id="nav" class="nav"></nav>
-      <div class="sidefoot">
-        <div class="avatar" id="me-avatar">?</div>
-        <div class="me"><strong id="me-name"></strong><small id="me-email"></small></div>
-        <button class="icon-btn" id="logout" title="Đăng xuất khỏi cả 9 hệ thống" aria-label="Đăng xuất">⎋</button>
+      <div class="usercard" id="usercard">
+        <div class="avatar" id="me-avatar">N</div>
+        <div class="me"><strong id="me-name"></strong><small id="me-role">CEO</small></div>
+        <button class="usercard-btn" id="logout" title="Đăng xuất khỏi cả 9 hệ thống" aria-label="Đăng xuất"></button>
       </div>
     </aside>
+    <div class="scrim" id="scrim"></div>
     <main class="main">
       <header class="topbar">
-        <button class="icon-btn mobile-toggle" id="menu" aria-label="Mở menu">☰</button>
-        <button class="search" id="search-open" aria-label="Tìm ứng dụng, trang, chỉ số">⌕ <span class="search-text">Tìm ứng dụng, trang, chỉ số…</span> <kbd>⌘K</kbd></button>
+        <button class="iconbtn mobile-toggle" id="menu" aria-label="Mở menu"></button>
+        <button class="search" id="search-open" aria-label="Tìm kiếm trong TAKI ONE"><span class="search-ico"></span><span class="search-text">Tìm kiếm trong TAKI ONE (ứng dụng, trang, chỉ số…)</span><kbd>⌘ K</kbd></button>
         <div id="ctx" class="ctx"></div>
-        <span id="live-badge" class="badge"></span>
+        <span class="spacer"></span>
+        <span id="live-badge" class="live"></span>
+        <button class="iconbtn bell" id="bell" aria-label="Yêu cầu chờ duyệt"></button>
+        <div class="avatar sm" id="top-avatar">N</div>
       </header>
       <section id="view" class="view"></section>
     </main>
   </div>
 
   <dialog id="palette" class="palette">
-    <input id="palette-input" placeholder="Gõ tên ứng dụng hoặc trang (vd: pipeline, kỳ lương, hoa hồng)…" />
+    <input id="palette-input" placeholder="Gõ tên ứng dụng, trang hoặc chỉ số (vd: pipeline, kỳ lương, hoa hồng)…" />
     <ul id="palette-list"></ul>
   </dialog>
   <div id="toast" class="toast" role="status"></div>

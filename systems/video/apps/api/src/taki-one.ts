@@ -152,4 +152,68 @@ export async function takiOneRoutes(app: FastifyInstance, { pool }: { pool: Pool
       ],
     });
   });
+
+  // Yêu cầu chờ duyệt thật (BRIDGE_CONTRACT mục 5). Chỉ đọc; lọc theo phạm vi kênh của membership giống GET /approvals của app.
+  app.get('/approvals', async (req, reply) => {
+    const key = secret();
+    if (!key) return notFound(reply);
+    const given = String(req.headers.authorization ?? '').replace(/^Bearer\s+/i, '');
+    const want = createHmac('sha256', key).update(`approvals:${TAKI_ONE_ID}`).digest('hex');
+    if (!given || !safeEq(given, want)) return reply.status(401).send({ error: 'UNAUTHORIZED' });
+
+    const email = String(req.headers['x-taki-one-email'] ?? '').trim().toLowerCase();
+    let ws: { id: string; channel_scope: string[] | null } | null = null;
+    if (email) {
+      ws = await one<any>(
+        pool,
+        `select w.id, m.channel_scope from memberships m join users u on u.id = m.user_id join workspaces w on w.id = m.workspace_id
+          where lower(u.email) = $1 and u.disabled_at is null order by w.id limit 1`,
+        [email],
+      );
+    }
+    // Không có email (hoặc email không thuộc workspace nào): hàng chờ chung của tenant, giống summary.
+    const tenant = ws ?? (await one<any>(pool, `select id, null::uuid[] as channel_scope from workspaces order by id limit 1`));
+    if (!tenant) return reply.status(404).send({ error: 'NO_TENANT' });
+
+    const params: unknown[] = [tenant.id];
+    let scope = '';
+    if (tenant.channel_scope != null) {
+      params.push(tenant.channel_scope);
+      scope = ` and (ch.id = any($2::uuid[]) or ch.id is null)`;
+    }
+    const from = `
+      from approvals a
+      left join publications p on a.subject_type = 'publication' and p.id = a.subject_id
+      left join video_versions vv on vv.id = (case when a.subject_type = 'video_version' then a.subject_id when a.subject_type = 'publication' then p.video_version_id end)
+      left join videos vid on vid.id = vv.video_id
+      left join opportunities o on a.subject_type = 'opportunity' and o.id = a.subject_id
+      left join channels ch on ch.id = coalesce(p.channel_id, vid.channel_id)
+      left join users ru on ru.id = coalesce(p.created_by, vid.created_by)
+     where a.workspace_id = $1 and a.decision = 'pending'${scope}`;
+    const total = Number((await one<any>(pool, `select count(*)::int n ${from}`, params))?.n ?? 0);
+    const rows = await q<any>(
+      pool,
+      `select a.id, a.gate, a.subject_type, a.created_at, a.due_at, vid.title as video_title, vid.code as video_code, o.title as opp_title, ru.name as requester
+       ${from} order by a.created_at desc, a.id desc limit 50`,
+      params,
+    );
+    const KIND: Record<string, string> = { idea: 'Duyệt ý tưởng', video: 'Duyệt video', publication: 'Duyệt bài đăng' };
+    const now = Date.now();
+    const items = rows.map((r) => {
+      const subject = r.video_title ?? r.opp_title ?? 'nội dung';
+      return {
+        id: r.id as string,
+        title: `${KIND[r.gate] ?? 'Duyệt'}: ${subject}`.slice(0, 200),
+        kind: (KIND[r.gate] ?? 'Duyệt').slice(0, 40),
+        amountVnd: null,
+        status: r.due_at && new Date(r.due_at).getTime() < now ? 'overdue' : 'pending',
+        priority: null,
+        requester: (r.requester as string | null) ?? null,
+        createdAt: new Date(r.created_at).toISOString(),
+        dueAt: r.due_at ? new Date(r.due_at).toISOString() : null,
+        path: `/approvals/${r.id}`,
+      };
+    });
+    return reply.send({ schemaVersion: '1.0', moduleId: TAKI_ONE_ID, tenantId: tenant.id, total, items });
+  });
 }

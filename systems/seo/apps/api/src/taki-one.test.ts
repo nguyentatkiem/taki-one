@@ -136,3 +136,58 @@ describe("TAKI ONE summary", () => {
     expect(total).toBeLessThanOrEqual(all);
   });
 });
+
+describe("TAKI ONE approvals", () => {
+  const atoken = (secret = SECRET) => createHmac("sha256", secret).update("approvals:seo").digest("hex");
+  const approvals = (headers: Record<string, string> = {}, tk = atoken()) => t.app.inject({ method: "GET", url: "/api/taki/v1/approvals", headers: { authorization: `Bearer ${tk}`, ...headers } });
+  it("sai hoặc thiếu token: 401 (token summary không dùng được)", async () => {
+    process.env.TAKI_ONE_SECRET = SECRET;
+    expect((await t.app.inject({ method: "GET", url: "/api/taki/v1/approvals" })).statusCode).toBe(401);
+    expect((await approvals({}, "xxx")).statusCode).toBe(401);
+    expect((await approvals({}, token())).statusCode).toBe(401);
+  });
+  it("không có TAKI_ONE_SECRET: 404", async () => {
+    delete process.env.TAKI_ONE_SECRET;
+    expect((await approvals()).statusCode).toBe(404);
+  });
+  it("đúng schema, total khớp đếm database, path là trang thật", async () => {
+    process.env.TAKI_ONE_SECRET = SECRET;
+    const r = await approvals({ "x-taki-one-email": "lan@example.com" });
+    expect(r.statusCode).toBe(200);
+    const b = r.json();
+    expect(b.schemaVersion).toBe("1.0");
+    expect(b.moduleId).toBe("seo");
+    expect(b.tenantId).toBe("tn_taki");
+    const n = async (sql: string) => Number((await t.db.tq("tn_taki", sql))[0].n);
+    const expected = (await n("SELECT count(*) AS n FROM briefs WHERE status = 'in_review'")) + (await n("SELECT count(*) AS n FROM content_items WHERE state IN ('factual_review','editorial_review')")) + (await n("SELECT count(*) AS n FROM changesets WHERE status = 'awaiting_approval'"));
+    expect(b.total).toBe(expected);
+    expect(b.items.length).toBe(Math.min(50, expected));
+    const paths = NAV_GROUPS.flatMap((g) => g.items.map((i) => i.href));
+    const ids = new Set<string>();
+    for (const it of b.items) {
+      expect(ids.has(it.id)).toBe(false);
+      ids.add(it.id);
+      expect(it.title.length).toBeGreaterThan(0);
+      expect(it.kind.length).toBeLessThanOrEqual(40);
+      expect(it.amountVnd === null || Number.isInteger(it.amountVnd)).toBe(true);
+      expect(["pending", "overdue"]).toContain(it.status);
+      expect(["high", "medium", "low", null]).toContain(it.priority);
+      expect(Number.isNaN(Date.parse(it.createdAt))).toBe(false);
+      if (it.dueAt) expect(it.status).toBe(Date.parse(it.dueAt) < Date.now() ? "overdue" : "pending");
+      else expect(it.status).toBe("pending");
+      expect(paths).toContain("/" + it.path.split("/")[1]);
+    }
+    for (let i = 1; i < b.items.length; i++) expect(Date.parse(b.items[i - 1].createdAt)).toBeGreaterThanOrEqual(Date.parse(b.items[i].createdAt));
+  });
+  it("tenant Beta cách ly; không email thì hàng chờ của tenant đầu tiên, không lọc quyền", async () => {
+    process.env.TAKI_ONE_SECRET = SECRET;
+    const cnt = async (tn: string) => Number((await t.db.tq(tn, "SELECT count(*) AS n FROM briefs WHERE status = 'in_review'"))[0].n) + Number((await t.db.tq(tn, "SELECT count(*) AS n FROM content_items WHERE state IN ('factual_review','editorial_review')"))[0].n) + Number((await t.db.tq(tn, "SELECT count(*) AS n FROM changesets WHERE status = 'awaiting_approval'"))[0].n);
+    const beta = (await approvals({ "x-taki-one-email": "thanh@example.com" })).json();
+    expect(beta.tenantId).toBe("tn_beta");
+    expect(beta.total).toBe(await cnt("tn_beta"));
+    const none = (await approvals()).json();
+    expect(none.total).toBe(await cnt(none.tenantId));
+    const lan = (await approvals({ "x-taki-one-email": "lan@example.com" })).json();
+    expect(lan.total).toBeLessThanOrEqual(await cnt("tn_taki"));
+  });
+});

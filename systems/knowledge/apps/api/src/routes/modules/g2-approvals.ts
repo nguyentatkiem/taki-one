@@ -69,7 +69,7 @@ function rowOut(a: ListRow, doc: DocRow | null, people: Map<string, MemberLite>,
 }
 
 /** Lượt duyệt người xem được thấy (trong quyền đọc tài liệu). */
-async function visibleApprovals(ctx: Ctx): Promise<{ rows: ListRow[]; docs: Map<string, DocRow> }> {
+export async function visibleApprovals(ctx: Ctx): Promise<{ rows: ListRow[]; docs: Map<string, DocRow> }> {
   const all = await ctx.q<ListRow>(`SELECT ${APPROVAL_COLUMNS}, v.document_id, v.label AS version_label, v.content_hash AS current_hash, v.content_state AS version_state FROM approvals a LEFT JOIN document_versions v ON v.id = a.version_id ORDER BY a.created_at DESC`);
   const docs = new Map((await visibleDocuments(ctx)).map((d) => [d.id, d]));
   const out: ListRow[] = [];

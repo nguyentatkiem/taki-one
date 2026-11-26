@@ -57,3 +57,99 @@ html[data-taki-embed="1"] [data-taki-main="pad"] {
 html[data-taki-embed="1"] [data-taki-fill] {
   height: 100dvh !important;
 }
+
+/* ===== Theme TAKI ONE v1 (docs/THEME.md), chỉ áp khi nhúng; mở độc lập giữ nguyên giao diện cũ.
+   Đổi token trước, rồi style qua thuộc tính data-taki-* ổn định gắn trong design-system và PageHeader. ===== */
+html[data-taki-embed="1"] {
+  --font-sans: var(--font-bvp), "Be Vietnam Pro", Inter, -apple-system, "Segoe UI", sans-serif;
+  --color-bg: #f0f5fc;
+  --color-text: #142544;
+  --color-navy: #142544;
+  --color-muted: #5d6d86;
+  --color-border: #dce5f1;
+  --color-border-strong: #cdd9e9;
+  --color-primary: #0755ec;
+  --color-primary-strong: #0647c9;
+  --color-primary-soft: #e9f1ff;
+  --color-table-head: #f7f9fc;
+  --color-success: #12a56f;
+  --color-success-soft: #e6f7ef;
+  --color-warning: #c27803;
+  --color-warning-soft: #fff4dc;
+  --color-danger: #e5384f;
+  --color-danger-soft: #ffeef0;
+  --color-cyan: #12c2e9;
+  --color-purple: #7c5cff;
+  --shadow-card: 0 8px 24px rgba(18, 45, 85, 0.06);
+  --taki-grad: linear-gradient(115deg, #073af0, #0786fa 65%, #00d6df);
+  --taki-hero: radial-gradient(ellipse at 100% 0, #00e3dd80, transparent 60%), linear-gradient(115deg, #102ba2, #0667ee 66%, #04a9d5);
+}
+html[data-taki-embed="1"] body { background: #f0f5fc; color: #142544; font-family: var(--font-sans); }
+html[data-taki-embed="1"] .tabular-nums, html[data-taki-embed="1"] [data-taki-kpi-value], html[data-taki-embed="1"] td { font-variant-numeric: tabular-nums; }
+
+/* Đầu trang thành hero */
+html[data-taki-embed="1"] [data-taki-hero] {
+  background: var(--taki-hero);
+  color: #fff;
+  border-radius: 22px;
+  padding: 26px 28px;
+  margin-bottom: 18px;
+  box-shadow: 0 14px 30px #005ae521;
+}
+html[data-taki-embed="1"] [data-taki-hero] [data-taki-title] { color: #fff; font-size: 28px; font-weight: 800; line-height: 1.2; }
+html[data-taki-embed="1"] [data-taki-hero] [data-taki-sub] { color: rgb(255 255 255 / 0.85); }
+html[data-taki-embed="1"] [data-taki-hero] [data-taki-eyebrow],
+html[data-taki-embed="1"] [data-taki-hero] [data-taki-eyebrow] a,
+html[data-taki-embed="1"] [data-taki-hero] [data-taki-eyebrow] span { color: rgb(255 255 255 / 0.75); }
+html[data-taki-embed="1"] [data-taki-hero] [data-taki-badge] { background: #ffffff26; color: #fff; border-color: transparent; }
+html[data-taki-embed="1"] [data-taki-hero] [data-taki-btn="primary"] { background: #fff; color: #0755ec; border-color: #fff; background-image: none; box-shadow: none; }
+html[data-taki-embed="1"] [data-taki-hero] [data-taki-btn="primary"]:hover { background: #eaf1ff; }
+html[data-taki-embed="1"] [data-taki-hero] [data-taki-btn]:not([data-taki-btn="primary"]) { background: #ffffff1f; color: #fff; border-color: #ffffff40; }
+html[data-taki-embed="1"] [data-taki-hero] [data-taki-btn]:not([data-taki-btn="primary"]):hover { background: #ffffff33; }
+
+/* Thẻ */
+html[data-taki-embed="1"] [data-taki-card] { border-radius: 18px; border-color: #dce5f1; box-shadow: 0 8px 24px rgba(18, 45, 85, 0.06); }
+html[data-taki-embed="1"] [data-taki-card-title] { font-size: 16px; font-weight: 700; }
+
+/* Thẻ chỉ số: ô icon gradient 4 màu xoay vòng theo thứ tự thẻ cùng cấp */
+html[data-taki-embed="1"] [data-taki-kpi] { border-radius: 18px; border-color: #dce5f1; box-shadow: 0 8px 24px rgba(18, 45, 85, 0.06); align-items: center; }
+html[data-taki-embed="1"] [data-taki-kpi-icon] { width: 54px; height: 54px; border-radius: 16px; color: #fff; background: linear-gradient(135deg, #1e6bff, #0a4fe0); }
+html[data-taki-embed="1"] [data-taki-kpi]:nth-child(4n+2) [data-taki-kpi-icon] { background: linear-gradient(135deg, #22c58b, #0fa572); }
+html[data-taki-embed="1"] [data-taki-kpi]:nth-child(4n+3) [data-taki-kpi-icon] { background: linear-gradient(135deg, #8b6cff, #5b3df5); }
+html[data-taki-embed="1"] [data-taki-kpi]:nth-child(4n+4) [data-taki-kpi-icon] { background: linear-gradient(135deg, #22d3ee, #0aa5c8); }
+html[data-taki-embed="1"] [data-taki-kpi-label] { font-size: 13px; color: #5d6d86; font-weight: 500; }
+html[data-taki-embed="1"] [data-taki-kpi-value] { font-size: 30px; font-weight: 800; color: #142544; }
+
+/* Nút */
+html[data-taki-embed="1"] [data-taki-btn] { border-radius: 12px; min-height: 44px; }
+html[data-taki-embed="1"] [data-taki-btn="primary"] { background: var(--taki-grad); color: #fff; border-color: transparent; font-weight: 700; box-shadow: 0 7px 18px #0755ec25; }
+html[data-taki-embed="1"] [data-taki-btn="primary"]:hover { filter: brightness(0.94); }
+html[data-taki-embed="1"] [data-taki-btn="secondary"] { background: #fff; border-color: #dce5f1; color: #142544; }
+html[data-taki-embed="1"] [data-taki-btn="danger"] { background: #ffeef0; color: #e5384f; border-color: #ffd5da; }
+
+/* Tab trong trang và segmented */
+html[data-taki-embed="1"] [data-taki-tabs] { background: #e5ecf7; border: 0; border-radius: 12px; padding: 4px; gap: 4px; }
+html[data-taki-embed="1"] [data-taki-tab] { border: 0; border-radius: 9px; margin: 0; background: transparent; color: #5d6d86; }
+html[data-taki-embed="1"] [data-taki-tab][aria-selected="true"],
+html[data-taki-embed="1"] [data-taki-tab][aria-checked="true"] { background: #fff; color: #0755ec; box-shadow: 0 1px 4px rgba(18, 45, 85, 0.12); }
+
+/* Bảng */
+html[data-taki-embed="1"] [data-taki-table] { border-radius: 18px; border-color: #dce5f1; }
+html[data-taki-embed="1"] [data-taki-thead], html[data-taki-embed="1"] [data-taki-thead] th { background: #f7f9fc; }
+html[data-taki-embed="1"] [data-taki-thead] th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px; color: #6b7b92; font-weight: 700; }
+html[data-taki-embed="1"] [data-taki-row] td { height: 48px; }
+html[data-taki-embed="1"] [data-taki-row]:hover { background: #f6faff; }
+
+/* Badge trạng thái */
+html[data-taki-embed="1"] [data-taki-badge] { border-radius: 999px; font-size: 12px; font-weight: 600; }
+html[data-taki-embed="1"] [data-taki-badge="info"] { background: #e9f1ff; color: #0755ec; border-color: transparent; }
+
+/* Ô nhập */
+html[data-taki-embed="1"] [data-taki-input] { background: #fff; border-color: #cdd9e9; border-radius: 12px; min-height: 44px; }
+html[data-taki-embed="1"] [data-taki-input]:focus { border-color: #0755ec; box-shadow: 0 0 0 3px #0755ec22; outline: none; }
+
+/* Màn hình hẹp */
+@media (max-width: 800px) {
+  html[data-taki-embed="1"] [data-taki-hero] { padding: 18px; }
+  html[data-taki-embed="1"] [data-taki-hero] [data-taki-title] { font-size: 22px; }
+}

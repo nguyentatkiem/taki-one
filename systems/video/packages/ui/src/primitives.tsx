@@ -30,6 +30,7 @@ export function Button({ variant = 'secondary', size = 'md', loading, icon, disa
     <button
       type="button"
       {...rest}
+      data-taki-btn={variant}
       disabled={isDisabled}
       title={disabledReason ?? rest.title}
       aria-busy={loading || undefined}
@@ -48,7 +49,7 @@ export function Button({ variant = 'secondary', size = 'md', loading, icon, disa
 
 export function Card({ className, children, ...rest }: { className?: string; children?: ReactNode } & React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div {...rest} className={cx('rounded-card border border-line bg-surface', className)}>
+    <div {...rest} data-taki-card className={cx('rounded-card border border-line bg-surface', className)}>
       {children}
     </div>
   );
@@ -60,7 +61,7 @@ export function CardHeader({ title, icon, actions, subtitle, className }: { titl
       <div className="flex min-w-0 items-start gap-2">
         {icon && <span className="mt-0.5 text-primary">{icon}</span>}
         <div className="min-w-0">
-          <h3 className="text-[15px] font-semibold text-ink">{title}</h3>
+          <h3 data-taki-card-title className="text-[15px] font-semibold text-ink">{title}</h3>
           {subtitle && <p className="mt-0.5 text-[13px] text-muted">{subtitle}</p>}
         </div>
       </div>
@@ -94,16 +95,16 @@ function widthAware(base: string, className?: string) {
 const inputCls = 'h-10 w-full rounded-input border border-line bg-surface px-3 text-sm text-ink placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:bg-slate-50 aria-[invalid=true]:border-danger';
 
 export function Input({ className, invalid, ...rest }: InputHTMLAttributes<HTMLInputElement> & { invalid?: boolean }) {
-  return <input {...rest} aria-invalid={invalid || undefined} className={cx(widthAware(inputCls, className), className)} />;
+  return <input {...rest} data-taki-input aria-invalid={invalid || undefined} className={cx(widthAware(inputCls, className), className)} />;
 }
 
 export function Textarea({ className, invalid, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement> & { invalid?: boolean }) {
-  return <textarea {...rest} aria-invalid={invalid || undefined} className={cx(inputCls, 'h-auto min-h-[88px] py-2 leading-relaxed', className)} />;
+  return <textarea {...rest} data-taki-input aria-invalid={invalid || undefined} className={cx(inputCls, 'h-auto min-h-[88px] py-2 leading-relaxed', className)} />;
 }
 
 export function Select({ className, options, placeholder, invalid, ...rest }: SelectHTMLAttributes<HTMLSelectElement> & { options: { value: string; label: string; disabled?: boolean }[]; placeholder?: string; invalid?: boolean }) {
   return (
-    <select {...rest} aria-invalid={invalid || undefined} className={cx(widthAware(inputCls, className), 'pr-8', className)}>
+    <select {...rest} data-taki-input aria-invalid={invalid || undefined} className={cx(widthAware(inputCls, className), 'pr-8', className)}>
       {placeholder !== undefined && <option value="">{placeholder}</option>}
       {options.map((o) => (
         <option key={o.value} value={o.value} disabled={o.disabled}>
@@ -130,11 +131,12 @@ export function Spinner({ className }: { className?: string }) {
 
 export function Tabs<T extends string>({ tabs, value, onChange, className }: { tabs: { value: T; label: ReactNode; count?: number | null; disabled?: boolean }[]; value: T; onChange: (v: T) => void; className?: string }) {
   return (
-    <div role="tablist" className={cx('flex gap-1 overflow-x-auto border-b border-line', className)}>
+    <div role="tablist" data-taki-tabs className={cx('flex gap-1 overflow-x-auto border-b border-line', className)}>
       {tabs.map((t) => (
         <button
           key={t.value}
           role="tab"
+          data-taki-tab
           type="button"
           aria-selected={value === t.value}
           disabled={t.disabled}

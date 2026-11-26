@@ -22,6 +22,8 @@ const LINKS = [
   { label: "Dự báo", path: "/forecast" }
 ];
 
+const APPROVAL_KIND: Record<string, string> = { quote_version: "Giảm giá báo giá", price_change: "Đề xuất giá", sequence: "Chuỗi chăm sóc", pipeline_config: "Cấu hình pipeline", won_evidence: "Chốt thắng", agent: "AI Agent" };
+
 type AuthApi = Awaited<ReturnType<typeof registerAuthRoutes>>;
 
 function secret(): string | null {
@@ -149,5 +151,69 @@ export async function registerTakiOneRoutes(app: FastifyInstance, deps: ServerDe
       links: LINKS,
       nav
     };
+  });
+
+  /** Mục 5 hợp đồng (v1.2): yêu cầu chờ duyệt thật từ approval_requests. Có email hợp lệ: chỉ các yêu cầu đang chờ người đó duyệt
+   *  (nằm trong approver_member_ids và không phải người đề nghị, đúng "chờ tôi duyệt" của /approvals); không có: hàng chờ của tenant. */
+  app.get("/api/taki/v1/approvals", async (req, reply) => {
+    const key = secret();
+    if (!key) return reply.status(404).send({ error: "NOT_FOUND" });
+    const given = String(req.headers.authorization ?? "").replace(/^Bearer\s+/i, "");
+    const want = createHmac("sha256", key).update(`approvals:${MODULE_ID}`).digest("hex");
+    if (!given || !safeEq(given, want)) return reply.status(401).send({ error: "UNAUTHORIZED" });
+
+    let tenantId: string | null = null;
+    let userId: string | null = null;
+    const email = String(req.headers["x-taki-one-email"] ?? "").trim();
+    if (email) {
+      const u = (await db.system.query<{ id: string }>("SELECT id FROM users WHERE lower(email) = lower($1) AND status = 'active' AND is_service = false", [email])).rows[0];
+      if (u) {
+        userId = u.id;
+        tenantId = (await auth.workspacesOf(u.id)).map((w) => w.tenant_id).sort()[0] ?? null;
+      }
+    }
+    if (!tenantId) tenantId = (await db.system.query<{ id: string }>("SELECT id FROM tenants WHERE status = 'active' ORDER BY id LIMIT 1")).rows[0]?.id ?? null;
+    if (!tenantId) return reply.status(404).send({ error: "NO_TENANT" });
+
+    let memberId: string | null = null;
+    if (userId) {
+      const uid = userId;
+      const tid = tenantId;
+      const m = await db.userTx(uid, (q) => q.query<{ member_id: string }>("SELECT member_id FROM memberships WHERE user_id = $1 AND tenant_id = $2 AND status = 'active'", [uid, tid]));
+      memberId = m.rows[0]?.member_id ?? null;
+    }
+    const params: unknown[] = [];
+    let where = "ar.status = 'pending'";
+    if (memberId) {
+      params.push(memberId);
+      where += " AND $1 = ANY(ar.approver_member_ids) AND ar.requested_by <> $1";
+    }
+    const total = Number((await db.tq<{ n: string | number }>(tenantId, `SELECT count(*)::text AS n FROM approval_requests ar WHERE ${where}`, params))[0]?.n ?? 0);
+    const rows = await db.tq<Record<string, any>>(
+      tenantId,
+      `SELECT ar.id, ar.title, ar.object_type, ar.tier, ar.summary, ar.requested_at, ar.due_at, m.display_name AS requester
+         FROM approval_requests ar LEFT JOIN members m ON m.id = ar.requested_by
+        WHERE ${where} ORDER BY ar.requested_at DESC, ar.id LIMIT 50`,
+      params
+    );
+    const nowMs = Date.now(); // giờ thật, không theo đồng hồ demo
+    const toIso = (v: unknown) => (v ? new Date(v as any).toISOString() : null);
+    const items = rows.map((r) => {
+      const due = toIso(r.due_at);
+      const raw = r.object_type === "quote_version" ? Number((r.summary ?? {}).discount) : NaN;
+      return {
+        id: String(r.id),
+        title: String(r.title).slice(0, 200),
+        kind: (APPROVAL_KIND[r.object_type] ?? "Phê duyệt").slice(0, 40),
+        amountVnd: Number.isFinite(raw) && (r.summary ?? {}).currency !== "USD" ? Math.round(raw) : null,
+        status: due && Date.parse(due) < nowMs ? "overdue" : "pending",
+        priority: r.tier === "sales_director" ? "high" : r.tier === "team_lead" ? "medium" : null,
+        requester: r.requester ?? null,
+        createdAt: toIso(r.requested_at),
+        dueAt: due,
+        path: `/approvals?view=all&id=${encodeURIComponent(String(r.id))}`
+      };
+    });
+    return { schemaVersion: "1.0", moduleId: MODULE_ID, tenantId, total, items };
   });
 }

@@ -162,9 +162,9 @@ export function TaxInsuranceScreen() {
 
 function Tile({ icon, label, value, sub }: { icon: React.ReactNode; label: string; value: React.ReactNode; sub?: React.ReactNode }) {
   return (
-    <div className="flex min-w-0 items-start gap-3 rounded-lg border border-border bg-surface p-4 shadow-card">
-      <span className="mt-0.5 text-primary" aria-hidden>{icon}</span>
-      <div className="min-w-0"><p className="text-xs text-muted">{label}</p><p className="truncate text-xl font-extrabold text-navy">{value}</p>{sub ? <p className="truncate text-[11px] text-muted">{sub}</p> : null}</div>
+    <div data-taki-kpi className="flex min-w-0 items-start gap-3 rounded-lg border border-border bg-surface p-4 shadow-card">
+      <span data-taki-kpi-icon className="mt-0.5 text-primary" aria-hidden>{icon}</span>
+      <div className="min-w-0"><p data-taki-kpi-label className="text-xs text-muted">{label}</p><p data-taki-kpi-value className="truncate text-xl font-extrabold text-navy">{value}</p>{sub ? <p className="truncate text-[11px] text-muted">{sub}</p> : null}</div>
     </div>
   );
 }

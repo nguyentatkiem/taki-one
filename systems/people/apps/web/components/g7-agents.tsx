@@ -150,9 +150,9 @@ export function AgentsView() {
 
 function Stat({ icon, title, value, hint }: { icon: React.ReactNode; title: string; value: React.ReactNode; hint?: string }) {
   return (
-    <div className="flex items-center gap-3 rounded-lg border border-border bg-surface p-4 shadow-card">
-      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary">{icon}</span>
-      <div className="min-w-0"><p className="text-sm font-bold text-navy">{title}</p><p className="text-2xl font-extrabold tabular-nums text-navy">{value}</p>{hint ? <p className="text-xs text-muted">{hint}</p> : null}</div>
+    <div data-taki-kpi className="flex items-center gap-3 rounded-lg border border-border bg-surface p-4 shadow-card">
+      <span data-taki-kpi-icon className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary">{icon}</span>
+      <div className="min-w-0"><p data-taki-kpi-label className="text-sm font-bold text-navy">{title}</p><p data-taki-kpi-value className="text-2xl font-extrabold tabular-nums text-navy">{value}</p>{hint ? <p className="text-xs text-muted">{hint}</p> : null}</div>
     </div>
   );
 }

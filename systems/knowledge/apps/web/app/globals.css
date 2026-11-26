@@ -70,3 +70,125 @@ caption.sr-only { position: static; }
 /* Chế độ nhúng TAKI ONE (BRIDGE_CONTRACT mục 4): chỉ khi nằm trong iframe; mở độc lập giữ nguyên. */
 html[data-taki-embed="1"] [data-taki-chrome] { display: none !important; }
 html[data-taki-embed="1"] [data-taki-main] { padding: 1rem !important; }
+
+/* ============================================================================
+   THEME TAKI ONE (docs/THEME.md v1): chỉ khi nhúng. Mở độc lập giữ nguyên giao diện cũ.
+   Đổi token trước (Tailwind v4 đọc var(--color-*) lúc chạy), rồi style qua thuộc tính data-taki-* ổn định.
+   ============================================================================ */
+[data-taki-kpi-icon] { display: none; }
+
+html[data-taki-embed="1"] {
+  --color-primary: #0755ec;
+  --color-primary-strong: #0647c9;
+  --color-primary-soft: #e9f1ff;
+  --color-navy: #142544;
+  --color-bg: #f0f5fc;
+  --color-text: #142544;
+  --color-muted: #5d6d86;
+  --color-border: #dce5f1;
+  --color-border-strong: #cdd9e9;
+  --color-table-head: #f7f9fc;
+  --color-subtle: #eef3fb;
+  --color-success: #12a56f;
+  --color-success-soft: #e6f7ef;
+  --color-warning: #c27803;
+  --color-warning-soft: #fff4dc;
+  --color-danger: #e5384f;
+  --color-danger-soft: #ffeef0;
+  --shadow-card: 0 8px 24px rgba(18, 45, 85, 0.06);
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --font-sans: var(--font-bevn), "Be Vietnam Pro", var(--font-inter), Inter, -apple-system, "Segoe UI", sans-serif;
+  --taki-grad: linear-gradient(115deg, #073af0, #0786fa 65%, #00d6df);
+  --taki-hero: radial-gradient(ellipse at 100% 0, #00e3dd80, transparent 60%), linear-gradient(115deg, #102ba2, #0667ee 66%, #04a9d5);
+}
+html[data-taki-embed="1"] body { font-variant-numeric: normal; }
+html[data-taki-embed="1"] :is(h1, h2, h3) { font-weight: 700; }
+html[data-taki-embed="1"] .tabular-nums, html[data-taki-embed="1"] [data-taki-kpi-value], html[data-taki-embed="1"] [data-taki-table] td { font-variant-numeric: tabular-nums; }
+
+/* Đầu trang thành hero */
+html[data-taki-embed="1"] [data-taki-hero] {
+  background: var(--taki-hero);
+  color: #fff;
+  padding: 24px 28px;
+  margin-bottom: 18px;
+  border-radius: 22px;
+  box-shadow: 0 14px 30px #005ae521;
+  align-items: center;
+}
+html[data-taki-embed="1"] [data-taki-hero-title] { color: #fff; font-size: 28px; font-weight: 800; }
+html[data-taki-embed="1"] [data-taki-hero-sub] { color: rgb(255 255 255 / 0.85); }
+html[data-taki-embed="1"] [data-taki-eyebrow],
+html[data-taki-embed="1"] [data-taki-breadcrumb],
+html[data-taki-embed="1"] [data-taki-breadcrumb] :is(a, span) { color: rgb(255 255 255 / 0.75); }
+html[data-taki-embed="1"] [data-taki-breadcrumb] span.text-text { color: #fff; }
+html[data-taki-embed="1"] [data-taki-hero] [data-taki-demo-badge],
+html[data-taki-embed="1"] [data-taki-hero] [data-taki-badge] { background: #ffffff26; color: #fff; border-color: #ffffff40; }
+html[data-taki-embed="1"] [data-taki-hero-actions] [data-taki-btn="primary"] { background: #fff; color: #0755ec; border-color: #fff; box-shadow: none; }
+html[data-taki-embed="1"] [data-taki-hero-actions] [data-taki-btn="primary"]:hover:not(:disabled) { background: #eef4ff; }
+html[data-taki-embed="1"] [data-taki-hero-actions] :is([data-taki-btn="secondary"], [data-taki-btn="ghost"], [data-taki-btn="link"]) { background: #ffffff1f; color: #fff; border-color: #ffffff40; }
+html[data-taki-embed="1"] [data-taki-hero-actions] :is([data-taki-btn="secondary"], [data-taki-btn="ghost"]):hover:not(:disabled) { background: #ffffff33; }
+
+/* Thẻ */
+html[data-taki-embed="1"] [data-taki-card] { background: #fff; border-color: var(--color-border); border-radius: 18px; box-shadow: var(--shadow-card); }
+html[data-taki-embed="1"] [data-taki-card-title] { font-size: 17px; font-weight: 700; }
+
+/* Thẻ chỉ số: ô icon + nhãn/giá trị/so sánh */
+html[data-taki-embed="1"] [data-taki-kpi] { display: flex; align-items: center; gap: 16px; background: #fff; border-color: var(--color-border); border-radius: 18px; box-shadow: var(--shadow-card); padding: 18px 20px; }
+html[data-taki-embed="1"] [data-taki-kpi-icon],
+html[data-taki-embed="1"] [data-taki-kpi-own-icon] { display: inline-flex; align-items: center; justify-content: center; width: 56px; height: 56px; border-radius: 16px; color: #fff; background: linear-gradient(135deg, #1e6bff, #0a4fe0); }
+html[data-taki-embed="1"] :is(:nth-child(4n+2):is([data-taki-kpi], :has(> [data-taki-kpi]))) [data-taki-kpi-icon],
+html[data-taki-embed="1"] :is(:nth-child(4n+2)):is([data-taki-kpi]) [data-taki-kpi-own-icon] { background: linear-gradient(135deg, #22c58b, #0fa572); }
+html[data-taki-embed="1"] :is(:nth-child(4n+3):is([data-taki-kpi], :has(> [data-taki-kpi]))) [data-taki-kpi-icon],
+html[data-taki-embed="1"] :is(:nth-child(4n+3)):is([data-taki-kpi]) [data-taki-kpi-own-icon] { background: linear-gradient(135deg, #8b6cff, #5b3df5); }
+html[data-taki-embed="1"] :is(:nth-child(4n+4):is([data-taki-kpi], :has(> [data-taki-kpi]))) [data-taki-kpi-icon],
+html[data-taki-embed="1"] :is(:nth-child(4n+4)):is([data-taki-kpi]) [data-taki-kpi-own-icon] { background: linear-gradient(135deg, #22d3ee, #0aa5c8); }
+html[data-taki-embed="1"] [data-taki-kpi-body] { min-width: 0; flex: 1; }
+html[data-taki-embed="1"] [data-taki-kpi-label] { font-size: 13px; color: var(--color-muted); }
+html[data-taki-embed="1"] [data-taki-kpi-value] { margin-top: 4px; font-size: 30px; font-weight: 800; line-height: 1.1; }
+html[data-taki-embed="1"] [data-taki-kpi-hint] { margin-top: 6px; font-size: 12px; }
+
+/* Nút */
+html[data-taki-embed="1"] [data-taki-btn] { font-weight: 700; border-radius: 12px; }
+html[data-taki-embed="1"] [data-taki-btn]:not([data-taki-size="sm"]) { min-height: 44px; }
+html[data-taki-embed="1"] [data-taki-btn="primary"] { background: var(--taki-grad); color: #fff; border-color: transparent; box-shadow: 0 7px 18px #0755ec25; }
+html[data-taki-embed="1"] [data-taki-btn="primary"]:hover:not(:disabled) { filter: brightness(0.93); }
+html[data-taki-embed="1"] [data-taki-btn="secondary"] { background: #fff; color: #142544; border-color: #dce5f1; }
+html[data-taki-embed="1"] [data-taki-btn="secondary"]:hover:not(:disabled) { background: #f3f7fd; }
+html[data-taki-embed="1"] [data-taki-btn="danger"] { background: #ffeef0; color: #e5384f; border-color: #ffd5da; }
+html[data-taki-embed="1"] [data-taki-btn="warning"] { background: #fff4dc; color: #c27803; border-color: #f7dfa8; }
+
+/* Tab trong trang và segmented */
+html[data-taki-embed="1"] [data-taki-tabs],
+html[data-taki-embed="1"] [data-taki-segmented] { background: #e5ecf7; border: 0; border-radius: 12px; padding-block: 4px; gap: 4px; }
+html[data-taki-embed="1"] [data-taki-segmented] { padding-inline: 4px; }
+html[data-taki-embed="1"] [data-taki-tabs] [role="tab"] { margin-bottom: 0; border: 0; border-radius: 9px; }
+html[data-taki-embed="1"] [data-taki-tabs] [role="tab"][aria-selected="true"],
+html[data-taki-embed="1"] [data-taki-segmented] [role="radio"][aria-checked="true"] { background: #fff; color: #0755ec; box-shadow: 0 2px 6px rgba(18, 45, 85, 0.1); }
+html[data-taki-embed="1"] [data-taki-segmented] [role="radio"] { border-radius: 9px; }
+
+/* Bảng */
+html[data-taki-embed="1"] [data-taki-main] table thead :is(tr, th) { background: #f7f9fc; }
+html[data-taki-embed="1"] [data-taki-main] table thead th { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; color: #6b7b92; }
+html[data-taki-embed="1"] [data-taki-main] table tbody tr { min-height: 48px; }
+html[data-taki-embed="1"] [data-taki-main] table tbody td { padding-block: 12px; }
+html[data-taki-embed="1"] [data-taki-main] table tbody tr:hover { background: #f6faff; }
+
+/* Badge trạng thái */
+html[data-taki-embed="1"] [data-taki-badge] { border-radius: 999px; font-size: 12px; font-weight: 600; }
+html[data-taki-embed="1"] [data-taki-badge="info"] { background: #e9f1ff; color: #0755ec; }
+
+/* Ô nhập, select */
+html[data-taki-embed="1"] [data-taki-input]:not([type="checkbox"]):not([type="radio"]) { background: #fff; border-color: #cdd9e9; border-radius: 12px; }
+html[data-taki-embed="1"] :is(input, select)[data-taki-input]:not([type="checkbox"]):not([type="radio"]) { min-height: 44px; }
+html[data-taki-embed="1"] [data-taki-input]:focus { border-color: #0755ec; box-shadow: 0 0 0 3px #0755ec22; outline: none; }
+
+/* Màn hình hẹp */
+@media (max-width: 800px) {
+  html[data-taki-embed="1"] [data-taki-hero] { padding: 18px; }
+  html[data-taki-embed="1"] [data-taki-hero-title] { font-size: 22px; }
+  html[data-taki-embed="1"] [data-taki-kpi] { padding: 14px; gap: 12px; }
+  html[data-taki-embed="1"] [data-taki-kpi-icon],
+  html[data-taki-embed="1"] [data-taki-kpi-own-icon] { width: 44px; height: 44px; border-radius: 14px; }
+  html[data-taki-embed="1"] [data-taki-kpi-value] { font-size: 24px; }
+}

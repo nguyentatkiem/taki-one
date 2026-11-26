@@ -116,14 +116,14 @@ export function ExportButton({ kind, period, unitId, label = "Xuất báo cáo",
 export function KpiTile({ icon, iconClass, label, value, hint, hintTone = "neutral", definition, href, redacted }: { icon: React.ReactNode; iconClass?: string; label: React.ReactNode; value: React.ReactNode; hint?: React.ReactNode; hintTone?: "good" | "bad" | "neutral"; definition?: { formula: string; source?: string; na?: string; asOf?: string | null }; href?: string; redacted?: boolean }) {
   const [open, setOpen] = React.useState(false);
   const body = (
-    <div className={cn("flex h-full min-w-0 gap-3 rounded-lg border border-border bg-surface p-4 shadow-card", href && "hover:border-primary/50")}>
-      <span className={cn("flex h-12 w-12 shrink-0 items-center justify-center rounded-lg", iconClass ?? "bg-primary-soft text-primary")}>{icon}</span>
+    <div data-taki-kpi className={cn("flex h-full min-w-0 gap-3 rounded-lg border border-border bg-surface p-4 shadow-card", href && "hover:border-primary/50")}>
+      <span data-taki-kpi-icon className={cn("flex h-12 w-12 shrink-0 items-center justify-center rounded-lg", iconClass ?? "bg-primary-soft text-primary")}>{icon}</span>
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5">
-          {href ? <a href={href} className="truncate text-sm font-bold text-navy hover:text-primary hover:underline">{label}</a> : <p className="truncate text-sm font-bold text-navy">{label}</p>}
+          {href ? <a href={href} data-taki-kpi-label className="truncate text-sm font-bold text-navy hover:text-primary hover:underline">{label}</a> : <p data-taki-kpi-label className="truncate text-sm font-bold text-navy">{label}</p>}
           {definition ? <button type="button" className="rounded text-muted hover:text-primary" aria-label={`Định nghĩa ${typeof label === "string" ? label : ""}`} onClick={() => setOpen(true)}><HelpCircle className="h-3.5 w-3.5" /></button> : null}
         </div>
-        <p className="mt-0.5 truncate text-[28px] font-extrabold leading-tight tabular-nums text-navy">{redacted ? <span className="inline-flex items-center gap-1.5 text-base font-semibold text-muted"><Lock className="h-4 w-4" aria-hidden />Đã ẩn theo quyền</span> : value}</p>
+        <p data-taki-kpi-value className="mt-0.5 truncate text-[28px] font-extrabold leading-tight tabular-nums text-navy">{redacted ? <span className="inline-flex items-center gap-1.5 text-base font-semibold text-muted"><Lock className="h-4 w-4" aria-hidden />Đã ẩn theo quyền</span> : value}</p>
         {hint ? <p className={cn("mt-0.5 text-[13px]", hintTone === "good" ? "text-success" : hintTone === "bad" ? "text-danger" : "text-muted")}>{hint}</p> : null}
       </div>
     </div>

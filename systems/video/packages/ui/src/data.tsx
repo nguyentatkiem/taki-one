@@ -1,5 +1,5 @@
 import { STATUS_LABELS, CAPABILITY_LABELS, PLATFORM_LABELS, type StatusKind, type Tone } from '@tva/contracts';
-import { ArrowDownRight, ArrowUpRight, CheckCircle2, CircleDashed, Info, Minus, XCircle } from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight, BarChart3, CheckCircle2, CircleDashed, Info, Minus, XCircle } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { cx, formatDateTime, formatMoney, formatRelative, NO_DATA } from './format';
 import { Button, Checkbox } from './primitives';
@@ -17,7 +17,7 @@ const DOT: Record<Tone, string> = { neutral: 'bg-slate-400', info: 'bg-blue-500'
 
 export function Badge({ tone = 'neutral', children, className, dot }: { tone?: Tone; children: ReactNode; className?: string; dot?: boolean }) {
   return (
-    <span className={cx('inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[12px] font-medium whitespace-nowrap', TONES[tone], className)}>
+    <span data-taki-badge={tone} className={cx('inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[12px] font-medium whitespace-nowrap', TONES[tone], className)}>
       {dot && <span className={cx('size-1.5 rounded-full', DOT[tone])} aria-hidden />}
       {children}
     </span>
@@ -76,17 +76,21 @@ export function MetricCard({ label, value, icon, delta, deltaLabel, invertDelta,
   const good = delta != null && (invertDelta ? delta < 0 : delta > 0);
   const Wrapper = onClick ? 'button' : 'div';
   return (
-    <Wrapper onClick={onClick} className={cx('flex flex-col gap-1 rounded-card border border-line bg-surface p-4 text-left', onClick && 'hover:border-primary/50 focus-visible:outline-2 focus-visible:outline-primary', className)}>
-      <div className="flex items-center gap-2 text-[13px] text-muted">
-        {icon && <span className="rounded-lg bg-blue-50 p-1.5 text-primary">{icon}</span>}
-        <span>{label}</span>
+    <Wrapper onClick={onClick} data-taki-kpi className={cx('flex flex-col gap-1 rounded-card border border-line bg-surface p-4 text-left', onClick && 'hover:border-primary/50 focus-visible:outline-2 focus-visible:outline-primary', className)}>
+      <div data-taki-kpi-head className="flex items-center gap-2 text-[13px] text-muted">
+        {icon ? (
+          <span data-taki-kpi-icon className="rounded-lg bg-blue-50 p-1.5 text-primary">{icon}</span>
+        ) : (
+          <span data-taki-kpi-icon data-taki-kpi-fallback className="hidden" aria-hidden><BarChart3 className="size-6" /></span>
+        )}
+        <span data-taki-kpi-label>{label}</span>
       </div>
-      <div className={cx('mt-1 font-bold tracking-tight', missing ? 'text-base text-muted' : 'text-2xl text-ink')} title={missing ? reason ?? undefined : undefined}>
+      <div data-taki-kpi-value className={cx('mt-1 font-bold tracking-tight', missing ? 'text-base text-muted' : 'text-2xl text-ink')} title={missing ? reason ?? undefined : undefined}>
         {missing ? NO_DATA : value}
       </div>
       {missing && reason && <p className="text-[12px] text-muted">{reason}</p>}
       {delta != null && !missing && (
-        <p className={cx('flex items-center gap-1 text-[12px]', good ? 'text-success' : delta === 0 ? 'text-muted' : 'text-danger')}>
+        <p data-taki-kpi-delta={good ? 'up' : delta === 0 ? 'flat' : 'down'} className={cx('flex items-center gap-1 text-[12px]', good ? 'text-success' : delta === 0 ? 'text-muted' : 'text-danger')}>
           {delta > 0 ? <ArrowUpRight className="size-3.5" /> : delta < 0 ? <ArrowDownRight className="size-3.5" /> : <Minus className="size-3.5" />}
           {(delta > 0 ? '+' : '') + Math.round(delta * 100)}% {deltaLabel ?? 'so với kỳ trước'}
         </p>
@@ -157,7 +161,7 @@ export function DataTable<T extends { id: string }>({
   return (
     <div>
       <div className="hidden overflow-x-auto md:block">
-        <table className="w-full text-sm">
+        <table data-taki-table className="w-full text-sm">
           <thead>
             <tr className="border-b border-line bg-slate-50/70 text-left text-[12px] font-medium text-muted">
               {selectable && (

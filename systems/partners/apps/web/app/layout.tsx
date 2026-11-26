@@ -1,9 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { Be_Vietnam_Pro, Inter } from "next/font/google";
 import "./globals.css";
 import { TakiEmbedRoute } from "@/components/taki-embed-route";
 
 const inter = Inter({ subsets: ["latin", "vietnamese"], variable: "--font-inter", display: "swap" });
+// Chỉ dùng khi nhúng TAKI ONE (docs/THEME.md); không preload để mở độc lập không tải thêm.
+const beVietnam = Be_Vietnam_Pro({ subsets: ["latin", "vietnamese"], weight: ["400", "500", "600", "700", "800"], variable: "--font-be-vietnam", display: "swap", preload: false });
 
 export const metadata: Metadata = {
   title: { default: "TAKI Partner OS", template: "%s · TAKI Partner OS" },
@@ -17,7 +19,7 @@ const EMBED_FLAG_SCRIPT = 'try{if(window.self!==window.top)document.documentElem
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="vi" className={inter.variable} suppressHydrationWarning>
+    <html lang="vi" className={`${inter.variable} ${beVietnam.variable}`} suppressHydrationWarning>
       <head>
         {/* Chế độ nhúng TAKI ONE (BRIDGE_CONTRACT mục 4): chặn, đặt cờ trước lần vẽ đầu tiên. */}
         <script dangerouslySetInnerHTML={{ __html: EMBED_FLAG_SCRIPT }} />

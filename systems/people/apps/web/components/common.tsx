@@ -142,11 +142,11 @@ export function useStepUp() {
 /** Ô KPI nhỏ cho dashboard: nhãn, giá trị, định nghĩa (tooltip), cảnh báo thiếu dữ liệu. */
 export function StatTile({ label, value, hint, tone = "neutral", href, icon }: { label: string; value: React.ReactNode; hint?: React.ReactNode; tone?: "neutral" | "good" | "bad" | "warn"; href?: string; icon?: React.ReactNode }) {
   const body = (
-    <div className={cn("flex h-full gap-3 rounded-lg border border-border bg-surface p-4 shadow-card", href && "hover:border-primary/50")}>
-      {icon ? <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary">{icon}</span> : null}
+    <div data-taki-kpi className={cn("flex h-full gap-3 rounded-lg border border-border bg-surface p-4 shadow-card", href && "hover:border-primary/50")}>
+      {icon ? <span data-taki-kpi-icon className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary">{icon}</span> : null}
       <div className="min-w-0">
-        <p className="text-sm font-semibold text-navy">{label}</p>
-        <p className={cn("mt-0.5 text-2xl font-extrabold tabular-nums", tone === "bad" ? "text-danger" : tone === "warn" ? "text-warning" : tone === "good" ? "text-success" : "text-navy")}>{value}</p>
+        <p data-taki-kpi-label className="text-sm font-semibold text-navy">{label}</p>
+        <p data-taki-kpi-value className={cn("mt-0.5 text-2xl font-extrabold tabular-nums", tone === "bad" ? "text-danger" : tone === "warn" ? "text-warning" : tone === "good" ? "text-success" : "text-navy")}>{value}</p>
         {hint ? <p className="mt-0.5 text-xs text-muted">{hint}</p> : null}
       </div>
     </div>

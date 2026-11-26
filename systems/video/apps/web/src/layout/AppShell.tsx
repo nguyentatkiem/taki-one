@@ -8,6 +8,7 @@ import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { api, errorText, useApi } from '../lib/api';
 import { UnsavedChangesGuard, useGlobalFilters, useKeepGlobal, useUrlState } from '../lib/filters';
+import { useTakiEmbed } from '../lib/embed';
 import { useSession } from '../lib/session';
 
 const NAV_ICONS: Record<string, ReactNode> = {
@@ -94,19 +95,25 @@ function WorkspaceSwitcher() {
   );
 }
 
-function GlobalFilters({ stacked }: { stacked?: boolean }) {
+function GlobalFilters({ stacked, inline }: { stacked?: boolean; inline?: boolean }) {
   const [f, set] = useUrlState({ brand: '', channel: '', period: '7d' });
   const brands = useApi<any[]>(['shell', 'brands'], '/brands?limit=100&status=active');
   const channels = useApi<any[]>(['shell', 'channels', f.brand], `/channels?limit=100${f.brand ? `&brand_id=${f.brand}` : ''}`);
   return (
-    <div className={stacked ? 'flex flex-col gap-2 [&_select]:max-w-none' : 'hidden items-center gap-2 lg:flex'}>
-      <Select aria-label="Khoảng thời gian" className={stacked ? 'h-9' : 'hidden h-9 w-auto max-w-[130px] xl:block'} value={f.period} onChange={(e) => set({ period: e.target.value })} options={[
+    <div {...(inline ? { 'data-taki-filterbar': '' } : {})} className={inline ? 'mb-4 flex flex-wrap items-center gap-2 [&_select]:w-auto [&_select]:min-w-[150px]' : stacked ? 'flex flex-col gap-2 [&_select]:max-w-none' : 'hidden items-center gap-2 lg:flex'}>
+      <Select aria-label="Khoảng thời gian" className={stacked || inline ? 'h-9' : 'hidden h-9 w-auto max-w-[130px] xl:block'} value={f.period} onChange={(e) => set({ period: e.target.value })} options={[
         { value: '24h', label: '24 giờ qua' }, { value: '7d', label: '7 ngày qua' }, { value: '30d', label: '30 ngày qua' }, { value: '90d', label: '90 ngày qua' },
       ]} />
       <Select aria-label="Thương hiệu" className="h-9 w-auto max-w-[200px]" value={f.brand} placeholder="Tất cả thương hiệu" onChange={(e) => set({ brand: e.target.value, channel: '' })} options={(brands.data ?? []).map((b) => ({ value: b.id, label: b.name }))} />
       <Select aria-label="Kênh" className="h-9 w-auto max-w-[190px]" value={f.channel} placeholder="Tất cả kênh" onChange={(e) => set({ channel: e.target.value })} options={(channels.data ?? []).map((c) => ({ value: c.id, label: `${c.name} · ${PLATFORM_LABELS[c.platform] ?? c.platform}` }))} />
     </div>
   );
+}
+
+/** Khi nhúng, thanh trên bị ẩn nên bộ lọc toàn cục (thương hiệu, kênh, kỳ) được đặt gọn ở đầu vùng nội dung. */
+function EmbedFilterBar() {
+  const embed = useTakiEmbed();
+  return embed ? <GlobalFilters inline /> : null;
 }
 
 function GlobalSearch() {
@@ -290,6 +297,7 @@ export function AppShell() {
           </div>
         )}
         <main data-taki-main className="min-w-0 flex-1 px-4 py-5 pb-24 md:px-6 md:pb-8">
+          <EmbedFilterBar />
           <Suspense fallback={<div className="p-10 text-center text-muted">Đang tải màn hình…</div>}>
             <Outlet />
           </Suspense>

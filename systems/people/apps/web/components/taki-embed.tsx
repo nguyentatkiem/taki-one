@@ -43,10 +43,44 @@ function Reporter() {
   return null;
 }
 
+/**
+ * Theme TAKI ONE: ô icon của thẻ chỉ số xoay 4 màu theo thứ tự thẻ trong cùng lưới (docs/THEME.md mục 4).
+ * Chỉ chạy khi nhúng; gắn data-taki-kpi-i (0-3) lên từng [data-taki-kpi], CSS trong globals.css đọc thuộc tính này.
+ */
+function KpiColors() {
+  React.useEffect(() => {
+    if (!isEmbedded()) return;
+    let raf = 0;
+    const apply = () => {
+      raf = 0;
+      const groups = new Map<Element, Element[]>();
+      document.querySelectorAll("[data-taki-kpi]").forEach((el) => {
+        const tile = el.closest("a") ?? el;
+        const host = tile.parentElement;
+        if (!host) return;
+        const list = groups.get(host) ?? [];
+        list.push(el);
+        groups.set(host, list);
+      });
+      groups.forEach((list) => list.forEach((el, i) => {
+        const v = String(i % 4);
+        if (el.getAttribute("data-taki-kpi-i") !== v) el.setAttribute("data-taki-kpi-i", v);
+      }));
+    };
+    const schedule = () => { if (!raf) raf = window.requestAnimationFrame(apply); };
+    schedule();
+    const obs = new MutationObserver(schedule);
+    obs.observe(document.body, { childList: true, subtree: true });
+    return () => { obs.disconnect(); if (raf) window.cancelAnimationFrame(raf); };
+  }, []);
+  return null;
+}
+
 export function TakiEmbedReporter() {
   return (
     <React.Suspense fallback={null}>
       <Reporter />
+      <KpiColors />
     </React.Suspense>
   );
 }

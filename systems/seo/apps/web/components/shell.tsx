@@ -124,12 +124,9 @@ function GlobalSearch() {
   );
 }
 
-function ProjectSwitcher() {
-  const { session } = useSession();
-  const [open, setOpen] = React.useState(false);
+/** Logic chọn dự án / doanh nghiệp dùng chung cho thanh trên (ProjectSwitcher) và thanh chọn trong trang khi nhúng (EmbedProjectBar). */
+function useProjectPicker() {
   const [err, setErr] = React.useState<string | null>(null);
-  if (!session?.current) return null;
-  const cur = session.current;
   const pick = async (id: string) => {
     try {
       await api.post("/auth/select-project", { project_id: id });
@@ -146,6 +143,49 @@ function ProjectSwitcher() {
       setErr((e as Error).message);
     }
   };
+  return { err, pick, pickTenant };
+}
+
+/** Chỉ hiện khi nhúng TAKI ONE (thanh trên bị ẩn nên người dùng không đổi được dự án): bộ chọn gọn ở đầu vùng nội dung, khi có hơn 1 dự án. */
+function EmbedProjectBar() {
+  const { session } = useSession();
+  const { err, pick, pickTenant } = useProjectPicker();
+  const cur = session?.current;
+  if (!session || !cur) return null;
+  const multiTenant = session.workspaces.length > 1;
+  if (cur.projects.length <= 1 && !multiTenant) return null;
+  return (
+    <div data-taki-embed-only="" data-taki-project-bar="" className="mb-4 hidden flex-wrap items-center gap-3 rounded-lg border border-border bg-surface px-4 py-2.5 shadow-card">
+      <Layers className="h-4 w-4 shrink-0 text-primary" aria-hidden />
+      {cur.projects.length > 1 ? (
+        <label className="flex min-w-0 items-center gap-2 text-sm font-semibold text-navy">
+          <span className="shrink-0">Dự án</span>
+          <select value={cur.project?.id ?? ""} onChange={(e) => e.target.value && pick(e.target.value)} data-taki-input="" aria-label="Chọn dự án" className="h-10 min-w-0 max-w-[min(18rem,60vw)] rounded-md border border-border-strong bg-surface px-3 text-sm font-semibold text-navy focus:border-primary focus:outline-none">
+            {cur.project ? null : <option value="">Chưa chọn</option>}
+            {cur.projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </select>
+        </label>
+      ) : null}
+      {multiTenant ? (
+        <label className="flex min-w-0 items-center gap-2 text-sm font-semibold text-navy">
+          <Building2 className="h-4 w-4 shrink-0 text-muted" aria-hidden />
+          <span className="shrink-0">Doanh nghiệp</span>
+          <select value={cur.tenant.id} onChange={(e) => e.target.value !== cur.tenant.id && pickTenant(e.target.value)} data-taki-input="" aria-label="Chọn doanh nghiệp" className="h-10 min-w-0 max-w-[min(18rem,60vw)] rounded-md border border-border-strong bg-surface px-3 text-sm font-semibold text-navy focus:border-primary focus:outline-none">
+            {session.workspaces.map((w) => <option key={w.tenant_id} value={w.tenant_id}>{w.name}</option>)}
+          </select>
+        </label>
+      ) : null}
+      {err ? <span role="alert" className="text-xs text-danger">{err}</span> : null}
+    </div>
+  );
+}
+
+function ProjectSwitcher() {
+  const { session } = useSession();
+  const [open, setOpen] = React.useState(false);
+  const { err, pick, pickTenant } = useProjectPicker();
+  if (!session?.current) return null;
+  const cur = session.current;
   return (
     <div className="relative">
       <button type="button" onClick={() => setOpen((o) => !o)} aria-haspopup="listbox" aria-expanded={open} className="flex h-10 min-w-0 items-center gap-2 rounded-md border border-border-strong bg-surface px-2 text-sm text-navy hover:bg-subtle sm:px-3">
@@ -255,6 +295,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
           <div className="xl:hidden"><Sidebar collapsed /></div>
         </aside>
         <main id="main" data-taki-main="" className="min-w-0 flex-1 px-4 py-5 md:px-6 md:py-6">
+          {session ? <EmbedProjectBar /> : null}
           {session ? children : <div className="p-10 text-center text-muted" role="status">Đang tải phiên làm việc...</div>}
           <p className="mt-8 text-xs italic text-muted">Lưu ý: số liệu ở chế độ demo là dữ liệu minh hoạ để trình bày nghiệp vụ. Hệ thống không cam kết thứ hạng, index hay xuất hiện trong câu trả lời AI.</p>
         </main>

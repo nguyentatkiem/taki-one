@@ -67,23 +67,23 @@ export function MetricCard({ label, value, unit, icon, change, tone = "neutral",
   const up = (change ?? 0) > 0;
   const color = tone === "good" ? "text-success" : tone === "bad" ? "text-danger" : "text-muted";
   return (
-    <div className={cn("flex min-w-0 gap-4 rounded-lg border border-border bg-surface p-5 shadow-card", onClick && "cursor-pointer hover:border-primary/50", className)} onClick={onClick}>
-      {icon ? <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary">{icon}</div> : null}
+    <div data-taki-kpi="" className={cn("flex min-w-0 gap-4 rounded-lg border border-border bg-surface p-5 shadow-card", onClick && "cursor-pointer hover:border-primary/50", className)} onClick={onClick}>
+      {icon ? <div data-taki-kpi-icon="" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary">{icon}</div> : <div data-taki-kpi-icon="" aria-hidden className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary">{typeof label === "string" ? label.trim().charAt(0).toUpperCase() : ""}</div>}
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5">
-          <p className="truncate text-sm font-medium text-text">{label}</p>
+          <p data-taki-kpi-label="" className="truncate text-sm font-medium text-text">{label}</p>
           {definition ? (
             <button type="button" onClick={(e) => { e.stopPropagation(); setOpen(true); }} className="rounded text-muted hover:text-primary" aria-label={`Định nghĩa ${label}`}>
               <HelpCircle className="h-3.5 w-3.5" />
             </button>
           ) : null}
         </div>
-        <p className="mt-1 truncate text-[28px] font-bold leading-tight text-navy tabular-nums">
+        <p data-taki-kpi-value="" className="mt-1 truncate text-[28px] font-bold leading-tight text-navy tabular-nums">
           {value}
           {unit ? <span className="ml-1 text-base font-semibold text-muted">{unit}</span> : null}
         </p>
         {change !== undefined ? (
-          <p className={cn("mt-1 flex items-center gap-1 text-[13px]", color)}>
+          <p data-taki-kpi-change="" className={cn("mt-1 flex items-center gap-1 text-[13px]", color)}>
             {change === null ? (
               <span className="text-muted">Không đủ dữ liệu so sánh</span>
             ) : (
@@ -197,7 +197,7 @@ export function DataTable<T>({ columns, rows, rowKey, loading, sort, onSortChang
           ))}
         </div>
       ) : null}
-      <div className={cn("overflow-x-auto rounded-lg border border-border", mobileCard && "hidden md:block")}>
+      <div data-taki-table="" className={cn("overflow-x-auto rounded-lg border border-border", mobileCard && "hidden md:block")}>
         <table className="w-full border-collapse text-sm">
           {caption ? <caption className="sr-only">{caption}</caption> : null}
           <thead className="bg-table-head">

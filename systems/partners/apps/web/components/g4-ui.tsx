@@ -122,7 +122,7 @@ export function EntryAmount({ e }: { e: Pick<Entry, "type" | "amount_minor" | "s
 
 export function G4Card({ title, actions, children, className, id, subtitle }: { title?: React.ReactNode; actions?: React.ReactNode; children: React.ReactNode; className?: string; id?: string; subtitle?: React.ReactNode }) {
   return (
-    <section id={id} className={cn("min-w-0 rounded-xl border border-border bg-surface p-5 shadow-card md:p-6", className)}>
+    <section id={id} data-taki-card className={cn("min-w-0 rounded-xl border border-border bg-surface p-5 shadow-card md:p-6", className)}>
       {title || actions ? (
         <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">

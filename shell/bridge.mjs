@@ -99,3 +99,36 @@ export function pickSessionCookies(setCookie, cookieName) {
   const list = Array.isArray(setCookie) ? setCookie : setCookie ? [setCookie] : [];
   return list.filter((c) => c.split("=")[0].trim() === cookieName);
 }
+
+export function approvalsToken(secret, moduleId) {
+  return createHmac("sha256", secret).update(`approvals:${moduleId}`).digest("hex");
+}
+
+/** Kiểm payload yêu cầu chờ duyệt (BRIDGE_CONTRACT mục 5). */
+export function validateApprovals(body, moduleId) {
+  if (!body || typeof body !== "object") return { ok: false, error: "Không phải JSON" };
+  if (body.schemaVersion !== "1.0" || body.moduleId !== moduleId) return { ok: false, error: "Sai schemaVersion hoặc moduleId" };
+  if (!Array.isArray(body.items)) return { ok: false, error: "Thiếu items" };
+  const okPath = (p) => typeof p === "string" && p.startsWith("/") && !p.startsWith("//") && p.length <= 300;
+  const str = (v, n) => (typeof v === "string" && v.trim() ? v.slice(0, n) : null);
+  const iso = (v) => (typeof v === "string" && !Number.isNaN(Date.parse(v)) ? new Date(v).toISOString() : null);
+  const items = body.items.slice(0, 50).flatMap((i) => {
+    if (!i || !str(i.id, 120) || !str(i.title, 200) || !okPath(i.path)) return [];
+    const dueAt = iso(i.dueAt);
+    return [{
+      moduleId,
+      id: String(i.id).slice(0, 120),
+      title: String(i.title).slice(0, 200),
+      kind: str(i.kind, 40),
+      amountVnd: Number.isFinite(i.amountVnd) ? Math.round(i.amountVnd) : null,
+      status: i.status === "overdue" || (dueAt && Date.parse(dueAt) < Date.now()) ? "overdue" : "pending",
+      priority: ["high", "medium", "low"].includes(i.priority) ? i.priority : null,
+      requester: str(i.requester, 120),
+      createdAt: iso(i.createdAt),
+      dueAt,
+      path: i.path
+    }];
+  });
+  const total = Number.isFinite(body.total) && body.total >= items.length ? Math.round(body.total) : items.length;
+  return { ok: true, value: { moduleId, tenantId: typeof body.tenantId === "string" ? body.tenantId : null, total, items } };
+}

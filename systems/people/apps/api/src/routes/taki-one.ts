@@ -1,5 +1,5 @@
 /**
- * Cầu nối TAKI ONE (hợp đồng docs/BRIDGE_CONTRACT.md v1): SSO một lần + số liệu tóm tắt.
+ * Cầu nối TAKI ONE (hợp đồng docs/BRIDGE_CONTRACT.md v1): SSO một lần + số liệu tóm tắt + yêu cầu chờ duyệt (v1.2).
  * Chỉ bật khi có TAKI_ONE_SECRET (>= 32 ký tự); không có thì mọi route /api/taki/v1/* trả 404.
  * SSO tạo phiên bằng đúng hàm của đăng nhập demo (issueSession), bỏ bước email-demo; summary chỉ đọc, chỉ tổng hợp, không lương từng người.
  */
@@ -8,7 +8,10 @@ import type { FastifyInstance, FastifyRequest } from "fastify";
 import { NAV_GROUPS, permissionsForRoles } from "@taki/contracts";
 import { localParts } from "@taki/domain";
 import type { ServerDeps } from "../server";
+import { buildCtx } from "../context";
 import { authHelpers } from "./auth";
+import { visiblePendingApprovals } from "./modules/g2-approvals";
+import { kindMeta } from "./modules/g2-common";
 
 const MODULE_ID = "people";
 const MODULE_LINKS = [
@@ -75,7 +78,7 @@ function verifyAssertion(raw: unknown, secret: string, nowSec: number): Payload 
 
 export async function register(app: FastifyInstance, deps: ServerDeps) {
   const { db, clock } = deps;
-  const { workspacesOf, issueSession, membership } = authHelpers(deps);
+  const { workspacesOf, issueSession, membership, entitiesOf } = authHelpers(deps);
   const notFound = (reply: { status(n: number): { send(b: unknown): unknown } }) => reply.status(404).send({ error: "NOT_FOUND" });
 
   app.post("/api/taki/v1/sso", async (req, reply) => {
@@ -159,5 +162,79 @@ export async function register(app: FastifyInstance, deps: ServerDeps) {
       { key: "latest_payroll_gross", label: "Tổng quỹ lương gộp kỳ gần nhất (VND)", value: gross, unit: "VND" }
     ];
     return { schemaVersion: "1.0", moduleId: MODULE_ID, tenantId: tenant.id, tenantName: tenant.name, updatedAt: clock.nowIso(), metrics, links: MODULE_LINKS, nav: buildNav(perms) };
+  });
+
+  /** Yêu cầu chờ duyệt (BRIDGE_CONTRACT mục 5). Chỉ đọc; duyệt/từ chối làm trong app (trang /approvals). */
+  app.get("/api/taki/v1/approvals", async (req: FastifyRequest, reply) => {
+    const secret = secretOf();
+    if (!secret) return notFound(reply);
+    const auth = String(req.headers.authorization ?? "");
+    const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
+    const want = createHmac("sha256", secret).update(`approvals:${MODULE_ID}`).digest("hex");
+    if (!token || !eq(token, want)) return reply.status(401).send({ error: "UNAUTHORIZED" });
+    const emailHdr = req.headers["x-taki-one-email"];
+    const email = typeof emailHdr === "string" && emailHdr.trim() ? emailHdr.trim() : undefined;
+    const tenant = await pickTenant(email);
+    if (!tenant) return reply.status(404).send({ error: "NO_TENANT" });
+
+    type Row = { id: string; kind: string; subject_type: string; subject_id: string; title: string; requested_by: string | null; assignee_id: string | null; due_at: string | Date | null; created_at: string | Date };
+    let rows: Row[] = [];
+    let showTotals = true; // tổng kỳ lương (không phải lương cá nhân) chỉ hiện khi vai trò được thấy tổng hợp lương
+    if (!email) {
+      rows = await db.tq<Row>(tenant.id, "SELECT id, kind, subject_type, subject_id, title, requested_by, due_at, created_at FROM approval_requests WHERE state = 'pending'");
+    } else {
+      const u = (await db.system.query<{ id: string }>("SELECT id FROM users WHERE lower(email) = lower($1) AND status = 'active' AND NOT is_service", [email])).rows[0];
+      const m = u ? await membership(tenant.id, u.id) : null;
+      if (u && m && m.status === "active") {
+        const seen = new Map<string, Row>();
+        for (const e of await entitiesOf(tenant.id, m)) {
+          const session = { id: "taki-one-bridge", user_id: u.id, tenant_id: tenant.id, legal_entity_id: e.id, mfa_verified_at: null, last_seen_at: null };
+          let ctx;
+          try { ctx = await buildCtx({ id: "taki-one" } as unknown as FastifyRequest, deps, session); } catch { continue; }
+          showTotals = showTotals && (ctx.has("payroll.read") || ctx.has("overview.payroll_aggregate"));
+          for (const a of await visiblePendingApprovals(ctx)) seen.set(a.id, a as unknown as Row);
+        }
+        rows = [...seen.values()];
+      }
+    }
+    const ms = (v: string | Date | null) => (v ? new Date(v).getTime() : NaN);
+    rows.sort((a, b) => ms(b.created_at) - ms(a.created_at) || a.id.localeCompare(b.id));
+    const total = rows.length;
+    const top = rows.slice(0, 50);
+
+    // Tên người tạo (bảng users là bảng hệ thống, chỉ lấy tên hiển thị)
+    const uids = [...new Set(top.map((r) => r.requested_by).filter((x): x is string => Boolean(x) && !String(x).startsWith("emp:") && x !== "system"))];
+    const names = new Map<string, string>(uids.length ? (await db.system.query<{ id: string; name: string }>("SELECT id, name FROM users WHERE id = ANY($1)", [uids])).rows.map((x) => [x.id, x.name]) : []);
+    // Người tạo là nhân viên tự gửi (requested_by = "emp:<mã hồ sơ>"): lấy họ tên từ hồ sơ
+    const eids = [...new Set(top.map((r) => r.requested_by).filter((x): x is string => typeof x === "string" && x.startsWith("emp:")).map((x) => x.slice(4)))];
+    if (eids.length) for (const e of await db.tq<{ id: string; full_name: string }>(tenant.id, "SELECT em.id, p.full_name FROM employments em JOIN persons p ON p.id = em.person_id WHERE em.id = ANY($1)", [eids])) names.set(`emp:${e.id}`, e.full_name);
+    // Số tiền: chỉ tổng kỳ của bảng lương (gross); mọi loại khác, đặc biệt lương/thưởng từng người, là null
+    const runIds = top.filter((r) => r.subject_type === "payroll_run").map((r) => r.subject_id);
+    const gross = new Map<string, number>();
+    if (runIds.length && showTotals) {
+      for (const r of await db.tq<{ id: string; v: string | null }>(tenant.id, "SELECT id, round((totals->>'gross')::numeric)::text AS v FROM payroll_runs WHERE id = ANY($1) AND totals IS NOT NULL", [runIds])) {
+        if (r.v !== null && Number.isFinite(Number(r.v))) gross.set(r.id, Number(r.v));
+      }
+    }
+    const realNow = Date.now(); // đồng hồ demo neo ngày giả; quá hạn tính theo giờ thật
+    const items = top.map((r) => {
+      const due = ms(r.due_at);
+      const overdue = Number.isFinite(due) && due < realNow;
+      const requester = r.requested_by ? names.get(r.requested_by) ?? null : null;
+      const priority: "high" | "medium" | "low" | null = !Number.isFinite(due) ? null : overdue ? "high" : due - realNow < 2 * 86_400_000 ? "medium" : "low";
+      return {
+        id: r.id,
+        title: r.title.slice(0, 200),
+        kind: kindMeta(r.kind).label.slice(0, 40),
+        amountVnd: gross.get(r.subject_id) ?? null,
+        status: overdue ? "overdue" : "pending",
+        priority,
+        requester,
+        createdAt: new Date(r.created_at).toISOString(),
+        dueAt: Number.isFinite(due) ? new Date(due).toISOString() : null,
+        path: "/approvals"
+      };
+    });
+    return { schemaVersion: "1.0", moduleId: MODULE_ID, tenantId: tenant.id, total, items };
   });
 }

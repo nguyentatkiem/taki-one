@@ -12,7 +12,10 @@ import { actorCanDecide, approvalTypes, decideApproval, handlerFor, loadApproval
 import type { Ctx } from "../context";
 import type { ServerDeps } from "../server";
 
-function visibleSql(ctx: Ctx, params: unknown[]): string {
+/** Phần của Ctx mà điều kiện nhìn thấy cần; cầu nối TAKI ONE dựng bản rút gọn này từ email. */
+export type ApprovalViewer = Pick<Ctx, "roles" | "legalEntityIds" | "scope" | "has" | "nowIso"> & { member: { id: string } };
+
+export function visibleSql(ctx: ApprovalViewer, params: unknown[]): string {
   params.push(ctx.member.id);
   const me = params.length;
   params.push(ctx.roles);

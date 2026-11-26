@@ -15,15 +15,15 @@ import { useSession } from "@/lib/session";
 export function PageHeader({ title, subtitle, actions, breadcrumb, badges }: { title: React.ReactNode; subtitle?: React.ReactNode; actions?: React.ReactNode; breadcrumb?: { href: string; label: string }[]; badges?: React.ReactNode }) {
   const { session } = useSession();
   return (
-    <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
+    <div data-taki-hero className="mb-5 flex flex-wrap items-start justify-between gap-4">
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-[26px] font-extrabold leading-tight text-navy md:text-[28px]">{title}</h1>
+          <h1 data-taki-hero-title className="text-[26px] font-extrabold leading-tight text-navy md:text-[28px]">{title}</h1>
           {session?.current?.tenant.is_demo ? <DemoBadge /> : null}
           {badges}
         </div>
         {breadcrumb?.length ? (
-          <nav aria-label="Breadcrumb" className="mt-1.5 flex flex-wrap items-center gap-1.5 text-sm text-muted">
+          <nav aria-label="Breadcrumb" data-taki-hero-crumb className="mt-1.5 flex flex-wrap items-center gap-1.5 text-sm text-muted">
             <Link href={breadcrumb[0].href} className="inline-flex items-center gap-1 hover:text-primary" aria-label={`Quay lại ${breadcrumb[0].label}`}>
               <ArrowLeft className="h-4 w-4" aria-hidden />
             </Link>
@@ -35,10 +35,10 @@ export function PageHeader({ title, subtitle, actions, breadcrumb, badges }: { t
             ))}
           </nav>
         ) : subtitle ? (
-          <p className="mt-1 text-[15px] text-muted">{subtitle}</p>
+          <p data-taki-hero-sub className="mt-1 text-[15px] text-muted">{subtitle}</p>
         ) : null}
       </div>
-      {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
+      {actions ? <div data-taki-hero-actions className="flex flex-wrap items-center gap-2">{actions}</div> : null}
     </div>
   );
 }

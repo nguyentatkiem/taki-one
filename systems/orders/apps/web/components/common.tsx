@@ -408,10 +408,13 @@ export function SearchBox({ value, onChange, placeholder, label, className }: { 
 /** Ô chỉ số lớn như M01 ("Nghĩa vụ hiện tại · 254 triệu · 4 đơn · DEMO-A"). Có liên kết drill-down. */
 export function StatTile({ label, value, hint, href, tone = "neutral" }: { label: string; value: React.ReactNode; hint?: React.ReactNode; href?: string; tone?: "neutral" | "warn" | "bad" | "good" }) {
   const body = (
-    <div className={cn("h-full rounded-xl border border-border bg-surface p-5 shadow-card", href && "transition-colors hover:border-primary")}>
-      <p className="text-[15px] text-muted">{label}</p>
-      <p className={cn("mt-3 text-[30px] font-extrabold leading-none tabular-nums md:text-[34px]", tone === "bad" ? "text-danger" : tone === "warn" ? "text-warning" : tone === "good" ? "text-success" : "text-navy")}>{value}</p>
-      {hint ? <p className="mt-3 text-sm text-muted">{hint}</p> : null}
+    <div data-taki-kpi className={cn("h-full rounded-xl border border-border bg-surface p-5 shadow-card", href && "transition-colors hover:border-primary")}>
+      <span data-taki-kpi-icon data-letter={label.trim().charAt(0).toUpperCase()} aria-hidden />
+      <div data-taki-kpi-body>
+        <p className="text-[15px] text-muted">{label}</p>
+        <p data-taki-kpi-value={tone} className={cn("mt-3 text-[30px] font-extrabold leading-none tabular-nums md:text-[34px]", tone === "bad" ? "text-danger" : tone === "warn" ? "text-warning" : tone === "good" ? "text-success" : "text-navy")}>{value}</p>
+        {hint ? <p className="mt-3 text-sm text-muted">{hint}</p> : null}
+      </div>
     </div>
   );
   return href ? <Link href={href} className="block h-full focus-visible:outline-none">{body}</Link> : body;

@@ -98,3 +98,38 @@ Chỉ gửi khi ở chế độ nhúng. Payload không chứa dữ liệu nghi�
 - Phản ánh đúng menu trái hiện có của app (cùng nhóm, cùng nhãn tiếng Việt, cùng thứ tự). Lấy từ chính cấu hình menu của app nếu có (import cấu hình dùng chung giữa web và api, hoặc chép thành hằng số cạnh route và ghi chú phải sửa cùng lúc). Tối đa 60 mục, nhãn ≤ 60 ký tự, path là trang web thật bắt đầu bằng `/`.
 - Nếu menu của app lọc theo quyền: trả các mục mà tài khoản trong `X-Taki-One-Email` được thấy, nếu làm được bằng logic quyền sẵn có; không thì trả đầy đủ (app vẫn chặn khi mở trang).
 - `links` giữ nguyên (vỏ dùng làm lối tắt).
+
+## 5. Yêu cầu chờ duyệt (v1.2): `GET /api/taki/v1/approvals`
+
+Vỏ gộp yêu cầu chờ duyệt của 9 app vào Trung tâm phê duyệt (B05) và Tổng quan CEO. Chỉ đọc; duyệt/từ chối vẫn làm trong app (vỏ mở `path` trong khung).
+
+- Header `Authorization: Bearer <t>`, `t` = hex(HMAC-SHA256(TAKI_ONE_SECRET, "approvals:" + id)). Sai → 401. Không có secret → 404.
+- Header `X-Taki-One-Email`: chọn tenant như summary; trả các yêu cầu đang chờ mà người dùng đó có quyền xem trong app (dùng logic quyền sẵn có; nếu app chỉ có hàng chờ chung theo vai trò thì lọc theo vai trò). Không có email → hàng chờ của tenant.
+- Payload:
+
+```json
+{
+  "schemaVersion": "1.0",
+  "moduleId": "orders",
+  "tenantId": "tn_taki",
+  "total": 3,
+  "items": [
+    {
+      "id": "apr_123",
+      "title": "Duyệt giảm giá đơn DH-0012",
+      "kind": "Giảm giá",
+      "amountVnd": 12000000,
+      "status": "pending",
+      "priority": "high",
+      "requester": "Nguyễn Minh Anh",
+      "createdAt": "2026-11-20T03:00:00.000Z",
+      "dueAt": "2026-11-27T10:00:00.000Z",
+      "path": "/approvals/apr_123"
+    }
+  ]
+}
+```
+
+- `items` tối đa 50, mới nhất trước; `total` là tổng số đang chờ (có thể > 50). `status` ∈ `pending` | `overdue` (quá hạn khi `dueAt` < giờ thật). `priority` ∈ `high` | `medium` | `low` | null. `amountVnd` số nguyên hoặc null. `kind` nhãn tiếng Việt ngắn (≤ 40 ký tự). `requester` tên hiển thị người tạo (nhân viên nội bộ), có thể null. `path` là trang web thật trong app mở đúng yêu cầu đó (hoặc trang danh sách duyệt nếu không có trang chi tiết).
+- Dữ liệu thật từ database theo tenant, chỉ đọc. Không đưa nội dung hợp đồng, lương cá nhân, số tài khoản, nội dung chat.
+- App không có khái niệm duyệt: trả `{ ..., "total": 0, "items": [] }`.

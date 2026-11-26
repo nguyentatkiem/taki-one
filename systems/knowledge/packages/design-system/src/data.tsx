@@ -2,7 +2,7 @@
 /** MetricCard, DataTable, SourceBadge, DataFreshness, PlatformIcon. */
 import * as React from "react";
 import { ArrowDownRight, ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Columns3, Database, HelpCircle, RefreshCw } from "lucide-react";
-import { Button, EmptyState, LoadingBlock, cn } from "./core";
+import { Button, EmptyState, KpiIcon, LoadingBlock, cn } from "./core";
 import { Modal } from "./overlay";
 
 const SOURCE_LABEL: Record<string, string> = { device: "Máy chấm công", mobile: "Di động", qr: "QR", csv: "CSV", correction: "Sửa công", crm: "CRM", erp: "ERP", bank_file: "Tệp ngân hàng", bank: "Ngân hàng", engine: "Engine lương", manual: "Nhập tay", lms: "LMS", snapshot: "Snapshot" };
@@ -67,8 +67,9 @@ export function MetricCard({ label, value, unit, icon, change, tone = "neutral",
   const up = (change ?? 0) > 0;
   const color = tone === "good" ? "text-success" : tone === "bad" ? "text-danger" : "text-muted";
   return (
-    <div className={cn("flex min-w-0 gap-4 rounded-lg border border-border bg-surface p-5 shadow-card", onClick && "cursor-pointer hover:border-primary/50", className)} onClick={onClick}>
-      {icon ? <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary">{icon}</div> : null}
+    <div data-taki-kpi className={cn("flex min-w-0 gap-4 rounded-lg border border-border bg-surface p-5 shadow-card", onClick && "cursor-pointer hover:border-primary/50", className)} onClick={onClick}>
+      {!icon ? <KpiIcon label={label} /> : null}
+      {icon ? <div data-taki-kpi-own-icon className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary">{icon}</div> : null}
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5">
           <p className="truncate text-sm font-medium text-text">{label}</p>
@@ -198,7 +199,7 @@ export function DataTable<T>({ columns, rows, rowKey, loading, sort, onSortChang
         </div>
       ) : null}
       <div className={cn("overflow-x-auto rounded-lg border border-border", mobileCard && "hidden md:block")}>
-        <table className="w-full border-collapse text-sm">
+        <table data-taki-table className="w-full border-collapse text-sm">
           {caption ? <caption className="sr-only">{caption}</caption> : null}
           <thead className="bg-table-head">
             <tr>
