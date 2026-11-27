@@ -129,7 +129,11 @@ async function liveContext(user) {
     if (s.status !== "connected") return `[S-${s.id}] ${m.short}: chưa đọc được (${s.error ?? s.status})`;
     return `[S-${s.id}] ${m.short} (${s.tenantName ?? ""}; trang chính: ${(s.links ?? []).slice(0, 5).map((l) => `${s.id}:${l.path} ${l.label}`).join(", ")}): ${s.metrics.map((x) => `${x.label} = ${fmtMetric(x)}`).join("; ")}`;
   }).join("\n");
-  const approvalsLine = ap ? `[S-approvals] Yêu cầu chờ duyệt: tổng ${ap.total}, quá hạn ${ap.overdue}; theo hệ: ${ap.modules.map((x) => `${x.id} ${x.total}`).join(", ")}` : "";
+  const fin = await finance(user).catch(() => null);
+  const finLine = fin?.status === "connected"
+    ? `\n[S-finance] Công nợ hệ Đơn hàng chốt ${fin.asOf}: phải thu ${fin.totals.receivableVnd ?? "?"} đ, quá hạn ${fin.totals.overdueVnd ?? "?"} đ. Các đợt còn phải thu: ${fin.receivables.slice(0, 20).map((r) => `${r.orderCode} ${r.installment ?? ""} (${r.customer ?? "?"}, hạn ${r.dueDate ?? "?"}, còn ${r.remainingVnd} đ, ${r.status}, trang orders:${r.path})`).join("; ")}`
+    : "";
+  const approvalsLine = (ap ? `[S-approvals] Yêu cầu chờ duyệt: tổng ${ap.total}, quá hạn ${ap.overdue}; theo hệ: ${ap.modules.map((x) => `${x.id} ${x.total}`).join(", ")}` : "") + finLine;
   return { metrics, approvalsLine };
 }
 

@@ -6,7 +6,7 @@
  *   --system-prompt thay toàn bộ prompt mặc định, không lưu phiên. Có CLAUDE_CODE_OAUTH_TOKEN trong .env thì dùng token đó.
  */
 import { spawn } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -57,8 +57,12 @@ function viaCli(system, messages) {
     for (const [k, v] of Object.entries(process.env)) {
       if (k === "CLAUDE_CODE_OAUTH_TOKEN" || !(k.startsWith("CLAUDE") || k.startsWith("ANTHROPIC") || k.startsWith("TAKI_ONE"))) env[k] = v;
     }
+    // Thư mục cấu hình rỗng riêng: không có thông tin tài khoản (email…) để Claude Code tự chèn vào ngữ cảnh.
+    // Đã kiểm: với cấu hình mặc định, mô hình thấy email chủ tài khoản; với thư mục rỗng + token thì không thấy gì.
+    mkdirSync(join(dir, "cfg"));
+    env.CLAUDE_CONFIG_DIR = join(dir, "cfg");
     const bin = process.env.TAKI_ONE_CLAUDE_BIN || "claude";
-    const p = spawn(bin, ["-p", "--output-format", "json", "--model", MODEL_CLI, "--setting-sources", "", "--tools", "", "--system-prompt-file", sysFile, "--no-session-persistence"], { cwd: dir, env, stdio: ["pipe", "pipe", "pipe"] });
+    const p = spawn(bin, ["-p", "--output-format", "json", "--model", MODEL_CLI, "--setting-sources", "", "--tools", "", "--exclude-dynamic-system-prompt-sections", "--system-prompt-file", sysFile, "--no-session-persistence"], { cwd: dir, env, stdio: ["pipe", "pipe", "pipe"] });
     let out = "", err = "";
     const timer = setTimeout(() => p.kill("SIGKILL"), TIMEOUT);
     p.stdout.on("data", (d) => (out += d));
@@ -69,7 +73,7 @@ function viaCli(system, messages) {
         const j = JSON.parse(out);
         if (j.is_error) {
           const auth = /authenticat|oauth|login/i.test(j.result ?? "");
-          return done({ ok: false, error: auth ? "AI_LOGIN" : "AI_CLI", message: auth ? "Gói sub Claude trên máy chưa đăng nhập hoặc đã hết phiên. Mở Terminal, chạy `claude` rồi gõ /login." : String(j.result ?? "Lỗi động cơ AI").slice(0, 200) });
+          return done({ ok: false, error: auth ? "AI_LOGIN" : "AI_CLI", message: auth ? "Trợ lý chưa có token gói sub Claude hoặc token đã hết hạn. Mở Terminal, chạy: cd ~/projects/taki-one && zsh scripts/ai-token.sh rồi khởi động lại vỏ." : String(j.result ?? "Lỗi động cơ AI").slice(0, 200) });
         }
         done({ ok: true, text: String(j.result ?? "").trim() });
       } catch { done({ ok: false, error: "AI_CLI", message: (err || out || "Động cơ AI không trả kết quả").slice(0, 200) }); }

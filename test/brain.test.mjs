@@ -12,7 +12,8 @@ const fake = join(dir, "fake-claude.mjs");
 writeFileSync(fake, `#!/usr/bin/env node
 import { readFileSync } from "node:fs";
 const a = process.argv.slice(2);
-const need = ["-p", "--setting-sources", "--tools", "--system-prompt-file", "--no-session-persistence"];
+const need = ["-p", "--setting-sources", "--tools", "--system-prompt-file", "--no-session-persistence", "--exclude-dynamic-system-prompt-sections"];
+if (!process.env.CLAUDE_CONFIG_DIR || !process.env.CLAUDE_CONFIG_DIR.includes("taki-one-ai-")) { console.log(JSON.stringify({ is_error: true, result: "thiếu thư mục cấu hình riêng" })); process.exit(0); }
 if (need.some((f) => !a.includes(f)) || a[a.indexOf("--setting-sources") + 1] !== "" || a[a.indexOf("--tools") + 1] !== "") { console.log(JSON.stringify({ is_error: true, result: "thiếu cờ cách ly" })); process.exit(0); }
 const sys = readFileSync(a[a.indexOf("--system-prompt-file") + 1], "utf8");
 let q = ""; process.stdin.on("data", (d) => (q += d)); process.stdin.on("end", () => {

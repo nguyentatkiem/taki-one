@@ -620,6 +620,7 @@ const chat = { history: [], busy: false };
 function renderAnswer(text) {
   let h = esc(text);
   h = h.replace(/\[\[mở:([a-z]+):(\/[^\]\s]*)\]\]/g, (_, mod, path) => (mod === "shell" || modOf(mod)) ? `<a class="go" data-go="${mod === "shell" ? path : `/app/${mod}?p=${encodeURIComponent(path)}`}">Mở ${esc(mod === "shell" ? "trang" : modOf(mod).short)} ${esc(path)}</a>` : "");
+  h = h.replace(/\*\*([^*\n]+)\*\*/g, "<b>$1</b>").replace(/^- /gm, "• ");
   h = h.replace(/\[(N\d+|B\d+|S-[a-z]+)\]/g, '<b style="color:#0755ec">[$1]</b>');
   return h;
 }
