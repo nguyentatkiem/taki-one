@@ -39,7 +39,7 @@ const modOf = (id) => state.modules.find((m) => m.id === id);
 const modTile = (id, sm = true) => tile(MODULE_TILE[id] ?? "blue", MODULE_ICON[modOf(id)?.icon] ?? "grid", sm);
 
 /* ---------- Đăng nhập ---------- */
-function showLogin() { $("#shell").hidden = true; $("#login").hidden = false; }
+function showLogin() { $("#shell").hidden = true; $("#login").hidden = false; for (const id of ["#fab-ai", "#fab-fb", "#ai-panel"]) $(id).hidden = true; }
 $("#login-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const f = new FormData(e.target);
@@ -135,6 +135,8 @@ function renderNav() {
     link("/finance", "wallet", "Doanh thu & Dòng tiền") +
     `<a href="#/app/video?p=${encodeURIComponent("/runs")}" class="${appId === "video" && (state.appPath.video ?? "").startsWith("/runs") ? "active" : ""}">${icon("sparkles", 22)}<span>Nhật ký Agent</span></a>` +
     link("/access", "shield", "Phân quyền") +
+    link("/brain", "book", "Nạp DNA & sản phẩm") +
+    link("/improve", "refresh", "Vòng cải tiến") +
     `<h4>Không gian làm việc</h4>` +
     state.modules.map((m) => {
       const st = moduleStatus(m.id);
@@ -576,6 +578,177 @@ async function viewAccess(el) {
   bindGo(box);
 }
 
+
+/* ---------- Trang đang xem (dùng cho góp ý và trợ lý) ---------- */
+function pageContext() {
+  const id = currentApp();
+  const title = document.title.replace(/ · TAKI ONE$/, "");
+  if (id) return { module: id, path: state.appPath[id] ?? "/", title: `${modOf(id)?.short ?? id} · ${title}` };
+  return { module: "shell", path: (location.hash.slice(1) || "/").split("?")[0], title: `TAKI ONE · ${$("#view h1")?.textContent ?? title}` };
+}
+
+/* ---------- Góp ý trang này (mọi trang con của 9 hệ + vỏ) ---------- */
+const FB_KIND_LABEL = { bug: "Lỗi", idea: "Đề xuất", data: "Số liệu sai", ux: "Khó dùng", praise: "Khen" };
+const fb = { rating: 0, kind: null, ctx: null };
+function openFeedback() {
+  fb.rating = 0; fb.kind = null; fb.ctx = pageContext();
+  $("#fb-page").textContent = `${fb.ctx.title} — ${fb.ctx.path}`;
+  $("#fb-text").value = ""; $("#fb-err").textContent = "";
+  paintFb();
+  $("#fb-dialog").showModal();
+}
+function paintFb() {
+  $("#fb-stars").innerHTML = [1, 2, 3, 4, 5].map((n) => `<button type="button" role="radio" aria-checked="${fb.rating === n}" aria-label="${n} sao" class="${n <= fb.rating ? "on" : ""}" data-r="${n}">★</button>`).join("");
+  $("#fb-kinds").innerHTML = Object.entries(FB_KIND_LABEL).map(([k, l]) => `<button type="button" class="${fb.kind === k ? "on" : ""}" data-k="${k}">${l}</button>`).join("");
+  $("#fb-stars").querySelectorAll("button").forEach((b) => (b.onclick = () => { fb.rating = +b.dataset.r; paintFb(); }));
+  $("#fb-kinds").querySelectorAll("button").forEach((b) => (b.onclick = () => { fb.kind = b.dataset.k; paintFb(); }));
+}
+$("#fab-fb").addEventListener("click", openFeedback);
+$("#fb-cancel").addEventListener("click", () => $("#fb-dialog").close());
+$("#fb-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try {
+    await api("/api/one/feedback", { method: "POST", body: JSON.stringify({ module: fb.ctx.module, path: fb.ctx.path, pageTitle: fb.ctx.title, rating: fb.rating || null, kind: fb.kind, text: $("#fb-text").value }) });
+    $("#fb-dialog").close();
+    toast("Đã gửi góp ý. Theo dõi xử lý ở Vòng cải tiến.");
+    if ((location.hash.slice(1) || "/").startsWith("/improve")) route();
+  } catch (err) { $("#fb-err").textContent = err.body?.message ?? err.message; }
+});
+
+/* ---------- Trợ lý AI ở góc ---------- */
+const chat = { history: [], busy: false };
+function renderAnswer(text) {
+  let h = esc(text);
+  h = h.replace(/\[\[mở:([a-z]+):(\/[^\]\s]*)\]\]/g, (_, mod, path) => (mod === "shell" || modOf(mod)) ? `<a class="go" data-go="${mod === "shell" ? path : `/app/${mod}?p=${encodeURIComponent(path)}`}">Mở ${esc(mod === "shell" ? "trang" : modOf(mod).short)} ${esc(path)}</a>` : "");
+  h = h.replace(/\[(N\d+|B\d+|S-[a-z]+)\]/g, '<b style="color:#0755ec">[$1]</b>');
+  return h;
+}
+function addMsg(cls, html) { const d = document.createElement("div"); d.className = `msg ${cls}`; d.innerHTML = html; $("#ai-log").append(d); $("#ai-log").scrollTop = 1e9; bindGo(d); return d; }
+function bindVotes(el, id) {
+  el.querySelectorAll("[data-v]").forEach((b) => (b.onclick = async () => {
+    const v = b.dataset.v;
+    if (v === "down" && !el.querySelector(".fix")) {
+      const f = document.createElement("div"); f.className = "fix";
+      f.innerHTML = `<textarea rows="2" placeholder="Câu trả lời đúng là gì? (không bắt buộc, quản trị sẽ duyệt)"></textarea><button class="btn xs primary">Gửi</button>`;
+      el.append(f);
+      f.querySelector("button").onclick = async () => { try { await api("/api/one/ai/vote", { method: "POST", body: JSON.stringify({ id, vote: "down", correction: f.querySelector("textarea").value }) }); f.remove(); b.classList.add("on"); toast("Đã chuyển vào hàng bài học chờ duyệt"); } catch (e) { toast(e.body?.message ?? e.message); } };
+      return;
+    }
+    if (v === "up") { try { await api("/api/one/ai/vote", { method: "POST", body: JSON.stringify({ id, vote: "up" }) }); b.classList.add("on"); } catch (e) { toast(e.body?.message ?? e.message); } }
+  }));
+}
+async function askAI(q) {
+  if (chat.busy || !q.trim()) return;
+  chat.busy = true;
+  addMsg("me", esc(q));
+  const typing = document.createElement("div"); typing.className = "typing"; typing.textContent = "Trợ lý đang đọc DNA, sản phẩm và số liệu…"; $("#ai-log").append(typing);
+  const ctx = pageContext();
+  try {
+    const r = (await api("/api/one/ai/ask", { method: "POST", body: JSON.stringify({ question: q, page: `${ctx.title} (${ctx.module}:${ctx.path})`, history: chat.history }) })).data;
+    typing.remove();
+    if (r.error) { addMsg("err", esc(r.message ?? r.error)); return; }
+    chat.history.push({ role: "user", content: q }, { role: "assistant", content: r.answer });
+    chat.history = chat.history.slice(-8);
+    const used = r.sources.filter((src) => r.answer.includes(`[${src.ref}]`));
+    const src = used.length ? `<div class="src">Nguồn: ${used.map((x) => `<span>[${esc(x.ref)}] ${x.path && x.module !== "upload" ? `<a data-go="/app/${esc(x.module)}?p=${encodeURIComponent(x.path)}">${esc(x.title)}</a>` : esc(x.title)}${x.demo ? " (mô phỏng)" : ""}</span>`).join(" · ")}</div>` : "";
+    const el = addMsg("ai", `${renderAnswer(r.answer)}${src}<div class="votes">${r.lessonsUsed ? `Dùng ${r.lessonsUsed} bài học · ` : ""}${(r.ms / 1000).toFixed(1)} giây · Đúng chưa? <button data-v="up">👍</button><button data-v="down">👎</button></div>`);
+    bindVotes(el, r.id);
+  } catch (e) { typing.remove(); addMsg("err", esc(e.body?.message ?? e.message)); }
+  finally { chat.busy = false; }
+}
+$("#fab-ai").addEventListener("click", () => {
+  const p = $("#ai-panel"); p.hidden = !p.hidden;
+  if (!p.hidden) {
+    if (!$("#ai-log").children.length) addMsg("ai", "Chào bạn. Tôi trả lời dựa trên DNA doanh nghiệp, danh mục sản phẩm đã nạp, bài học đã duyệt và số liệu sống của 9 hệ. Tôi chỉ đọc, không tự thao tác. Câu trả lời nào sai, bấm 👎 và ghi câu đúng để tôi học.");
+    $("#ai-q").focus();
+  }
+});
+$("#ai-close").addEventListener("click", () => ($("#ai-panel").hidden = true));
+$("#ai-form").addEventListener("submit", (e) => { e.preventDefault(); const q = $("#ai-q").value; $("#ai-q").value = ""; askAI(q); });
+$("#ai-q").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("#ai-form").requestSubmit(); } });
+
+/* ---------- Nạp DNA doanh nghiệp & sản phẩm ---------- */
+async function viewBrain(el) {
+  el.innerHTML = `<div class="hero"><div class="hero-main"><h1>Nạp DNA doanh nghiệp &amp; sản phẩm</h1><p>Bộ não của Trợ lý TAKI ONE: chỉ trả lời từ những gì nạp ở đây, bài học đã duyệt và số liệu sống của 9 hệ.</p>
+    <div class="tabbar"><a class="on" href="#/brain">${icon("book", 18)} Nguồn tri thức</a><a href="#/improve">${icon("refresh", 18)} Vòng cải tiến</a></div></div><div class="datepill" id="br-engine">${icon("sparkles", 20)} …</div></div><div id="br"><div class="notice">Đang đọc…</div></div>`;
+  const d = (await api("/api/one/brain")).data;
+  const box = $("#br"); if (!box) return;
+  $("#br-engine").innerHTML = `${icon("sparkles", 20)} ${esc(d.engine)}`;
+  const src = (id, label, kind) => { const s = d.sources[id]; return `<div class="aprow">${modTile(id)}<div class="txt"><strong>${esc(label)}</strong><small>${s ? `${s.count} mục ${kind} · đồng bộ ${esc(new Date(s.syncedAt).toLocaleString("vi-VN"))} · tài khoản ${esc(s.account ?? "")}` : "Chưa đồng bộ"}</small></div></div>`; };
+  const k = (cls, ic, label, v, sub) => `<div class="kpi ${cls}">${tile(cls, ic)}<div class="kpi-body"><div class="kpi-label">${esc(label)}</div><div class="kpi-value num">${esc(String(v))}</div><div class="kpi-sub">${esc(sub)}</div></div></div>`;
+  box.innerHTML = `<div class="kpis">${k("blue", "book", "Mục DNA", d.counts.dna, "Từ hệ Tri thức và nạp tay")}${k("green", "cart", "Sản phẩm", d.counts.product, "Từ CRM và nạp tay")}${k("purple", "check", "Bài học đã duyệt", d.counts.lessons, `${d.counts.lessonsPending} bài chờ duyệt`)}${k("cyan", "file", "Tài liệu nạp tay", d.counts.uploads, "Đoạn văn đã cắt nhỏ")}</div>
+    <div class="row r-2-1">
+      <section class="panel"><div class="panel-head"><div><h2>Nạp tay tài liệu DNA hoặc sản phẩm</h2><div class="sub">Dán nội dung văn bản (sứ mệnh, giá trị cốt lõi, chân dung khách, bảng sản phẩm, chính sách bán…). Chỉ nạp số liệu đã chốt.</div></div></div>
+        <div class="panel-body">${d.canManage ? `<form id="up-form" style="display:grid;gap:10px">
+          <div style="display:flex;gap:8px;flex-wrap:wrap"><select id="up-kind" class="btn"><option value="dna">DNA doanh nghiệp</option><option value="product">Sản phẩm / bảng giá</option></select><input id="up-title" placeholder="Tiêu đề, vd: Sứ mệnh và giá trị cốt lõi TAKI" maxlength="200" style="flex:1;min-width:220px;border:1px solid #d6e2f5;border-radius:12px;padding:0 12px;min-height:42px;font:inherit"/></div>
+          <textarea id="up-text" rows="9" maxlength="60000" placeholder="Dán nội dung ở đây. Đoạn dài sẽ tự cắt theo đoạn văn." style="font:inherit;border:1px solid #d6e2f5;border-radius:12px;padding:10px"></textarea>
+          <div style="display:flex;gap:8px;align-items:center"><input type="file" id="up-file" accept=".txt,.md,.csv,text/plain,text/markdown,text/csv"/><span class="sub">hoặc chọn file .txt / .md / .csv</span><span style="flex:1"></span><button class="btn primary" type="submit">Nạp vào bộ não</button></div>
+          <p class="error" id="up-err"></p></form>` : `<div class="notice">Chỉ quản trị TAKI ONE được nạp tri thức.</div>`}</div></section>
+      <section class="panel"><div class="panel-head"><div><h2>Đồng bộ từ các hệ</h2><div class="sub">Qua cầu nối, theo quyền tài khoản SSO</div></div>${d.canManage ? `<button class="btn primary" id="br-sync">${icon("refresh", 18)} Đồng bộ ngay</button>` : ""}</div>
+        <div class="panel-body"><div class="approvals-list">${src("knowledge", "DNA đã xác nhận · hệ Tri thức", "DNA")}${src("crm", "Danh mục sản phẩm & giá · CRM", "sản phẩm")}</div><p class="sub" style="margin-top:10px">Chỉ tuyên bố DNA đã xác nhận và sản phẩm đang bán được nạp. Dữ liệu mô phỏng mang nhãn "mô phỏng" khi trợ lý trích dẫn.</p></div></section>
+    </div>
+    <section class="panel"><div class="panel-head"><div><h2>Tài liệu đã nạp tay</h2></div></div><div class="panel-body table-scroll"><table><thead><tr><th>Tiêu đề</th><th>Loại</th><th>Người nạp</th><th>Lúc</th><th></th></tr></thead><tbody>
+      ${d.uploads.map((u) => `<tr><td><b>${esc(u.title)}</b><div class="sub">${esc(u.preview)}…</div></td><td>${u.kind === "product" ? "Sản phẩm" : "DNA"}</td><td>${esc(u.by)}</td><td>${esc(new Date(u.at).toLocaleString("vi-VN"))}</td><td>${d.canManage ? `<button class="btn xs" data-arch="${esc(u.group)}">Gỡ</button>` : ""}</td></tr>`).join("") || `<tr><td colspan="5"><div class="empty-box">Chưa nạp tay tài liệu nào.</div></td></tr>`}
+    </tbody></table></div></section>
+    <section class="panel"><div class="panel-head"><div><h2>Toàn bộ mục trong bộ não (${d.items.length})</h2><div class="sub">Trợ lý chọn tối đa 12 mục liên quan nhất cho mỗi câu hỏi</div></div></div><div class="panel-body table-scroll"><table><thead><tr><th>Mục</th><th>Loại</th><th>Nguồn</th></tr></thead><tbody>
+      ${d.items.map((i) => `<tr><td><b>${esc(i.title)}</b><div class="sub">${esc(i.preview)}</div></td><td>${i.kind === "product" ? "Sản phẩm" : "DNA"}${i.demo ? ` <span class="chip warning">mô phỏng</span>` : ""}</td><td class="sub">${esc(i.source)}</td></tr>`).join("") || `<tr><td colspan="3"><div class="empty-box">Bộ não đang trống. Bấm "Đồng bộ ngay" hoặc nạp tay.</div></td></tr>`}
+    </tbody></table></div></section>`;
+  bindGo(box);
+  $("#br-sync")?.addEventListener("click", async () => {
+    try { const r = (await api("/api/one/brain/sync", { method: "POST", body: "{}" })).data; toast(r.map((x) => `${modOf(x.id)?.short}: ${x.ok ? `${x.count} mục` : x.error}`).join(" · ")); viewBrain(el); }
+    catch (e) { toast(e.body?.message ?? e.message); }
+  });
+  $("#up-file")?.addEventListener("change", async (e) => { const f = e.target.files?.[0]; if (!f) return; if (f.size > 200000) { $("#up-err").textContent = "File quá 200 KB, chia nhỏ trước khi nạp."; return; } $("#up-text").value = await f.text(); if (!$("#up-title").value) $("#up-title").value = f.name.replace(/\.[^.]+$/, ""); });
+  $("#up-form")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try { const r = (await api("/api/one/brain/upload", { method: "POST", body: JSON.stringify({ kind: $("#up-kind").value, title: $("#up-title").value, text: $("#up-text").value }) })).data; toast(`Đã nạp ${r.parts} đoạn vào bộ não`); viewBrain(el); }
+    catch (err) { $("#up-err").textContent = err.body?.message ?? err.message; }
+  });
+  box.querySelectorAll("[data-arch]").forEach((b) => (b.onclick = async () => { if (!confirm("Gỡ tài liệu này khỏi bộ não? Trợ lý sẽ không dùng nữa (vẫn lưu lịch sử).")) return; await api("/api/one/brain/archive", { method: "POST", body: JSON.stringify({ group: b.dataset.arch }) }); viewBrain(el); }));
+}
+
+/* ---------- Vòng cải tiến: góp ý từ mọi trang con + bài học của trợ lý ---------- */
+async function viewImprove(el) {
+  el.innerHTML = `<div class="hero"><div class="hero-main"><h1>Vòng cải tiến</h1><p>Góp ý từ mọi trang con của 9 hệ, xử lý tới khi kiểm xong; câu trả lời sai của trợ lý thành bài học sau khi duyệt.</p>
+    <div class="tabbar"><a class="on" href="#/improve">${icon("refresh", 18)} Vòng cải tiến</a><a href="#/brain">${icon("book", 18)} Nguồn tri thức</a></div></div><div class="datepill">${icon("check", 20)} Góp ý → Xử lý → Kiểm → Học</div></div><div id="im"><div class="notice">Đang đọc…</div></div>`;
+  const [F, B, A] = await Promise.all([api("/api/one/feedback").then((r) => r.data), api("/api/one/brain").then((r) => r.data), api("/api/one/ai/stats").then((r) => r.data)]);
+  const box = $("#im"); if (!box) return;
+  const S = F.stats, st = F.statuses;
+  const modName = (id) => (id === "shell" ? "TAKI ONE" : modOf(id)?.short ?? id);
+  const goPage = (x) => (x.module === "shell" ? x.path : `/app/${x.module}?p=${encodeURIComponent(x.path)}`);
+  const k = (cls, ic, label, v, sub) => `<div class="kpi ${cls}">${tile(cls, ic)}<div class="kpi-body"><div class="kpi-label">${esc(label)}</div><div class="kpi-value num">${esc(String(v))}</div><div class="kpi-sub">${esc(sub)}</div></div></div>`;
+  const card = (x) => `<div class="fbcard"><b>${esc(F.kinds[x.kind] ?? x.kind)}</b>${x.rating ? ` · ${"★".repeat(x.rating)}` : ""}<div>${esc(x.text || "(chỉ chấm điểm)")}</div>
+    <div class="meta"><a class="go" data-go="${esc(goPage(x))}">${esc(modName(x.module))} ${esc(x.path)}</a> · ${esc(x.by)} · ${esc(new Date(x.at).toLocaleString("vi-VN"))}</div>
+    ${x.history.length ? `<div class="meta">${esc(x.history.at(-1).by)}: ${esc(x.history.at(-1).note ?? st[x.history.at(-1).to])}</div>` : ""}
+    ${F.canManage ? `<div class="acts">${({ new: [["doing", "Nhận xử lý"], ["wontfix", "Không xử lý"]], doing: [["done", "Đã xử lý"], ["wontfix", "Không xử lý"]], done: [["verified", "Kiểm xong, đóng vòng"], ["doing", "Mở lại"]], wontfix: [["new", "Mở lại"]] }[x.status] ?? []).map(([to, l]) => `<button class="btn xs" data-mv="${x.id}" data-to="${to}">${l}</button>`).join("")}</div>` : ""}</div>`;
+  const cols = ["new", "doing", "done", "verified"];
+  box.innerHTML = `<div class="kpis">${k("blue", "inbox", "Góp ý đã nhận", S.total, `${S.byStatus.new} mới · ${S.byStatus.doing} đang xử lý`)}${k("green", "check", "Đã đóng vòng", S.byStatus.verified, S.avgCloseDays === null ? "Chưa có góp ý đóng vòng" : `Trung bình ${S.avgCloseDays} ngày`)}${k("purple", "sparkles", "Điểm trang trung bình", S.avgRating ?? "Chưa có", "Thang 5 sao")}${k("cyan", "chart", "Trợ lý AI", `${A.up}👍 · ${A.down}👎`, `${A.total} câu hỏi · ${B.counts.lessonsPending} bài học chờ duyệt`)}</div>
+    <section class="panel"><div class="panel-head"><div><h2>Bảng xử lý góp ý</h2><div class="sub">Nút "Góp ý trang này" ở cạnh phải mọi trang gửi vào đây, kèm đúng hệ và trang con</div></div></div>
+      <div class="panel-body kanban-fb">${cols.map((c) => `<div class="col"><h4>${esc(st[c])} (${S.byStatus[c]})</h4>${F.items.filter((x) => x.status === c).slice(0, 30).map(card).join("") || `<div class="sub" style="padding:6px">Trống</div>`}</div>`).join("")}</div>
+      ${S.byStatus.wontfix ? `<div class="panel-body"><details><summary>Không xử lý (${S.byStatus.wontfix})</summary>${F.items.filter((x) => x.status === "wontfix").map(card).join("")}</details></div>` : ""}</section>
+    <div class="row r-2-1">
+      <section class="panel"><div class="panel-head"><div><h2>Góp ý theo trang con</h2><div class="sub">Trang nhiều góp ý mở hoặc điểm thấp lên trước</div></div></div><div class="panel-body table-scroll"><table><thead><tr><th>Hệ · trang con</th><th style="text-align:right">Góp ý</th><th style="text-align:right">Đang mở</th><th style="text-align:right">Điểm TB</th></tr></thead><tbody>
+        ${S.pages.map((g) => `<tr style="cursor:pointer" data-go="${esc(goPage(g))}"><td><b>${esc(modName(g.module))}</b> <span class="sub">${esc(g.path)}</span><div class="sub">${esc(g.title ?? "")}</div></td><td class="r">${g.n}</td><td class="r">${g.open}</td><td class="r">${g.avg ?? "—"}</td></tr>`).join("") || `<tr><td colspan="4"><div class="empty-box">Chưa có góp ý nào. Mở bất kỳ trang con nào và bấm "Góp ý trang này".</div></td></tr>`}
+      </tbody></table></div></section>
+      <section class="panel"><div class="panel-head"><div><h2>Bài học cho trợ lý</h2><div class="sub">Từ câu trả lời bị chấm 👎. Duyệt xong trợ lý dùng ngay.</div></div></div><div class="panel-body">
+        ${B.lessons.map((l) => `<div class="fbcard"><b>${esc(l.question)}</b><div class="meta">Trợ lý đã trả lời: ${esc((l.answer ?? "").slice(0, 200))}</div>
+          ${l.status === "pending" && F.canManage ? `<textarea data-cor="${l.id}" rows="2" style="width:100%;margin-top:6px;font:inherit;font-size:13px;border:1px solid #d6e2f5;border-radius:8px;padding:6px" placeholder="Câu trả lời đúng">${esc(l.correction ?? "")}</textarea><div class="acts"><button class="btn xs primary" data-ls="${l.id}" data-st="approved">Duyệt bài học</button><button class="btn xs" data-ls="${l.id}" data-st="rejected">Bỏ</button></div>`
+            : `<div class="meta">${l.status === "approved" ? `Đúng: ${esc(l.correction)}` : l.status === "rejected" ? "Đã bỏ" : "Chờ quản trị duyệt"} · ${esc(l.by)}</div>`}</div>`).join("") || `<div class="empty-box">Chưa có bài học. Khi trợ lý trả lời sai, bấm 👎 và ghi câu đúng.</div>`}
+      </div></section>
+    </div>`;
+  bindGo(box);
+  box.querySelectorAll("[data-mv]").forEach((b) => (b.onclick = async () => {
+    const need = ["done", "wontfix"].includes(b.dataset.to);
+    const note = need ? prompt(b.dataset.to === "done" ? "Đã xử lý thế nào?" : "Lý do không xử lý?") : "";
+    if (need && !note) return;
+    try { await api("/api/one/feedback/move", { method: "POST", body: JSON.stringify({ id: b.dataset.mv, status: b.dataset.to, note }) }); viewImprove(el); } catch (e) { toast(e.body?.message ?? e.message); }
+  }));
+  box.querySelectorAll("[data-ls]").forEach((b) => (b.onclick = async () => {
+    const cor = box.querySelector(`[data-cor="${b.dataset.ls}"]`)?.value ?? "";
+    try { await api("/api/one/brain/lesson", { method: "POST", body: JSON.stringify({ id: b.dataset.ls, status: b.dataset.st, correction: cor }) }); viewImprove(el); } catch (e) { toast(e.body?.message ?? e.message); }
+  }));
+}
+
 /* ---------- Định tuyến ---------- */
 async function route() {
   if ($("#shell").hidden) return;
@@ -592,6 +765,8 @@ async function route() {
     else if (path === "/connections") await viewConnections(el);
     else if (path === "/finance") await viewFinance(el);
     else if (path === "/access") await viewAccess(el);
+    else if (path === "/brain") await viewBrain(el);
+    else if (path === "/improve") await viewImprove(el);
     else if (path === "/design") viewDesign(el);
     else el.innerHTML = `<div class="notice amber">Không có trang này.</div>`;
   } catch (e) {
@@ -617,6 +792,8 @@ async function boot() {
   const initial = (state.me.name || "?").trim().split(/\s+/)[0][0]?.toUpperCase() ?? "?";
   $("#me-avatar").textContent = initial; $("#top-avatar").textContent = initial;
   loadApprovals().catch(() => null);
+  $("#fab-ai").innerHTML = icon("sparkles", 28); $("#ai-close").innerHTML = icon("x", 20);
+  $("#fab-ai").hidden = false; $("#fab-fb").hidden = false;
   route();
 }
 boot();

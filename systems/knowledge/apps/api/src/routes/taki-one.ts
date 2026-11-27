@@ -11,6 +11,7 @@ import { buildCtx, loadMembership, membershipActive, type Ctx, type SessionInfo 
 import { approvalHandler } from "../lib/approvals";
 import { membersLite } from "../lib/common";
 import { visibleApprovals } from "./modules/g2-approvals";
+import { canSeeStatement, loadRefs, loadStatements, statementViews } from "../lib/g3-dna";
 import type { ServerDeps } from "../server";
 
 const MODULE_ID = "knowledge";
@@ -194,6 +195,44 @@ export async function registerTakiOneRoutes(app: FastifyInstance, deps: ServerDe
     }
     items.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
     return { schemaVersion: "1.0", moduleId: MODULE_ID, tenantId: tenant.id, total: items.length, items: items.slice(0, 50) };
+  });
+
+  /**
+   * v1.5 mục 8: tri thức cho trợ lý AI của TAKI ONE. Chỉ tuyên bố DNA đã xác nhận (status = verified) mà tài khoản đọc được
+   * (dna.read + canSeeStatement, nguồn bị che nếu không đọc được tài liệu nguồn — dùng statementViews như trang /dna).
+   * Không có email, tài khoản lạ, membership hết hiệu lực hoặc thiếu dna.read → 403.
+   */
+  app.get("/api/taki/v1/brain", async (req, reply) => {
+    const key = secret();
+    if (!key) return reply.callNotFound();
+    const h = String(req.headers.authorization ?? "");
+    const expected = createHmac("sha256", key).update(`brain:${MODULE_ID}`).digest("hex");
+    if (!h.startsWith("Bearer ") || !safeEq(h.slice(7).trim(), expected)) return reply.status(401).send({ error: "UNAUTHORIZED" });
+    const email = String(req.headers["x-taki-one-email"] ?? "").trim();
+    if (!email) return reply.status(403).send({ error: "FORBIDDEN" });
+    const picked = await pickTenant(email);
+    if (!picked?.userId) return reply.status(403).send({ error: "FORBIDDEN" });
+    const { tenant, userId } = picked;
+    const m = await loadMembership(db, tenant.id, userId);
+    if (!membershipActive(m, localParts(clock.now(), tenant.timezone).date)) return reply.status(403).send({ error: "FORBIDDEN" });
+    const session: SessionInfo = { id: "taki-one", user_id: userId, tenant_id: tenant.id, mfa_verified_at: null, last_seen_at: null, created_at: clock.nowIso() };
+    const ctx: Ctx = await buildCtx(req, deps, session);
+    if (!ctx.has("dna.read")) return reply.status(403).send({ error: "FORBIDDEN" });
+    const demo = Boolean((await db.system.query<{ is_demo: boolean }>("SELECT is_demo FROM tenants WHERE id = $1", [tenant.id])).rows[0]?.is_demo);
+    const refs = await loadRefs(ctx);
+    const rows = (await loadStatements(ctx, "s.status = 'verified'")).filter((x) => canSeeStatement(ctx, x));
+    const views = await statementViews(ctx, rows, refs);
+    const ddmm = (v: string | null) => (v ? v.slice(0, 10).split("-").reverse().join("/") : null);
+    const items = views
+      .filter((v) => v.status.key === "verified")
+      .slice(0, 300)
+      .map((v) => {
+        const topic = v.question ?? v.field_label ?? v.code;
+        const text = `${v.claim}${v.scope_label ? ` (Phạm vi: ${v.scope_label})` : ""}`.replace(/\s+/g, " ").trim().slice(0, 2000);
+        const src = [v.code, v.source ? (v.source.visible ? `nguồn ${v.source.label}` : v.source.label) : null, v.verified_by ? `xác nhận bởi ${v.verified_by.display_name}${v.verified_at ? ` ${ddmm(v.verified_at)}` : ""}` : null].filter(Boolean).join(" · ");
+        return { id: v.id, kind: "dna", title: `${v.pillar_name ?? v.pillar} · ${topic}`.slice(0, 200), text, status: "verified", source: src.slice(0, 300), path: `/dna?pillar=${encodeURIComponent(v.pillar)}`, demo };
+      });
+    return { schemaVersion: "1.0", moduleId: MODULE_ID, tenantId: tenant.id, updatedAt: clock.nowIso(), items };
   });
 }
 

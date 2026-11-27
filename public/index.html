@@ -54,6 +54,24 @@
     <input id="palette-input" placeholder="Gõ tên ứng dụng, trang hoặc chỉ số (vd: pipeline, kỳ lương, hoa hồng)…" />
     <ul id="palette-list"></ul>
   </dialog>
+  <button id="fab-fb" class="fab-fb" hidden title="Góp ý cho trang đang xem">Góp ý trang này</button>
+  <button id="fab-ai" class="fab-ai" hidden aria-label="Mở Trợ lý TAKI ONE"></button>
+  <aside id="ai-panel" class="ai-panel" hidden aria-label="Trợ lý TAKI ONE">
+    <header><div><strong>Trợ lý TAKI ONE</strong><small id="ai-engine">Hỏi về DNA, sản phẩm, số liệu 9 hệ</small></div><button id="ai-close" class="iconbtn" aria-label="Đóng"></button></header>
+    <div id="ai-log" class="ai-log"></div>
+    <form id="ai-form" class="ai-form"><textarea id="ai-q" rows="2" maxlength="2000" placeholder="Hỏi gì đó, vd: Khoá Coaching AI giá bao nhiêu? Công nợ quá hạn đang ở đơn nào?"></textarea><button class="btn primary" type="submit">Gửi</button></form>
+  </aside>
+  <dialog id="fb-dialog" class="fb-dialog">
+    <form id="fb-form" method="dialog">
+      <h3>Góp ý cho trang này</h3>
+      <p class="sub" id="fb-page"></p>
+      <div class="fb-stars" id="fb-stars" role="radiogroup" aria-label="Chấm điểm trang"></div>
+      <div class="fb-kinds" id="fb-kinds"></div>
+      <textarea id="fb-text" rows="4" maxlength="3000" placeholder="Mô tả cụ thể: thấy gì, mong muốn gì, số nào sai…"></textarea>
+      <p class="error" id="fb-err" role="alert"></p>
+      <div class="fb-actions"><button type="button" class="btn" id="fb-cancel">Huỷ</button><button type="submit" class="btn primary" id="fb-send">Gửi góp ý</button></div>
+    </form>
+  </dialog>
   <div id="toast" class="toast" role="status"></div>
   <script type="module" src="/app.js"></script>
 </body>

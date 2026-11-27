@@ -208,3 +208,68 @@ describe("TAKI ONE approvals (mục 5)", () => {
     }
   });
 });
+
+describe("TAKI ONE brain (mục 8): danh mục sản phẩm", () => {
+  const brainAuth = (secret = SECRET) => ({ authorization: `Bearer ${createHmac("sha256", secret).update("brain:crm").digest("hex")}` });
+  const brain = (headers: Record<string, string>) => t.app.inject({ method: "GET", url: "/api/taki/v1/brain", headers });
+
+  it("token sai hoặc dùng token summary → 401", async () => {
+    expect((await brain({ ...brainAuth("cd".repeat(40)), "x-taki-one-email": "trung@taki.demo" })).statusCode).toBe(401);
+    expect((await brain({ ...bearer(), "x-taki-one-email": "trung@taki.demo" })).statusCode).toBe(401);
+    expect((await brain({ "x-taki-one-email": "trung@taki.demo" })).statusCode).toBe(401);
+  });
+
+  it("không xác định được người xem (thiếu email, email lạ, tài khoản đã nghỉ) → 403", async () => {
+    expect((await brain(brainAuth())).statusCode).toBe(403);
+    expect((await brain({ ...brainAuth(), "x-taki-one-email": "khong.co@taki.demo" })).statusCode).toBe(403);
+    expect((await brain({ ...brainAuth(), "x-taki-one-email": "khanh@taki.demo" })).statusCode).toBe(403);
+  });
+
+  it("trả sản phẩm đang bán đúng dạng, giá khớp bảng giá hiện hành của /api/v1/products", async () => {
+    const r = await brain({ ...brainAuth(), "x-taki-one-email": "trung@taki.demo" });
+    expect(r.statusCode).toBe(200);
+    const b = r.json();
+    expect(b).toMatchObject({ schemaVersion: "1.0", moduleId: "crm", tenantId: "tn_taki" });
+    expect(typeof b.updatedAt).toBe("string");
+    expect(b.items.length).toBeGreaterThan(0);
+    expect(b.items.length).toBeLessThanOrEqual(300);
+    for (const i of b.items) {
+      expect(i.kind).toBe("product");
+      expect(i.status).toBe("active");
+      expect(i.text.length).toBeLessThanOrEqual(2000);
+      expect(i.path).toMatch(/^\/products\?product=/);
+      expect(typeof i.demo).toBe("boolean");
+      expect(i.text).toMatch(/SKU: /);
+    }
+    // Không lẫn sản phẩm doanh nghiệp khác (Beta)
+    expect(b.items.some((i: any) => i.id === "prd_beta_consult")).toBe(false);
+
+    // Đối chiếu giá với bảng giá CRM đang dùng (cùng tài khoản)
+    const s = await sso(assertion());
+    const c = s.cookies.find((x) => x.name === "taki_crm_sid")!;
+    const p = await t.app.inject({ method: "GET", url: "/api/v1/products", headers: { cookie: `taki_crm_sid=${c.value}` } });
+    expect(p.statusCode).toBe(200);
+    const active = p.json().data.items.filter((x: any) => x.active);
+    expect(b.items.map((i: any) => i.id).sort()).toEqual(active.map((x: any) => x.id).sort());
+    const nf = new Intl.NumberFormat("vi-VN");
+    for (const x of active) {
+      const item = b.items.find((i: any) => i.id === x.id);
+      if (x.current_price) {
+        expect(item.text).toContain(`${nf.format(Number(x.current_price.price))} ${x.current_price.currency}/`);
+        expect(item.text).toContain("chưa gồm VAT");
+        expect(item.source).toContain(`giá v${x.current_price.price_version}`);
+      } else {
+        expect(item.text).toContain("Chưa có giá đang hiệu lực");
+      }
+    }
+  });
+
+  it("không có khoá → 404", async () => {
+    delete process.env.TAKI_ONE_SECRET;
+    try {
+      expect((await brain({ ...brainAuth(), "x-taki-one-email": "trung@taki.demo" })).statusCode).toBe(404);
+    } finally {
+      process.env.TAKI_ONE_SECRET = SECRET;
+    }
+  });
+});

@@ -1,0 +1,77 @@
+/**
+ * Động cơ AI của trợ lý TAKI ONE.
+ * - Có ANTHROPIC_API_KEY trong .env của taki-one → gọi Messages API (tính tiền theo token).
+ * - Không có → mượn gói sub đã đăng nhập của Claude Code qua `claude -p` (chi phí thêm bằng 0).
+ *   Chạy cách ly: thư mục tạm rỗng, --setting-sources "" (không nạp CLAUDE.md / hồ sơ cá nhân), --tools "" (không công cụ),
+ *   --system-prompt thay toàn bộ prompt mặc định, không lưu phiên. Có CLAUDE_CODE_OAUTH_TOKEN trong .env thì dùng token đó.
+ */
+import { spawn } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+const MODEL_API = process.env.TAKI_ONE_AI_MODEL || "claude-sonnet-5-5";
+const MODEL_CLI = process.env.TAKI_ONE_AI_CLI_MODEL || "sonnet";
+const TIMEOUT = 90_000;
+let running = 0;
+const MAX_PARALLEL = 2;
+
+export function engineName() {
+  return process.env.ANTHROPIC_API_KEY ? `API (${MODEL_API})` : `Gói sub Claude (${MODEL_CLI})`;
+}
+
+/** messages: [{role:"user"|"assistant", content:string}] — trả { ok, text, ms, engine, error } */
+export async function complete(system, messages) {
+  if (running >= MAX_PARALLEL) return { ok: false, error: "BUSY", message: "Trợ lý đang trả lời câu khác, thử lại sau vài giây." };
+  running++;
+  const t0 = Date.now();
+  try {
+    const r = process.env.ANTHROPIC_API_KEY ? await viaApi(system, messages) : await viaCli(system, messages);
+    return { ...r, ms: Date.now() - t0, engine: engineName() };
+  } finally { running--; }
+}
+
+async function viaApi(system, messages) {
+  const ctl = AbortSignal.timeout(TIMEOUT);
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST", signal: ctl,
+    headers: { "content-type": "application/json", "x-api-key": process.env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01" },
+    body: JSON.stringify({ model: MODEL_API, max_tokens: 1500, system, messages })
+  }).catch((e) => ({ ok: false, status: 0, _e: e }));
+  if (!res.ok) return { ok: false, error: "AI_API", message: res.status ? `API trả HTTP ${res.status}` : "Không gọi được API" };
+  const j = await res.json();
+  return { ok: true, text: (j.content ?? []).filter((c) => c.type === "text").map((c) => c.text).join("\n").trim() };
+}
+
+function viaCli(system, messages) {
+  return new Promise((resolve) => {
+    const dir = mkdtempSync(join(tmpdir(), "taki-one-ai-"));
+    const sysFile = join(dir, "system.txt");
+    writeFileSync(sysFile, system);
+    // Hội thoại trước đó gộp thành một lượt (CLI không nhận nhiều lượt trực tiếp)
+    const prior = messages.slice(0, -1).map((m) => `${m.role === "user" ? "Người dùng" : "Trợ lý"}: ${m.content}`).join("\n\n");
+    const last = messages.at(-1)?.content ?? "";
+    const prompt = prior ? `Hội thoại trước:\n${prior}\n\nCâu hỏi mới:\n${last}` : last;
+    const env = { ...process.env };
+    delete env.ANTHROPIC_API_KEY; delete env.ANTHROPIC_BASE_URL;
+    const bin = process.env.TAKI_ONE_CLAUDE_BIN || "claude";
+    const p = spawn(bin, ["-p", "--output-format", "json", "--model", MODEL_CLI, "--setting-sources", "", "--tools", "", "--system-prompt-file", sysFile, "--no-session-persistence"], { cwd: dir, env, stdio: ["pipe", "pipe", "pipe"] });
+    let out = "", err = "";
+    const timer = setTimeout(() => p.kill("SIGKILL"), TIMEOUT);
+    p.stdout.on("data", (d) => (out += d));
+    p.stderr.on("data", (d) => (err += d));
+    p.on("error", () => done({ ok: false, error: "AI_CLI_MISSING", message: "Không tìm thấy lệnh claude trên máy." }));
+    p.on("close", () => {
+      try {
+        const j = JSON.parse(out);
+        if (j.is_error) {
+          const auth = /authenticat|oauth|login/i.test(j.result ?? "");
+          return done({ ok: false, error: auth ? "AI_LOGIN" : "AI_CLI", message: auth ? "Gói sub Claude trên máy chưa đăng nhập hoặc đã hết phiên. Mở Terminal, chạy `claude` rồi gõ /login." : String(j.result ?? "Lỗi động cơ AI").slice(0, 200) });
+        }
+        done({ ok: true, text: String(j.result ?? "").trim() });
+      } catch { done({ ok: false, error: "AI_CLI", message: (err || out || "Động cơ AI không trả kết quả").slice(0, 200) }); }
+    });
+    p.stdin.end(prompt);
+    function done(v) { clearTimeout(timer); try { rmSync(dir, { recursive: true, force: true }); } catch {} resolve(v); }
+  });
+}

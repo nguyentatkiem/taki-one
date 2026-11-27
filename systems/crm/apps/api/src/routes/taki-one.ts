@@ -6,6 +6,7 @@
 import type { FastifyInstance } from "fastify";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { navGroups, permissionsForRoles, ROLES, type Permission } from "@taki/contracts";
+import { localParts } from "@taki/domain";
 import type { ServerDeps } from "../server";
 import type { registerAuthRoutes } from "./auth";
 
@@ -250,5 +251,74 @@ export async function registerTakiOneRoutes(app: FastifyInstance, deps: ServerDe
       };
     });
     return { schemaVersion: "1.0", moduleId: MODULE_ID, tenantId, total, items };
+  });
+
+  /**
+   * Mục 8 hợp đồng (v1.5): danh mục sản phẩm đang bán cho trợ lý AI của TAKI ONE. Bắt buộc có tài khoản (X-Taki-One-Email) có
+   * membership đang hoạt động và quyền product.read (cùng quyền của GET /api/v1/products); không xác định được người xem → 403.
+   * Giá = phiên bản giá đang hiệu lực tại "hôm nay" theo múi giờ doanh nghiệp (cùng activePrices của bảng giá). Đơn giá trong CRM
+   * là giá trước thuế (báo giá cộng thuế sau), nên text ghi rõ "chưa gồm VAT".
+   */
+  app.get("/api/taki/v1/brain", async (req, reply) => {
+    const key = secret();
+    if (!key) return reply.status(404).send({ error: "NOT_FOUND" });
+    const given = String(req.headers.authorization ?? "").replace(/^Bearer\s+/i, "");
+    const want = createHmac("sha256", key).update(`brain:${MODULE_ID}`).digest("hex");
+    if (!given || !safeEq(given, want)) return reply.status(401).send({ error: "UNAUTHORIZED" });
+
+    const email = String(req.headers["x-taki-one-email"] ?? "").trim();
+    const forbidden = () => reply.status(403).send({ error: "FORBIDDEN" });
+    if (!email) return forbidden();
+    const u = (await db.system.query<{ id: string }>("SELECT id FROM users WHERE lower(email) = lower($1) AND status = 'active' AND is_service = false", [email])).rows[0];
+    if (!u) return forbidden();
+    const tenantId = (await auth.workspacesOf(u.id)).map((w) => w.tenant_id).sort()[0] ?? null;
+    if (!tenantId) return forbidden();
+    const m = await db.userTx(u.id, (q) => q.query<{ roles: string[] }>("SELECT roles FROM memberships WHERE user_id = $1 AND tenant_id = $2 AND status = 'active'", [u.id, tenantId]));
+    if (!m.rows.length || !permissionsForRoles(m.rows.flatMap((r) => r.roles)).has("product.read")) return forbidden();
+
+    const tenant = (await db.system.query<{ timezone: string; is_demo: boolean }>("SELECT timezone, is_demo FROM tenants WHERE id = $1", [tenantId])).rows[0];
+    const today = localParts(clock.now(), tenant?.timezone ?? "Asia/Ho_Chi_Minh").date;
+    const products = await db.tq<Record<string, any>>(tenantId, "SELECT id, sku, name, kind, segment, description, benefits, unit, duration_months, sale_conditions, catalog_source, catalog_synced_at FROM products WHERE active ORDER BY name LIMIT 300");
+    const prices = await db.tq<Record<string, any>>(
+      tenantId,
+      "SELECT product_id, price_version, price::text AS price, currency, tax_state, tax_rate::text AS tax_rate FROM product_prices WHERE status = 'active' AND effective_from <= $1 AND (effective_to IS NULL OR effective_to > $1) ORDER BY product_id, price_version DESC",
+      [today]
+    );
+    const current = new Map<string, Record<string, any>>();
+    for (const p of prices) if (!current.has(p.product_id)) current.set(p.product_id, p);
+
+    const KIND: Record<string, string> = { course: "Khoá học", coaching: "Coaching", service: "Dịch vụ", membership: "Thành viên", product: "Sản phẩm" };
+    const SEG: Record<string, string> = { b2b: "Doanh nghiệp (B2B)", b2c: "Cá nhân (B2C)", both: "Doanh nghiệp và cá nhân" };
+    const nf = new Intl.NumberFormat("vi-VN");
+    const items = products.map((p) => {
+      const pr = current.get(p.id);
+      const benefits: string[] = Array.isArray(p.benefits) ? p.benefits.map(String) : [];
+      const priceText = pr
+        ? `${nf.format(Number(pr.price))} ${pr.currency}/${p.unit ?? "đơn vị"}, chưa gồm VAT; ${pr.tax_state === "configured" && pr.tax_rate !== null ? `thuế suất cấu hình ${Number(pr.tax_rate)}%` : "chưa cấu hình thuế"} (bảng giá phiên bản ${pr.price_version})`
+        : "Chưa có giá đang hiệu lực";
+      const lines = [
+        `Sản phẩm: ${p.name}`,
+        `SKU: ${p.sku}`,
+        `Loại: ${KIND[p.kind] ?? p.kind}`,
+        `Phân khúc: ${SEG[p.segment] ?? p.segment}`,
+        `Đơn vị: ${p.unit ?? "Chưa có"}`,
+        `Thời hạn: ${p.duration_months ? `${p.duration_months} tháng` : "Chưa có"}`,
+        `Quyền lợi: ${benefits.length ? benefits.join("; ") : "Chưa có"}`,
+        `Điều kiện bán: ${p.sale_conditions ?? "Chưa có"}`,
+        `Giá niêm yết hiện hành: ${priceText}`
+      ];
+      const demo = Boolean(tenant?.is_demo) || /demo/i.test(String(p.catalog_source ?? ""));
+      return {
+        id: String(p.id),
+        kind: "product",
+        title: `${p.name} (${p.sku})`.slice(0, 200),
+        text: lines.join("\n").slice(0, 2000),
+        status: "active",
+        source: `Danh mục CRM${p.catalog_source ? ` · nguồn ${p.catalog_source}` : ""}${pr ? ` · giá v${pr.price_version}` : ""}`.slice(0, 200),
+        path: `/products?product=${encodeURIComponent(String(p.id))}`,
+        demo
+      };
+    });
+    return { schemaVersion: "1.0", moduleId: MODULE_ID, tenantId, updatedAt: clock.nowIso(), items };
   });
 }

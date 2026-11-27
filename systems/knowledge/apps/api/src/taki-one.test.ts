@@ -236,3 +236,51 @@ describe("TAKI ONE summary: trường access (v1.3)", () => {
     expect((await get()).json().access).toBeUndefined();
   });
 });
+
+describe("TAKI ONE brain (v1.5 mục 8)", () => {
+  const brainBearer = (key = SECRET) => `Bearer ${createHmac("sha256", key).update("brain:knowledge").digest("hex")}`;
+  const get = (email?: string, auth = brainBearer()) => t.app.inject({ method: "GET", url: "/api/taki/v1/brain", headers: { authorization: auth, ...(email ? { "x-taki-one-email": email } : {}) } });
+  it("sai token, token của summary, không token → 401", async () => {
+    expect((await get("trung@taki.demo", brainBearer("c".repeat(64)))).statusCode).toBe(401);
+    expect((await get("trung@taki.demo", bearer())).statusCode).toBe(401);
+    expect((await t.app.inject({ method: "GET", url: "/api/taki/v1/brain" })).statusCode).toBe(401);
+  });
+  it("không email, email lạ, tài khoản không có dna.read (Admin kỹ thuật) → 403", async () => {
+    expect((await get()).statusCode).toBe(403);
+    expect((await get("khongco@taki.demo")).statusCode).toBe(403);
+    expect((await get("huy@taki.demo")).statusCode).toBe(403);
+  });
+  it("CEO: chỉ tuyên bố đã xác nhận, đúng dạng, khớp DB, không lộ mục chưa xác minh", async () => {
+    const r = await get("trung@taki.demo");
+    expect(r.statusCode).toBe(200);
+    const b = r.json();
+    expect(b.schemaVersion).toBe("1.0");
+    expect(b.moduleId).toBe("knowledge");
+    expect(b.tenantId).toBe("tn_taki");
+    expect(Number.isNaN(Date.parse(b.updatedAt))).toBe(false);
+    expect(b.items.length).toBeGreaterThan(0);
+    expect(b.items.length).toBeLessThanOrEqual(300);
+    const verified = await t.db.tq<{ id: string; code: string; claim: string }>("tn_taki", "SELECT id, code, claim FROM dna_statements WHERE status = 'verified'");
+    const notVerified = await t.db.tq<{ id: string }>("tn_taki", "SELECT id FROM dna_statements WHERE status <> 'verified'");
+    expect(notVerified.length).toBeGreaterThan(0);
+    const ids = new Set(b.items.map((i: any) => i.id));
+    for (const x of notVerified) expect(ids.has(x.id)).toBe(false);
+    for (const i of b.items) {
+      expect(i.kind).toBe("dna");
+      expect(i.status).toBe("verified");
+      expect(typeof i.title).toBe("string");
+      expect(i.text.length).toBeGreaterThan(0);
+      expect(i.text.length).toBeLessThanOrEqual(2000);
+      expect(i.path).toMatch(/^\/dna\?pillar=/);
+      expect(typeof i.demo).toBe("boolean");
+      const row = verified.find((v) => v.id === i.id)!;
+      expect(row).toBeTruthy();
+      expect(i.source.startsWith(row.code)).toBe(true);
+      expect(i.text.startsWith(row.claim.replace(/\s+/g, " ").trim())).toBe(true);
+    }
+  });
+  it("không có secret → 404", async () => {
+    delete process.env.TAKI_ONE_SECRET;
+    try { expect((await get("trung@taki.demo")).statusCode).toBe(404); } finally { process.env.TAKI_ONE_SECRET = SECRET; }
+  });
+});

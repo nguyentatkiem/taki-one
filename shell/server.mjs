@@ -10,6 +10,8 @@ import { createHmac, randomBytes, scryptSync, timingSafeEqual } from "node:crypt
 import { existsSync, readFileSync, statSync, writeFileSync, mkdirSync } from "node:fs";
 import { extname, join, normalize, resolve } from "node:path";
 import { MODULES, SHELL_PORT, moduleById } from "./registry.mjs";
+import { createBrain } from "./brain.mjs";
+import { createFeedback, FB_KINDS, FB_STATUS } from "./feedback.mjs";
 import { approvalsToken, callApp, financeToken, pickSessionCookies, signAssertion, summaryToken, validateApprovals, validateFinance, validateSummary } from "./bridge.mjs";
 import { loadEnv } from "./env.mjs";
 
@@ -111,6 +113,26 @@ async function fetchSummary(m, email) {
   const v = validateSummary(r.body, m.id);
   return v.ok ? { ...base, status: "connected", ...v.value } : { ...base, status: "error", error: `Sai hợp đồng: ${v.error}` };
 }
+/* ---------- Trợ lý AI, bộ não DNA, vòng góp ý ---------- */
+const canManage = (u) => ["owner", "admin"].includes(u?.role);
+let brain, feedback;
+function services() {
+  brain ??= createBrain({ dataDir: DATA, secret: SECRET, modules: MODULES, callApp, appEmailFor });
+  feedback ??= createFeedback({ dataDir: DATA });
+  return { brain, feedback };
+}
+const fmtMetric = (m) => (m.unit === "VND" ? `${new Intl.NumberFormat("vi-VN").format(m.value)} đ` : m.unit === "percent" ? `${m.value}%` : new Intl.NumberFormat("vi-VN").format(m.value));
+async function liveContext(user) {
+  const [sum, ap] = await Promise.all([summaries(user).catch(() => []), approvals(user).catch(() => null)]);
+  const metrics = sum.map((s) => {
+    const m = MODULES.find((x) => x.id === s.id);
+    if (s.status !== "connected") return `[S-${s.id}] ${m.short}: chưa đọc được (${s.error ?? s.status})`;
+    return `[S-${s.id}] ${m.short} (${s.tenantName ?? ""}; trang chính: ${(s.links ?? []).slice(0, 5).map((l) => `${s.id}:${l.path} ${l.label}`).join(", ")}): ${s.metrics.map((x) => `${x.label} = ${fmtMetric(x)}`).join("; ")}`;
+  }).join("\n");
+  const approvalsLine = ap ? `[S-approvals] Yêu cầu chờ duyệt: tổng ${ap.total}, quá hạn ${ap.overdue}; theo hệ: ${ap.modules.map((x) => `${x.id} ${x.total}`).join(", ")}` : "";
+  return { metrics, approvalsLine };
+}
+
 /* ---------- Tài chính (A02, chỉ hệ Đơn hàng) ---------- */
 const financeCache = new Map();
 async function finance(user) {
@@ -282,6 +304,34 @@ export function createServer() {
       if (path === "/api/one/approvals") return send(res, 200, { data: await approvals(session.user) });
       if (path === "/api/one/history") return send(res, 200, { data: readHistory() });
       if (path === "/api/one/finance") return send(res, 200, { data: await finance(session.user) });
+
+      /* ----- Trợ lý AI + bộ não + góp ý ----- */
+      if (path.startsWith("/api/one/ai/") || path.startsWith("/api/one/brain") || path.startsWith("/api/one/feedback")) {
+        const { brain: B, feedback: F } = services();
+        const u = session.user, write = req.method !== "GET";
+        if (write && !sameOrigin(req)) return send(res, 403, { error: "ORIGIN_DENIED" });
+        const manageOnly = () => { if (!canManage(u)) throw Object.assign(new Error("Chỉ quản trị TAKI ONE được làm thao tác này"), { status: 403 }); };
+        try {
+          if (path === "/api/one/ai/ask" && req.method === "POST") {
+            const b = await readJson(req);
+            const live = await liveContext(u);
+            return send(res, 200, { data: await B.ask(u, { question: b.question, page: String(b.page ?? "").slice(0, 300), history: Array.isArray(b.history) ? b.history : [], liveMetrics: live.metrics, approvalsLine: live.approvalsLine }) });
+          }
+          if (path === "/api/one/ai/vote" && req.method === "POST") return send(res, 200, { data: B.vote(u, await readJson(req)) });
+          if (path === "/api/one/ai/stats") return send(res, 200, { data: B.aiStats() });
+          if (path === "/api/one/brain" && req.method === "GET") return send(res, 200, { data: { ...B.stats(), canManage: canManage(u) } });
+          if (path === "/api/one/brain/sync" && req.method === "POST") { manageOnly(); return send(res, 200, { data: await B.sync(u) }); }
+          if (path === "/api/one/brain/upload" && req.method === "POST") { manageOnly(); return send(res, 200, { data: B.upload(u, await readJson(req)) }); }
+          if (path === "/api/one/brain/archive" && req.method === "POST") { manageOnly(); return send(res, 200, { data: { archived: B.archiveUpload(String((await readJson(req)).group ?? "")) } }); }
+          if (path === "/api/one/brain/lesson" && req.method === "POST") { manageOnly(); const b = await readJson(req); return send(res, 200, { data: B.decideLesson(u, String(b.id ?? ""), b.status, b.correction) }); }
+          if (path === "/api/one/feedback" && req.method === "GET") return send(res, 200, { data: { items: F.list(), stats: F.stats(), kinds: FB_KINDS, statuses: FB_STATUS, canManage: canManage(u) } });
+          if (path === "/api/one/feedback" && req.method === "POST") return send(res, 200, { data: F.add(u, await readJson(req)) });
+          if (path === "/api/one/feedback/move" && req.method === "POST") { manageOnly(); const b = await readJson(req); return send(res, 200, { data: F.move(u, String(b.id ?? ""), b.status, b.note) }); }
+          return send(res, 404, { error: "NOT_FOUND" });
+        } catch (e) {
+          return send(res, e.status ?? 500, { error: e.status ? "BAD_REQUEST" : "SERVER_ERROR", message: e.message });
+        }
+      }
 
       if (path.startsWith("/api/one/sso/") && req.method === "POST") {
         if (!sameOrigin(req)) return send(res, 403, { error: "ORIGIN_DENIED" });

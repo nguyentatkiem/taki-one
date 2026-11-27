@@ -73,3 +73,11 @@ Từ nay nên sửa trực tiếp trong `systems/` của repo này; repo gốc c
 ## Chưa có
 
 Xem `docs/ROADMAP.md`. Tóm tắt: chưa có luồng ghi xuyên hệ thống (CRM → Đơn hàng → Hoa hồng bằng sự kiện), hộp phê duyệt gộp, IdP OIDC thật, một database chung. Số liệu hiện là dữ liệu demo seed của từng app.
+
+## Trợ lý AI, Nạp DNA, Vòng cải tiến
+
+- **Trợ lý TAKI ONE** (nút tròn góc phải dưới, có trên mọi trang): trả lời chỉ từ DNA đã xác nhận (hệ Tri thức), danh mục sản phẩm và giá (CRM), tài liệu nạp tay, bài học đã duyệt và số liệu sống 9 hệ; có trích nguồn, chỉ đọc.
+  - Động cơ: có `ANTHROPIC_API_KEY` trong `.env` thì gọi API; không có thì mượn gói sub Claude trên máy qua `claude -p` chạy cách ly (không nạp CLAUDE.md, không công cụ). Gói sub hết phiên: mở Terminal, chạy `claude` rồi `/login`.
+- **Nạp DNA & sản phẩm** (`#/brain`): đồng bộ qua cầu nối mục 8, hoặc dán/tải file .txt .md .csv.
+- **Vòng cải tiến** (`#/improve`): nút "Góp ý trang này" ở cạnh phải mọi trang con gửi góp ý kèm hệ + đường dẫn; xử lý Mới → Đang xử lý → Đã xử lý → Đã kiểm. Câu trả lời trợ lý bị 👎 thành bài học chờ duyệt; duyệt xong trợ lý dùng ngay.
+- Dữ liệu lưu ở `.data/brain.json`, `.data/feedback.json`, `.data/ai-log.json` (không commit).

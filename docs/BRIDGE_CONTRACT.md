@@ -182,3 +182,25 @@ Thêm vào payload `GET /api/taki/v1/summary` (cùng user/tenant như summary):
 
 - `months`: tối đa 12 tháng gần nhất có dữ liệu, `obligationVnd` = giá trị đơn đã xác nhận trong tháng, `collectedVnd` = tiền thu ròng đã xác nhận trong tháng. Tháng không có dữ liệu thì không trả.
 - `receivables` tối đa 50 dòng, `tone` ∈ success|info|warning|danger|neutral. Tên khách là tên doanh nghiệp đã hiển thị trong app cho đúng tài khoản này.
+
+## 8. Tri thức cho trợ lý AI (v1.5): `GET /api/taki/v1/brain`
+
+Vỏ nạp tri thức có kiểm soát vào trợ lý AI của TAKI ONE. Chỉ hệ Tri thức (DNA) và CRM (danh mục sản phẩm) bật endpoint này; hệ khác trả 404.
+
+- Header `Authorization: Bearer <t>`, `t` = hex(HMAC-SHA256(TAKI_ONE_SECRET, "brain:" + id)). Sai → 401. Không có secret → 404. `X-Taki-One-Email` chọn tenant như summary; chỉ trả mục mà tài khoản đó được đọc (dùng kiểm quyền sẵn có); thiếu quyền → 403.
+- Payload:
+
+```json
+{
+  "schemaVersion": "1.0", "moduleId": "knowledge", "tenantId": "t", "updatedAt": "2026-11-26T00:00:00.000Z",
+  "items": [
+    { "id": "dna_003", "kind": "dna", "title": "Giá trị cung cấp · Câu 9", "text": "Nội dung tuyên bố đã xác nhận…",
+      "status": "verified", "source": "DNA-003 · xác nhận bởi Trung 03/11/2026", "path": "/dna?pillar=value", "demo": true }
+  ]
+}
+```
+
+- `kind` ∈ `dna` | `product`. `status` ∈ `verified` (đã xác nhận/hiện hành) | `pending` (chờ xác minh) | `active` (sản phẩm đang bán). Chỉ trả `verified`/`active`; mục `pending` chỉ được trả nếu đánh dấu rõ `status: "pending"`.
+- `text` ≤ 2000 ký tự, văn bản thuần. Sản phẩm: tên, SKU, loại, phân khúc, đơn vị, thời hạn, quyền lợi, điều kiện bán, giá niêm yết hiện hành (nếu có, ghi rõ đơn vị và có VAT hay không).
+- `demo`: true nếu là dữ liệu mô phỏng/seed. Trợ lý phải nói rõ khi trích dữ liệu demo.
+- Tối đa 300 mục. Không đưa dữ liệu cá nhân, lương, số tài khoản, nội dung chat.
