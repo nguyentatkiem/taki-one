@@ -21,6 +21,19 @@ export function engineName() {
 }
 
 /** messages: [{role:"user"|"assistant", content:string}] — trả { ok, text, ms, engine, error } */
+/** Như complete nhưng gọi onDelta(text) mỗi khi có thêm chữ (chỉ đường gói sub; đường API trả một lần). */
+export async function completeStream(system, messages, onDelta) {
+  if (running >= MAX_PARALLEL) return { ok: false, error: "BUSY", message: "Trợ lý đang trả lời câu khác, thử lại sau vài giây." };
+  running++;
+  const t0 = Date.now();
+  try {
+    let r;
+    if (process.env.ANTHROPIC_API_KEY) { r = await viaApi(system, messages); if (r.ok) onDelta(r.text); }
+    else r = await viaCli(system, messages, onDelta);
+    return { ...r, ms: Date.now() - t0, engine: engineName() };
+  } finally { running--; }
+}
+
 export async function complete(system, messages) {
   if (running >= MAX_PARALLEL) return { ok: false, error: "BUSY", message: "Trợ lý đang trả lời câu khác, thử lại sau vài giây." };
   running++;
@@ -43,7 +56,7 @@ async function viaApi(system, messages) {
   return { ok: true, text: (j.content ?? []).filter((c) => c.type === "text").map((c) => c.text).join("\n").trim() };
 }
 
-function viaCli(system, messages) {
+function viaCli(system, messages, onDelta) {
   return new Promise((resolve) => {
     const dir = mkdtempSync(join(tmpdir(), "taki-one-ai-"));
     const sysFile = join(dir, "system.txt");
@@ -62,15 +75,28 @@ function viaCli(system, messages) {
     mkdirSync(join(dir, "cfg"));
     env.CLAUDE_CONFIG_DIR = join(dir, "cfg");
     const bin = process.env.TAKI_ONE_CLAUDE_BIN || "claude";
-    const p = spawn(bin, ["-p", "--output-format", "json", "--model", MODEL_CLI, "--setting-sources", "", "--tools", "", "--exclude-dynamic-system-prompt-sections", "--system-prompt-file", sysFile, "--no-session-persistence"], { cwd: dir, env, stdio: ["pipe", "pipe", "pipe"] });
-    let out = "", err = "";
+    const fmt = onDelta ? ["--output-format", "stream-json", "--verbose", "--include-partial-messages"] : ["--output-format", "json"];
+    const p = spawn(bin, ["-p", ...fmt, "--model", MODEL_CLI, "--setting-sources", "", "--tools", "", "--exclude-dynamic-system-prompt-sections", "--system-prompt-file", sysFile, "--no-session-persistence"], { cwd: dir, env, stdio: ["pipe", "pipe", "pipe"] });
+    let out = "", err = "", buf = "", final = null;
     const timer = setTimeout(() => p.kill("SIGKILL"), TIMEOUT);
-    p.stdout.on("data", (d) => (out += d));
+    p.stdout.on("data", (d) => {
+      if (!onDelta) { out += d; return; }
+      buf += d;
+      let i;
+      while ((i = buf.indexOf("\n")) >= 0) {
+        const line = buf.slice(0, i); buf = buf.slice(i + 1);
+        try {
+          const j = JSON.parse(line);
+          if (j.type === "stream_event" && j.event?.type === "content_block_delta" && j.event.delta?.text) onDelta(j.event.delta.text);
+          else if (j.type === "result") final = j;
+        } catch {}
+      }
+    });
     p.stderr.on("data", (d) => (err += d));
     p.on("error", () => done({ ok: false, error: "AI_CLI_MISSING", message: "Không tìm thấy lệnh claude trên máy." }));
     p.on("close", () => {
       try {
-        const j = JSON.parse(out);
+        const j = onDelta ? (final ?? JSON.parse(buf || "null")) : JSON.parse(out);
         if (j.is_error) {
           const auth = /authenticat|oauth|login/i.test(j.result ?? "");
           return done({ ok: false, error: auth ? "AI_LOGIN" : "AI_CLI", message: auth ? "Trợ lý chưa có token gói sub Claude hoặc token đã hết hạn. Mở Terminal, chạy: cd ~/projects/taki-one && zsh scripts/ai-token.sh rồi khởi động lại vỏ." : String(j.result ?? "Lỗi động cơ AI").slice(0, 200) });

@@ -233,6 +233,50 @@ describe("TAKI ONE approvals", () => {
   });
 });
 
+
+describe("TAKI ONE search (v1.6)", () => {
+  const sTok = createHmac("sha256", SECRET).update("search:people").digest("hex");
+  const search = (q: string, email?: string, tok = sTok) => t.app.inject({ method: "GET", url: `/api/taki/v1/search?q=${encodeURIComponent(q)}&limit=8`, headers: { authorization: `Bearer ${tok}`, ...(email ? { "x-taki-one-email": email } : {}) } });
+  it("sai token (kể cả token summary) 401; không email hoặc email lạ 403", async () => {
+    expect((await search("an", "bao@example.com", token)).statusCode).toBe(401);
+    expect((await search("an")).statusCode).toBe(403);
+    expect((await search("an", "khong-co@example.com")).statusCode).toBe(403);
+  });
+  it("CEO tìm được nhân viên theo tên không dấu, đúng dạng, không lộ lương/điện thoại", async () => {
+    const one = (await t.db.tq<{ id: string; full_name: string }>("tn_taki", "SELECT em.id, p.full_name FROM employments em JOIN persons p ON p.id = em.person_id WHERE em.status = 'active' ORDER BY em.id LIMIT 1"))[0];
+    const last = one.full_name.split(/\s+/).pop()!;
+    const plain = last.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D");
+    const r = await search(plain, "bao@example.com");
+    expect(r.statusCode).toBe(200);
+    const b = r.json();
+    expect(b).toMatchObject({ schemaVersion: "1.0", moduleId: "people" });
+    expect(b.items.length).toBeGreaterThan(0);
+    expect(b.items.length).toBeLessThanOrEqual(8);
+    expect(b.items.some((i: { path: string }) => i.path === `/employees/${one.id}`)).toBe(true);
+    for (const i of b.items) {
+      expect(Object.keys(i).sort()).toEqual(["path", "subtitle", "title", "type"]);
+      expect(i.path.startsWith("/")).toBe(true);
+    }
+    expect(JSON.stringify(b)).not.toMatch(/salary|luong|gross|phone|\d{9,}/i);
+  });
+  it("tìm đơn vị; q ngắn hơn 2 ký tự trả rỗng", async () => {
+    const u = (await t.db.tq<{ name: string }>("tn_taki", "SELECT r.name FROM org_unit_revisions r JOIN org_units o ON o.id = r.unit_id WHERE r.valid_to IS NULL ORDER BY o.code LIMIT 1"))[0];
+    expect(u).toBeTruthy();
+    const r = await search(u.name, "bao@example.com");
+    expect(r.json().items.some((i: { type: string; title: string }) => i.type === "Đơn vị" && i.title === u.name)).toBe(true);
+    expect((await search("a", "bao@example.com")).json().items).toEqual([]);
+  });
+  it("nhân viên thường không tìm được hồ sơ người khác", async () => {
+    const other = (await t.db.tq<{ id: string; full_name: string }>("tn_taki", "SELECT em.id, p.full_name FROM employments em JOIN persons p ON p.id = em.person_id WHERE em.status = 'active' AND p.full_name NOT ILIKE '%linh%' ORDER BY em.id LIMIT 1"))[0];
+    expect(other).toBeTruthy();
+    // CEO thấy người này, nhân viên thường thì không
+    expect((await search(other.full_name, "bao@example.com")).json().items.some((i: { path: string }) => i.path === `/employees/${other.id}`)).toBe(true);
+    const r = await search(other.full_name, "linh@example.com");
+    expect(r.statusCode).toBe(200);
+    expect(r.json().items.some((i: { path: string }) => i.path === `/employees/${other.id}`)).toBe(false);
+  });
+});
+
 describe("Không có TAKI_ONE_SECRET", () => {
   it("mọi route /api/taki/v1/* trả 404", async () => {
     delete process.env.TAKI_ONE_SECRET;

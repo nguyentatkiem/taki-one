@@ -204,3 +204,31 @@ Vỏ nạp tri thức có kiểm soát vào trợ lý AI của TAKI ONE. Chỉ h
 - `text` ≤ 2000 ký tự, văn bản thuần. Sản phẩm: tên, SKU, loại, phân khúc, đơn vị, thời hạn, quyền lợi, điều kiện bán, giá niêm yết hiện hành (nếu có, ghi rõ đơn vị và có VAT hay không).
 - `demo`: true nếu là dữ liệu mô phỏng/seed. Trợ lý phải nói rõ khi trích dữ liệu demo.
 - Tối đa 300 mục. Không đưa dữ liệu cá nhân, lương, số tài khoản, nội dung chat.
+
+## 9. Tìm kiếm xuyên hệ (v1.6): `GET /api/taki/v1/search?q=<từ khoá>&limit=8`
+
+- Header `Authorization: Bearer hex(HMAC-SHA256(secret, "search:" + id))`. Sai → 401. Không có secret → 404. `X-Taki-One-Email` chọn người xem như summary; không xác định được → 403.
+- `q` ≥ 2 ký tự (ngắn hơn → `items: []`). So khớp không phân biệt hoa thường/dấu trên các trường định danh chính (mã, tên, email/điện thoại đã che, tiêu đề). Chỉ trả bản ghi người xem được phép đọc (dùng đúng bộ lọc phạm vi của trang danh sách tương ứng).
+- Payload: `{ "schemaVersion": "1.0", "moduleId": "crm", "items": [ { "type": "Khách hàng", "title": "Công ty Thành Công Logistics", "subtitle": "KH-005 · Hà Nội", "path": "/customers/cus_thanhcong" } ] }`
+- Tối đa `limit` (≤ 20) mục, xếp liên quan nhất trước. `type` nhãn tiếng Việt ngắn. `path` là trang web thật. Không trả lương, số tài khoản, nội dung chat, nội dung tài liệu.
+
+## 10. Sự kiện liên thông (v1.7): kéo `GET /api/taki/v1/events`, đẩy `POST /api/taki/v1/inbox`
+
+Vỏ TAKI ONE là trạm trung chuyển: cứ 30 giây kéo sự kiện mới từ app nguồn, chuyển cho app đích, ghi nhật ký, thử lại khi lỗi. App không cần bảng outbox: sự kiện suy ra từ dữ liệu đã có.
+
+- Kéo: `GET /api/taki/v1/events?after=<cursor>&limit=50`, Bearer HMAC("events:" + id), `X-Taki-One-Email` như summary. Trả `{ "schemaVersion": "1.0", "moduleId", "events": [ { "id": "crm:opportunity.won:opp_103", "type": "opportunity.won", "occurredAt": "ISO", "data": {…} } ], "cursor": "<chuỗi mờ>" }`. `id` ổn định, duy nhất; `cursor` để lần sau chỉ lấy cái mới (lần đầu không có `after` → chỉ trả cursor hiện tại và `events: []`, KHÔNG phát lại lịch sử).
+- Đẩy: `POST /api/taki/v1/inbox`, Bearer HMAC("inbox:" + id), `X-Taki-One-Email` = tài khoản của app đích, body `{ "event": {…như trên…, "source": "crm"} }`. Xử lý **idempotent theo event.id** (nhận lại cùng id → trả kết quả cũ, không tạo trùng). Trả `{ "ok": true, "result": "created" | "updated" | "skipped", "message": "…", "path": "/orders/ord_x" }`; lỗi nghiệp vụ → 422 `{ "ok": false, "message": "…" }`.
+- Sự kiện chuẩn:
+  - `opportunity.won` (CRM → Đơn hàng: tạo **đơn nháp**, không tự xác nhận): `{ opportunityId, code, title, customer: { name, kind, taxCode, email, phone }, amountVnd, items: [ { sku, name, qty, unitPriceVnd } ], ownerEmail, closedAt, path }`.
+  - `payment.confirmed` (Đơn hàng → CRM: ghi nhận khoản thu vào hoạt động/thanh toán của khách): `{ receiptId, code, amountVnd, orderCode, customer: {…}, crmRef, confirmedAt, path }`.
+  - `order.confirmed` (Đơn hàng → Đối tác: nếu có mã giới thiệu thì ghi nhận đơn được gán, hoa hồng chạy theo chính sách của hệ Đối tác): `{ orderId, code, customer: {…}, netAmountVnd, partnerRef, items, confirmedAt, path }`.
+- **Khoá khách hàng chung**: ghép khách theo thứ tự mã số thuế → email → điện thoại (chuẩn hoá) → tên chuẩn hoá. Không ghép được → tạo mới và ghi `external_ref` nguồn. Không tự gộp khách đã có.
+
+## 11. Thao tác có người duyệt (v1.8): `POST /api/taki/v1/actions/task` (Workspace)
+
+- Bearer HMAC("actions:workspace"), `X-Taki-One-Email` = tài khoản Workspace của người bấm, header `Idempotency-Key`. Body `{ "title", "description", "dueDate": "YYYY-MM-DD"|null, "assigneeEmail": null|"…", "source": "TAKI ONE · Trợ lý" }`. Kiểm quyền tạo việc như giao diện; tạo trong dự án/khu cá nhân mặc định của người đó. Trả `{ "ok": true, "id", "path" }`.
+- Vỏ chỉ gọi khi người dùng đã bấm duyệt bản nháp do trợ lý soạn.
+
+## 12. Bổ sung mục 8: `kind: "sop"`
+
+Hệ Tri thức có thể trả thêm quy trình/chính sách đã xuất bản dạng tóm tắt (≤ 2000 ký tự, không chép nguyên tài liệu mật), `kind: "sop"`, `status: "published"`.

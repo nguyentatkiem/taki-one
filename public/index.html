@@ -23,6 +23,7 @@
       </div>
       <label>Email<input name="email" type="email" required autocomplete="username" /></label>
       <label>Mật khẩu<input name="password" type="password" required autocomplete="current-password" /></label>
+      <label id="code-row" hidden>Mã xác thực 2 lớp<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 số trong ứng dụng xác thực" /></label>
       <button class="btn primary big" type="submit">Đăng nhập</button>
       <p id="login-error" class="error" role="alert"></p>
       <p class="hint">Tài khoản quản trị nằm trong file <code>.env</code> của thư mục taki-one.</p>
@@ -56,13 +57,13 @@
   </div>
 
   <dialog id="palette" class="palette">
-    <input id="palette-input" placeholder="Gõ tên ứng dụng, trang hoặc chỉ số (vd: pipeline, kỳ lương, hoa hồng)…" />
+    <input id="palette-input" placeholder="Tìm trang, chỉ số, hoặc khách hàng, đơn, hợp đồng, nhân viên trong 9 hệ…" />
     <ul id="palette-list"></ul>
   </dialog>
   <button id="fab-fb" class="fab-fb" hidden title="Góp ý cho trang đang xem">Góp ý trang này</button>
   <button id="fab-ai" class="fab-ai" hidden aria-label="Mở Trợ lý TAKI ONE"></button>
   <aside id="ai-panel" class="ai-panel" hidden aria-label="Trợ lý TAKI ONE">
-    <header><div><strong>Trợ lý TAKI ONE</strong><small id="ai-engine">Hỏi về DNA, sản phẩm, số liệu 9 hệ</small></div><button id="ai-close" class="iconbtn" aria-label="Đóng"></button></header>
+    <header><div><strong>Trợ lý TAKI ONE</strong><small id="ai-engine">Hỏi về DNA, sản phẩm, số liệu 9 hệ</small></div><span style="display:flex;gap:6px"><button id="ai-new" class="iconbtn" title="Cuộc trò chuyện mới" aria-label="Cuộc trò chuyện mới"></button><button id="ai-close" class="iconbtn" aria-label="Đóng"></button></span></header>
     <div id="ai-log" class="ai-log"></div>
     <form id="ai-form" class="ai-form"><textarea id="ai-q" rows="2" maxlength="2000" placeholder="Hỏi gì đó, vd: Khoá Coaching AI giá bao nhiêu? Công nợ quá hạn đang ở đơn nào?"></textarea><button class="btn primary" type="submit">Gửi</button></form>
   </aside>

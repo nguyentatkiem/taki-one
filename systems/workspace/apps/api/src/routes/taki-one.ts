@@ -6,8 +6,9 @@
 import type { FastifyInstance } from "fastify";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { buildWorkspaceNav, permissionsForRoles, ROLES, type Permission } from "@taki/contracts";
-import { localParts } from "@taki/domain";
-import { loadMembership, membershipActive } from "../context";
+import { fold, localParts, newId } from "@taki/domain";
+import { SESSION_COOKIE, buildCtx, loadMembership, membershipActive, signSession } from "../context";
+import { readableProjectIds, taskVisibilitySql } from "../lib/access";
 import { APPROVAL_KIND_LABELS } from "./modules/g3-shared";
 import type { ServerDeps } from "../server";
 
@@ -251,5 +252,122 @@ export async function registerTakiOneRoutes(app: FastifyInstance, deps: ServerDe
         path: `/approvals?id=${encodeURIComponent(r.id)}`
       }))
     };
+  });
+
+  /** Người dùng + doanh nghiệp + membership còn hiệu lực theo X-Taki-One-Email (dùng chung cho search/actions). */
+  async function resolveViewer(emailRaw: unknown) {
+    const email = String(emailRaw ?? "").trim();
+    if (!email) return null;
+    const u = (await db.system.query<{ id: string; name: string }>("SELECT id, name FROM users WHERE lower(email) = lower($1) AND status = 'active' AND is_service = false", [email])).rows[0];
+    if (!u) return null;
+    const tenantId = (await auth.workspacesOf(u.id)).map((w) => w.tenant_id).sort()[0] ?? null;
+    if (!tenantId) return null;
+    const tenant = (await db.system.query<{ id: string; timezone: string }>("SELECT id, timezone FROM tenants WHERE id = $1 AND status = 'active'", [tenantId])).rows[0];
+    if (!tenant) return null;
+    const mem = await loadMembership(db, tenantId, u.id);
+    if (!membershipActive(mem, localParts(clock.now(), tenant.timezone).date)) return null;
+    return { user: u, tenant, mem };
+  }
+  const bearerOk = (header: unknown, scope: string, secret: string) => {
+    const m = /^Bearer (.+)$/.exec(String(header ?? ""));
+    return Boolean(m && eq(m[1], createHmac("sha256", secret).update(`${scope}:${APP_ID}`).digest("hex")));
+  };
+
+  /**
+   * Tìm kiếm xuyên hệ (BRIDGE_CONTRACT mục 9): công việc (taskVisibilitySql như trang /tasks), dự án (readableProjectIds),
+   * cuộc họp người xem được mời. Không trả nội dung chat, mô tả việc hay biên bản họp.
+   */
+  app.get("/api/taki/v1/search", async (req, reply) => {
+    const secret = secretOf();
+    if (!secret) return notFound(reply);
+    if (!bearerOk(req.headers.authorization, "search", secret)) return reply.status(401).send({ error: "UNAUTHORIZED" });
+    const v = await resolveViewer(req.headers["x-taki-one-email"]);
+    if (!v) return reply.status(403).send({ error: "FORBIDDEN" });
+    const qs = (req.query ?? {}) as { q?: unknown; limit?: unknown };
+    const q = String(qs.q ?? "").trim().slice(0, 100);
+    const limit = Math.min(20, Math.max(1, Number(qs.limit) || 8));
+    const needle = fold(q);
+    if (needle.length < 2) return { schemaVersion: "1.0", moduleId: APP_ID, items: [] };
+    const session = { id: "taki-one-bridge", user_id: v.user.id, tenant_id: v.tenant.id, mfa_verified_at: null, last_seen_at: null, created_at: clock.nowIso() };
+    let ctx;
+    try { ctx = await buildCtx({ id: "taki-one-search" } as any, deps, session); } catch { return reply.status(403).send({ error: "FORBIDDEN" }); }
+    type Item = { type: string; title: string; subtitle: string; path: string; score: number };
+    const out: Item[] = [];
+    const like = `%${needle}%`;
+    const rank = (title: string, code = "") => (fold(code) === needle ? 0 : fold(title).startsWith(needle) || fold(code).startsWith(needle) ? 1 : 2);
+    if (ctx.has("task.use")) {
+      const params: unknown[] = [ctx.member.id];
+      let where = "WHERE (t.status <> 'draft' OR t.created_by = $1) AND t.status <> 'cancelled'";
+      where += await taskVisibilitySql(ctx, "t", params);
+      where += ` AND t.search_text LIKE $${params.push(like)}`;
+      const rows = await ctx.q<{ id: string; code: string; title: string; status: string; due_at: Date | null }>(`SELECT t.id, t.code, t.title, t.status, t.due_at FROM tasks t ${where} ORDER BY t.due_at ASC NULLS LAST, t.code LIMIT 40`, params);
+      const ST: Record<string, string> = { draft: "Nháp", assigned: "Đã giao", accepted: "Đã nhận", in_progress: "Đang làm", blocked: "Bị chặn", review: "Chờ nghiệm thu", done: "Hoàn thành", declined: "Từ chối" };
+      for (const t of rows) out.push({ type: "Công việc", title: t.title, subtitle: [t.code, ST[t.status] ?? t.status, t.due_at ? `hạn ${new Date(t.due_at).toISOString().slice(0, 10).split("-").reverse().join("/")}` : null].filter(Boolean).join(" · "), path: `/tasks/${t.id}`, score: rank(t.title, t.code) });
+    }
+    const pids = (await readableProjectIds(ctx)).map((p) => p.id);
+    if (pids.length) {
+      const rows = await ctx.q<{ id: string; code: string; name: string; status: string }>("SELECT id, code, name, status FROM projects WHERE id = ANY($1) ORDER BY name", [pids]);
+      for (const p of rows) if (`${fold(p.code)} ${fold(p.name)}`.includes(needle)) out.push({ type: "Dự án", title: p.name, subtitle: `${p.code} · ${p.status === "active" ? "Đang chạy" : p.status}`, path: `/projects/${p.id}`, score: rank(p.name, p.code) });
+    }
+    if (ctx.has("calendar.use")) {
+      const rows = await ctx.q<{ id: string; title: string; start_at: Date; status: string }>("SELECT m.id, m.title, m.start_at, m.status FROM meetings m JOIN meeting_attendees a ON a.meeting_id = m.id AND a.member_id = $1 ORDER BY m.start_at DESC LIMIT 300", [ctx.member.id]);
+      for (const m of rows) if (fold(m.title).includes(needle)) out.push({ type: "Cuộc họp", title: m.title, subtitle: `${new Date(m.start_at).toLocaleString("vi-VN", { timeZone: v.tenant.timezone, dateStyle: "short", timeStyle: "short" })}${m.status === "cancelled" ? " · Đã huỷ" : ""}`, path: `/meetings/${m.id}`, score: rank(m.title) + 0.5 });
+    }
+    out.sort((a, b) => a.score - b.score || a.title.localeCompare(b.title, "vi"));
+    return { schemaVersion: "1.0", moduleId: APP_ID, items: out.slice(0, limit).map(({ score: _s, ...i }) => i) };
+  });
+
+  /**
+   * Tạo công việc khi người dùng duyệt bản nháp của trợ lý TAKI ONE (BRIDGE_CONTRACT mục 11).
+   * Gọi lại đúng POST /api/v1/tasks bằng một phiên ngắn của chính người đó: cùng kiểm quyền, nhật ký kiểm toán, thông báo, Idempotency-Key.
+   */
+  app.post("/api/taki/v1/actions/task", async (req, reply) => {
+    const secret = secretOf();
+    if (!secret) return notFound(reply);
+    if (!bearerOk(req.headers.authorization, "actions", secret)) return reply.status(401).send({ error: "UNAUTHORIZED" });
+    const key = String(req.headers["idempotency-key"] ?? "").trim();
+    if (!key || key.length > 120) return reply.status(400).send({ ok: false, message: "Thiếu Idempotency-Key" });
+    const v = await resolveViewer(req.headers["x-taki-one-email"]);
+    if (!v) return reply.status(403).send({ ok: false, message: "Tài khoản không có quyền trong Workspace" });
+    const b = (req.body ?? {}) as { title?: unknown; description?: unknown; dueDate?: unknown; assigneeEmail?: unknown; source?: unknown };
+    const title = String(b.title ?? "").trim().slice(0, 200);
+    if (title.length < 3) return reply.status(422).send({ ok: false, message: "Tên việc tối thiểu 3 ký tự" });
+    const source = String(b.source ?? "TAKI ONE · Trợ lý").trim().slice(0, 80) || "TAKI ONE · Trợ lý";
+    const desc = [String(b.description ?? "").trim().slice(0, 7000), `Nguồn: ${source}`].filter(Boolean).join("\n\n");
+    const dueDate = typeof b.dueDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(b.dueDate) ? b.dueDate : null;
+    // Người thực hiện: email trong cùng doanh nghiệp, mặc định chính người duyệt bản nháp
+    let assignee = v.mem.member_id;
+    if (typeof b.assigneeEmail === "string" && b.assigneeEmail.trim()) {
+      const a = (await db.tq<{ id: string }>(v.tenant.id, "SELECT id FROM members WHERE lower(email) = lower($1) AND status = 'active'", [b.assigneeEmail.trim()]))[0];
+      if (!a) return reply.status(422).send({ ok: false, message: "Không tìm thấy người thực hiện trong Workspace" });
+      assignee = a.id;
+    }
+    // Hạn 18:00 giờ địa phương của doanh nghiệp. Không có hạn → lưu nháp để người dùng bổ sung hạn trong Workspace.
+    let dueAt: string | null = null;
+    if (dueDate) {
+      const probe = new Date(`${dueDate}T12:00:00Z`);
+      const local = new Date(probe.toLocaleString("en-US", { timeZone: v.tenant.timezone }));
+      const offsetMs = local.getTime() - new Date(probe.toLocaleString("en-US", { timeZone: "UTC" })).getTime();
+      dueAt = new Date(Date.parse(`${dueDate}T18:00:00Z`) - offsetMs).toISOString();
+    }
+    const body = dueAt
+      ? { title, description: desc, assignee_member_id: assignee, due_at: dueAt, acceptance_criteria: [`Hoàn thành: ${title}`.slice(0, 500)], tags: ["TAKI ONE"], status: "assigned" }
+      : { title, description: desc, assignee_member_id: assignee, tags: ["TAKI ONE"], status: "draft" };
+    // Phiên ngắn 2 phút của chính người dùng, thu hồi ngay sau khi gọi
+    const sid = newId("ses");
+    const now = clock.nowIso();
+    await db.system.query("INSERT INTO sessions (id, user_id, tenant_id, mfa_verified_at, device_label, user_agent, ip, platform, remember, created_at, last_seen_at, expires_at) VALUES ($1,$2,$3,NULL,$4,$5,$6,$7,false,$8,$8,$9)", [sid, v.user.id, v.tenant.id, "TAKI ONE · Trợ lý", "taki-one-bridge", req.ip, "server", now, new Date(clock.now().getTime() + 120_000).toISOString()]);
+    try {
+      const r = await app.inject({ method: "POST", url: "/api/v1/tasks", headers: { cookie: `${SESSION_COOKIE}=${signSession(sid, deps.config.sessionSecret)}`, "content-type": "application/json", "idempotency-key": `taki-one:${key}` }, payload: body });
+      const j = r.json() as any;
+      if (r.statusCode >= 200 && r.statusCode < 300) {
+        const id = j?.data?.id as string;
+        return { ok: true, id, code: j?.data?.code ?? null, status: body.status, path: `/tasks/${id}`, message: body.status === "draft" ? "Đã tạo việc nháp (chưa có hạn): mở việc để đặt hạn và giao." : "Đã tạo và giao việc." };
+      }
+      const status = r.statusCode === 401 || r.statusCode === 403 ? 403 : 422;
+      return reply.status(status).send({ ok: false, message: String(j?.detail ?? j?.title ?? "Không tạo được việc").slice(0, 300) });
+    } finally {
+      await db.system.query("UPDATE sessions SET revoked_at = $2 WHERE id = $1", [sid, clock.nowIso()]);
+    }
   });
 }

@@ -265,7 +265,9 @@ describe("TAKI ONE brain (v1.5 mục 8)", () => {
     expect(notVerified.length).toBeGreaterThan(0);
     const ids = new Set(b.items.map((i: any) => i.id));
     for (const x of notVerified) expect(ids.has(x.id)).toBe(false);
-    for (const i of b.items) {
+    const dnaItems = b.items.filter((i: any) => i.kind === "dna");
+    expect(dnaItems.length).toBe(verified.length);
+    for (const i of dnaItems) {
       expect(i.kind).toBe("dna");
       expect(i.status).toBe("verified");
       expect(typeof i.title).toBe("string");
@@ -279,8 +281,63 @@ describe("TAKI ONE brain (v1.5 mục 8)", () => {
       expect(i.text.startsWith(row.claim.replace(/\s+/g, " ").trim())).toBe(true);
     }
   });
+  it("SOP (mục 12): chỉ SOP hiện hành người xem đọc được, kind sop, published, không chép nội dung tài liệu", async () => {
+    const b = (await get("trung@taki.demo")).json();
+    const sops = b.items.filter((i: any) => i.kind === "sop");
+    const current = await t.db.tq<{ id: string; code: string; purpose: string }>("tn_taki", "SELECT s.id, s.code, s.purpose FROM sop_definitions s JOIN document_versions v ON v.id = s.version_id WHERE v.content_state = 'current'");
+    const other = await t.db.tq<{ id: string }>("tn_taki", "SELECT s.id FROM sop_definitions s JOIN document_versions v ON v.id = s.version_id WHERE v.content_state <> 'current'");
+    expect(current.length).toBeGreaterThan(0);
+    expect(sops.length).toBeGreaterThan(0);
+    for (const x of other) expect(sops.some((i: any) => i.id === `sop_${x.id}`)).toBe(false);
+    for (const i of sops) {
+      const row = current.find((c) => `sop_${c.id}` === i.id)!;
+      expect(row).toBeTruthy();
+      expect(i).toMatchObject({ kind: "sop", status: "published", path: `/sops/${row.id}` });
+      expect(i.title.startsWith(row.code)).toBe(true);
+      expect(i.text).toContain(`Mục đích: ${row.purpose}`);
+      expect(i.text.length).toBeLessThanOrEqual(2000);
+    }
+  });
   it("không có secret → 404", async () => {
     delete process.env.TAKI_ONE_SECRET;
     try { expect((await get("trung@taki.demo")).statusCode).toBe(404); } finally { process.env.TAKI_ONE_SECRET = SECRET; }
+  });
+});
+
+describe("TAKI ONE search (v1.6 mục 9)", () => {
+  const sb = (key = SECRET) => `Bearer ${createHmac("sha256", key).update("search:knowledge").digest("hex")}`;
+  const search = (q: string, email?: string, auth = sb()) => t.app.inject({ method: "GET", url: `/api/taki/v1/search?q=${encodeURIComponent(q)}&limit=8`, headers: { authorization: auth, ...(email ? { "x-taki-one-email": email } : {}) } });
+  it("401 sai token / token summary; 403 không email, email lạ", async () => {
+    expect((await search("quy", "trung@taki.demo", bearer())).statusCode).toBe(401);
+    expect((await search("quy", "trung@taki.demo", sb("d".repeat(64)))).statusCode).toBe(401);
+    expect((await search("quy")).statusCode).toBe(403);
+    expect((await search("quy", "khongco@taki.demo")).statusCode).toBe(403);
+  });
+  it("tìm tài liệu theo mã/tiêu đề không dấu, đúng dạng, chỉ tài liệu đọc được; q < 2 ký tự trả rỗng", async () => {
+    expect((await search("q", "trung@taki.demo")).json().items).toEqual([]);
+    const doc = (await t.db.tq<{ id: string; code: string; title: string }>("tn_taki", "SELECT id, code, title FROM documents WHERE lifecycle = 'active' AND type <> 'sop' ORDER BY code LIMIT 1"))[0];
+    const r = await search(doc.code, "trung@taki.demo");
+    expect(r.statusCode).toBe(200);
+    const b = r.json();
+    expect(b).toMatchObject({ schemaVersion: "1.0", moduleId: "knowledge" });
+    for (const i of b.items) { expect(Object.keys(i).sort()).toEqual(["path", "subtitle", "title", "type"]); expect(i.path.startsWith("/")).toBe(true); }
+    // Khớp đúng quyền: nếu CEO đọc được tài liệu thì có trong kết quả; Admin kỹ thuật (không doc.read) không thấy tài liệu nào
+    const plain = doc.title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D");
+    const viaTitle = (await search(plain, "trung@taki.demo")).json().items;
+    const seenByCode = b.items.some((i: any) => i.path === `/documents/${doc.id}`);
+    expect(viaTitle.some((i: any) => i.path === `/documents/${doc.id}`)).toBe(seenByCode);
+    const huy = (await search(doc.code, "huy@taki.demo")).json().items;
+    expect(huy.some((i: any) => i.path.startsWith("/documents/"))).toBe(false);
+    expect(JSON.stringify(b)).not.toMatch(/content|body_md|markdown/i);
+  });
+  it("tìm SOP hiện hành và tuyên bố DNA", async () => {
+    const sop = (await t.db.tq<{ id: string; code: string }>("tn_taki", "SELECT s.id, s.code FROM sop_definitions s JOIN document_versions v ON v.id = s.version_id WHERE v.content_state = 'current' ORDER BY s.code LIMIT 1"))[0];
+    const r1 = (await search(sop.code, "trung@taki.demo")).json().items;
+    expect(r1.some((i: any) => i.type === "SOP" && i.path === `/sops/${sop.id}`)).toBe(true);
+    const st = (await t.db.tq<{ code: string }>("tn_taki", "SELECT code FROM dna_statements WHERE status = 'verified' ORDER BY code LIMIT 1"))[0];
+    const r2 = (await search(st.code, "trung@taki.demo")).json().items;
+    expect(r2.some((i: any) => i.type === "DNA doanh nghiệp" && i.path.startsWith("/dna?pillar="))).toBe(true);
+    const pending = (await t.db.tq<{ code: string }>("tn_taki", "SELECT code FROM dna_statements WHERE status <> 'verified' ORDER BY code LIMIT 1"))[0];
+    if (pending) expect((await search(pending.code, "trung@taki.demo")).json().items.some((i: any) => i.subtitle.startsWith(`${pending.code} `))).toBe(false);
   });
 });

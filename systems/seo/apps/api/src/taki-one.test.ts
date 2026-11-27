@@ -213,3 +213,34 @@ describe("TAKI ONE summary: access (v1.3)", () => {
     expect((await summary()).json().access).toBeUndefined();
   });
 });
+
+describe("TAKI ONE search (v1.6)", () => {
+  const sb = () => `Bearer ${createHmac("sha256", SECRET).update("search:seo").digest("hex")}`;
+  const search = (q: string, email?: string, auth = sb()) =>
+    t.app.inject({ method: "GET", url: `/api/taki/v1/search?q=${encodeURIComponent(q)}`, headers: { authorization: auth, ...(email ? { "x-taki-one-email": email } : {}) } });
+  it("401 sai token/token summary; 403 khi không xác định người xem", async () => {
+    process.env.TAKI_ONE_SECRET = SECRET;
+    expect((await search("ai agent", "lan@example.com", "Bearer x")).statusCode).toBe(401);
+    expect((await search("ai agent", "lan@example.com", `Bearer ${token()}`)).statusCode).toBe(401);
+    expect((await search("ai agent")).statusCode).toBe(403);
+    expect((await search("ai agent", "khongco@example.com")).statusCode).toBe(403);
+  });
+  it("khớp không dấu, đúng schema; từ khoá ngắn trả rỗng", async () => {
+    process.env.TAKI_ONE_SECRET = SECRET;
+    const r = (await search("khoa hoc ai agent", "lan@example.com")).json();
+    expect(r).toMatchObject({ schemaVersion: "1.0", moduleId: "seo" });
+    expect(r.items.length).toBeGreaterThan(0);
+    expect(r.items.length).toBeLessThanOrEqual(8);
+    expect(r.items[0]).toMatchObject({ type: "Từ khoá", title: "khoá học ai agent" });
+    for (const i of r.items) expect(i.path.startsWith("/")).toBe(true);
+    expect((await search("k", "lan@example.com")).json().items).toEqual([]);
+  });
+  it("không lộ ngoài phạm vi dự án/tenant", async () => {
+    process.env.TAKI_ONE_SECRET = SECRET;
+    const lead = (await search("noithatangia", "lan@example.com")).json().items;
+    expect(lead.some((i: { title: string }) => i.title === "demo.noithatangia.vn")).toBe(true);
+    const writer = (await search("noithatangia", "nam@example.com")).json().items;
+    expect(writer).toEqual([]);
+    expect((await search("beta-shop", "lan@example.com")).json().items).toEqual([]);
+  });
+});

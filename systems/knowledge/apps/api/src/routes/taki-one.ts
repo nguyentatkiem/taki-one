@@ -6,13 +6,15 @@
 import type { FastifyInstance } from "fastify";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { ROLES, buildTakiOneNav, permissionsForRoles, type Permission } from "@taki/contracts";
-import { localParts } from "@taki/domain";
+import { fold, localParts } from "@taki/domain";
 import { buildCtx, loadMembership, membershipActive, type Ctx, type SessionInfo } from "../context";
 import { approvalHandler } from "../lib/approvals";
 import { membersLite } from "../lib/common";
 import { visibleApprovals } from "./modules/g2-approvals";
 import { canSeeStatement, loadRefs, loadStatements, statementViews } from "../lib/g3-dna";
 import type { ServerDeps } from "../server";
+import { visibleDocuments } from "../lib/access";
+import { visibleSops } from "../lib/g4-sop";
 
 const MODULE_ID = "knowledge";
 
@@ -217,11 +219,11 @@ export async function registerTakiOneRoutes(app: FastifyInstance, deps: ServerDe
     if (!membershipActive(m, localParts(clock.now(), tenant.timezone).date)) return reply.status(403).send({ error: "FORBIDDEN" });
     const session: SessionInfo = { id: "taki-one", user_id: userId, tenant_id: tenant.id, mfa_verified_at: null, last_seen_at: null, created_at: clock.nowIso() };
     const ctx: Ctx = await buildCtx(req, deps, session);
-    if (!ctx.has("dna.read")) return reply.status(403).send({ error: "FORBIDDEN" });
+    if (!ctx.has("dna.read") && !ctx.has("sop.read")) return reply.status(403).send({ error: "FORBIDDEN" });
     const demo = Boolean((await db.system.query<{ is_demo: boolean }>("SELECT is_demo FROM tenants WHERE id = $1", [tenant.id])).rows[0]?.is_demo);
-    const refs = await loadRefs(ctx);
-    const rows = (await loadStatements(ctx, "s.status = 'verified'")).filter((x) => canSeeStatement(ctx, x));
-    const views = await statementViews(ctx, rows, refs);
+    const refs = ctx.has("dna.read") ? await loadRefs(ctx) : null;
+    const rows = ctx.has("dna.read") ? (await loadStatements(ctx, "s.status = 'verified'")).filter((x) => canSeeStatement(ctx, x)) : [];
+    const views = refs ? await statementViews(ctx, rows, refs) : [];
     const ddmm = (v: string | null) => (v ? v.slice(0, 10).split("-").reverse().join("/") : null);
     const items = views
       .filter((v) => v.status.key === "verified")
@@ -232,7 +234,70 @@ export async function registerTakiOneRoutes(app: FastifyInstance, deps: ServerDe
         const src = [v.code, v.source ? (v.source.visible ? `nguồn ${v.source.label}` : v.source.label) : null, v.verified_by ? `xác nhận bởi ${v.verified_by.display_name}${v.verified_at ? ` ${ddmm(v.verified_at)}` : ""}` : null].filter(Boolean).join(" · ");
         return { id: v.id, kind: "dna", title: `${v.pillar_name ?? v.pillar} · ${topic}`.slice(0, 200), text, status: "verified", source: src.slice(0, 300), path: `/dna?pillar=${encodeURIComponent(v.pillar)}`, demo };
       });
-    return { schemaVersion: "1.0", moduleId: MODULE_ID, tenantId: tenant.id, updatedAt: clock.nowIso(), items };
+    // v1.8 mục 12: SOP đang hiện hành mà người xem đọc được (visibleSops = quyền tài liệu + trạng thái như trang /sops).
+    // Chỉ đưa mục đích, phạm vi, điểm kích hoạt và tên các bước; không chép nội dung tài liệu.
+    const sops = ctx.has("sop.read") ? (await visibleSops(ctx)).filter((v) => v.state === "current") : [];
+    const sopItems = sops.map((v) => {
+      const steps = (v.sop.definition?.steps ?? []).map((st, i) => `${i + 1}. ${st.title ?? st.id}${st.role ? ` (${st.role})` : ""}`).join("; ");
+      const text = [`Mục đích: ${v.sop.purpose}`, `Phạm vi: ${v.sop.scope_label}`, v.sop.trigger ? `Kích hoạt: ${v.sop.trigger}` : null, steps ? `Các bước: ${steps}` : null].filter(Boolean).join("\n").replace(/[ \t]+/g, " ").slice(0, 2000);
+      return { id: `sop_${v.sop.id}`, kind: "sop", title: `${v.sop.code} · ${v.sop.title}`.slice(0, 200), text, status: "published", source: `${v.sop.code} · bản ${v.sop.version_label} · tài liệu ${v.doc.code}`.slice(0, 300), path: `/sops/${v.sop.id}`, demo: demo || Boolean(v.sop.is_demo) };
+    });
+    return { schemaVersion: "1.0", moduleId: MODULE_ID, tenantId: tenant.id, updatedAt: clock.nowIso(), items: [...items, ...sopItems].slice(0, 300) };
+  });
+
+  /**
+   * v1.6 mục 9: tìm kiếm xuyên hệ. Tài liệu (visibleDocuments = ACL), SOP (visibleSops), tuyên bố DNA hiện hành (canSeeStatement).
+   * So khớp mã, tiêu đề, câu hỏi; không trả nội dung tài liệu.
+   */
+  app.get("/api/taki/v1/search", async (req, reply) => {
+    const key = secret();
+    if (!key) return reply.callNotFound();
+    const h = String(req.headers.authorization ?? "");
+    const expected = createHmac("sha256", key).update(`search:${MODULE_ID}`).digest("hex");
+    if (!h.startsWith("Bearer ") || !safeEq(h.slice(7).trim(), expected)) return reply.status(401).send({ error: "UNAUTHORIZED" });
+    const email = String(req.headers["x-taki-one-email"] ?? "").trim();
+    const picked = email ? await pickTenant(email) : null;
+    if (!picked?.userId) return reply.status(403).send({ error: "FORBIDDEN" });
+    const { tenant, userId } = picked;
+    const m = await loadMembership(db, tenant.id, userId);
+    if (!membershipActive(m, localParts(clock.now(), tenant.timezone).date)) return reply.status(403).send({ error: "FORBIDDEN" });
+    const qs = (req.query ?? {}) as { q?: unknown; limit?: unknown };
+    const needle = fold(String(qs.q ?? "").trim().slice(0, 100));
+    const limit = Math.min(20, Math.max(1, Number(qs.limit) || 8));
+    if (needle.length < 2) return { schemaVersion: "1.0", moduleId: MODULE_ID, items: [] };
+    const session: SessionInfo = { id: "taki-one", user_id: userId, tenant_id: tenant.id, mfa_verified_at: null, last_seen_at: null, created_at: clock.nowIso() };
+    const ctx: Ctx = await buildCtx(req, deps, session);
+    type Item = { type: string; title: string; subtitle: string; path: string; score: number };
+    const out: Item[] = [];
+    const rank = (code: string, title: string) => (fold(code) === needle ? 0 : fold(title).startsWith(needle) || fold(code).startsWith(needle) ? 1 : 2);
+    const TYPE: Record<string, string> = { knowledge: "Tài liệu", policy: "Chính sách", dna: "Tài liệu DNA", sop: "Tài liệu SOP", checklist: "Checklist", faq: "Hỏi đáp" };
+    const sopDocs = new Set<string>();
+    if (ctx.has("sop.read")) {
+      for (const v of await visibleSops(ctx)) {
+        if (v.state !== "current") continue;
+        sopDocs.add(v.doc.id);
+        if (!`${fold(v.sop.code)} ${fold(v.sop.title)} ${fold(v.doc.code)}`.includes(needle)) continue;
+        out.push({ type: "SOP", title: v.sop.title, subtitle: `${v.sop.code} · ${v.sop.scope_label}`, path: `/sops/${v.sop.id}`, score: rank(v.sop.code, v.sop.title) });
+      }
+    }
+    if (ctx.has("doc.read")) {
+      for (const d of await visibleDocuments(ctx)) {
+        if (sopDocs.has(d.id) || ["soft_deleted", "purged"].includes(d.lifecycle)) continue;
+        if (!`${fold(d.code)} ${fold(d.title)}`.includes(needle)) continue;
+        out.push({ type: TYPE[d.type] ?? "Tài liệu", title: d.title, subtitle: `${d.code}${d.lifecycle === "archived" ? " · Lưu trữ" : ""}`, path: `/documents/${d.id}`, score: rank(d.code, d.title) });
+      }
+    }
+    if (ctx.has("dna.read")) {
+      const refs = await loadRefs(ctx);
+      const rows = (await loadStatements(ctx, "s.status = 'verified'")).filter((x) => canSeeStatement(ctx, x));
+      for (const v of await statementViews(ctx, rows, refs)) {
+        const topic = v.question ?? v.field_label ?? v.code;
+        if (!`${fold(v.code)} ${fold(topic)} ${fold(v.pillar_name ?? v.pillar)}`.includes(needle)) continue;
+        out.push({ type: "DNA doanh nghiệp", title: topic, subtitle: `${v.code} · ${v.pillar_name ?? v.pillar}`, path: `/dna?pillar=${encodeURIComponent(v.pillar)}`, score: rank(v.code, topic) + 0.5 });
+      }
+    }
+    out.sort((a, b) => a.score - b.score || a.title.localeCompare(b.title, "vi"));
+    return { schemaVersion: "1.0", moduleId: MODULE_ID, items: out.slice(0, limit).map(({ score: _s, ...i }) => i) };
   });
 }
 

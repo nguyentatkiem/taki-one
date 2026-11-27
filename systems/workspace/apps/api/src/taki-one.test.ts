@@ -179,6 +179,69 @@ describe("Cầu nối TAKI ONE", () => {
     expect(none.json().total).toBe(0);
   });
 
+  it("search (v1.6): 401 sai token, 403 email lạ, việc/dự án theo đúng phạm vi người xem, không lộ mô tả", async () => {
+    const tok = (scope: string) => ({ authorization: `Bearer ${createHmac("sha256", SECRET).update(`${scope}:workspace`).digest("hex")}` });
+    const search = (q: string, email?: string, h = tok("search")) => t.app.inject({ method: "GET", url: `/api/taki/v1/search?q=${encodeURIComponent(q)}&limit=8`, headers: { ...h, ...(email ? { "x-taki-one-email": email } : {}) } });
+    expect((await search("tet", "nam@taki.demo", bearer())).statusCode).toBe(401);
+    expect((await search("tet")).statusCode).toBe(403);
+    expect((await search("tet", "khong-co@taki.demo")).statusCode).toBe(403);
+    expect((await search("t", "nam@taki.demo")).json().items).toEqual([]);
+    // Danh sách việc mỗi người thấy, lấy qua chính trang /api/v1/tasks bằng phiên SSO của họ
+    const visible = async (email: string) => {
+      const r = await sso(assertion({ email }));
+      const c = r.cookies.find((x) => x.name === SESSION_COOKIE)!;
+      const l = await t.app.inject({ method: "GET", url: "/api/v1/tasks?view=team&status=all", headers: { cookie: `${SESSION_COOKIE}=${c.value}` } });
+      return (l.json().data.groups as { items: { id: string; title: string }[] }[]).flatMap((g) => g.items);
+    };
+    const namTasks = await visible("nam@taki.demo");
+    expect(namTasks.length).toBeGreaterThan(0);
+    const row = namTasks[0];
+    const word = row.title.split(/\s+/).filter((w) => w.length >= 4)[0];
+    const r = await search(row.title, "nam@taki.demo");
+    expect(r.statusCode).toBe(200);
+    const b = r.json();
+    expect(b).toMatchObject({ schemaVersion: "1.0", moduleId: "workspace" });
+    expect(b.items.some((i: { path: string }) => i.path === `/tasks/${row.id}`)).toBe(true);
+    for (const i of b.items) { expect(Object.keys(i).sort()).toEqual(["path", "subtitle", "title", "type"]); expect(i.path.startsWith("/")).toBe(true); }
+    // tìm không dấu theo một từ
+    expect((await search(word.normalize("NFD").replace(/[\u0300-\u036f]/g, ""), "nam@taki.demo")).json().items.length).toBeGreaterThan(0);
+    // mọi việc trả cho trung đều nằm trong danh sách trung được xem
+    const trungIds = new Set((await visible("trung@taki.demo")).map((x) => `/tasks/${x.id}`));
+    const tr = (await search(row.title, "trung@taki.demo")).json().items.filter((i: { type: string }) => i.type === "Công việc");
+    for (const i of tr) expect(trungIds.has(i.path)).toBe(true);
+  });
+
+  it("actions/task (v1.8): tạo đúng người, idempotent theo khoá, không hạn thì nháp, kiểm quyền", async () => {
+    const h = (key: string, email = "nam@taki.demo", scope = "actions") => ({ authorization: `Bearer ${createHmac("sha256", SECRET).update(`${scope}:workspace`).digest("hex")}`, "x-taki-one-email": email, "idempotency-key": key });
+    const post = (headers: Record<string, string>, payload: unknown) => t.app.inject({ method: "POST", url: "/api/taki/v1/actions/task", headers, payload: payload as any });
+    expect((await post(h("k1", "nam@taki.demo", "summary"), { title: "Việc thử" })).statusCode).toBe(401);
+    expect((await post(h("k1", "khong-co@taki.demo"), { title: "Việc thử" })).statusCode).toBe(403);
+    expect((await post({ ...h("k1"), "idempotency-key": "" }, { title: "Việc thử" })).statusCode).toBe(400);
+    const body = { title: "Gọi lại khách Đại Việt về công nợ", description: "Soạn bởi trợ lý", dueDate: "2030-01-15", source: "TAKI ONE · Trợ lý" };
+    const a = await post(h("k-a"), body);
+    expect(a.statusCode).toBe(200);
+    const ja = a.json();
+    expect(ja).toMatchObject({ ok: true, status: "assigned" });
+    expect(ja.path).toBe(`/tasks/${ja.id}`);
+    const again = await post(h("k-a"), body);
+    expect(again.json().id).toBe(ja.id);
+    const tn = (await t.app.inject({ method: "GET", url: "/api/taki/v1/summary", headers: { ...bearer(), "x-taki-one-email": "nam@taki.demo" } })).json().tenantId as string;
+    const db = (await t.db.tq<{ title: string; status: string; tags: string[]; description: string; assignee_email: string; due_at: Date }>(tn,
+      "SELECT t.title, t.status, t.tags, t.description, m.email AS assignee_email, t.due_at FROM tasks t JOIN members m ON m.id = t.assignee_member_id WHERE t.id = $1", [ja.id]))[0];
+    expect(db).toMatchObject({ title: body.title, status: "accepted", assignee_email: "nam@taki.demo" });
+    expect(db.tags).toContain("TAKI ONE");
+    expect(db.description).toContain("Nguồn: TAKI ONE · Trợ lý");
+    expect(new Date(db.due_at).toISOString()).toBe("2030-01-15T11:00:00.000Z");
+    const n = (await t.db.tq<{ n: string }>(tn, "SELECT count(*)::text AS n FROM tasks WHERE title = $1", [body.title]))[0].n;
+    expect(n).toBe("1");
+    const d = await post(h("k-b"), { title: "Chuẩn bị tài liệu buổi đào tạo AI" });
+    expect(d.json()).toMatchObject({ ok: true, status: "draft" });
+    // phiên ngắn đã bị thu hồi
+    const open = (await t.db.system.query<{ n: string }>("SELECT count(*)::text AS n FROM sessions WHERE device_label = 'TAKI ONE · Trợ lý' AND revoked_at IS NULL")).rows[0].n;
+    expect(open).toBe("0");
+    expect((await post(h("k-c"), { title: "ab" })).statusCode).toBe(422);
+  });
+
   it("không có TAKI_ONE_SECRET (hoặc quá ngắn) thì 404", async () => {
     const saved = process.env.TAKI_ONE_SECRET;
     try {

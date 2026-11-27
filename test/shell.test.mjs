@@ -152,3 +152,22 @@ test("đăng nhập một chạm: chỉ trên máy này, Host lạ bị chặn, 
     assert.equal((await post("/api/one/demo-login", { email: "admin@test.one" })).status, 403);
   } finally { delete process.env.TAKI_ONE_DEMO_LOGIN; }
 });
+
+test("quản lý người dùng: tạo, mật khẩu tạm đăng nhập được, khoá thì mất phiên", async () => {
+  const login = await post("/api/one/login", { email: "admin@test.one", password: "dung-mat-khau-123" });
+  const ck = jar(cookiesOf(login));
+  const add = await post("/api/one/users", { name: "Thu Hà", email: "thuha@test.one", role: "member", map: { orders: "thuha@taki.demo", bad: "x@y" } }, { cookie: ck });
+  assert.equal(add.status, 200);
+  const { tempPassword, user } = (await add.json()).data;
+  assert.deepEqual(user.map, { orders: "thuha@taki.demo" });
+  const l2 = await post("/api/one/login", { email: "thuha@test.one", password: tempPassword });
+  assert.equal(l2.status, 200);
+  const ck2 = jar(cookiesOf(l2));
+  const me = await (await fetch(base + "/api/one/me", { headers: { cookie: ck2 } })).json();
+  assert.equal(me.data.user.mustChangePassword, true);
+  assert.equal(me.data.accounts.orders, "thuha@taki.demo");
+  assert.equal((await post("/api/one/users", { name: "x", email: "x@test.one", role: "member" }, { cookie: ck2 })).status, 403, "nhân viên không quản lý được người dùng");
+  assert.equal((await post("/api/one/users/update", { email: "thuha@test.one", status: "disabled" }, { cookie: ck })).status, 200);
+  assert.equal((await fetch(base + "/api/one/me", { headers: { cookie: ck2 } })).status, 401, "khoá thì phiên cũ hết hiệu lực");
+  assert.equal((await post("/api/one/users/update", { email: "admin@test.one", status: "disabled" }, { cookie: ck })).status, 400, "không tự khoá mình");
+});

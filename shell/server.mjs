@@ -11,6 +11,9 @@ import { existsSync, readFileSync, statSync, writeFileSync, mkdirSync } from "no
 import { extname, join, normalize, resolve } from "node:path";
 import { MODULES, SHELL_PORT, moduleById } from "./registry.mjs";
 import { createBrain } from "./brain.mjs";
+import { createHub } from "./hub.mjs";
+import { createNotifier } from "./notify.mjs";
+import { createSessionStore, otpauthUrl, totpSecret, verifyTotp } from "./auth.mjs";
 import { createFeedback, FB_KINDS, FB_STATUS } from "./feedback.mjs";
 import { approvalsToken, callApp, financeToken, pickSessionCookies, signAssertion, summaryToken, validateApprovals, validateFinance, validateSummary } from "./bridge.mjs";
 import { loadEnv } from "./env.mjs";
@@ -55,6 +58,13 @@ function loadUsers() {
   return JSON.parse(readFileSync(USERS_FILE, "utf8")).users ?? [];
 }
 let USERS = loadUsers();
+function saveUsers() {
+  mkdirSync(DATA, { recursive: true });
+  writeFileSync(USERS_FILE, JSON.stringify({ users: USERS }, null, 2), { mode: 0o600 });
+}
+const ROLES = { owner: "CEO · Chủ sở hữu", admin: "Quản trị", manager: "Quản lý", member: "Nhân viên" };
+const publicUser = (u) => ({ email: u.email, name: u.name, role: u.role, roleLabel: ROLES[u.role] ?? u.role, status: u.status, title: u.title ?? null, map: u.map ?? {}, twoFactor: Boolean(u.totp?.enabled), createdAt: u.createdAt ?? null });
+const tempPassword = () => randomBytes(9).toString("base64url");
 
 /** Email dùng ở từng app cho một người dùng TAKI ONE: riêng (users.json → map) rồi tới mặc định config/sso-map.json. */
 function appEmailFor(user, moduleId) {
@@ -63,7 +73,7 @@ function appEmailFor(user, moduleId) {
 
 /* ---------- Phiên ---------- */
 
-const sessions = new Map(); // sid → { email, expiresAt }
+const sessions = createSessionStore(DATA); // lưu ra .data/sessions.json (băm mã phiên), khởi động lại không mất phiên
 const sign = (sid) => `${sid}.${createHmac("sha256", SECRET).update(sid).digest("base64url")}`;
 function readSession(req) {
   const raw = parseCookies(req.headers.cookie)[COOKIE];
@@ -115,7 +125,36 @@ async function fetchSummary(m, email) {
 }
 /* ---------- Trợ lý AI, bộ não DNA, vòng góp ý ---------- */
 const canManage = (u) => ["owner", "admin"].includes(u?.role);
-let brain, feedback;
+let brain, feedback, hub;
+export function getHub() {
+  hub ??= createHub({ dataDir: DATA, secret: SECRET, modules: MODULES, callApp, emailFor: (id) => SSO_MAP.default?.[id] ?? null, onDelivered: (d) => notifyHook?.("event", d) });
+  return hub;
+}
+let notifier;
+function getNotifier() {
+  notifier ??= createNotifier({
+    dataDir: DATA,
+    getContext: async () => {
+      const owner = USERS.find((u) => u.role === "owner" && u.status === "active") ?? USERS[0];
+      const [summ, ap, fin] = await Promise.all([summaries(owner).catch(() => []), approvals(owner).catch(() => null), finance(owner).catch(() => null)]);
+      const fbOpen = services().feedback.stats();
+      return { summaries: summ, approvals: ap, finance: fin, feedback: { open: (fbOpen.byStatus.new ?? 0) + (fbOpen.byStatus.doing ?? 0) }, today: new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10).split("-").reverse().join("/") };
+    }
+  });
+  return notifier;
+}
+const notifyHook = (kind, d) => { if (kind === "event") getNotifier().onEvent(d).catch(() => {}); };
+function searchToken(id) { return createHmac("sha256", SECRET).update(`search:${id}`).digest("hex"); }
+async function searchAll(user, q) {
+  const lists = await Promise.all(MODULES.map(async (m) => {
+    const email = appEmailFor(user, m.id);
+    const r = await callApp(m.apiPort, { path: `/api/taki/v1/search?q=${encodeURIComponent(q)}&limit=6`, headers: { authorization: `Bearer ${searchToken(m.id)}`, ...(email ? { "x-taki-one-email": email } : {}) }, timeoutMs: 2500 });
+    if (r.status !== 200 || !Array.isArray(r.body?.items)) return { id: m.id, items: [], error: r.status === 404 ? null : r.status ? `HTTP ${r.status}` : "Ngoại tuyến" };
+    const okPath = (p) => typeof p === "string" && p.startsWith("/") && !p.startsWith("//") && p.length <= 300;
+    return { id: m.id, items: r.body.items.slice(0, 6).filter((i) => i && typeof i.title === "string" && okPath(i.path)).map((i) => ({ type: String(i.type ?? "").slice(0, 40), title: i.title.slice(0, 160), subtitle: typeof i.subtitle === "string" ? i.subtitle.slice(0, 160) : "", path: i.path })) };
+  }));
+  return lists;
+}
 function services() {
   brain ??= createBrain({ dataDir: DATA, secret: SECRET, modules: MODULES, callApp, appEmailFor });
   feedback ??= createFeedback({ dataDir: DATA });
@@ -226,7 +265,10 @@ const SECURITY_HEADERS = {
   "permissions-policy": "camera=(), microphone=(), geolocation=()"
 };
 
+/** Khi chạy sau HTTPS (máy chủ thật): TAKI_ONE_SECURE_COOKIE=1 thêm cờ Secure cho mọi cookie phiên. */
+const secureCookies = (list) => (process.env.TAKI_ONE_SECURE_COOKIE === "1" ? list.map((c) => (/;\s*Secure/i.test(c) ? c : `${c}; Secure`)) : list);
 function send(res, status, body, headers = {}) {
+  if (headers["set-cookie"]) headers = { ...headers, "set-cookie": secureCookies([].concat(headers["set-cookie"])) };
   const isJson = typeof body !== "string" && !Buffer.isBuffer(body);
   const data = isJson ? JSON.stringify(body) : body;
   res.writeHead(status, { ...SECURITY_HEADERS, "cache-control": "no-store", ...(isJson ? { "content-type": "application/json; charset=utf-8" } : {}), ...headers });
@@ -300,7 +342,7 @@ export function createServer() {
 
       if (path === "/api/one/demo-accounts") {
         if (!demoAllowed(req) || SECRET.length < 32) return send(res, 200, { data: { enabled: false, accounts: [] } });
-        return send(res, 200, { data: { enabled: true, accounts: USERS.filter((u) => u.status === "active").map((u) => ({ email: u.email, name: u.name, role: u.role })) } });
+        return send(res, 200, { data: { enabled: true, accounts: USERS.filter((u) => u.status === "active" && !u.totp?.enabled).map((u) => ({ email: u.email, name: u.name, role: u.role, roleLabel: ROLES[u.role] ?? u.role, title: u.title ?? null })) } });
       }
       if (path === "/api/one/demo-login" && req.method === "POST") {
         if (!sameOrigin(req)) return send(res, 403, { error: "ORIGIN_DENIED" });
@@ -309,6 +351,7 @@ export function createServer() {
         const email = String((await readJson(req)).email ?? "").trim().toLowerCase();
         const user = USERS.find((u) => u.email === email && u.status === "active");
         if (!user) return send(res, 404, { error: "NOT_FOUND", message: "Không có tài khoản này." });
+        if (user.totp?.enabled) return send(res, 403, { error: "TOTP_REQUIRED", message: "Tài khoản đã bật xác thực 2 lớp, hãy đăng nhập bằng mật khẩu và mã." });
         return completeLogin(res, user);
       }
 
@@ -325,19 +368,113 @@ export function createServer() {
           attempts.get(ip).push(Date.now());
           return send(res, 401, { error: "AUTH_FAILED", message: "Email hoặc mật khẩu không đúng." });
         }
+        if (user.totp?.enabled) {
+          if (!body.code) return send(res, 401, { error: "TOTP_REQUIRED", message: "Nhập mã 6 số trong ứng dụng xác thực." });
+          if (!verifyTotp(user.totp.secret, body.code)) { attempts.get(ip).push(Date.now()); return send(res, 401, { error: "TOTP_INVALID", message: "Mã xác thực không đúng hoặc đã hết hạn." }); }
+        }
         return completeLogin(res, user);
       }
 
       const session = readSession(req);
       if (path.startsWith("/api/one/") && !session) return send(res, 401, { error: "AUTH_REQUIRED" });
 
-      if (path === "/api/one/me") return send(res, 200, { data: { user: { email: session.user.email, name: session.user.name, role: session.user.role }, accounts: Object.fromEntries(MODULES.map((m) => [m.id, appEmailFor(session.user, m.id)])) } });
+      if (path === "/api/one/me") return send(res, 200, { data: { user: { email: session.user.email, name: session.user.name, role: session.user.role, roleLabel: ROLES[session.user.role] ?? session.user.role, twoFactor: Boolean(session.user.totp?.enabled), canManage: canManage(session.user), mustChangePassword: Boolean(session.user.mustChangePassword) }, accounts: Object.fromEntries(MODULES.map((m) => [m.id, appEmailFor(session.user, m.id)])) } });
       if (path === "/api/one/modules") return send(res, 200, { data: MODULES.map((m) => publicModule(m, hostname)) });
       if (path === "/api/one/summary") return send(res, 200, { data: await summaries(session.user), generatedAt: new Date().toISOString() });
       if (path === "/api/one/status") return send(res, 200, { data: await health() });
       if (path === "/api/one/approvals") return send(res, 200, { data: await approvals(session.user) });
       if (path === "/api/one/history") return send(res, 200, { data: readHistory() });
       if (path === "/api/one/finance") return send(res, 200, { data: await finance(session.user) });
+
+      if (path === "/api/one/search") {
+        const q = String(url.searchParams.get("q") ?? "").trim().slice(0, 100);
+        return send(res, 200, { data: q.length < 2 ? [] : await searchAll(session.user, q) });
+      }
+      if (path.startsWith("/api/one/notify")) {
+        if (!canManage(session.user)) return send(res, 403, { error: "FORBIDDEN", message: "Chỉ quản trị cấu hình thông báo." });
+        if (req.method !== "GET" && !sameOrigin(req)) return send(res, 403, { error: "ORIGIN_DENIED" });
+        const N = getNotifier();
+        if (path === "/api/one/notify" && req.method === "GET") return send(res, 200, { data: N.settings() });
+        if (path === "/api/one/notify/preview") return send(res, 200, { data: { text: await N.composeBrief() } });
+        if (path === "/api/one/notify/settings" && req.method === "POST") return send(res, 200, { data: N.update(await readJson(req)) });
+        if (path === "/api/one/notify/test" && req.method === "POST") { const r = await N.send(await N.composeBrief()); return send(res, r.ok ? 200 : 400, r.ok ? { data: r } : { error: "NOTIFY_FAILED", message: r.error }); }
+        return send(res, 404, { error: "NOT_FOUND" });
+      }
+      if (path.startsWith("/api/one/events")) {
+        if (!canManage(session.user)) return send(res, 403, { error: "FORBIDDEN", message: "Chỉ quản trị xem được trạm liên thông." });
+        if (req.method !== "GET" && !sameOrigin(req)) return send(res, 403, { error: "ORIGIN_DENIED" });
+        try {
+          if (path === "/api/one/events" && req.method === "GET") return send(res, 200, { data: getHub().status() });
+          if (path === "/api/one/events/run" && req.method === "POST") { await getHub().tick(); return send(res, 200, { data: getHub().status() }); }
+          if (path === "/api/one/events/retry" && req.method === "POST") { const b = await readJson(req); return send(res, 200, { data: await getHub().retry(String(b.eventId ?? ""), String(b.to ?? "")) }); }
+        } catch (e) { return send(res, e.status ?? 500, { error: "BAD_REQUEST", message: e.message }); }
+        return send(res, 404, { error: "NOT_FOUND" });
+      }
+
+      /* ----- Người dùng, mật khẩu, xác thực 2 lớp ----- */
+      if (path.startsWith("/api/one/users") || path.startsWith("/api/one/me/")) {
+        const u = session.user;
+        if (req.method !== "GET" && !sameOrigin(req)) return send(res, 403, { error: "ORIGIN_DENIED" });
+        const fail = (status, message) => send(res, status, { error: "BAD_REQUEST", message });
+        if (path === "/api/one/me/password" && req.method === "POST") {
+          const b = await readJson(req);
+          if (!verifyPassword(String(b.oldPassword ?? ""), u.passwordHash)) return fail(400, "Mật khẩu hiện tại không đúng.");
+          if (String(b.newPassword ?? "").length < 10) return fail(400, "Mật khẩu mới cần ít nhất 10 ký tự.");
+          u.passwordHash = hashPassword(String(b.newPassword)); u.mustChangePassword = false; saveUsers();
+          sessions.dropUser(u.email); sessions.set(session.sid, { email: u.email, expiresAt: Date.now() + SESSION_HOURS * 3600_000 });
+          return send(res, 200, { data: { ok: true } });
+        }
+        if (path === "/api/one/me/2fa/setup" && req.method === "POST") {
+          if (u.totp?.enabled) return fail(400, "Đã bật xác thực 2 lớp.");
+          u.totp = { secret: totpSecret(), enabled: false }; saveUsers();
+          return send(res, 200, { data: { secret: u.totp.secret, otpauth: otpauthUrl(u.totp.secret, u.email) } });
+        }
+        if (path === "/api/one/me/2fa/enable" && req.method === "POST") {
+          if (!u.totp?.secret || !verifyTotp(u.totp.secret, (await readJson(req)).code)) return fail(400, "Mã không đúng. Kiểm tra giờ trên điện thoại và thử mã mới.");
+          u.totp.enabled = true; saveUsers();
+          return send(res, 200, { data: { ok: true } });
+        }
+        if (path === "/api/one/me/2fa/disable" && req.method === "POST") {
+          if (!u.totp?.enabled || !verifyTotp(u.totp.secret, (await readJson(req)).code)) return fail(400, "Mã không đúng.");
+          delete u.totp; saveUsers();
+          return send(res, 200, { data: { ok: true } });
+        }
+        if (!canManage(u)) return send(res, 403, { error: "FORBIDDEN", message: "Chỉ quản trị TAKI ONE được quản lý người dùng." });
+        if (path === "/api/one/users" && req.method === "GET") return send(res, 200, { data: { users: USERS.map(publicUser), roles: ROLES, defaults: SSO_MAP.default, modules: MODULES.map((m) => ({ id: m.id, short: m.short })) } });
+        const b = req.method === "POST" ? await readJson(req) : {};
+        const cleanMap = (m) => Object.fromEntries(Object.entries(m && typeof m === "object" ? m : {}).filter(([k, v]) => moduleById(k) && typeof v === "string" && /^[^\s@]+@[^\s@]+$/.test(v.trim())).map(([k, v]) => [k, v.trim().toLowerCase()]));
+        if (path === "/api/one/users" && req.method === "POST") {
+          const email = String(b.email ?? "").trim().toLowerCase();
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail(400, "Email không hợp lệ.");
+          if (USERS.some((x) => x.email === email)) return fail(400, "Email đã có.");
+          if (!ROLES[b.role] || (b.role === "owner" && u.role !== "owner")) return fail(400, "Vai trò không hợp lệ.");
+          const pw = tempPassword();
+          USERS.push({ email, name: String(b.name ?? "").trim().slice(0, 80) || email, title: String(b.title ?? "").trim().slice(0, 80) || null, role: b.role, passwordHash: hashPassword(pw), status: "active", map: cleanMap(b.map), mustChangePassword: true, createdAt: new Date().toISOString(), createdBy: u.email });
+          saveUsers();
+          return send(res, 200, { data: { user: publicUser(USERS.at(-1)), tempPassword: pw } });
+        }
+        const target = USERS.find((x) => x.email === String(b.email ?? "").trim().toLowerCase());
+        if (!target) return fail(404, "Không thấy người dùng.");
+        const owners = USERS.filter((x) => x.role === "owner" && x.status === "active");
+        if (path === "/api/one/users/update" && req.method === "POST") {
+          if (target.role === "owner" && u.role !== "owner") return fail(403, "Chỉ chủ sở hữu được sửa tài khoản chủ sở hữu.");
+          if (b.role !== undefined) { if (!ROLES[b.role] || (b.role === "owner" && u.role !== "owner")) return fail(400, "Vai trò không hợp lệ."); if (target.role === "owner" && b.role !== "owner" && owners.length <= 1) return fail(400, "Phải còn ít nhất một chủ sở hữu."); target.role = b.role; }
+          if (b.status !== undefined) { if (!["active", "disabled"].includes(b.status)) return fail(400, "Trạng thái không hợp lệ."); if (target.email === u.email && b.status === "disabled") return fail(400, "Không tự khoá chính mình."); if (target.role === "owner" && b.status === "disabled" && owners.length <= 1) return fail(400, "Phải còn ít nhất một chủ sở hữu."); target.status = b.status; if (b.status === "disabled") sessions.dropUser(target.email); }
+          if (b.name !== undefined) target.name = String(b.name).trim().slice(0, 80) || target.name;
+          if (b.title !== undefined) target.title = String(b.title).trim().slice(0, 80) || null;
+          if (b.map !== undefined) target.map = cleanMap(b.map);
+          saveUsers();
+          cache.delete(target.email); approvalCache.delete(target.email);
+          return send(res, 200, { data: { user: publicUser(target) } });
+        }
+        if (path === "/api/one/users/reset-password" && req.method === "POST") {
+          if (target.role === "owner" && u.role !== "owner") return fail(403, "Chỉ chủ sở hữu được đặt lại mật khẩu chủ sở hữu.");
+          const pw = tempPassword();
+          target.passwordHash = hashPassword(pw); target.mustChangePassword = true; delete target.totp; saveUsers(); sessions.dropUser(target.email);
+          return send(res, 200, { data: { tempPassword: pw } });
+        }
+        return send(res, 404, { error: "NOT_FOUND" });
+      }
 
       /* ----- Trợ lý AI + bộ não + góp ý ----- */
       if (path.startsWith("/api/one/ai/") || path.startsWith("/api/one/brain") || path.startsWith("/api/one/feedback")) {
@@ -351,6 +488,25 @@ export function createServer() {
             const live = await liveContext(u);
             return send(res, 200, { data: await B.ask(u, { question: b.question, page: String(b.page ?? "").slice(0, 300), history: Array.isArray(b.history) ? b.history : [], liveMetrics: live.metrics, approvalsLine: live.approvalsLine }) });
           }
+          if (path === "/api/one/ai/stream" && req.method === "POST") {
+            const b = await readJson(req);
+            const live = await liveContext(u);
+            res.writeHead(200, { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" });
+            const out = await B.ask(u, { question: b.question, page: String(b.page ?? "").slice(0, 300), history: Array.isArray(b.history) ? b.history : [], liveMetrics: live.metrics, approvalsLine: live.approvalsLine, onDelta: (t) => res.write(JSON.stringify({ t: "delta", text: t }) + "\n") });
+            res.end(JSON.stringify({ t: "done", ...out }) + "\n");
+            return;
+          }
+          if (path === "/api/one/ai/history" && req.method === "GET") return send(res, 200, { data: B.chatHistory(u).slice(-20) });
+          if (path === "/api/one/ai/history/clear" && req.method === "POST") { B.clearChat(u); return send(res, 200, { data: { ok: true } }); }
+          if (path === "/api/one/ai/draft/task" && req.method === "POST") {
+            const b = await readJson(req);
+            const title = String(b.title ?? "").trim().slice(0, 120);
+            if (!title) throw Object.assign(new Error("Bản nháp thiếu tiêu đề"), { status: 400 });
+            const ws = MODULES.find((m) => m.id === "workspace"), email = appEmailFor(u, "workspace");
+            const r = await callApp(ws.apiPort, { method: "POST", path: "/api/taki/v1/actions/task", headers: { authorization: `Bearer ${createHmac("sha256", SECRET).update("actions:workspace").digest("hex")}`, "idempotency-key": String(b.key ?? "").slice(0, 80) || randomBytes(12).toString("hex"), ...(email ? { "x-taki-one-email": email } : {}) }, body: { title, description: String(b.description ?? "").slice(0, 4000), dueDate: /^\d{4}-\d{2}-\d{2}$/.test(b.dueDate ?? "") ? b.dueDate : null, assigneeEmail: null, source: "TAKI ONE · Trợ lý" }, timeoutMs: 10_000 });
+            if (r.status !== 200 || !r.body?.ok) throw Object.assign(new Error(r.status === 404 ? "Workspace chưa có API tạo việc" : r.body?.message ?? r.body?.error ?? `Workspace trả HTTP ${r.status}`), { status: 502 });
+            return send(res, 200, { data: { id: r.body.id, path: r.body.path, account: email } });
+          }
           if (path === "/api/one/ai/vote" && req.method === "POST") return send(res, 200, { data: B.vote(u, await readJson(req)) });
           if (path === "/api/one/ai/stats") return send(res, 200, { data: B.aiStats() });
           if (path === "/api/one/brain" && req.method === "GET") return send(res, 200, { data: { ...B.stats(), canManage: canManage(u) } });
@@ -359,7 +515,7 @@ export function createServer() {
           if (path === "/api/one/brain/archive" && req.method === "POST") { manageOnly(); return send(res, 200, { data: { archived: B.archiveUpload(String((await readJson(req)).group ?? "")) } }); }
           if (path === "/api/one/brain/lesson" && req.method === "POST") { manageOnly(); const b = await readJson(req); return send(res, 200, { data: B.decideLesson(u, String(b.id ?? ""), b.status, b.correction) }); }
           if (path === "/api/one/feedback" && req.method === "GET") return send(res, 200, { data: { items: F.list(), stats: F.stats(), kinds: FB_KINDS, statuses: FB_STATUS, canManage: canManage(u) } });
-          if (path === "/api/one/feedback" && req.method === "POST") return send(res, 200, { data: F.add(u, await readJson(req)) });
+          if (path === "/api/one/feedback" && req.method === "POST") { const it = F.add(u, await readJson(req)); getNotifier().onFeedback(it).catch(() => {}); return send(res, 200, { data: it }); }
           if (path === "/api/one/feedback/move" && req.method === "POST") { manageOnly(); const b = await readJson(req); return send(res, 200, { data: F.move(u, String(b.id ?? ""), b.status, b.note) }); }
           return send(res, 404, { error: "NOT_FOUND" });
         } catch (e) {
@@ -407,6 +563,7 @@ export function createServer() {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   createServer().listen(SHELL_PORT, HOST, () => {
+    if (SECRET.length >= 32) { getHub().start(); getNotifier().start(); }
     console.log(`TAKI ONE ready · http://${HOST}:${SHELL_PORT} · ${USERS.length} tài khoản · cầu nối ${SECRET.length >= 32 ? "đã cấu hình" : "CHƯA cấu hình (npm run setup)"}`);
   });
 }

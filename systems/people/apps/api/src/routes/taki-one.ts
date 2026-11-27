@@ -12,6 +12,8 @@ import { buildCtx } from "../context";
 import { authHelpers } from "./auth";
 import { visiblePendingApprovals } from "./modules/g2-approvals";
 import { kindMeta } from "./modules/g2-common";
+import { employeeDirectory } from "../lib/scope";
+import { loadUnits } from "./modules/g1-shared";
 
 /**
  * Mục 6 hợp đồng (v1.3): quyền thật của tài khoản SSO, suy từ permissionsForRoles (cùng nguồn với kiểm quyền API).
@@ -45,6 +47,10 @@ export function accessOf(account: string, roles: string[], perms: Set<Permission
 }
 
 const MODULE_ID = "people";
+/** Bỏ dấu tiếng Việt + thường hoá để so khớp. */
+function fold(v: string): string {
+  return v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "d").toLowerCase();
+}
 const MODULE_LINKS = [
   { label: "Tổng quan", path: "/overview" },
   { label: "Hồ sơ nhân sự", path: "/employees" },
@@ -272,5 +278,58 @@ export async function register(app: FastifyInstance, deps: ServerDeps) {
       };
     });
     return { schemaVersion: "1.0", moduleId: MODULE_ID, tenantId: tenant.id, total, items };
+  });
+
+  /**
+   * Tìm kiếm xuyên hệ (BRIDGE_CONTRACT mục 9): nhân viên và đơn vị trong phạm vi được giao của người xem.
+   * Không trả lương, định danh, điện thoại, email cá nhân. Dùng đúng employeeDirectory/loadUnits + scope như trang /employees, /organization.
+   */
+  app.get("/api/taki/v1/search", async (req: FastifyRequest, reply) => {
+    const secret = secretOf();
+    if (!secret) return notFound(reply);
+    const auth = String(req.headers.authorization ?? "");
+    const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
+    const want = createHmac("sha256", secret).update(`search:${MODULE_ID}`).digest("hex");
+    if (!token || !eq(token, want)) return reply.status(401).send({ error: "UNAUTHORIZED" });
+    const emailHdr = req.headers["x-taki-one-email"];
+    const email = typeof emailHdr === "string" && emailHdr.trim() ? emailHdr.trim() : "";
+    const u = email ? (await db.system.query<{ id: string }>("SELECT id FROM users WHERE lower(email) = lower($1) AND status = 'active' AND NOT is_service", [email])).rows[0] : undefined;
+    const tenant = u ? await pickTenant(email) : null;
+    const m = u && tenant ? await membership(tenant.id, u.id) : null;
+    if (!u || !tenant || !m || m.status !== "active") return reply.status(403).send({ error: "FORBIDDEN" });
+    const q = String((req.query as { q?: unknown })?.q ?? "").trim().slice(0, 100);
+    const limit = Math.min(20, Math.max(1, Number((req.query as { limit?: unknown })?.limit) || 8));
+    if (fold(q).length < 2) return { schemaVersion: "1.0", moduleId: MODULE_ID, items: [] };
+    const needle = fold(q);
+    type Item = { type: string; title: string; subtitle: string; path: string; score: number };
+    const out: Item[] = [];
+    const seen = new Set<string>();
+    for (const e of await entitiesOf(tenant.id, m)) {
+      const session = { id: "taki-one-bridge", user_id: u.id, tenant_id: tenant.id, legal_entity_id: e.id, mfa_verified_at: null, last_seen_at: null };
+      let ctx;
+      try { ctx = await buildCtx({ id: "taki-one" } as unknown as FastifyRequest, deps, session); } catch { continue; }
+      if (ctx.has("employee.read")) {
+        for (const x of await employeeDirectory(ctx, { includeEnded: false })) {
+          const title = fold(x.full_name), code = fold(x.employee_code);
+          const hay = `${code} ${title} ${fold(x.position_title ?? "")} ${fold(x.unit_name ?? "")}`;
+          if (!hay.includes(needle) || seen.has(`e:${x.employment_id}`)) continue;
+          seen.add(`e:${x.employment_id}`);
+          const score = code === needle ? 0 : title.startsWith(needle) || code.startsWith(needle) ? 1 : title.includes(needle) ? 2 : 3;
+          out.push({ type: "Nhân viên", title: x.full_name, subtitle: [x.employee_code, x.position_title, x.unit_name].filter(Boolean).join(" · "), path: `/employees/${x.employment_id}`, score });
+        }
+      }
+      if (ctx.has("org.read") && ctx.scope.mode !== "self") {
+        const visible = ctx.scope.mode === "units" ? new Set(ctx.scope.unit_ids ?? []) : null;
+        for (const un of await loadUnits(ctx, e.id, ctx.today())) {
+          if (visible && !visible.has(un.id)) continue;
+          const hay = `${fold(un.code)} ${fold(un.name)}`;
+          if (!hay.includes(needle) || seen.has(`u:${un.id}`)) continue;
+          seen.add(`u:${un.id}`);
+          out.push({ type: "Đơn vị", title: un.name, subtitle: `${un.code} · ${e.name ?? "Pháp nhân"}`, path: "/organization", score: fold(un.name).startsWith(needle) ? 1 : 2 });
+        }
+      }
+    }
+    out.sort((a, b) => a.score - b.score || a.title.localeCompare(b.title, "vi"));
+    return { schemaVersion: "1.0", moduleId: MODULE_ID, items: out.slice(0, limit).map(({ score: _s, ...i }) => i) };
   });
 }

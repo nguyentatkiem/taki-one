@@ -257,6 +257,82 @@ export async function register(app: FastifyInstance, deps: ServerDeps) {
     items.sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : a.id.localeCompare(b.id)));
     return { schemaVersion: "1.0", moduleId: MODULE_ID, tenantId: tid, total, items: items.slice(0, 50) };
   });
+
+  // ---- Tìm kiếm xuyên hệ (BRIDGE_CONTRACT mục 9): chiến dịch, tài khoản quảng cáo, đề xuất; lọc quyền + phạm vi như trang danh sách ----
+  app.get("/api/taki/v1/search", async (req, reply) => {
+    const key = secret();
+    if (!key) return notFound(req, reply);
+    const auth = req.headers.authorization ?? "";
+    const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
+    const want = createHmac("sha256", key).update(`search:${MODULE_ID}`).digest("hex");
+    if (!token || !eq(token, want)) return reply.status(401).send({ error: "UNAUTHORIZED" });
+
+    const emailHdr = req.headers["x-taki-one-email"];
+    const email = typeof emailHdr === "string" ? emailHdr.trim() : "";
+    const u = email ? (await db.system.query<{ id: string }>("SELECT id FROM users WHERE lower(email) = lower($1)", [email])).rows[0] : undefined;
+    const tenantId = u ? (await workspacesOfUser(db, u.id)).map((w) => w!.tenant_id).sort()[0] : undefined;
+    const mem = u && tenantId
+      ? (await db.tenantTx(tenantId, (q) => q.query<{ roles: string[]; status: string; scope_json: { brand_ids: string[] | null; account_ids: string[] | null } | null }>("SELECT roles, status, scope_json FROM memberships WHERE user_id = $1", [u.id]), { userId: u.id })).rows[0]
+      : undefined;
+    if (!u || !tenantId || !mem || mem.status !== "active") return reply.status(403).send({ error: "FORBIDDEN" });
+    const perms = permissionsForRoles(mem.roles);
+    const query = req.query as { q?: string; limit?: string };
+    const words = foldText(String(query.q ?? "")).split(/\s+/).filter(Boolean);
+    const limit = Math.min(20, Math.max(1, Number(query.limit) || 8));
+    if (words.join("").length < 2) return { schemaVersion: "1.0", moduleId: MODULE_ID, items: [] };
+
+    const tq = <T extends Record<string, unknown>>(sql: string, params: unknown[] = []) => db.tq<T>(tenantId, sql, params);
+    // Phạm vi tài khoản giống ctx.scopedAccountIds(): null = toàn tenant
+    const sc = mem.scope_json ?? { brand_ids: null, account_ids: null };
+    let scope: string[] | null = null;
+    if (sc.brand_ids || sc.account_ids) {
+      const brands = sc.brand_ids
+        ? (await tq<{ id: string }>("WITH RECURSIVE t AS (SELECT id FROM brands WHERE id = ANY($1) UNION SELECT b.id FROM brands b JOIN t ON b.parent_brand_id = t.id) SELECT id FROM t", [sc.brand_ids])).map((r) => r.id)
+        : null;
+      scope = (await tq<{ id: string }>("SELECT id FROM ad_accounts WHERE ($1::text[] IS NULL OR brand_id = ANY($1)) AND ($2::text[] IS NULL OR id = ANY($2))", [brands, sc.account_ids])).map((r) => r.id);
+    }
+    const PROVIDER: Record<string, string> = { meta: "Meta", google: "Google", tiktok: "TikTok" };
+    type Hit = { type: string; title: string; subtitle: string; path: string; score: number };
+    const hits: Hit[] = [];
+    const score = (...fields: (string | null | undefined)[]) => {
+      const hay = foldText(fields.filter(Boolean).join(" "));
+      if (!words.every((w) => hay.includes(w))) return 0;
+      const title = foldText(fields[0] ?? "");
+      return title.startsWith(words.join(" ")) ? 3 : title.includes(words.join(" ")) ? 2 : 1;
+    };
+    if (perms.has("campaign.read")) {
+      const rows = await tq<any>(
+        `SELECT e.id, e.name, e.external_id, e.delivery_status, a.provider, a.name AS account_name FROM ad_entities e JOIN ad_accounts a ON a.id = e.account_id AND a.tenant_id = e.tenant_id
+         WHERE e.entity_type = 'campaign' AND ($1::text[] IS NULL OR e.account_id = ANY($1))`, [scope]);
+      for (const r of rows) {
+        const s = score(r.name, r.external_id, r.account_name);
+        if (s) hits.push({ type: "Chiến dịch", title: r.name, subtitle: `${PROVIDER[r.provider] ?? r.provider} · ${r.account_name} · ${r.delivery_status}`, path: `/campaigns/${encodeURIComponent(r.id)}`, score: s + 0.3 });
+      }
+    }
+    if (perms.has("account.read")) {
+      const rows = await tq<any>("SELECT id, name, provider, external_id FROM ad_accounts WHERE ($1::text[] IS NULL OR id = ANY($1))", [scope]);
+      for (const r of rows) {
+        const s = score(r.name, r.external_id);
+        if (s) hits.push({ type: "Tài khoản quảng cáo", title: r.name, subtitle: `${PROVIDER[r.provider] ?? r.provider} · ${r.external_id}`, path: `/ad-accounts?account=${encodeURIComponent(r.id)}`, score: s + 0.2 });
+      }
+    }
+    if (perms.has("recommendation.read")) {
+      const rows = await tq<any>(
+        `SELECT r.id, r.title, r.kind, r.state, e.name AS target_name FROM recommendations r LEFT JOIN ad_entities e ON e.id = r.target_id AND e.tenant_id = r.tenant_id
+         WHERE ($1::text[] IS NULL OR r.account_id = ANY($1)) ORDER BY r.created_at DESC LIMIT 500`, [scope]);
+      for (const r of rows) {
+        const s = score(r.title, r.target_name);
+        if (s) hits.push({ type: "Đề xuất tối ưu", title: String(r.title), subtitle: `${ACTION_KIND_LABEL[r.kind as keyof typeof ACTION_KIND_LABEL] ?? r.kind}${r.target_name ? ` · ${r.target_name}` : ""} · ${r.state}`, path: `/recommendations/${encodeURIComponent(r.id)}`, score: s });
+      }
+    }
+    hits.sort((a, b) => b.score - a.score || a.title.localeCompare(b.title, "vi"));
+    return { schemaVersion: "1.0", moduleId: MODULE_ID, items: hits.slice(0, limit).map(({ score: _s, ...h }) => ({ ...h, title: h.title.slice(0, 200), subtitle: h.subtitle.slice(0, 200) })) };
+  });
+}
+
+/** Thường hoá để so khớp không dấu, không phân biệt hoa thường. */
+export function foldText(s: string): string {
+  return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "d").toLowerCase().trim();
 }
 
 /**

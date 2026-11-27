@@ -5,7 +5,8 @@
 import { join } from "node:path";
 import { createHmac } from "node:crypto";
 import { newId, rank, readJsonFile, writeJsonFile } from "./store.mjs";
-import { complete, engineName } from "./ai.mjs";
+import { createHash } from "node:crypto";
+import { complete, completeStream, engineName } from "./ai.mjs";
 
 const BRAIN_SOURCES = ["knowledge", "crm"]; // hệ có GET /api/taki/v1/brain
 
@@ -30,7 +31,7 @@ export function createBrain({ dataDir, secret, modules, callApp, appEmailFor }) 
       }
       const items = r.body.items.slice(0, 300).flatMap((it) => {
         if (!it || typeof it.title !== "string" || typeof it.text !== "string") return [];
-        if (!["dna", "product"].includes(it.kind)) return [];
+        if (!["dna", "product", "sop"].includes(it.kind)) return [];
         return [{ id: String(it.id ?? newId("it")).slice(0, 80), kind: it.kind, title: it.title.slice(0, 200), text: it.text.slice(0, 2000), status: String(it.status ?? ""), source: String(it.source ?? "").slice(0, 200), path: typeof it.path === "string" && it.path.startsWith("/") && !it.path.startsWith("//") ? it.path.slice(0, 300) : null, demo: it.demo === true, module: id }];
       });
       b.sources[id] = { syncedAt: new Date().toISOString(), account: email, items };
@@ -42,7 +43,7 @@ export function createBrain({ dataDir, secret, modules, callApp, appEmailFor }) 
 
   function allItems(b = load()) {
     const synced = Object.values(b.sources).flatMap((s) => s.items ?? []);
-    const uploads = b.uploads.filter((u) => !u.archived).map((u) => ({ id: u.id, kind: u.kind, title: u.title, text: u.text, status: "uploaded", source: `Nạp tay bởi ${u.by} · ${u.at.slice(0, 10)}`, path: null, demo: false, module: "upload" }));
+    const uploads = b.uploads.filter((u) => !u.archived).map((u) => ({ id: u.id, kind: u.kind, title: u.title, text: u.text, status: u.unconfirmed ? "unconfirmed" : "uploaded", unconfirmed: Boolean(u.unconfirmed), source: `${u.sourceLabel ?? "Nạp tay"} bởi ${u.by} · ${u.at.slice(0, 10)}`, path: null, demo: false, module: "upload" }));
     return [...uploads, ...synced];
   }
 
@@ -51,15 +52,15 @@ export function createBrain({ dataDir, secret, modules, callApp, appEmailFor }) 
     return {
       engine: engineName(),
       sources: Object.fromEntries(Object.entries(b.sources).map(([k, v]) => [k, { syncedAt: v.syncedAt, account: v.account, count: v.items.length, dna: v.items.filter((i) => i.kind === "dna").length, product: v.items.filter((i) => i.kind === "product").length }])),
-      counts: { dna: items.filter((i) => i.kind === "dna").length, product: items.filter((i) => i.kind === "product").length, uploads: b.uploads.filter((u) => !u.archived).length, lessons: b.lessons.filter((l) => l.status === "approved").length, lessonsPending: b.lessons.filter((l) => l.status === "pending").length },
+      counts: { sop: items.filter((i) => i.kind === "sop").length, unconfirmed: items.filter((i) => i.unconfirmed).length, dna: items.filter((i) => i.kind === "dna").length, product: items.filter((i) => i.kind === "product").length, uploads: b.uploads.filter((u) => !u.archived).length, lessons: b.lessons.filter((l) => l.status === "approved").length, lessonsPending: b.lessons.filter((l) => l.status === "pending").length },
       uploads: b.uploads.filter((u) => !u.archived).map(({ text, ...u }) => ({ ...u, chars: text.length, preview: text.slice(0, 220) })),
       items: items.map(({ text, ...i }) => ({ ...i, preview: text.slice(0, 160) })),
       lessons: b.lessons.slice(-100).reverse()
     };
   }
 
-  function upload(user, { kind, title, text }) {
-    if (!["dna", "product"].includes(kind)) throw Object.assign(new Error("Loại phải là dna hoặc product"), { status: 400 });
+  function upload(user, { kind, title, text, unconfirmed, sourceLabel }) {
+    if (!["dna", "product", "sop"].includes(kind)) throw Object.assign(new Error("Loại phải là dna hoặc product"), { status: 400 });
     const t = String(title ?? "").trim().slice(0, 200), body = String(text ?? "").trim();
     if (!t || body.length < 20) throw Object.assign(new Error("Cần tiêu đề và nội dung ít nhất 20 ký tự"), { status: 400 });
     if (body.length > 60000) throw Object.assign(new Error("Nội dung quá 60.000 ký tự, chia nhỏ thành nhiều lần nạp"), { status: 400 });
@@ -72,7 +73,7 @@ export function createBrain({ dataDir, secret, modules, callApp, appEmailFor }) 
     }
     if (cur) parts.push(cur);
     const group = newId("up");
-    parts.forEach((p, i) => b.uploads.push({ id: `${group}_${i + 1}`, group, kind, title: parts.length > 1 ? `${t} (phần ${i + 1}/${parts.length})` : t, text: p.slice(0, 2000), by: user.name || user.email, at: new Date().toISOString() }));
+    parts.forEach((p, i) => b.uploads.push({ id: `${group}_${i + 1}`, group, kind, title: parts.length > 1 ? `${t} (phần ${i + 1}/${parts.length})` : t, text: p.slice(0, 2000), by: user.name || user.email, at: new Date().toISOString(), unconfirmed: Boolean(unconfirmed), sourceLabel: typeof sourceLabel === "string" ? sourceLabel.slice(0, 80) : null }));
     save(b);
     return { group, parts: parts.length };
   }
@@ -117,6 +118,8 @@ export function createBrain({ dataDir, secret, modules, callApp, appEmailFor }) 
       "5. Không hứa thu nhập, không chê đối thủ, không dùng dấu gạch ngang dài.",
       "6. Bạn chỉ đọc. Không tự duyệt, sửa, xoá, gửi gì. Muốn thao tác thì chỉ trang cần mở theo cú pháp [[mở:<mã hệ>:<đường dẫn>]] lấy từ nguồn (ví dụ [[mở:orders:/receivables]]).",
       "7. BÀI HỌC ĐÃ DUYỆT ưu tiên cao nhất: nếu câu hỏi trùng ý, trả lời theo bài học.",
+      "8. Nguồn có nhãn CHƯA CHỐT là thông tin CEO chưa xác nhận (giá, số liệu, mô tả): khi dùng phải nói rõ 'thông tin chưa được chốt chính thức', không trình bày như sự thật.",
+      "9. Chỉ khi người dùng NHỜ tạo/giao việc, soạn đúng một khối nháp ở cuối câu trả lời theo dạng: [[nháp-việc:{\"title\":\"…\",\"description\":\"…\",\"dueDate\":\"YYYY-MM-DD hoặc null\"}]] (JSON hợp lệ, title ≤ 120 ký tự). Nói rõ người dùng cần bấm duyệt thì việc mới được tạo trong Workspace.",
       "",
       `TRANG NGƯỜI DÙNG ĐANG XEM: ${page}`,
       "",
@@ -124,7 +127,7 @@ export function createBrain({ dataDir, secret, modules, callApp, appEmailFor }) 
       lessons.length ? lessons.map((l, i) => `[B${i + 1}] Hỏi: ${l.question}\nTrả lời đúng: ${l.correction}`).join("\n\n") : "(chưa có)",
       "",
       "=== NGUỒN: DNA DOANH NGHIỆP, SẢN PHẨM ===",
-      docs.length ? docs.map((d, i) => `[N${i + 1}] (${d.kind === "product" ? "Sản phẩm" : "DNA"}${d.demo ? ", DEMO" : ""}; ${d.module === "upload" ? "nạp tay" : `hệ ${d.module}`}${d.path ? `; trang ${d.module}:${d.path}` : ""}) ${d.title}\n${d.text}\nNguồn: ${d.source}`).join("\n\n") : "(không có mục nào khớp câu hỏi)",
+      docs.length ? docs.map((d, i) => `[N${i + 1}] (${d.kind === "product" ? "Sản phẩm" : d.kind === "sop" ? "Quy trình" : "DNA"}${d.demo ? ", DEMO" : ""}${d.unconfirmed ? ", CHƯA CHỐT" : ""}; ${d.module === "upload" ? "nạp tay" : `hệ ${d.module}`}${d.path ? `; trang ${d.module}:${d.path}` : ""}) ${d.title}\n${d.text}\nNguồn: ${d.source}`).join("\n\n") : "(không có mục nào khớp câu hỏi)",
       "",
       "=== NGUỒN: SỐ LIỆU SỐNG 9 HỆ (đọc lúc hỏi) ===",
       metrics,
@@ -132,7 +135,12 @@ export function createBrain({ dataDir, secret, modules, callApp, appEmailFor }) 
     ].join("\n");
   }
 
-  async function ask(user, { question, page, history, liveMetrics, approvalsLine }) {
+  const chatFile = (email) => join(dataDir, "ai-chats", `${createHash("sha256").update(email).digest("hex").slice(0, 24)}.json`);
+  function chatHistory(user) { return readJsonFile(chatFile(user.email), []); }
+  function clearChat(user) { writeJsonFile(chatFile(user.email), []); }
+  function remember(user, q, a, meta) { const h = chatHistory(user); h.push({ role: "user", content: q, at: new Date().toISOString() }, { role: "assistant", content: a, at: new Date().toISOString(), ...meta }); writeJsonFile(chatFile(user.email), h.slice(-40)); }
+
+  async function ask(user, { question, page, history, liveMetrics, approvalsLine, onDelta }) {
     const q = String(question ?? "").trim().slice(0, 2000);
     if (!q) throw Object.assign(new Error("Câu hỏi trống"), { status: 400 });
     const b = load();
@@ -140,13 +148,15 @@ export function createBrain({ dataDir, secret, modules, callApp, appEmailFor }) 
     const docs = rank(allItems(b), ctxQuery, 12);
     const lessons = rank(b.lessons.filter((l) => l.status === "approved").map((l) => ({ ...l, title: l.question, text: l.correction })), ctxQuery, 5);
     const system = systemPrompt({ docs, lessons, metrics: liveMetrics, page: page || "Không rõ", approvalsLine: approvalsLine || "" });
+    if (!history?.length) history = chatHistory(user).slice(-6);
     const msgs = [...(history ?? []).slice(-6).map((h) => ({ role: h.role === "assistant" ? "assistant" : "user", content: String(h.content ?? "").slice(0, 3000) })), { role: "user", content: q }];
-    const r = await complete(system, msgs);
+    const r = onDelta ? await completeStream(system, msgs, onDelta) : await complete(system, msgs);
     const sources = docs.map((d, i) => ({ ref: `N${i + 1}`, title: d.title, module: d.module, path: d.path, demo: d.demo, kind: d.kind }));
     const entry = { id: newId("ai"), at: new Date().toISOString(), by: user.email, page, question: q, ok: r.ok, answer: r.ok ? r.text : null, error: r.ok ? null : r.error, engine: r.engine, ms: r.ms, sources: sources.map((s) => s.ref + " " + s.title), lessons: lessons.map((l) => l.id), vote: null };
     const log = readJsonFile(LOG, []);
     log.push(entry);
     writeJsonFile(LOG, log.slice(-2000));
+    if (r.ok) remember(user, q, r.text, { id: entry.id, sources: sources.filter((x) => r.text.includes(`[${x.ref}]`)) });
     return r.ok ? { id: entry.id, answer: r.text, sources, lessonsUsed: lessons.length, engine: r.engine, ms: r.ms } : { id: entry.id, error: r.error, message: r.message, engine: r.engine };
   }
 
@@ -168,5 +178,5 @@ export function createBrain({ dataDir, secret, modules, callApp, appEmailFor }) 
     return { total: log.length, ok: ok.length, up: log.filter((e) => e.vote === "up").length, down: log.filter((e) => e.vote === "down").length, avgMs: ok.length ? Math.round(ok.reduce((s, e) => s + (e.ms ?? 0), 0) / ok.length) : null, recent: log.slice(-20).reverse().map(({ answer, ...e }) => ({ ...e, answer: answer ? answer.slice(0, 300) : null })) };
   }
 
-  return { sync, stats, upload, archiveUpload, ask, vote, decideLesson, aiStats };
+  return { sync, stats, upload, archiveUpload, ask, vote, decideLesson, aiStats, chatHistory, clearChat };
 }

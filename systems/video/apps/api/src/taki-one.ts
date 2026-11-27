@@ -248,4 +248,84 @@ export async function takiOneRoutes(app: FastifyInstance, { pool }: { pool: Pool
     });
     return reply.send({ schemaVersion: '1.0', moduleId: TAKI_ONE_ID, tenantId: tenant.id, total, items });
   });
+
+  /**
+   * Tìm kiếm xuyên hệ (BRIDGE_CONTRACT mục 9): video, kênh, agent, lượt chạy.
+   * Workspace chọn giống SSO (workspace thật trước, demo sau) để kết quả khớp đúng trang người dùng sẽ mở.
+   * Lọc đúng như các trang danh sách: thành viên workspace + quyền 'view' + channel_scope (video theo kênh, kênh, agent theo kênh đích, lượt chạy theo kênh trong cấu hình).
+   */
+  app.get('/search', async (req, reply) => {
+    const key = secret();
+    if (!key) return notFound(reply);
+    const given = String(req.headers.authorization ?? '').replace(/^Bearer\s+/i, '');
+    const want = createHmac('sha256', key).update(`search:${TAKI_ONE_ID}`).digest('hex');
+    if (!given || !safeEq(given, want)) return reply.status(401).send({ error: 'UNAUTHORIZED' });
+
+    const email = String(req.headers['x-taki-one-email'] ?? '').trim().toLowerCase();
+    const m = email
+      ? await one<{ workspace_id: string; role: Role; grants: string[] | null; channel_scope: string[] | null }>(
+          pool,
+          `select m.workspace_id, m.role, m.grants, m.channel_scope from memberships m join users u on u.id = m.user_id join workspaces w on w.id = m.workspace_id
+            where lower(u.email) = $1 and u.disabled_at is null order by w.is_demo asc, m.created_at asc limit 1`,
+          [email],
+        )
+      : null;
+    if (!m || !can(m.role, 'view', m.grants ?? [])) return reply.status(403).send({ error: 'FORBIDDEN' });
+    const qs = req.query as { q?: string; limit?: string };
+    const words = foldText(String(qs.q ?? '')).split(/\s+/).filter(Boolean);
+    const limit = Math.min(20, Math.max(1, Number(qs.limit) || 8));
+    if (words.join('').length < 2) return reply.send({ schemaVersion: '1.0', moduleId: TAKI_ONE_ID, items: [] });
+
+    const ws = m.workspace_id;
+    const scope = m.channel_scope;
+    const inScope = (ch: string | null | undefined) => !ch || scope == null || scope.includes(ch);
+    type Hit = { type: string; title: string; subtitle: string; path: string; score: number };
+    const hits: Hit[] = [];
+    const score = (...fields: (string | null | undefined)[]) => {
+      const hay = foldText(fields.filter(Boolean).join(' '));
+      if (!words.every((w) => hay.includes(w))) return 0;
+      const title = foldText(fields[0] ?? ''), phrase = words.join(' ');
+      return title === phrase ? 4 : title.startsWith(phrase) ? 3 : title.includes(phrase) ? 2 : 1;
+    };
+    const STAGE: Record<string, string> = { idea: 'Ý tưởng', script: 'Kịch bản', assets: 'Tài nguyên', generating: 'Tạo video', editing: 'Dựng', qa: 'Kiểm tra', awaiting_review: 'Chờ duyệt', done: 'Hoàn tất' };
+    const RUN: Record<string, string> = { queued: 'Đang chờ', running: 'Đang chạy', succeeded: 'Hoàn thành', failed: 'Lỗi', cancel_requested: 'Đang yêu cầu dừng', canceled: 'Đã dừng' };
+
+    const [videos, channels, agents, runs] = await Promise.all([
+      q<any>(pool, `select v.id, v.code, v.title, v.stage, v.channel_id, c.name as channel_name from videos v left join channels c on c.id = v.channel_id where v.workspace_id = $1 and v.archived_at is null order by v.updated_at desc limit 2000`, [ws]),
+      q<any>(pool, `select id, name, handle, platform, status from channels where workspace_id = $1 and archived_at is null`, [ws]),
+      q<any>(pool, `select a.id, a.name, a.agent_type, a.status, acv.config from agents a left join agent_config_versions acv on acv.id = a.current_config_version_id where a.workspace_id = $1 and a.archived_at is null`, [ws]),
+      q<any>(pool, `select r.id, r.kind, r.status, r.created_at, r.config_snapshot->'extra'->>'channel_id' as channel_id, a.name as agent_name, v.code as video_code, v.title as video_title, t.title as task_title
+                      from runs r left join agents a on a.id = r.agent_id left join videos v on v.id = r.video_id left join tasks t on t.id = r.task_id
+                     where r.workspace_id = $1 order by r.created_at desc limit 500`, [ws]),
+    ]);
+    for (const v of videos) {
+      if (!inScope(v.channel_id)) continue;
+      const sc = score(v.title, v.code);
+      if (sc) hits.push({ type: 'Video', title: v.title ?? v.code, subtitle: `${v.code} · ${STAGE[v.stage] ?? v.stage}${v.channel_name ? ` · ${v.channel_name}` : ''}`, path: `/production/videos/${v.id}`, score: sc + 0.3 });
+    }
+    for (const c of channels) {
+      if (scope != null && !scope.includes(c.id)) continue;
+      const sc = score(c.name, c.handle);
+      if (sc) hits.push({ type: 'Kênh', title: c.name, subtitle: `${c.platform}${c.handle ? ` · ${c.handle}` : ''} · ${c.status}`, path: `/channels/${c.id}`, score: sc + 0.2 });
+    }
+    for (const a of agents) {
+      const targets: string[] = a.config?.target_channels ?? [];
+      if (scope != null && targets.length && !targets.some((c) => scope.includes(c))) continue;
+      const sc = score(a.name, a.agent_type);
+      if (sc) hits.push({ type: 'Agent', title: a.name, subtitle: `${a.agent_type} · ${a.status}`, path: `/agents/${a.id}`, score: sc + 0.2 });
+    }
+    for (const r of runs) {
+      if (!inScope(r.channel_id)) continue;
+      const label = r.agent_name ?? r.task_title ?? r.video_title ?? 'Lượt chạy';
+      const sc = score(label, r.video_code, r.video_title, r.task_title, String(r.id).slice(0, 8));
+      if (sc) hits.push({ type: 'Lượt chạy agent', title: `${label} · ${String(r.id).slice(0, 8)}`, subtitle: `${RUN[r.status] ?? r.status}${r.video_code ? ` · ${r.video_code}` : ''} · ${new Date(r.created_at).toISOString().slice(0, 10)}`, path: `/runs/${r.id}`, score: sc });
+    }
+    hits.sort((a, b) => b.score - a.score || a.title.localeCompare(b.title, 'vi'));
+    return reply.send({ schemaVersion: '1.0', moduleId: TAKI_ONE_ID, items: hits.slice(0, limit).map(({ score: _s, ...h }) => ({ ...h, title: h.title.slice(0, 200), subtitle: h.subtitle.slice(0, 200) })) });
+  });
+}
+
+/** Thường hoá để so khớp không dấu, không phân biệt hoa thường. */
+export function foldText(s: string): string {
+  return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'd').toLowerCase().trim();
 }

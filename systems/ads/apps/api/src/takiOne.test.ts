@@ -239,3 +239,38 @@ describe("Cầu nối TAKI ONE: summary.access (v1.3)", () => {
     expect((await get()).json().access).toBeUndefined();
   });
 });
+
+describe("Cầu nối TAKI ONE: tìm kiếm (v1.6)", () => {
+  const sb = (key = SECRET) => `Bearer ${createHmac("sha256", key).update("search:ads").digest("hex")}`;
+  const search = (q: string, email?: string, auth = sb()) =>
+    t.app.inject({ method: "GET", url: `/api/taki/v1/search?q=${encodeURIComponent(q)}`, headers: { authorization: auth, ...(email ? { "x-taki-one-email": email } : {}) } });
+  it("sai token hoặc dùng token summary → 401; không xác định được người xem → 403", async () => {
+    process.env.TAKI_ONE_SECRET = SECRET;
+    expect((await search("ha noi", "minhanh@example.com", "Bearer sai")).statusCode).toBe(401);
+    expect((await search("ha noi", "minhanh@example.com", bearer())).statusCode).toBe(401);
+    expect((await search("ha noi")).statusCode).toBe(403);
+    expect((await search("ha noi", "khongco@example.com")).statusCode).toBe(403);
+  });
+  it("khớp không dấu, đúng schema, path thật; từ khoá quá ngắn trả rỗng", async () => {
+    process.env.TAKI_ONE_SECRET = SECRET;
+    const r = (await search("ha noi", "minhanh@example.com")).json();
+    expect(r.schemaVersion).toBe("1.0");
+    expect(r.moduleId).toBe("ads");
+    expect(r.items.length).toBeGreaterThan(0);
+    expect(r.items.length).toBeLessThanOrEqual(8);
+    for (const i of r.items) {
+      expect(typeof i.type).toBe("string");
+      expect(i.path.startsWith("/")).toBe(true);
+    }
+    expect(r.items.some((i: { title: string }) => i.title.includes("Hà Nội"))).toBe(true);
+    expect((await search("h", "minhanh@example.com")).json().items).toEqual([]);
+  });
+  it("không lộ ngoài phạm vi: người giới hạn brand ABS không thấy tài khoản Taki Academy; không thấy dữ liệu tenant khác", async () => {
+    process.env.TAKI_ONE_SECRET = SECRET;
+    const all = (await search("academy", "minhanh@example.com")).json().items;
+    expect(all.some((i: { title: string }) => i.title === "Taki Academy · Search")).toBe(true);
+    const mai = (await search("academy", "mai@example.com")).json().items;
+    expect(mai.some((i: { title: string }) => i.title === "Taki Academy · Search")).toBe(false);
+    expect((await search("B1 Chuyen doi", "minhanh@example.com")).json().items).toEqual([]);
+  });
+});

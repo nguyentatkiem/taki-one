@@ -212,6 +212,32 @@ describe('TAKI ONE approvals theo phạm vi kênh', () => {
   });
 });
 
+describe('TAKI ONE search (v1.6)', () => {
+  const sb = (key = SECRET) => `Bearer ${createHmac('sha256', key).update('search:video').digest('hex')}`;
+  const search = (qq: string, email?: string, auth = sb()) =>
+    app.inject({ method: 'GET', url: `/api/taki/v1/search?q=${encodeURIComponent(qq)}`, headers: { authorization: auth, ...(email ? { 'x-taki-one-email': email } : {}) } });
+  it('401 sai token/token summary; 403 khi không xác định người xem', async () => {
+    expect((await search('video', USERS.manager.email!, 'Bearer sai')).statusCode).toBe(401);
+    expect((await search('video', USERS.manager.email!, bearer())).statusCode).toBe(401);
+    expect((await search('video')).statusCode).toBe(403);
+    expect((await search('video', 'khongco@example.com')).statusCode).toBe(403);
+  });
+  it('khớp không dấu, đúng schema; operator không thấy video kênh ngoài phạm vi', async () => {
+    const inId = await createVideo(pool, { channel_id: CHANNELS.taki_tt, stage: 'script', title: 'Bí Quyết Đặc Biệt Trong Phạm Vi' });
+    const outId = await createVideo(pool, { channel_id: CHANNELS.remin_fb, stage: 'script', title: 'Bí Quyết Đặc Biệt Ngoài Phạm Vi' });
+    const mgr = (await search('bi quyet dac biet', USERS.manager.email!)).json();
+    expect(mgr).toMatchObject({ schemaVersion: '1.0', moduleId: 'video' });
+    expect(mgr.items.map((i: any) => i.path)).toEqual(expect.arrayContaining([`/production/videos/${inId}`, `/production/videos/${outId}`]));
+    for (const i of mgr.items) {
+      expect(typeof i.type).toBe('string');
+      expect(i.path.startsWith('/')).toBe(true);
+    }
+    const op = (await search('bi quyet dac biet', USERS.operator.email!)).json();
+    expect(op.items.some((i: any) => i.path === `/production/videos/${outId}`)).toBe(false);
+    expect((await search('b', USERS.manager.email!)).json().items).toEqual([]);
+  });
+});
+
 describe('TAKI ONE khi không có TAKI_ONE_SECRET', () => {
   it('mọi route trả 404', async () => {
     const saved = process.env.TAKI_ONE_SECRET;

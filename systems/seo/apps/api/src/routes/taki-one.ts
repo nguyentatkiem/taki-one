@@ -185,6 +185,81 @@ export async function registerTakiOneRoutes(app: FastifyInstance, deps: ServerDe
     });
     return { schemaVersion: "1.0", moduleId: MODULE_ID, tenantId: tid, total: visible.length, items };
   });
+
+  /**
+   * Tìm kiếm xuyên hệ (BRIDGE_CONTRACT mục 9): từ khoá, cụm, bài viết, brief, website.
+   * Duyệt mọi dự án người xem được giao (projectAllowed), quyền đọc theo vai trò của đúng dự án (rolesFor) như trang danh sách.
+   */
+  app.get("/api/taki/v1/search", async (req, reply) => {
+    const key = secret();
+    if (!key) return notFound(reply);
+    const auth = String(req.headers.authorization ?? "");
+    const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
+    const expect = Buffer.from(createHmac("sha256", key).update(`search:${MODULE_ID}`).digest("hex"));
+    if (!eq(Buffer.from(token), expect)) return reply.status(401).send({ error: "UNAUTHORIZED" });
+
+    const { tenant, mem, userId } = await pickTenant(req);
+    if (!tenant || !mem || !userId || mem.status !== "active") return reply.status(403).send({ error: "FORBIDDEN" });
+    const query = req.query as { q?: string; limit?: string };
+    const words = foldText(String(query.q ?? "")).split(/\s+/).filter(Boolean);
+    const limit = Math.min(20, Math.max(1, Number(query.limit) || 8));
+    if (words.join("").length < 2) return { schemaVersion: "1.0", moduleId: MODULE_ID, items: [] };
+
+    const tid = tenant.id;
+    const projects = (await db.tq<{ id: string; name: string }>(tid, "SELECT id, name FROM projects WHERE status <> 'archived' ORDER BY id")).filter((p) => projectAllowed(mem, p.id));
+    const can = new Map(projects.map((p) => [p.id, permissionsForRoles(rolesFor(mem, p.id))]));
+    const pname = new Map(projects.map((p) => [p.id, p.name]));
+    const ids = projects.map((p) => p.id);
+    const allowed = (projectId: string, perm: Permission) => Boolean(can.get(projectId)?.has(perm));
+    type Hit = { type: string; title: string; subtitle: string; path: string; score: number };
+    const hits: Hit[] = [];
+    const score = (...fields: (string | null | undefined)[]) => {
+      const hay = foldText(fields.filter(Boolean).join(" "));
+      if (!words.every((w) => hay.includes(w))) return 0;
+      const title = foldText(fields[0] ?? ""), phrase = words.join(" ");
+      return title === phrase ? 4 : title.startsWith(phrase) ? 3 : title.includes(phrase) ? 2 : 1;
+    };
+    if (ids.length) {
+      const sites = await db.tq<{ id: string; project_id: string; domain: string; status: string }>(tid, "SELECT id, project_id, domain, status FROM sites WHERE project_id = ANY($1)", [ids]);
+      const domain = new Map(sites.map((x) => [x.id, x.domain]));
+      for (const x of sites) {
+        if (!allowed(x.project_id, "project.read")) continue;
+        const sc = score(x.domain, pname.get(x.project_id));
+        if (sc) hits.push({ type: "Website", title: x.domain, subtitle: `Dự án ${pname.get(x.project_id)} · ${x.status}`, path: "/projects", score: sc + 0.1 });
+      }
+      const kws = await db.tq<{ id: string; project_id: string; site_id: string; text: string; locale: string; status: string; mapped_url: string | null }>(tid, "SELECT id, project_id, site_id, text, locale, status, mapped_url FROM keywords WHERE project_id = ANY($1) AND status <> 'excluded'", [ids]);
+      for (const k of kws) {
+        if (!allowed(k.project_id, "keyword.read")) continue;
+        const sc = score(k.text);
+        if (sc) hits.push({ type: "Từ khoá", title: k.text, subtitle: `${domain.get(k.site_id) ?? ""} · ${k.locale}${k.mapped_url ? ` · ${k.mapped_url}` : ""}`, path: `/keywords?site_id=${encodeURIComponent(k.site_id)}&q=${encodeURIComponent(k.text)}`, score: sc + 0.3 });
+      }
+      const cls = await db.tq<{ id: string; project_id: string; site_id: string; name: string; locale: string; status: string }>(tid, "SELECT id, project_id, site_id, name, locale, status FROM keyword_clusters WHERE project_id = ANY($1) AND status = 'active'", [ids]);
+      for (const c of cls) {
+        if (!allowed(c.project_id, "keyword.read")) continue;
+        const sc = score(c.name);
+        if (sc) hits.push({ type: "Cụm từ khoá", title: c.name, subtitle: `${domain.get(c.site_id) ?? ""} · ${c.locale}`, path: `/keywords?site_id=${encodeURIComponent(c.site_id)}&cluster_id=${encodeURIComponent(c.id)}`, score: sc + 0.2 });
+      }
+      const contents = await db.tq<{ id: string; project_id: string; site_id: string; title: string; slug: string; target_url: string; state: string }>(tid, "SELECT id, project_id, site_id, title, slug, target_url, state FROM content_items WHERE project_id = ANY($1) AND state <> 'archived'", [ids]);
+      for (const c of contents) {
+        if (!allowed(c.project_id, "content.read")) continue;
+        const sc = score(c.title, c.slug, c.target_url);
+        if (sc) hits.push({ type: "Bài viết", title: c.title, subtitle: `${domain.get(c.site_id) ?? ""} · ${c.target_url} · ${c.state}`, path: `/content/${encodeURIComponent(c.id)}`, score: sc + 0.2 });
+      }
+      const briefs = await db.tq<{ id: string; project_id: string; site_id: string; title: string; status: string; target_url: string | null }>(tid, "SELECT id, project_id, site_id, title, status, target_url FROM briefs WHERE project_id = ANY($1) AND status <> 'archived'", [ids]);
+      for (const b of briefs) {
+        if (!allowed(b.project_id, "brief.read")) continue;
+        const sc = score(b.title, b.target_url);
+        if (sc) hits.push({ type: "Brief nội dung", title: b.title, subtitle: `${domain.get(b.site_id) ?? ""} · ${b.status}`, path: `/briefs/${encodeURIComponent(b.id)}`, score: sc });
+      }
+    }
+    hits.sort((a, b) => b.score - a.score || a.title.localeCompare(b.title, "vi"));
+    return { schemaVersion: "1.0", moduleId: MODULE_ID, items: hits.slice(0, limit).map(({ score: _s, ...h }) => ({ ...h, title: h.title.slice(0, 200), subtitle: h.subtitle.slice(0, 200) })) };
+  });
+}
+
+/** Thường hoá để so khớp không dấu, không phân biệt hoa thường. */
+export function foldText(s: string): string {
+  return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "d").toLowerCase().trim();
 }
 
 /**
