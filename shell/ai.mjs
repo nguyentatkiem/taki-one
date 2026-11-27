@@ -52,8 +52,11 @@ function viaCli(system, messages) {
     const prior = messages.slice(0, -1).map((m) => `${m.role === "user" ? "Người dùng" : "Trợ lý"}: ${m.content}`).join("\n\n");
     const last = messages.at(-1)?.content ?? "";
     const prompt = prior ? `Hội thoại trước:\n${prior}\n\nCâu hỏi mới:\n${last}` : last;
-    const env = { ...process.env };
-    delete env.ANTHROPIC_API_KEY; delete env.ANTHROPIC_BASE_URL;
+    // Môi trường sạch: bỏ biến của phiên Claude Code/desktop cha (nếu vỏ được bật từ đó), chỉ giữ token gói sub nếu có
+    const env = {};
+    for (const [k, v] of Object.entries(process.env)) {
+      if (k === "CLAUDE_CODE_OAUTH_TOKEN" || !(k.startsWith("CLAUDE") || k.startsWith("ANTHROPIC") || k.startsWith("TAKI_ONE"))) env[k] = v;
+    }
     const bin = process.env.TAKI_ONE_CLAUDE_BIN || "claude";
     const p = spawn(bin, ["-p", "--output-format", "json", "--model", MODEL_CLI, "--setting-sources", "", "--tools", "", "--system-prompt-file", sysFile, "--no-session-persistence"], { cwd: dir, env, stdio: ["pipe", "pipe", "pipe"] });
     let out = "", err = "";
