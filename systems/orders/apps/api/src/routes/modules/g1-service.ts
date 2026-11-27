@@ -29,6 +29,7 @@ export interface OrderRow {
   payer_snapshot: Record<string, any> | null;
   source_system: string;
   source_key: string;
+  partner_ref?: string | null;
   opportunity_ref: string | null;
   quote_ref: string | null;
   quote_version: number | null;

@@ -32,7 +32,9 @@ export function createNotifier({ dataDir, getContext }) {
   /** Bản tin CEO: số thật từ 9 hệ, không thêm nhận định suy diễn. */
   async function composeBrief() {
     const { summaries, approvals, finance, feedback, today } = await getContext();
-    const m = (id, key) => summaries.find((s) => s.id === id && s.status === "connected")?.metrics.find((x) => x.key === key)?.value;
+    const mo = (id, key) => summaries.find((s) => s.id === id && s.status === "connected")?.metrics.find((x) => x.key === key);
+    const m = (id, key) => mo(id, key)?.value;
+    const lb = (id, key, fallback) => mo(id, key)?.label ?? fallback;
     const lines = [`<b>☀️ Bản tin TAKI ONE · ${today}</b>`, ""];
     lines.push("<b>Tiền</b>");
     if (finance?.status === "connected") {
@@ -42,11 +44,12 @@ export function createNotifier({ dataDir, getContext }) {
       for (const r of od) lines.push(`   – ${esc(r.orderCode)} ${esc(r.customer ?? "")}: ${vnd(r.remainingVnd)} (${esc(r.status)})`);
     } else lines.push(`• Chưa đọc được số liệu tài chính`);
     lines.push("", "<b>Kinh doanh</b>");
-    lines.push(`• Khách hàng: ${m("crm", "customers") ?? "chưa có"} · pipeline đang mở: ${vnd(m("crm", "pipeline_value"))}`);
-    lines.push(`• Chi phí quảng cáo 30 ngày: ${vnd(m("ads", "spend_30d"))} · cảnh báo quảng cáo mở: ${m("ads", "open_alerts") ?? 0}`);
+    lines.push(`• ${lb("crm", "customers", "Khách hàng")}: ${m("crm", "customers") ?? "chưa có"} · ${lb("crm", "pipeline_value", "Pipeline đang mở")}: ${vnd(m("crm", "pipeline_value"))}`);
+    lines.push(`• ${lb("crm", "won_value", "Doanh số đã chốt")}: ${vnd(m("crm", "won_value"))} · ${lb("crm", "open_leads", "Lead đang mở")}: ${m("crm", "open_leads") ?? "chưa có"}`);
+    lines.push(`• ${lb("ads", "spend_30d", "Chi phí quảng cáo 30 ngày")}: ${vnd(m("ads", "spend_30d"))} · cảnh báo quảng cáo mở: ${m("ads", "open_alerts") ?? 0}`);
     lines.push("", "<b>Vận hành</b>");
     lines.push(`• Việc chờ duyệt: <b>${approvals?.total ?? "?"}</b>${approvals?.overdue ? `, quá hạn ${approvals.overdue}` : ""}`);
-    lines.push(`• Công việc quá hạn (Workspace): ${m("workspace", "overdue_tasks") ?? "chưa có"}`);
+    lines.push(`• ${lb("workspace", "overdue_tasks", "Công việc quá hạn")} (Workspace): ${m("workspace", "overdue_tasks") ?? "chưa có"}`);
     if (feedback) lines.push(`• Góp ý đang mở: ${feedback.open}`);
     const down = summaries.filter((s) => s.status !== "connected").map((s) => s.id);
     lines.push("", down.length ? `⚠️ Chưa đọc được: ${down.join(", ")}` : "✅ 9/9 hệ đang kết nối");

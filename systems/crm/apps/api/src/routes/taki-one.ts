@@ -9,6 +9,7 @@ import { navGroups, permissionsForRoles, ROLES, type Permission } from "@taki/co
 import { localParts } from "@taki/domain";
 import type { ServerDeps } from "../server";
 import type { registerAuthRoutes } from "./auth";
+import { registerTakiOneLinkRoutes } from "./taki-one-link";
 
 const MODULE_ID = "crm";
 const SSO_LABEL = "TAKI ONE SSO";
@@ -321,4 +322,7 @@ export async function registerTakiOneRoutes(app: FastifyInstance, deps: ServerDe
     });
     return { schemaVersion: "1.0", moduleId: MODULE_ID, tenantId, updatedAt: clock.nowIso(), items };
   });
+
+  // v1.6–v1.7: tìm kiếm xuyên hệ, sự kiện liên thông (taki-one-link.ts)
+  await registerTakiOneLinkRoutes(app, deps);
 }

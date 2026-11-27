@@ -79,12 +79,13 @@ export default function NewOrderPage() {
   const state = useApi<OppResponse>("/crm/opportunities");
   const [conflict, setConflict] = React.useState<{ orders: { id: string; code: string; status: string }[]; message: string } | null>(null);
   const [reason, setReason] = React.useState("");
+  const [partnerRef, setPartnerRef] = React.useState("");
 
   const items = state.data?.items ?? [];
   const sel = items.find((o) => o.opportunity_id === p.opportunity || o.id === p.opportunity) ?? items.find((o) => o.eligibility.ok) ?? items[0] ?? null;
 
   const create = useAction(async (key, opp: Opp, force?: { reason: string }) =>
-    api.post<CreateResult>("/orders/from-opportunity", { opportunity_id: opp.id, accepted_quote_version: opp.quote.version, customer_id: opp.customer.id, ...(opp.won_occurrence_id ? { won_occurrence_id: opp.won_occurrence_id } : {}), ...(force ? { force_new_transaction: true, reason: force.reason } : {}) }, key), { silent: true });
+    api.post<CreateResult>("/orders/from-opportunity", { opportunity_id: opp.id, accepted_quote_version: opp.quote.version, customer_id: opp.customer.id, ...(opp.won_occurrence_id ? { won_occurrence_id: opp.won_occurrence_id } : {}), ...(force ? { force_new_transaction: true, reason: force.reason } : {}), ...(partnerRef.trim() ? { partner_ref: partnerRef.trim() } : {}) }, key), { silent: true });
 
   const save = async (force?: { reason: string }) => {
     if (!sel) return;
@@ -155,6 +156,11 @@ export default function NewOrderPage() {
                     <ReadField label="Tiền tệ">{sel.currency}</ReadField>
                     <ReadField label="Phạm vi">{sel.scope}</ReadField>
                     <ReadField label="Thuế">{taxUnknown ? <span className="font-semibold text-warning">Cần kế toán xác định</span> : "Theo cấu hình sản phẩm đã duyệt"}</ReadField>
+                    <label className="block md:col-span-2" htmlFor="partner-ref">
+                      <span className="text-[13px] font-semibold text-muted">Mã giới thiệu đối tác (tuỳ chọn)</span>
+                      <input id="partner-ref" value={partnerRef} onChange={(e) => setPartnerRef(e.target.value)} maxLength={60} placeholder="Coupon hoặc mã link của đối tác, vd: AN-PHAT-10" className="mt-1 h-11 w-full rounded-lg border border-border bg-white px-3 text-[16px] md:text-sm" />
+                      <span className="mt-1 block text-xs text-muted">Khi đơn được xác nhận, mã này gửi sang hệ Đối tác để ghi nhận đơn được giới thiệu theo chính sách hoa hồng.</span>
+                    </label>
                   </div>
 
                   <h3 className="mt-6 text-[16px] font-bold text-navy">Sản phẩm trong báo giá được chấp nhận</h3>

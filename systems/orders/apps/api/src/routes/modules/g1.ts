@@ -356,6 +356,7 @@ async function orderDetail(ctx: Ctx, idOrCode: string) {
     is_demo: o.is_demo,
     contract_required: o.contract_required,
     fulfillment_gate: o.fulfillment_gate,
+    partner_ref: o.partner_ref ?? null,
     source: {
       system: o.source_system,
       source_key: o.source_key,
@@ -411,6 +412,93 @@ async function orderDetail(ctx: Ctx, idOrCode: string) {
 }
 
 // ---------------------------------------------------------------- Đăng ký route
+
+/**
+ * Tạo đơn NHÁP từ cơ hội CRM đã thắng (AC01, AC02). Dùng chung cho POST /orders/from-opportunity và cầu nối TAKI ONE
+ * (sự kiện opportunity.won). Cùng source key → trả cùng đơn (replayed), không tạo trùng.
+ */
+/** Mã giới thiệu đối tác (coupon/mã link của hệ Đối tác), tuỳ chọn; phát trong sự kiện order.confirmed của cầu nối TAKI ONE. */
+export const zPartnerRef = z.string().trim().min(2, "Mã giới thiệu tối thiểu 2 ký tự").max(60).regex(/^[A-Za-z0-9._-]+$/, "Mã chỉ gồm chữ, số, dấu chấm, gạch dưới, gạch ngang");
+
+export async function createOrderFromOpportunity(ctx: Ctx, body: { opportunity_id: string; accepted_quote_version: number; customer_id: string; won_occurrence_id?: string; force_new_transaction?: boolean; reason?: string; partner_ref?: string | null }): Promise<{ status: number; body: any }> {
+  const params: unknown[] = [body.opportunity_id];
+  const vis = oppVisibilitySql(ctx, "co", params);
+  const cands = await ctx.q<OppRow>(`SELECT co.* FROM crm_opportunities co WHERE (co.id = $1 OR co.opportunity_id = $1) AND ${vis} ORDER BY co.received_at DESC`, params);
+  if (!cands.length) throw new DomainError("NOT_FOUND", "Không tìm thấy cơ hội trong phạm vi của bạn");
+  let opp: OppRow | undefined;
+  if (body.won_occurrence_id) {
+    opp = cands.find((c) => c.won_occurrence_id === body.won_occurrence_id);
+    if (!opp) throw new DomainError("VALIDATION_FAILED", `CRM không có lần thắng ${body.won_occurrence_id} của ${cands[0].opportunity_id}`, { fieldErrors: { won_occurrence_id: `Lần thắng hiện có: ${cands.map((c) => c.won_occurrence_id ?? "chưa thắng").join(", ")}` } });
+  } else opp = cands.find((c) => c.id === body.opportunity_id) ?? cands[0];
+  if (opp.customer_id !== body.customer_id) throw new DomainError("VALIDATION_FAILED", "Khách hàng không khớp cơ hội CRM", { fieldErrors: { customer_id: `Cơ hội ${opp.opportunity_id} thuộc khách ${opp.customer_id}` } });
+  if (!ctx.inLegalEntity(opp.legal_entity_id)) throw new DomainError("NOT_FOUND");
+  const sourceKey = `${ctx.tenant.id}:crm:${opp.opportunity_id}:${opp.won_occurrence_id}`;
+  const payloadHash = contentHash({ opportunity: opp.id, quote: opp.quote_code, quote_version: body.accepted_quote_version, quote_hash: opp.quote_hash, customer: body.customer_id });
+  const now = ctx.nowIso();
+
+  // AC01: cùng source key → trả CÙNG đơn, giữ log nhận lặp
+  const existing = (await ctx.q<{ id: string; code: string; status: string; version: number; quote_version: number | null }>("SELECT id, code, status, version, quote_version FROM orders WHERE source_key = $1", [sourceKey]))[0];
+  if (existing) {
+    const sameVersion = existing.quote_version === null || Number(existing.quote_version) === body.accepted_quote_version;
+    await ctx.tx(async (q) => {
+      await q.query("INSERT INTO order_source_receipts (id, tenant_id, source_key, order_id, payload_hash, outcome, received_by, received_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)", [newId("osr"), ctx.tenant.id, sourceKey, existing.id, payloadHash, sameVersion ? "replayed" : "conflict", ctx.member.id, now]);
+      await ctx.audit(q, { action: sameVersion ? "order.source_replayed" : "order.source_conflict", object_type: "order", object_id: existing.id, summary: sameVersion ? `Nhận lại ${opp!.opportunity_id} (${opp!.won_occurrence_id}): trả cùng đơn ${existing.code}, không tạo trùng` : `Nhận ${opp!.opportunity_id} với báo giá v${body.accepted_quote_version} khác bản đã tạo đơn ${existing.code} (v${existing.quote_version})` });
+    });
+    if (!sameVersion) throw new DomainError("CONFLICT", `Cơ hội ${opp.opportunity_id} đã tạo đơn ${existing.code} từ báo giá v${existing.quote_version}; không tạo đơn thứ hai cho cùng lần thắng`, { context: { existing_order: { id: existing.id, code: existing.code, status: existing.status } } });
+    return { status: 200, body: { data: { order_id: existing.id, id: existing.id, code: existing.code, status: existing.status, version: Number(existing.version), replayed: true, source_key: sourceKey }, meta: ctx.meta({ version: Number(existing.version) }) } };
+  }
+
+  // Mở lại rồi chốt lại: đã có đơn của lần thắng trước → người dùng chọn điều chỉnh hay giao dịch mới
+  const prior = await ctx.q<{ id: string; code: string; status: string; source_key: string }>("SELECT id, code, status, source_key FROM orders WHERE source_system = 'crm' AND opportunity_ref = $1 AND status <> 'cancelled' ORDER BY created_at", [opp.opportunity_id]);
+  if (prior.length && !body.force_new_transaction) {
+    await ctx.tx(async (q) => {
+      await q.query("INSERT INTO order_source_receipts (id, tenant_id, source_key, order_id, payload_hash, outcome, received_by, received_at) VALUES ($1,$2,$3,$4,$5,'conflict',$6,$7)", [newId("osr"), ctx.tenant.id, sourceKey, prior[prior.length - 1].id, payloadHash, ctx.member.id, now]);
+    });
+    throw new DomainError("CONFLICT", `Cơ hội ${opp.opportunity_id} được mở lại và chốt lại (lần thắng ${opp.won_occurrence_id}) nhưng đã có đơn ${prior.map((p) => p.code).join(", ")}. Chọn điều chỉnh đơn hiện có hoặc tạo giao dịch mới (force_new_transaction + lý do).`, { context: { existing_orders: prior.map((p) => ({ id: p.id, code: p.code, status: p.status })), options: ["adjust_existing", "new_transaction"], won_occurrence_id: opp.won_occurrence_id } });
+  }
+  if (prior.length && body.force_new_transaction && (body.reason ?? "").trim().length < 5) throw new DomainError("VALIDATION_FAILED", "Tạo giao dịch mới cho cơ hội đã có đơn cần ghi lý do", { fieldErrors: { reason: "Cần ghi lý do tối thiểu 5 ký tự" } });
+
+  // AC02: chỉ nhận snapshot báo giá đã chấp nhận, còn hiệu lực, đúng phiên bản
+  const problem = quoteProblem(opp, body.accepted_quote_version, ctx.today());
+  if (problem) throw new DomainError("QUOTE_NOT_ACCEPTED", problem.message, { context: problem.context });
+
+  const snap = opp.quote_snapshot;
+  const productIds = snap.lines.map((l: any) => l.product_id).filter(Boolean);
+  const products = productIds.length ? await ctx.q<{ id: string; version: number }>("SELECT id, version FROM products WHERE id = ANY($1)", [productIds]) : [];
+  const t = calculateOrder({ currency: snap.currency, lines: snap.lines.map((l: any, i: number) => ({ key: String(i + 1), quantity: l.quantity, unit_price: l.unit_price, line_discount: l.line_discount ?? "0", tax_state: l.tax_state, tax_rate: l.tax_rate })), order_discount: snap.order_discount });
+  const bad = t.blockers.filter((b) => b.code !== "TAX_NOT_CONFIGURED");
+  if (bad.length) throw new DomainError("VALIDATION_FAILED", `Snapshot báo giá không hợp lệ: ${bad.map((b) => b.message).join("; ")}`);
+  const [cus] = await ctx.q<any>("SELECT * FROM customers WHERE id = $1", [opp.customer_id]);
+  const [contact] = await ctx.q<any>("SELECT full_name, title, email FROM customer_contacts WHERE customer_id = $1 AND 'buyer' = ANY(roles) ORDER BY authority_verified DESC, created_at LIMIT 1", [opp.customer_id]);
+  const [owner] = opp.owner_member_id ? await ctx.q<{ team_id: string | null }>("SELECT team_id FROM members WHERE id = $1", [opp.owner_member_id]) : [];
+  const buyer = { customer_id: cus.id, legal_name: cus.legal_name, display_name: cus.display_name, tax_code: cus.tax_code, address: cus.address, contract_email: cus.contract_email, invoice_email: cus.billing_email, contact_name: contact?.full_name ?? null, contact_title: contact?.title ?? null, contact_email: contact?.email ?? null, crm_version: cus.crm_version };
+  const id = newId("ord");
+  const b2b = cus.kind === "b2b";
+  const out = await ctx.tx(async (q) => {
+    const code = await nextCode(q, ctx.tenant.id, opp!.legal_entity_id, "order", "DH-");
+    await q.query(
+      `INSERT INTO orders (id, tenant_id, legal_entity_id, code, customer_id, buyer_snapshot, payer_snapshot, source_system, source_key, opportunity_ref, quote_ref, quote_version, quote_hash, currency, channel, owner_member_id, team_id, status, version, contract_required, fulfillment_gate,
+         subtotal, discount_total, order_discount, tax_total, fees_total, total, tax_complete, notes, dataset, is_demo, search_text, created_by, created_at, updated_at, partner_ref)
+       VALUES ($1,$2,$3,$4,$5,$6,NULL,'crm',$7,$8,$9,$10,$11,$12,$13,$14,$15,'draft',1,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,'LIVE',$26,$27,$28,$29,$29,$30)`,
+      [id, ctx.tenant.id, opp!.legal_entity_id, code, cus.id, JSON.stringify(buyer), sourceKey, opp!.opportunity_id, opp!.quote_code, Number(opp!.quote_version), opp!.quote_hash, snap.currency, b2b ? "b2b" : "b2c", opp!.owner_member_id, owner?.team_id ?? null, b2b, JSON.stringify({ require_contract_signed: b2b, min_paid_amount: null }),
+        t.subtotal, t.discount_total, dstr(D(snap.order_discount ?? "0")), t.tax_total, t.fees_total, t.total, t.tax_complete, prior.length ? `Giao dịch mới cho ${opp!.opportunity_id} (lần thắng ${opp!.won_occurrence_id}): ${body.reason}` : null, ctx.isDemoTenant,
+        fold(`${code} ${cus.display_name} ${cus.legal_name} ${opp!.opportunity_id} ${opp!.quote_code}`), ctx.member.id, now, body.partner_ref ?? null]
+    );
+    for (const [i, l] of snap.lines.entries()) {
+      const r = t.lines[i];
+      await q.query(
+        "INSERT INTO order_lines (id, tenant_id, order_id, seq, product_id, product_version, sku, name, description, quantity, unit, unit_price, line_discount, order_discount_share, net, tax_state, tax_rate, tax_amount, total, entitlement) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20)",
+        [newId("ol"), ctx.tenant.id, id, i + 1, l.product_id ?? null, l.product_version ?? products.find((p) => p.id === l.product_id)?.version ?? null, l.sku, l.name, l.description ?? null, l.quantity, l.unit, l.unit_price, l.line_discount ?? "0", r.order_discount_share, r.net, l.tax_state, l.tax_state === "configured" ? l.tax_rate : null, r.tax_amount, r.total, JSON.stringify(l.entitlement ?? {})]
+      );
+    }
+    await q.query("INSERT INTO order_source_receipts (id, tenant_id, source_key, order_id, payload_hash, outcome, received_by, received_at) VALUES ($1,$2,$3,$4,$5,'created',$6,$7)", [newId("osr"), ctx.tenant.id, sourceKey, id, payloadHash, ctx.member.id, now]);
+    await ctx.audit(q, { action: "order.created_from_crm", object_type: "order", object_id: id, summary: `Tạo đơn nháp ${code} từ ${opp!.opportunity_id} / ${opp!.quote_code} v${opp!.quote_version}${t.tax_complete ? `, tổng ${vnd(t.total)}` : ", thuế chưa xác định (chỉ lưu nháp)"}${prior.length ? `; giao dịch mới, đã có ${prior.map((p) => p.code).join(", ")}` : ""}`, reason: prior.length ? body.reason ?? null : null, after: { status: "draft", total: t.total, tax_complete: t.tax_complete } });
+    await ctx.outbox(q, { aggregate_type: "order", aggregate_id: id, aggregate_version: 1, type: "OrderCreated", payload: { order_id: id, code, version: 1, source_key: sourceKey, quote_ref: opp!.quote_code, quote_version: Number(opp!.quote_version), total: t.total, tax_complete: t.tax_complete } });
+    return { code };
+  });
+  emitOrder(ctx, id);
+  return { status: 201, body: { data: { order_id: id, id, code: out.code, status: "draft", version: 1, replayed: false, tax_complete: t.tax_complete, total: t.total, source_key: sourceKey, blockers: t.blockers }, meta: ctx.meta({ version: 1, warnings: t.tax_complete ? [] : ["Thuế chưa được kế toán xác định: đơn chỉ lưu nháp, chưa có tổng thanh toán cuối"] }) } };
+}
 
 export async function register(app: FastifyInstance, _deps: ServerDeps) {
   registerG1ApprovalHandlers();
@@ -585,84 +673,8 @@ export async function register(app: FastifyInstance, _deps: ServerDeps) {
     withIdempotency(req, reply, "POST /orders/from-opportunity", async () => {
       const ctx = req.ctx;
       ctx.require("order.create");
-      const body = z.strictObject({ opportunity_id: z.string().trim().min(1).max(80), accepted_quote_version: z.number().int().min(1), customer_id: z.string().trim().min(1).max(80), won_occurrence_id: z.string().trim().min(1).max(40).optional(), force_new_transaction: z.boolean().optional(), reason: z.string().trim().max(2000).optional() }).parse(req.body ?? {});
-      const params: unknown[] = [body.opportunity_id];
-      const vis = oppVisibilitySql(ctx, "co", params);
-      const cands = await ctx.q<OppRow>(`SELECT co.* FROM crm_opportunities co WHERE (co.id = $1 OR co.opportunity_id = $1) AND ${vis} ORDER BY co.received_at DESC`, params);
-      if (!cands.length) throw new DomainError("NOT_FOUND", "Không tìm thấy cơ hội trong phạm vi của bạn");
-      let opp: OppRow | undefined;
-      if (body.won_occurrence_id) {
-        opp = cands.find((c) => c.won_occurrence_id === body.won_occurrence_id);
-        if (!opp) throw new DomainError("VALIDATION_FAILED", `CRM không có lần thắng ${body.won_occurrence_id} của ${cands[0].opportunity_id}`, { fieldErrors: { won_occurrence_id: `Lần thắng hiện có: ${cands.map((c) => c.won_occurrence_id ?? "chưa thắng").join(", ")}` } });
-      } else opp = cands.find((c) => c.id === body.opportunity_id) ?? cands[0];
-      if (opp.customer_id !== body.customer_id) throw new DomainError("VALIDATION_FAILED", "Khách hàng không khớp cơ hội CRM", { fieldErrors: { customer_id: `Cơ hội ${opp.opportunity_id} thuộc khách ${opp.customer_id}` } });
-      if (!ctx.inLegalEntity(opp.legal_entity_id)) throw new DomainError("NOT_FOUND");
-      const sourceKey = `${ctx.tenant.id}:crm:${opp.opportunity_id}:${opp.won_occurrence_id}`;
-      const payloadHash = contentHash({ opportunity: opp.id, quote: opp.quote_code, quote_version: body.accepted_quote_version, quote_hash: opp.quote_hash, customer: body.customer_id });
-      const now = ctx.nowIso();
-
-      // AC01: cùng source key → trả CÙNG đơn, giữ log nhận lặp
-      const existing = (await ctx.q<{ id: string; code: string; status: string; version: number; quote_version: number | null }>("SELECT id, code, status, version, quote_version FROM orders WHERE source_key = $1", [sourceKey]))[0];
-      if (existing) {
-        const sameVersion = existing.quote_version === null || Number(existing.quote_version) === body.accepted_quote_version;
-        await ctx.tx(async (q) => {
-          await q.query("INSERT INTO order_source_receipts (id, tenant_id, source_key, order_id, payload_hash, outcome, received_by, received_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)", [newId("osr"), ctx.tenant.id, sourceKey, existing.id, payloadHash, sameVersion ? "replayed" : "conflict", ctx.member.id, now]);
-          await ctx.audit(q, { action: sameVersion ? "order.source_replayed" : "order.source_conflict", object_type: "order", object_id: existing.id, summary: sameVersion ? `Nhận lại ${opp!.opportunity_id} (${opp!.won_occurrence_id}): trả cùng đơn ${existing.code}, không tạo trùng` : `Nhận ${opp!.opportunity_id} với báo giá v${body.accepted_quote_version} khác bản đã tạo đơn ${existing.code} (v${existing.quote_version})` });
-        });
-        if (!sameVersion) throw new DomainError("CONFLICT", `Cơ hội ${opp.opportunity_id} đã tạo đơn ${existing.code} từ báo giá v${existing.quote_version}; không tạo đơn thứ hai cho cùng lần thắng`, { context: { existing_order: { id: existing.id, code: existing.code, status: existing.status } } });
-        return { status: 200, body: { data: { order_id: existing.id, id: existing.id, code: existing.code, status: existing.status, version: Number(existing.version), replayed: true, source_key: sourceKey }, meta: ctx.meta({ version: Number(existing.version) }) } };
-      }
-
-      // Mở lại rồi chốt lại: đã có đơn của lần thắng trước → người dùng chọn điều chỉnh hay giao dịch mới
-      const prior = await ctx.q<{ id: string; code: string; status: string; source_key: string }>("SELECT id, code, status, source_key FROM orders WHERE source_system = 'crm' AND opportunity_ref = $1 AND status <> 'cancelled' ORDER BY created_at", [opp.opportunity_id]);
-      if (prior.length && !body.force_new_transaction) {
-        await ctx.tx(async (q) => {
-          await q.query("INSERT INTO order_source_receipts (id, tenant_id, source_key, order_id, payload_hash, outcome, received_by, received_at) VALUES ($1,$2,$3,$4,$5,'conflict',$6,$7)", [newId("osr"), ctx.tenant.id, sourceKey, prior[prior.length - 1].id, payloadHash, ctx.member.id, now]);
-        });
-        throw new DomainError("CONFLICT", `Cơ hội ${opp.opportunity_id} được mở lại và chốt lại (lần thắng ${opp.won_occurrence_id}) nhưng đã có đơn ${prior.map((p) => p.code).join(", ")}. Chọn điều chỉnh đơn hiện có hoặc tạo giao dịch mới (force_new_transaction + lý do).`, { context: { existing_orders: prior.map((p) => ({ id: p.id, code: p.code, status: p.status })), options: ["adjust_existing", "new_transaction"], won_occurrence_id: opp.won_occurrence_id } });
-      }
-      if (prior.length && body.force_new_transaction && (body.reason ?? "").trim().length < 5) throw new DomainError("VALIDATION_FAILED", "Tạo giao dịch mới cho cơ hội đã có đơn cần ghi lý do", { fieldErrors: { reason: "Cần ghi lý do tối thiểu 5 ký tự" } });
-
-      // AC02: chỉ nhận snapshot báo giá đã chấp nhận, còn hiệu lực, đúng phiên bản
-      const problem = quoteProblem(opp, body.accepted_quote_version, ctx.today());
-      if (problem) throw new DomainError("QUOTE_NOT_ACCEPTED", problem.message, { context: problem.context });
-
-      const snap = opp.quote_snapshot;
-      const productIds = snap.lines.map((l: any) => l.product_id).filter(Boolean);
-      const products = productIds.length ? await ctx.q<{ id: string; version: number }>("SELECT id, version FROM products WHERE id = ANY($1)", [productIds]) : [];
-      const t = calculateOrder({ currency: snap.currency, lines: snap.lines.map((l: any, i: number) => ({ key: String(i + 1), quantity: l.quantity, unit_price: l.unit_price, line_discount: l.line_discount ?? "0", tax_state: l.tax_state, tax_rate: l.tax_rate })), order_discount: snap.order_discount });
-      const bad = t.blockers.filter((b) => b.code !== "TAX_NOT_CONFIGURED");
-      if (bad.length) throw new DomainError("VALIDATION_FAILED", `Snapshot báo giá không hợp lệ: ${bad.map((b) => b.message).join("; ")}`);
-      const [cus] = await ctx.q<any>("SELECT * FROM customers WHERE id = $1", [opp.customer_id]);
-      const [contact] = await ctx.q<any>("SELECT full_name, title, email FROM customer_contacts WHERE customer_id = $1 AND 'buyer' = ANY(roles) ORDER BY authority_verified DESC, created_at LIMIT 1", [opp.customer_id]);
-      const [owner] = opp.owner_member_id ? await ctx.q<{ team_id: string | null }>("SELECT team_id FROM members WHERE id = $1", [opp.owner_member_id]) : [];
-      const buyer = { customer_id: cus.id, legal_name: cus.legal_name, display_name: cus.display_name, tax_code: cus.tax_code, address: cus.address, contract_email: cus.contract_email, invoice_email: cus.billing_email, contact_name: contact?.full_name ?? null, contact_title: contact?.title ?? null, contact_email: contact?.email ?? null, crm_version: cus.crm_version };
-      const id = newId("ord");
-      const b2b = cus.kind === "b2b";
-      const out = await ctx.tx(async (q) => {
-        const code = await nextCode(q, ctx.tenant.id, opp!.legal_entity_id, "order", "DH-");
-        await q.query(
-          `INSERT INTO orders (id, tenant_id, legal_entity_id, code, customer_id, buyer_snapshot, payer_snapshot, source_system, source_key, opportunity_ref, quote_ref, quote_version, quote_hash, currency, channel, owner_member_id, team_id, status, version, contract_required, fulfillment_gate,
-             subtotal, discount_total, order_discount, tax_total, fees_total, total, tax_complete, notes, dataset, is_demo, search_text, created_by, created_at, updated_at)
-           VALUES ($1,$2,$3,$4,$5,$6,NULL,'crm',$7,$8,$9,$10,$11,$12,$13,$14,$15,'draft',1,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,'LIVE',$26,$27,$28,$29,$29)`,
-          [id, ctx.tenant.id, opp!.legal_entity_id, code, cus.id, JSON.stringify(buyer), sourceKey, opp!.opportunity_id, opp!.quote_code, Number(opp!.quote_version), opp!.quote_hash, snap.currency, b2b ? "b2b" : "b2c", opp!.owner_member_id, owner?.team_id ?? null, b2b, JSON.stringify({ require_contract_signed: b2b, min_paid_amount: null }),
-            t.subtotal, t.discount_total, dstr(D(snap.order_discount ?? "0")), t.tax_total, t.fees_total, t.total, t.tax_complete, prior.length ? `Giao dịch mới cho ${opp!.opportunity_id} (lần thắng ${opp!.won_occurrence_id}): ${body.reason}` : null, ctx.isDemoTenant,
-            fold(`${code} ${cus.display_name} ${cus.legal_name} ${opp!.opportunity_id} ${opp!.quote_code}`), ctx.member.id, now]
-        );
-        for (const [i, l] of snap.lines.entries()) {
-          const r = t.lines[i];
-          await q.query(
-            "INSERT INTO order_lines (id, tenant_id, order_id, seq, product_id, product_version, sku, name, description, quantity, unit, unit_price, line_discount, order_discount_share, net, tax_state, tax_rate, tax_amount, total, entitlement) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20)",
-            [newId("ol"), ctx.tenant.id, id, i + 1, l.product_id ?? null, l.product_version ?? products.find((p) => p.id === l.product_id)?.version ?? null, l.sku, l.name, l.description ?? null, l.quantity, l.unit, l.unit_price, l.line_discount ?? "0", r.order_discount_share, r.net, l.tax_state, l.tax_state === "configured" ? l.tax_rate : null, r.tax_amount, r.total, JSON.stringify(l.entitlement ?? {})]
-          );
-        }
-        await q.query("INSERT INTO order_source_receipts (id, tenant_id, source_key, order_id, payload_hash, outcome, received_by, received_at) VALUES ($1,$2,$3,$4,$5,'created',$6,$7)", [newId("osr"), ctx.tenant.id, sourceKey, id, payloadHash, ctx.member.id, now]);
-        await ctx.audit(q, { action: "order.created_from_crm", object_type: "order", object_id: id, summary: `Tạo đơn nháp ${code} từ ${opp!.opportunity_id} / ${opp!.quote_code} v${opp!.quote_version}${t.tax_complete ? `, tổng ${vnd(t.total)}` : ", thuế chưa xác định (chỉ lưu nháp)"}${prior.length ? `; giao dịch mới, đã có ${prior.map((p) => p.code).join(", ")}` : ""}`, reason: prior.length ? body.reason ?? null : null, after: { status: "draft", total: t.total, tax_complete: t.tax_complete } });
-        await ctx.outbox(q, { aggregate_type: "order", aggregate_id: id, aggregate_version: 1, type: "OrderCreated", payload: { order_id: id, code, version: 1, source_key: sourceKey, quote_ref: opp!.quote_code, quote_version: Number(opp!.quote_version), total: t.total, tax_complete: t.tax_complete } });
-        return { code };
-      });
-      emitOrder(ctx, id);
-      return { status: 201, body: { data: { order_id: id, id, code: out.code, status: "draft", version: 1, replayed: false, tax_complete: t.tax_complete, total: t.total, source_key: sourceKey, blockers: t.blockers }, meta: ctx.meta({ version: 1, warnings: t.tax_complete ? [] : ["Thuế chưa được kế toán xác định: đơn chỉ lưu nháp, chưa có tổng thanh toán cuối"] }) } };
+      const body = z.strictObject({ opportunity_id: z.string().trim().min(1).max(80), accepted_quote_version: z.number().int().min(1), customer_id: z.string().trim().min(1).max(80), won_occurrence_id: z.string().trim().min(1).max(40).optional(), force_new_transaction: z.boolean().optional(), reason: z.string().trim().max(2000).optional(), partner_ref: zPartnerRef.optional() }).parse(req.body ?? {});
+      return createOrderFromOpportunity(ctx, body);
     }, { required: true })
   );
 
@@ -772,7 +784,8 @@ export async function register(app: FastifyInstance, _deps: ServerDeps) {
         expected_version: zExpectedVersion,
         notes: z.string().trim().max(2000).nullable().optional(),
         buyer: z.strictObject({ contract_email: zEmail.nullable().optional(), invoice_email: zEmail.nullable().optional(), address: z.string().trim().max(500).nullable().optional(), tax_code: z.string().trim().max(40).nullable().optional(), contact_name: z.string().trim().max(200).nullable().optional(), contact_title: z.string().trim().max(200).nullable().optional() }).optional(),
-        payer_snapshot: z.strictObject({ name: z.string().trim().min(1).max(300), relation: z.string().trim().max(100).optional(), tax_code: z.string().trim().max(40).nullable().optional(), email: zEmail.nullable().optional() }).nullable().optional()
+        payer_snapshot: z.strictObject({ name: z.string().trim().min(1).max(300), relation: z.string().trim().max(100).optional(), tax_code: z.string().trim().max(40).nullable().optional(), email: zEmail.nullable().optional() }).nullable().optional(),
+        partner_ref: zPartnerRef.nullable().optional()
       }).parse(req.body ?? {});
       const liteRow = await requireOrder(ctx, id, "edit");
       const o = await loadOrderRow(qOf(ctx), liteRow.id);
@@ -781,11 +794,12 @@ export async function register(app: FastifyInstance, _deps: ServerDeps) {
       const buyer = body.buyer ? { ...o.buyer_snapshot, ...Object.fromEntries(Object.entries(body.buyer).filter(([, v]) => v !== undefined)) } : o.buyer_snapshot;
       const payer = body.payer_snapshot === undefined ? o.payer_snapshot : body.payer_snapshot;
       const notes = body.notes === undefined ? o.notes : body.notes;
+      const partnerRef = body.partner_ref === undefined ? o.partner_ref ?? null : body.partner_ref;
       const newV = o.version + 1;
       await ctx.tx(async (q) => {
-        const u = await q.query("UPDATE orders SET buyer_snapshot = $3, payer_snapshot = $4, notes = $5, version = version + 1, updated_at = $6 WHERE id = $1 AND version = $2 AND status = 'draft' RETURNING id", [o.id, body.expected_version, JSON.stringify(buyer), payer === null ? null : JSON.stringify(payer), notes, ctx.nowIso()]);
+        const u = await q.query("UPDATE orders SET buyer_snapshot = $3, payer_snapshot = $4, notes = $5, partner_ref = $7, version = version + 1, updated_at = $6 WHERE id = $1 AND version = $2 AND status = 'draft' RETURNING id", [o.id, body.expected_version, JSON.stringify(buyer), payer === null ? null : JSON.stringify(payer), notes, ctx.nowIso(), partnerRef]);
         if (!u.rows.length) throw new DomainError("VERSION_CONFLICT", "Đơn đã thay đổi; tải lại", { currentVersion: o.version + 1 });
-        await ctx.audit(q, { action: "order.draft_updated", object_type: "order", object_id: o.id, summary: `Cập nhật ${[body.buyer ? "người mua" : null, body.payer_snapshot !== undefined ? "người trả" : null, body.notes !== undefined ? "ghi chú" : null].filter(Boolean).join(", ")} của ${o.code}`, before: { buyer: o.buyer_snapshot, payer: o.payer_snapshot }, after: { buyer, payer } });
+        await ctx.audit(q, { action: "order.draft_updated", object_type: "order", object_id: o.id, summary: `Cập nhật ${[body.buyer ? "người mua" : null, body.payer_snapshot !== undefined ? "người trả" : null, body.notes !== undefined ? "ghi chú" : null, body.partner_ref !== undefined ? "mã giới thiệu đối tác" : null].filter(Boolean).join(", ")} của ${o.code}`, before: { buyer: o.buyer_snapshot, payer: o.payer_snapshot, partner_ref: o.partner_ref ?? null }, after: { buyer, payer, partner_ref: partnerRef } });
         await ctx.outbox(q, { aggregate_type: "order", aggregate_id: o.id, aggregate_version: newV, type: "OrderDraftUpdated", payload: { order_id: o.id, version: newV } });
       });
       emitOrder(ctx, o.id);

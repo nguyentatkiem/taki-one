@@ -18,6 +18,7 @@ import { BUCKET_LABEL } from "./modules/g4-shared";
 import { approvalTypes } from "../lib/approvals";
 import { visibleSql, type ApprovalViewer } from "./approvals";
 import type { ServerDeps } from "../server";
+import { registerTakiOneLinkRoutes } from "./taki-one-link";
 
 export const MODULE_ID = "orders";
 const MAX_TTL_S = 120;
@@ -410,4 +411,7 @@ export async function registerTakiOneRoutes(app: FastifyInstance, deps: ServerDe
       })
     };
   });
+
+  // v1.6–v1.7: tìm kiếm xuyên hệ, sự kiện liên thông (taki-one-link.ts)
+  await registerTakiOneLinkRoutes(app, deps);
 }

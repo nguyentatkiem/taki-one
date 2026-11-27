@@ -127,7 +127,7 @@ async function fetchSummary(m, email) {
 const canManage = (u) => ["owner", "admin"].includes(u?.role);
 let brain, feedback, hub;
 export function getHub() {
-  hub ??= createHub({ dataDir: DATA, secret: SECRET, modules: MODULES, callApp, emailFor: (id) => SSO_MAP.default?.[id] ?? null, onDelivered: (d) => notifyHook?.("event", d) });
+  hub ??= createHub({ dataDir: DATA, secret: SECRET, modules: MODULES, callApp, emailFor: (id) => SSO_MAP.integration?.[id] ?? SSO_MAP.default?.[id] ?? null, onDelivered: (d) => notifyHook?.("event", d) });
   return hub;
 }
 let notifier;

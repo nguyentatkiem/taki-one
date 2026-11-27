@@ -114,6 +114,51 @@ async function guardPortalQuery(ctx: Ctx, query: unknown) {
 
 const likeEsc = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
 
+/** Tìm kiếm toàn cục theo phạm vi đối tác của người xem (dùng chung cho /api/v1/search và cầu nối TAKI ONE). */
+export async function runPartnerSearch(ctx: Ctx, term: string) {
+  const scope = await scopeOf(ctx);
+  const up = `%${likeEsc(term.toUpperCase())}%`;
+  const folded = `%${likeEsc(fold(term))}%`;
+  const groups: { key: string; label: string; items: { code: string; title: string; subtitle: string | null; href: string }[] }[] = [];
+  const ids = scope.ids;
+  if (ctx.has("partner.read") && ids.length) {
+    const rows = await ctx.q<{ code: string; name: string; kind: string; status: string }>("SELECT code, name, kind, status FROM partners WHERE id = ANY($1) AND (search_text LIKE $2 OR upper(code) LIKE $3) ORDER BY code LIMIT 8", [ids, folded, up]);
+    if (rows.length) groups.push({ key: "partners", label: "Đối tác", items: rows.map((r) => ({ code: r.code, title: `${r.code} · ${r.name}`, subtitle: r.status === "active" ? "Hoạt động" : r.status, href: `/partners/${r.code}` })) });
+  }
+  if (ctx.has("order.read") && (scope.all || ids.length)) {
+    const rows = await ctx.q<{ order_id: string; partner_code: string | null; attribution_state: string; order_status: string }>(
+      `SELECT DISTINCT ON (ol.order_id) ol.order_id, p.code AS partner_code, ol.attribution_state, ol.order_status FROM order_lines ol LEFT JOIN partners p ON p.id = ol.partner_id
+        WHERE (upper(ol.order_id) LIKE $1 OR upper(ol.id) LIKE $1) ${scope.all ? "" : "AND ol.partner_id = ANY($2)"} ORDER BY ol.order_id LIMIT 8`,
+      scope.all ? [up] : [up, ids]
+    );
+    if (rows.length) groups.push({ key: "orders", label: "Đơn", items: rows.map((r) => ({ code: r.order_id, title: r.order_id, subtitle: [r.partner_code ?? "Chưa có người hưởng", r.order_status === "cancelled" ? "Đã huỷ" : null].filter(Boolean).join(" · "), href: `/attribution/${r.order_id}` })) });
+  }
+  if (ctx.has("statement.read") && ids.length) {
+    const rows = await ctx.q<{ code: string; period_code: string; partner_code: string }>("SELECT s.code, s.period_code, p.code AS partner_code FROM statements s JOIN partners p ON p.id = s.partner_id WHERE s.partner_id = ANY($1) AND upper(s.code) LIKE $2 ORDER BY s.code LIMIT 8", [ids, up]);
+    if (rows.length) groups.push({ key: "statements", label: "Bảng kê", items: rows.map((r) => ({ code: r.code, title: r.code, subtitle: `${r.partner_code} · kỳ ${r.period_code}`, href: `/statements/${r.code}` })) });
+  }
+  if (ctx.has("payout.read") && (scope.all || ids.length)) {
+    const rows = await ctx.q<{ code: string; state: string }>(
+      `SELECT b.code, b.state FROM payout_batches b WHERE upper(b.code) LIKE $1 ${scope.all ? "" : "AND EXISTS (SELECT 1 FROM payout_lines pl WHERE pl.batch_id = b.id AND pl.partner_id = ANY($2))"} ORDER BY b.code LIMIT 8`,
+      scope.all ? [up] : [up, ids]
+    );
+    if (rows.length) groups.push({ key: "batches", label: "Đợt chi", items: rows.map((r) => ({ code: r.code, title: r.code, subtitle: r.state, href: `/payouts/${r.code}` })) });
+  }
+  if (ctx.has("dispute.read") && ids.length) {
+    const rows = await ctx.q<{ code: string; object_ref: string }>("SELECT code, object_ref FROM disputes WHERE partner_id = ANY($1) AND upper(code) LIKE $2 ORDER BY code LIMIT 8", [ids, up]);
+    if (rows.length) groups.push({ key: "disputes", label: "Khiếu nại", items: rows.map((r) => ({ code: r.code, title: r.code, subtitle: r.object_ref, href: `/disputes/${r.code}` })) });
+  }
+  if (ctx.has("risk.read") && ids.length) {
+    const rows = await ctx.q<{ code: string }>("SELECT code FROM risk_cases WHERE partner_id = ANY($1) AND upper(code) LIKE $2 ORDER BY code LIMIT 8", [ids, up]);
+    if (rows.length) groups.push({ key: "risk", label: "Rủi ro", items: rows.map((r) => ({ code: r.code, title: r.code, subtitle: null, href: `/risk/${r.code}` })) });
+  }
+  if (ctx.has("ledger.read") && ids.length) {
+    const rows = await ctx.q<{ code: string; type: string }>("SELECT code, type FROM commission_entries WHERE partner_id = ANY($1) AND upper(code) LIKE $2 ORDER BY code LIMIT 8", [ids, up]);
+    if (rows.length) groups.push({ key: "ledger", label: "Bút toán", items: rows.map((r) => ({ code: r.code, title: r.code, subtitle: r.type, href: `/ledger?entry=${r.code}` })) });
+  }
+  return groups;
+}
+
 export async function register(app: FastifyInstance, _deps: ServerDeps) {
   // ============================================================================================ M01 tổng quan
   app.get("/api/v1/dashboard", async (req, reply) => {
@@ -382,46 +427,7 @@ export async function register(app: FastifyInstance, _deps: ServerDeps) {
     const term = (q ?? "").trim();
     const asOf = ctx.nowIso();
     if (term.length < 2) return sendOk(reply, { q: term, groups: [], total: 0, hint: "Nhập tối thiểu 2 ký tự" }, ctx.meta({ as_of: asOf }));
-    const scope = await scopeOf(ctx);
-    const up = `%${likeEsc(term.toUpperCase())}%`;
-    const folded = `%${likeEsc(fold(term))}%`;
-    const groups: { key: string; label: string; items: { code: string; title: string; subtitle: string | null; href: string }[] }[] = [];
-    const ids = scope.ids;
-    if (ctx.has("partner.read") && ids.length) {
-      const rows = await ctx.q<{ code: string; name: string; kind: string; status: string }>("SELECT code, name, kind, status FROM partners WHERE id = ANY($1) AND (search_text LIKE $2 OR upper(code) LIKE $3) ORDER BY code LIMIT 8", [ids, folded, up]);
-      if (rows.length) groups.push({ key: "partners", label: "Đối tác", items: rows.map((r) => ({ code: r.code, title: `${r.code} · ${r.name}`, subtitle: r.status === "active" ? "Hoạt động" : r.status, href: `/partners/${r.code}` })) });
-    }
-    if (ctx.has("order.read") && (scope.all || ids.length)) {
-      const rows = await ctx.q<{ order_id: string; partner_code: string | null; attribution_state: string; order_status: string }>(
-        `SELECT DISTINCT ON (ol.order_id) ol.order_id, p.code AS partner_code, ol.attribution_state, ol.order_status FROM order_lines ol LEFT JOIN partners p ON p.id = ol.partner_id
-          WHERE (upper(ol.order_id) LIKE $1 OR upper(ol.id) LIKE $1) ${scope.all ? "" : "AND ol.partner_id = ANY($2)"} ORDER BY ol.order_id LIMIT 8`,
-        scope.all ? [up] : [up, ids]
-      );
-      if (rows.length) groups.push({ key: "orders", label: "Đơn", items: rows.map((r) => ({ code: r.order_id, title: r.order_id, subtitle: [r.partner_code ?? "Chưa có người hưởng", r.order_status === "cancelled" ? "Đã huỷ" : null].filter(Boolean).join(" · "), href: `/attribution/${r.order_id}` })) });
-    }
-    if (ctx.has("statement.read") && ids.length) {
-      const rows = await ctx.q<{ code: string; period_code: string; partner_code: string }>("SELECT s.code, s.period_code, p.code AS partner_code FROM statements s JOIN partners p ON p.id = s.partner_id WHERE s.partner_id = ANY($1) AND upper(s.code) LIKE $2 ORDER BY s.code LIMIT 8", [ids, up]);
-      if (rows.length) groups.push({ key: "statements", label: "Bảng kê", items: rows.map((r) => ({ code: r.code, title: r.code, subtitle: `${r.partner_code} · kỳ ${r.period_code}`, href: `/statements/${r.code}` })) });
-    }
-    if (ctx.has("payout.read") && (scope.all || ids.length)) {
-      const rows = await ctx.q<{ code: string; state: string }>(
-        `SELECT b.code, b.state FROM payout_batches b WHERE upper(b.code) LIKE $1 ${scope.all ? "" : "AND EXISTS (SELECT 1 FROM payout_lines pl WHERE pl.batch_id = b.id AND pl.partner_id = ANY($2))"} ORDER BY b.code LIMIT 8`,
-        scope.all ? [up] : [up, ids]
-      );
-      if (rows.length) groups.push({ key: "batches", label: "Đợt chi", items: rows.map((r) => ({ code: r.code, title: r.code, subtitle: r.state, href: `/payouts/${r.code}` })) });
-    }
-    if (ctx.has("dispute.read") && ids.length) {
-      const rows = await ctx.q<{ code: string; object_ref: string }>("SELECT code, object_ref FROM disputes WHERE partner_id = ANY($1) AND upper(code) LIKE $2 ORDER BY code LIMIT 8", [ids, up]);
-      if (rows.length) groups.push({ key: "disputes", label: "Khiếu nại", items: rows.map((r) => ({ code: r.code, title: r.code, subtitle: r.object_ref, href: `/disputes/${r.code}` })) });
-    }
-    if (ctx.has("risk.read") && ids.length) {
-      const rows = await ctx.q<{ code: string }>("SELECT code FROM risk_cases WHERE partner_id = ANY($1) AND upper(code) LIKE $2 ORDER BY code LIMIT 8", [ids, up]);
-      if (rows.length) groups.push({ key: "risk", label: "Rủi ro", items: rows.map((r) => ({ code: r.code, title: r.code, subtitle: null, href: `/risk/${r.code}` })) });
-    }
-    if (ctx.has("ledger.read") && ids.length) {
-      const rows = await ctx.q<{ code: string; type: string }>("SELECT code, type FROM commission_entries WHERE partner_id = ANY($1) AND upper(code) LIKE $2 ORDER BY code LIMIT 8", [ids, up]);
-      if (rows.length) groups.push({ key: "ledger", label: "Bút toán", items: rows.map((r) => ({ code: r.code, title: r.code, subtitle: r.type, href: `/ledger?entry=${r.code}` })) });
-    }
+    const groups = await runPartnerSearch(ctx, term);
     return sendOk(reply, { q: term, groups, total: groups.reduce((a, g) => a + g.items.length, 0) }, ctx.meta({ as_of: asOf, freshness: "fresh", completeness: "complete" }));
   });
 

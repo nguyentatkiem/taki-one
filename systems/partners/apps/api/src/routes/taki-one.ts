@@ -10,6 +10,7 @@ import { navForShell, permissionsForRoles, ROLES, type Permission } from "@taki/
 import { loadMembership, membershipActive } from "../context";
 import type { ServerDeps } from "../server";
 import type { AuthHelpers } from "./auth";
+import { registerTakiOneLinkRoutes } from "./taki-one-link";
 
 const MODULE_ID = "partners";
 
@@ -298,4 +299,7 @@ export async function registerTakiOneRoutes(app: FastifyInstance, deps: ServerDe
     items.sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : a.id < b.id ? -1 : 1));
     return { schemaVersion: "1.0", moduleId: MODULE_ID, tenantId: tenant.id, total, items: items.slice(0, limit) };
   });
+
+  // v1.6–v1.7: tìm kiếm xuyên hệ, sự kiện liên thông (taki-one-link.ts)
+  await registerTakiOneLinkRoutes(app, deps);
 }

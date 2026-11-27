@@ -139,6 +139,7 @@ export default function OrderDetailPage() {
                           <Field label="Pháp nhân bán">{d.legal_entity.short_name ?? d.legal_entity.id}</Field>
                           <Field label="Người mua">{d.buyer.legal_name ?? "Chưa có"}{d.buyer.contract_email || d.buyer.invoice_email ? <span className="ml-1 text-sm text-muted">· {d.buyer.contract_email ?? d.buyer.invoice_email}</span> : null}</Field>
                           {d.payer ? <Field label="Người trả tiền">{d.payer.name}{d.payer.relation ? ` · ${d.payer.relation}` : ""}</Field> : null}
+                          <Field label="Mã giới thiệu đối tác"><PartnerRefField d={d} onSaved={() => location.reload()} /></Field>
                         </div>
                         <div className="mt-6">
                           {confirmed ? <ObligationTable d={d} /> : (
@@ -318,5 +319,21 @@ export default function OrderDetailPage() {
         );
       }}
     </ApiState>
+  );
+}
+
+/** Mã giới thiệu đối tác: sửa được khi đơn còn nháp (PATCH /orders/:id), sau xác nhận chỉ đọc vì đã gửi sang hệ Đối tác. */
+function PartnerRefField({ d, onSaved }: { d: OrderDetail & { partner_ref?: string | null }; onSaved: () => void }) {
+  const [v, setV] = React.useState(d.partner_ref ?? "");
+  const [editing, setEditing] = React.useState(false);
+  const save = useAction(async (key, value: string) => api.patch(`/orders/${d.id}`, { expected_version: d.version, partner_ref: value.trim() ? value.trim() : null }, key));
+  if (d.status !== "draft") return <span>{d.partner_ref ?? <span className="text-muted">Không có</span>}</span>;
+  if (!editing) return <span className="inline-flex flex-wrap items-center gap-2">{d.partner_ref ?? <span className="text-muted">Không có</span>}<button type="button" className="text-sm font-semibold text-primary hover:underline" onClick={() => setEditing(true)}>Sửa</button></span>;
+  return (
+    <span className="flex flex-wrap items-center gap-2">
+      <input aria-label="Mã giới thiệu đối tác" value={v} onChange={(e) => setV(e.target.value)} maxLength={60} className="h-10 w-48 rounded-lg border border-border bg-white px-2 text-sm" placeholder="Coupon hoặc mã link" />
+      <Button size="sm" variant="primary" onClick={async () => { if (await save.run(v)) { setEditing(false); onSaved(); } }}>Lưu</Button>
+      <Button size="sm" onClick={() => { setV(d.partner_ref ?? ""); setEditing(false); }}>Huỷ</Button>
+    </span>
   );
 }
