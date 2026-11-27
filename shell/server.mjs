@@ -269,6 +269,26 @@ function rateLimited(ip) {
 const expireCookie = (name) => `${name}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax`;
 const publicModule = (m, host) => ({ id: m.id, name: m.name, short: m.short, group: m.group, icon: m.icon, desc: m.desc, repo: m.repo, webUrl: `http://${host}:${m.webPort}`, webPort: m.webPort, apiPort: m.apiPort });
 
+/** Tạo phiên TAKI ONE + đăng nhập một lần vào 9 hệ, trả cookie. */
+async function completeLogin(res, user) {
+  const sid = randomBytes(24).toString("hex");
+  sessions.set(sid, { email: user.email, expiresAt: Date.now() + SESSION_HOURS * 3600_000 });
+  const results = await Promise.all(MODULES.map((m) => ssoModule(user, m)));
+  const cookies = [`${COOKIE}=${sign(sid)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${SESSION_HOURS * 3600}`, ...results.flatMap((r) => r.cookies)];
+  return send(res, 200, { data: { user: { email: user.email, name: user.name, role: user.role }, sso: results.map(({ cookies: _c, ...r }) => r) } }, { "set-cookie": cookies });
+}
+/**
+ * Đăng nhập demo một chạm: chỉ khi mở TAKI ONE ngay trên máy này (kết nối loopback và Host là 127.0.0.1/localhost,
+ * chống DNS rebinding), và .env không đặt TAKI_ONE_DEMO_LOGIN=0. Mật khẩu không bao giờ gửi xuống trình duyệt.
+ */
+function demoAllowed(req) {
+  if (process.env.TAKI_ONE_DEMO_LOGIN === "0") return false;
+  const ip = req.socket.remoteAddress ?? "";
+  const loop = ip === "127.0.0.1" || ip === "::1" || ip === "::ffff:127.0.0.1";
+  const host = (req.headers.host ?? "").replace(/:\d+$/, "").replace(/^\[|\]$/g, "");
+  return loop && ["127.0.0.1", "localhost", "::1"].includes(host);
+}
+
 export function createServer() {
   return http.createServer(async (req, res) => {
     try {
@@ -277,6 +297,20 @@ export function createServer() {
       const hostname = (req.headers.host ?? `${HOST}:${SHELL_PORT}`).split(":")[0];
 
       if (path === "/api/one/health") return send(res, 200, { data: { ok: true, configured: SECRET.length >= 32, users: USERS.length } });
+
+      if (path === "/api/one/demo-accounts") {
+        if (!demoAllowed(req) || SECRET.length < 32) return send(res, 200, { data: { enabled: false, accounts: [] } });
+        return send(res, 200, { data: { enabled: true, accounts: USERS.filter((u) => u.status === "active").map((u) => ({ email: u.email, name: u.name, role: u.role })) } });
+      }
+      if (path === "/api/one/demo-login" && req.method === "POST") {
+        if (!sameOrigin(req)) return send(res, 403, { error: "ORIGIN_DENIED" });
+        if (!demoAllowed(req)) return send(res, 403, { error: "DEMO_DISABLED", message: "Đăng nhập một chạm chỉ dùng được ngay trên máy chạy TAKI ONE." });
+        if (SECRET.length < 32) return send(res, 503, { error: "NOT_CONFIGURED", message: "Chưa chạy npm run setup (thiếu TAKI_ONE_SECRET)." });
+        const email = String((await readJson(req)).email ?? "").trim().toLowerCase();
+        const user = USERS.find((u) => u.email === email && u.status === "active");
+        if (!user) return send(res, 404, { error: "NOT_FOUND", message: "Không có tài khoản này." });
+        return completeLogin(res, user);
+      }
 
       if (path === "/api/one/login" && req.method === "POST") {
         if (!sameOrigin(req)) return send(res, 403, { error: "ORIGIN_DENIED" });
@@ -291,11 +325,7 @@ export function createServer() {
           attempts.get(ip).push(Date.now());
           return send(res, 401, { error: "AUTH_FAILED", message: "Email hoặc mật khẩu không đúng." });
         }
-        const sid = randomBytes(24).toString("hex");
-        sessions.set(sid, { email: user.email, expiresAt: Date.now() + SESSION_HOURS * 3600_000 });
-        const results = await Promise.all(MODULES.map((m) => ssoModule(user, m)));
-        const cookies = [`${COOKIE}=${sign(sid)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${SESSION_HOURS * 3600}`, ...results.flatMap((r) => r.cookies)];
-        return send(res, 200, { data: { user: { email: user.email, name: user.name, role: user.role }, sso: results.map(({ cookies: _c, ...r }) => r) } }, { "set-cookie": cookies });
+        return completeLogin(res, user);
       }
 
       const session = readSession(req);

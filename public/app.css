@@ -373,3 +373,15 @@ body.theme-light .tabbar a { color: #0755ec; border-color: #bcd0f5; background: 
 .btn.xs { min-height: 30px; padding: 0 10px; font-size: 12.5px; }
 @media (max-width: 1100px) { .kanban-fb { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 640px) { .kanban-fb { grid-template-columns: 1fr; } .fab-ai { right: 14px; bottom: 14px; } .ai-panel { right: 8px; bottom: 84px; } }
+
+/* Đăng nhập một chạm */
+.demo-box { display: grid; gap: 10px; margin-bottom: 6px; }
+.demo-title { font-weight: 700; color: #0b2a6b; font-size: 14px; }
+.demo-list { display: grid; gap: 8px; }
+.demo-acc { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 12px 14px; border-radius: 16px; border: 1.5px solid #cfe0fb; background: linear-gradient(100deg, #f3f8ff, #fff); cursor: pointer; font: inherit; transition: border-color .15s, box-shadow .15s; }
+.demo-acc:hover { border-color: #0755ec; box-shadow: 0 8px 20px #0755ec22; }
+.demo-acc:disabled { opacity: .7; cursor: wait; }
+.demo-acc .avatar { width: 42px; height: 42px; font-size: 18px; }
+.demo-acc .t { flex: 1; min-width: 0; } .demo-acc b { display: block; color: #0b2a6b; } .demo-acc small { display: block; color: #6b7b92; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.demo-acc .go { font-weight: 700; color: #0755ec; font-size: 13.5px; white-space: nowrap; }
+.demo-or { display: flex; align-items: center; gap: 10px; color: #8a97ab; font-size: 12.5px; margin-top: 4px; } .demo-or::before, .demo-or::after { content: ""; flex: 1; height: 1px; background: #e3ebf7; }

@@ -131,3 +131,24 @@ test("không phục vụ file ngoài public/ (path traversal)", async () => {
   const text = await r.text();
   assert.ok(!text.includes("TAKI_ONE_SECRET"));
 });
+
+test("đăng nhập một chạm: chỉ trên máy này, Host lạ bị chặn, tắt được bằng .env", async () => {
+  const list = await (await fetch(base + "/api/one/demo-accounts")).json();
+  assert.equal(list.data.enabled, true);
+  assert.deepEqual(list.data.accounts.map((a) => a.email), ["admin@test.one"]);
+  assert.ok(!JSON.stringify(list).includes("passwordHash"));
+  const ok = await post("/api/one/demo-login", { email: "admin@test.one" });
+  assert.equal(ok.status, 200);
+  assert.ok(cookiesOf(ok).some((c) => c.startsWith("taki_one_sid=")));
+  assert.equal((await post("/api/one/demo-login", { email: "admin@test.one" }, { origin: "http://evil.example" })).status, 403);
+  assert.equal((await post("/api/one/demo-login", { email: "khong-co@x" })).status, 404);
+  // Host giả (DNS rebinding) → tắt
+  const port = new URL(base).port;
+  const viaHost = await new Promise((resolve) => http.get({ host: "127.0.0.1", port, path: "/api/one/demo-accounts", headers: { host: `evil.example:${port}` } }, (res) => { let b = ""; res.on("data", (d) => (b += d)); res.on("end", () => resolve(JSON.parse(b))); }));
+  assert.equal(viaHost.data.enabled, false);
+  process.env.TAKI_ONE_DEMO_LOGIN = "0";
+  try {
+    assert.equal((await (await fetch(base + "/api/one/demo-accounts")).json()).data.enabled, false);
+    assert.equal((await post("/api/one/demo-login", { email: "admin@test.one" })).status, 403);
+  } finally { delete process.env.TAKI_ONE_DEMO_LOGIN; }
+});

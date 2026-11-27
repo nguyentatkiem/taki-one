@@ -39,7 +39,29 @@ const modOf = (id) => state.modules.find((m) => m.id === id);
 const modTile = (id, sm = true) => tile(MODULE_TILE[id] ?? "blue", MODULE_ICON[modOf(id)?.icon] ?? "grid", sm);
 
 /* ---------- Đăng nhập ---------- */
-function showLogin() { $("#shell").hidden = true; $("#login").hidden = false; for (const id of ["#fab-ai", "#fab-fb", "#ai-panel"]) $(id).hidden = true; }
+/* Đăng nhập một chạm (chỉ hiện khi mở TAKI ONE ngay trên máy chạy nó) */
+async function loadDemoAccounts() {
+  try {
+    const r = await fetch("/api/one/demo-accounts").then((x) => x.json());
+    const box = $("#demo-box");
+    if (!r.data?.enabled || !r.data.accounts.length) { box.hidden = true; return; }
+    const ROLE = { owner: "CEO · Quản trị", admin: "Quản trị", member: "Thành viên" };
+    $("#demo-list").innerHTML = r.data.accounts.map((a) => `<button type="button" class="demo-acc" data-email="${esc(a.email)}"><span class="avatar">${esc((a.name || a.email).trim()[0].toUpperCase())}</span><span class="t"><b>${esc(a.name || a.email)}</b><small>${esc(a.email)} · ${esc(ROLE[a.role] ?? a.role)}</small></span><span class="go">Vào ngay →</span></button>`).join("");
+    box.hidden = false;
+    $("#demo-list").querySelectorAll(".demo-acc").forEach((b) => (b.onclick = async () => {
+      const label = b.querySelector(".go");
+      b.disabled = true; label.textContent = "Đang vào 9 hệ thống…"; $("#login-error").textContent = "";
+      try {
+        const res = await api("/api/one/demo-login", { method: "POST", body: JSON.stringify({ email: b.dataset.email }) });
+        state.sso = Object.fromEntries(res.data.sso.map((x) => [x.id, x]));
+        await boot();
+        toast(`Đã đăng nhập một lần vào ${res.data.sso.filter((x) => x.ok).length}/${res.data.sso.length} hệ thống`);
+      } catch (err) { if (err.message !== "AUTH") $("#login-error").textContent = err.body?.message ?? err.message; }
+      finally { b.disabled = false; label.textContent = "Vào ngay →"; }
+    }));
+  } catch { $("#demo-box").hidden = true; }
+}
+function showLogin() { loadDemoAccounts(); $("#shell").hidden = true; $("#login").hidden = false; for (const id of ["#fab-ai", "#fab-fb", "#ai-panel"]) $(id).hidden = true; }
 $("#login-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const f = new FormData(e.target);
