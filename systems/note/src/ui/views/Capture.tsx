@@ -31,7 +31,23 @@ export function useCaptureHotkey() {
   }, [rt]);
 }
 
-type Phase = { k: 'idle' } | { k: 'menu' } | { k: 'select'; frame: ImageBitmap; url: string } | { k: 'denied'; reason: string } | { k: 'countdown'; n: number };
+declare global {
+  interface Window {
+    takiDesktop?: {
+      info(): Promise<{ platform: string; dataDir: string; hotkey: string; version: string; session: string | null }>;
+      captureScreens(): Promise<{ screens?: { id: string; name: string; scaleFactor: number; png: Uint8Array }[]; error?: string; guide?: string }>;
+      captureWindows(): Promise<{ id: string; name: string; png: Uint8Array }[]>;
+      setHotkey(hk: string): Promise<{ ok: boolean; conflict: boolean; accelerator: string }>;
+      chooseDataDir(): Promise<{ ok: boolean; error?: string; restart?: boolean; dataDir?: string }>;
+      relaunch(): Promise<void>;
+      onNativeCapture(cb: (d: { trigger: string; screens?: any[]; error?: string; guide?: string }) => void): () => void;
+      onHotkeyConflict(cb: (d: { accelerator: string }) => void): () => void;
+    };
+  }
+}
+const pngBitmap = (png: Uint8Array) => createImageBitmap(new Blob([png as any], { type: 'image/png' }));
+
+type Phase = { k: 'idle' } | { k: 'menu' } | { k: 'pick'; options: { id: string; name: string; png: Uint8Array }[]; mode: 'region' | 'window' | 'screen' } | { k: 'select'; frame: ImageBitmap; url: string } | { k: 'denied'; reason: string } | { k: 'countdown'; n: number };
 
 export function CaptureOverlay() {
   const { rt, toast } = useRt();
@@ -57,7 +73,35 @@ export function CaptureOverlay() {
     return () => window.removeEventListener('keydown', esc);
   }, [ph.k]);
 
+  const fromPng = async (png: Uint8Array, mode: 'region' | 'window' | 'screen') => {
+    const frame = await pngBitmap(png);
+    if (mode === 'region') { const c = document.createElement('canvas'); c.width = frame.width; c.height = frame.height; c.getContext('2d')!.drawImage(frame, 0, 0); setPh({ k: 'select', frame, url: c.toDataURL() }); }
+    else await save(frame, { x: 0, y: 0, w: frame.width, h: frame.height }, mode);
+  };
+  /** Bản desktop: ảnh do hệ điều hành cấp (đủ độ phân giải theo DPI từng màn hình). */
+  const grabNative = async (mode: 'region' | 'window' | 'screen') => {
+    const d = window.takiDesktop!;
+    if (delay) for (let n = delay; n > 0; n--) { setPh({ k: 'countdown', n }); await new Promise((r) => setTimeout(r, 1000)); }
+    if (mode === 'window') { const ws = await d.captureWindows(); if (!ws.length) { setPh({ k: 'denied', reason: 'Không lấy được danh sách cửa sổ (Wayland cần xdg-desktop-portal).' }); return; } setPh({ k: 'pick', options: ws, mode }); return; }
+    const r = await d.captureScreens();
+    if (r.error || !r.screens?.length) { setPh({ k: 'denied', reason: r.guide ?? 'Hệ điều hành không cho chụp màn hình.' }); return; }
+    if (r.screens.length > 1) { setPh({ k: 'pick', options: r.screens.map((s) => ({ id: s.id, name: `${s.name} (×${s.scaleFactor})`, png: s.png })), mode }); return; }
+    await fromPng(r.screens[0].png, mode);
+  };
+  useEffect(() => {
+    const d = window.takiDesktop; if (!d) return;
+    const off1 = d.onNativeCapture(async (data) => {
+      const t = window.__takiCaptureTarget;
+      session.target = t ? { ...t, workspaceId: rt.workspaceId } : { workspaceId: rt.workspaceId }; persist();
+      if (data.error || !data.screens?.length) { setPh({ k: 'denied', reason: data.guide ?? 'Hệ điều hành không cho chụp màn hình.' }); return; }
+      if (data.screens.length > 1) setPh({ k: 'pick', options: data.screens.map((s: any) => ({ id: s.id, name: `${s.name} (×${s.scaleFactor})`, png: s.png })), mode: 'region' });
+      else await fromPng(data.screens[0].png, 'region');
+    });
+    const off2 = d.onHotkeyConflict((c) => toast({ text: `Phím tắt ${c.accelerator} đang bị ứng dụng khác dùng. Đổi trong Cài đặt → Chụp.`, kind: 'warn' }));
+    return () => { off1(); off2(); };
+  }, [rt]);
   const grab = async (mode: 'region' | 'window' | 'screen') => {
+    if (window.takiDesktop) return grabNative(mode);
     if (!navigator.mediaDevices?.getDisplayMedia) { setPh({ k: 'denied', reason: 'Trình duyệt hoặc hệ điều hành này không cho phép chụp màn hình từ web.' }); return; }
     let stream: MediaStream;
     try {
@@ -106,7 +150,17 @@ export function CaptureOverlay() {
           </div>
           <label className="row">Hẹn giờ <select className="field" value={delay} onChange={(e) => setDelay(+e.target.value)}><option value={0}>Không</option><option value={3}>3 giây</option><option value={5}>5 giây</option><option value={10}>10 giây</option></select></label>
           <PasteDrop onFiles={async (files) => { for (const f of files) { const bytes = new Uint8Array(await f.arrayBuffer()); const bm = await createImageBitmap(f).catch(() => undefined); const a = await createAsset(rt.app, rt.blobs, { bytes, mime: f.type, name: f.name || 'dan.png', width: bm?.width, height: bm?.height, capture: { mode: 'paste', at: Date.now(), seq: session.ids.length, batchId: session.batch } }).catch((e) => { toast({ text: e.message, kind: 'error' }); return undefined; }); if (a) session.ids.push(a.id); } persist(); setPh({ k: 'idle' }); go('#/capture'); }} />
-          <small className="muted">Chụp cuộn: chưa hỗ trợ trên web (cờ năng lực tắt). Phím tắt: {hotkeyOf(rt.store.meta['prefs:' + rt.userId])} · Esc để hủy.</small>
+          <small className="muted">{window.takiDesktop ? 'Bản desktop: phím tắt hoạt động cả khi ứng dụng ở nền.' : 'Bản web: phím tắt chỉ hoạt động khi tab đang mở.'} Chụp cuộn: chưa hỗ trợ (cờ năng lực tắt). Phím tắt: {hotkeyOf(rt.store.meta['prefs:' + rt.userId])} · Esc để hủy.</small>
+        </div>
+      </div>
+    </div>
+  );
+  if (ph.k === 'pick') return (
+    <div className="shade fixed" role="dialog" aria-modal="true" aria-label="Chọn màn hình hoặc cửa sổ">
+      <div className="modal wide">
+        <div className="modalhead row spread"><h2>{ph.mode === 'window' ? 'Chọn cửa sổ' : 'Chọn màn hình'}</h2><button className="btn ghost square" aria-label="Hủy" onClick={() => setPh({ k: 'idle' })}>✕</button></div>
+        <div className="modalbody grid g3" style={{ maxHeight: '70vh', overflow: 'auto' }}>
+          {ph.options.map((o) => <button key={o.id} className="card tile" onClick={() => fromPng(o.png, ph.mode)}><img alt="" src={URL.createObjectURL(new Blob([o.png as any], { type: 'image/png' }))} style={{ width: '100%', maxHeight: 140, objectFit: 'contain' }} /><small className="ellipsis">{o.name}</small></button>)}
         </div>
       </div>
     </div>

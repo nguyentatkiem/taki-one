@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useRt, go, itemHref } from '../runtime';
 import { Icon, ICON } from '../App';
 import { createItem } from '../../core/workspace';
+import { t } from '../i18n';
 import type { ItemType } from '../../core/types';
 
 /** D07 — Menu lệnh nhanh: tìm hoặc chạy lệnh, dùng hoàn toàn bằng bàn phím. */
@@ -16,7 +17,7 @@ export function CommandPalette() {
   const commands = useMemo(() => [
     mk('page', 'trang'), mk('database', 'cơ sở dữ liệu'), mk('board', 'Freeform'), mk('map', 'Mind Map'),
     { label: 'Chụp vùng màn hình', icon: '⊡', run: () => window.dispatchEvent(new CustomEvent('taki:capture')) },
-    ...[['home', 'Trang chủ', '⌂'], ['inbox', 'Inbox', '▤'], ['tasks', 'Việc của tôi', '✓'], ['notifications', 'Thông báo', '♢'], ['search', 'Tìm kiếm', '⌕'], ['ask', 'Hỏi đáp kho tri thức', '✦'], ['graph', 'Đồ thị tri thức', '⌘'], ['approvals', 'Duyệt tài liệu', '✎'], ['templates', 'Thư viện mẫu', '❏'], ['files', 'Tệp đính kèm', '▤'], ['trash', 'Thùng rác', '⌫'], ['sync', 'Đồng bộ & xung đột', '⟳'], ['import', 'Nhập/xuất & sao lưu', '⇪'], ['members', 'Thành viên', '♙'], ['automation', 'Tự động hóa', '⚙'], ['integrations', 'Tích hợp & API', '⇄'], ['settings', 'Cài đặt', '⚙'], ['admin', 'Quản trị', '▣']].map(([h, l, ic]) => ({ label: 'Mở ' + l, icon: ic, run: () => go('#/' + h) })),
+    ...[['home', 'Trang chủ', '⌂'], ['inbox', 'Inbox', '▤'], ['tasks', 'Việc của tôi', '✓'], ['notifications', 'Thông báo', '♢'], ['search', 'Tìm kiếm', '⌕'], ['ask', 'Hỏi đáp kho tri thức', '✦'], ['graph', 'Đồ thị tri thức', '⌘'], ['approvals', 'Duyệt tài liệu', '✎'], ['templates', 'Thư viện mẫu', '❏'], ['files', 'Tệp đính kèm', '▤'], ['trash', 'Thùng rác', '⌫'], ['sync', 'Đồng bộ & xung đột', '⟳'], ['import', 'Nhập/xuất & sao lưu', '⇪'], ['members', 'Thành viên', '♙'], ['automation', 'Tự động hóa', '⚙'], ['integrations', 'Tích hợp & API', '⇄'], ['settings', 'Cài đặt', '⚙'], ['admin', 'Quản trị', '▣']].map(([h, l, ic]) => ({ label: t('Mở') + ' ' + t(l), icon: ic, run: () => go('#/' + h) })),
   ], [rt]);
   if (!open) return null;
   const items = rt.index.autocomplete(q, 6).map((x) => ({ label: x.title, icon: ICON[x.itemType], run: () => go(itemHref(x.id)) }));
@@ -27,7 +28,7 @@ export function CommandPalette() {
     <div className="shade fixed" onMouseDown={() => setOpen(false)}>
       <div className="modal palette" role="dialog" aria-modal="true" aria-label="Menu lệnh nhanh" onMouseDown={(e) => e.stopPropagation()}>
         <div className="field search" style={{ border: 0, borderBottom: '1px solid var(--line)', borderRadius: 0 }}><Icon c="⌕" />
-          <input autoFocus className="bare fill" placeholder="Tìm tài liệu hoặc gõ lệnh…" value={q} aria-activedescendant={'pc-' + i} aria-controls="pc-list"
+          <input autoFocus className="bare fill" placeholder={t('Tìm tài liệu hoặc gõ lệnh…')} value={q} aria-activedescendant={'pc-' + i} aria-controls="pc-list"
             onChange={(e) => { setQ(e.target.value); setI(0); }}
             onKeyDown={(e) => { if (e.key === 'ArrowDown') { e.preventDefault(); setI((i + 1) % list.length); } if (e.key === 'ArrowUp') { e.preventDefault(); setI((i - 1 + list.length) % list.length); } if (e.key === 'Enter') exec(i); if (e.key === 'Escape') setOpen(false); }} />
           <span className="key">Esc</span></div>

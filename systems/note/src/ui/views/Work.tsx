@@ -11,6 +11,7 @@ import { canEdit } from '../../core/permissions';
 import { TASK_STATUS_LABEL, type ID, type Item, type Task, type TaskStatus } from '../../core/types';
 import { createReference } from '../../core/tasks';
 import { Thumb } from './Capture';
+import { t } from '../i18n';
 import { serviceAvailable, serviceAsk } from '../aiService';
 
 /** D06 — Inbox. */
@@ -176,12 +177,12 @@ export function TasksView() {
       <Topbar crumbs={[{ label: rt.app.workspace?.name ?? '' }, { label: 'Việc của tôi' }]} />
       <main className="main tinted" id="main-content">
         <div className={'body scroll ' + (task ? 'haspanel' : '')}>
-          <div className="heading"><div><h1>Việc của tôi</h1><p>{b.today.length} hôm nay · {b.overdue.length} quá hạn · {b.upcoming.length} sắp tới</p></div></div>
+          <div className="heading"><div><h1>{t('Việc của tôi')}</h1><p>{b.today.length} hôm nay · {b.overdue.length} quá hạn · {b.upcoming.length} sắp tới</p></div></div>
           <div className="card row"><input className="field fill" placeholder="Thêm việc nhanh… (Enter)" value={title} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && title.trim()) { run(() => createTask(rt.app, { title, assigneeId: rt.userId, due: tab === 'today' ? Date.now() + 3600e3 : undefined })); setTitle(''); } }} /></div>
           <div className="tabbar" role="tablist" style={{ marginTop: 14 }}>
-            {BUCKETS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={'tab btn-reset ' + (tab === k ? 'on' : '')} onClick={() => setTab(k)}>{l} <span className="chip">{b[k].length}</span></button>)}
-            <button role="tab" aria-selected={tab === 'calendar'} className={'tab btn-reset ' + (tab === 'calendar' ? 'on' : '')} onClick={() => setTab('calendar')}>Lịch</button>
-            <button role="tab" aria-selected={tab === 'all'} className={'tab btn-reset ' + (tab === 'all' ? 'on' : '')} onClick={() => setTab('all')}>Tất cả việc nhóm</button>
+            {BUCKETS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={'tab btn-reset ' + (tab === k ? 'on' : '')} onClick={() => setTab(k)}>{t(l)} <span className="chip">{b[k].length}</span></button>)}
+            <button role="tab" aria-selected={tab === 'calendar'} className={'tab btn-reset ' + (tab === 'calendar' ? 'on' : '')} onClick={() => setTab('calendar')}>{t('Lịch')}</button>
+            <button role="tab" aria-selected={tab === 'all'} className={'tab btn-reset ' + (tab === 'all' ? 'on' : '')} onClick={() => setTab('all')}>{t('Tất cả việc nhóm')}</button>
             <select className="field right" value={prio} onChange={(e) => setPrio(e.target.value)} aria-label="Lọc ưu tiên"><option value="">Mọi mức ưu tiên</option><option value="urgent">Khẩn</option><option value="high">Cao</option><option value="normal">Thường</option><option value="low">Thấp</option></select>
           </div>
           {tab === 'calendar' ? <TaskCalendar tasks={[...b.today, ...b.upcoming, ...b.overdue, ...b.waiting]} onSel={setSel} /> : (

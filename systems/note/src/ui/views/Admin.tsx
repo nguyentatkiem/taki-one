@@ -14,6 +14,7 @@ import { uid, sha256 } from '../../core/util';
 import type { Item, Role, Rule } from '../../core/types';
 import { Thumb, AnnotateModal, hotkeyOf } from './Capture';
 import { buildPublicHtml } from '../../core/publish';
+import { t } from '../i18n';
 import { hashPin, type LockConfig } from '../../core/applock';
 import { OcrPanel } from './Page';
 
@@ -94,9 +95,11 @@ export function FilesView() {
 
 /** D59 — Cài đặt cá nhân & tiếp cận; D18 — cài đặt chụp & quyền. */
 export function SettingsView() {
-  const { rt, reset } = useRt();
+  const { rt, reset, toast } = useRt();
   const run = useCmd();
   const prefs: any = rt.store.meta['prefs:' + rt.userId] ?? {};
+  const [desk, setDesk] = useState<null | { platform: string; dataDir: string; hotkey: string; session: string | null }>(null);
+  useEffect(() => { window.takiDesktop?.info().then(setDesk); }, []);
   const set = (p: any) => { rt.store.meta['prefs:' + rt.userId] = { ...prefs, ...p }; rt.store.flush(); };
   const ws = rt.app.workspace!;
   const [hk, setHk] = useState(hotkeyOf(prefs));
@@ -105,7 +108,7 @@ export function SettingsView() {
     <Page title="Cài đặt" sub="Cài đặt cá nhân lưu theo thiết bị; cài đặt workspace áp dụng cho mọi thành viên.">
       <div className="grid g2">
         <div className="card stack"><h2>Giao diện và tiếp cận</h2>
-          <label className="row">Ngôn ngữ <select className="field" value={prefs.lang ?? 'vi'} onChange={(e) => set({ lang: e.target.value })}><option value="vi">Tiếng Việt</option><option value="en">English (đang dịch)</option></select></label>
+          <label className="row">{t('Ngôn ngữ')} <select className="field" value={prefs.lang ?? 'vi'} onChange={(e) => set({ lang: e.target.value })}><option value="vi">Tiếng Việt</option><option value="en">English (khung giao diện)</option></select></label>
           <label className="row">Chủ đề <select className="field" value={prefs.theme ?? 'system'} onChange={(e) => set({ theme: e.target.value })}><option value="system">Theo hệ thống</option><option value="light">Sáng</option><option value="dark">Tối</option></select></label>
           <label className="row">Cỡ chữ <input type="range" min={12} max={20} value={prefs.fontSize ?? 14} onChange={(e) => set({ fontSize: +e.target.value })} /> {prefs.fontSize ?? 14}px</label>
           <label className="row">Mật độ <select className="field" value={prefs.density ?? 'comfortable'} onChange={(e) => set({ density: e.target.value })}><option value="comfortable">Thoáng</option><option value="compact">Gọn</option></select></label>
@@ -116,11 +119,11 @@ export function SettingsView() {
           <small>Ctrl/⌘+K menu lệnh · {hotkeyOf(prefs)} chụp · Ctrl/⌘+F tìm trong trang · Alt+↑/↓ di chuyển khối · Tab/Enter thêm node · Ctrl/⌘+Z hoàn tác</small>
         </div>
         <div className="card stack"><h2>Chụp màn hình và quyền</h2>
-          <label className="row">Phím tắt chụp <input className={'field ' + (conflicts ? 'invalid' : '')} value={hk} onChange={(e) => setHk(e.target.value)} onKeyDown={(e) => { if (e.key.length === 1 || /^F\d+$/.test(e.key)) { e.preventDefault(); setHk([e.ctrlKey || e.metaKey ? 'Ctrl' : '', e.shiftKey ? 'Shift' : '', e.altKey ? 'Alt' : '', e.key.toUpperCase()].filter(Boolean).join('+')); } }} /><button className="btn" disabled={!!conflicts} onClick={() => set({ captureHotkey: hk })}>Lưu</button></label>
+          <label className="row">Phím tắt chụp <input className={'field ' + (conflicts ? 'invalid' : '')} value={hk} onChange={(e) => setHk(e.target.value)} onKeyDown={(e) => { if (e.key.length === 1 || /^F\d+$/.test(e.key)) { e.preventDefault(); setHk([e.ctrlKey || e.metaKey ? 'Ctrl' : '', e.shiftKey ? 'Shift' : '', e.altKey ? 'Alt' : '', e.key.toUpperCase()].filter(Boolean).join('+')); } }} /><button className="btn" disabled={!!conflicts} onClick={async () => { if (window.takiDesktop) { const r = await window.takiDesktop.setHotkey(hk); if (!r.ok) { toast({ text: `${r.accelerator} đang bị ứng dụng khác giữ — chọn tổ hợp khác`, kind: 'error' }); return; } } set({ captureHotkey: hk }); toast({ text: 'Đã lưu phím tắt chụp', kind: 'ok' }); }}>Lưu</button></label>
           {conflicts && <div className="hint warn">{conflicts}. Chọn tổ hợp khác.</div>}
           <div className="tablewrap"><table><thead><tr><th>Nền tảng</th><th>Vùng</th><th>Cửa sổ</th><th>Toàn màn hình</th><th>Hẹn giờ</th><th>Chụp cuộn</th><th>Phím toàn cục</th></tr></thead><tbody>
             <tr><td>Web (bản này)</td><td>✓ qua chọn nguồn</td><td>✓</td><td>✓</td><td>✓</td><td>✗ cờ tắt</td><td>✗ chỉ khi tab đang mở</td></tr>
-            <tr><td>macOS/Windows/Linux (shell desktop)</td><td colSpan={6}>Chưa đóng gói trong repo này — xem docs/NANG_LUC_NEN_TANG.md</td></tr>
+            <tr><td>Desktop (Electron){desk ? ' — đang dùng' : ''}</td><td>✓</td><td>✓ danh sách cửa sổ</td><td>✓ nhiều màn hình, theo DPI</td><td>✓</td><td>✗ cờ tắt</td><td>✓ toàn cục, báo xung đột</td></tr>
             <tr><td>Mobile</td><td colSpan={6}>Camera scan qua trình duyệt di động (chọn ảnh/camera)</td></tr>
           </tbody></table></div>
           <small className="muted">Trình duyệt sẽ hỏi quyền ghi màn hình khi bạn chụp lần đầu. Từ chối → có hướng dẫn và phương án dán ảnh.</small>
@@ -131,6 +134,8 @@ export function SettingsView() {
             <label className="row">Chu kỳ rà soát mặc định <input type="number" className="field" style={{ width: 80 }} value={ws.settings.reviewDays} onChange={(e) => run(() => rt.store.patch(ws.id, { settings: { ...ws.settings, reviewDays: +e.target.value } } as any))} /> ngày</label></>}
           <AppLockSettings />
           <h2>Dữ liệu trên máy</h2>
+          {desk && <div className="stack"><small>Thư mục dữ liệu (desktop, {desk.platform}{desk.session ? ' · ' + desk.session : ''}): <code>{desk.dataDir}</code></small>
+            <button className="btn" onClick={async () => { const r = await window.takiDesktop!.chooseDataDir(); if (r.error) toast({ text: r.error, kind: 'error' }); else if (r.ok && confirm('Đã chọn ' + r.dataDir + '. Khởi động lại để dùng thư mục mới? Dữ liệu cũ vẫn ở chỗ cũ.')) window.takiDesktop!.relaunch(); }}>Đổi thư mục dữ liệu…</button></div>}
           <small>Lưu trong IndexedDB của trình duyệt (thực thể + hàng đợi đồng bộ trong cùng giao dịch).</small>
           <button className="btn danger" onClick={() => confirm('Xóa toàn bộ dữ liệu trên máy và nạp lại workspace demo?') && reset()}>Đặt lại dữ liệu demo</button>
         </div>

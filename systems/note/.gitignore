@@ -5,3 +5,5 @@ dist
 public/ocr
 dist-server
 test/e2e/shots
+desktop/node_modules
+desktop/release

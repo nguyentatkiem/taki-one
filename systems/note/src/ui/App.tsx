@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useRt, useRoute, go, itemHref, initials, useCmd, usePeers } from './runtime';
+import { t, setLang } from './i18n';
 import { children, breadcrumb, createItem, resolveLink } from '../core/workspace';
 import type { Item, ItemType } from '../core/types';
 import { syncState, SYNC_LABEL } from '../core/sync';
@@ -59,7 +60,7 @@ function Sidebar({ current, route }: { current?: string; route: string }) {
       <div style={{ position: 'relative' }}>
         <button className="workspace row btn-reset" onClick={() => setWsMenu(!wsMenu)} aria-haspopup="menu" aria-expanded={wsMenu}>
           <span className="symbol"><Icon c="▱" /></span>
-          <div className="fill" style={{ textAlign: 'left' }}><strong>{ws?.name}</strong><div className="tiny">{ws?.mode === 'team' ? 'Workspace đội nhóm' : 'Workspace cá nhân'}</div></div>
+          <div className="fill" style={{ textAlign: 'left' }}><strong>{ws?.name}</strong><div className="tiny">{t(ws?.mode === 'team' ? 'Workspace đội nhóm' : 'Workspace cá nhân')}</div></div>
           <Icon c="⌄" />
         </button>
         {wsMenu && (
@@ -71,24 +72,24 @@ function Sidebar({ current, route }: { current?: string; route: string }) {
         )}
       </div>
       <nav className="navgroup" aria-label="Chính">
-        {nav('home', '⌂', 'Trang chủ')}
+        {nav('home', '⌂', t('Trang chủ'))}
         {nav('inbox', '▤', 'Inbox', inbox)}
-        {nav('search', '⌕', 'Tìm kiếm')}
-        {nav('tasks', '✓', 'Việc của tôi')}
+        {nav('search', '⌕', t('Tìm kiếm'))}
+        {nav('tasks', '✓', t('Việc của tôi'))}
         {nav('notifications', '♢', 'Thông báo', unread)}
       </nav>
       <nav className="navgroup tree" aria-label="Không gian" role="tree" onDragOver={(e) => e.preventDefault()}>
-        <div className="navtitle row spread">KHÔNG GIAN <button className="btn ghost square tinybtn" aria-label="Tạo không gian" onClick={() => { const it = createItem(rt.app, { itemType: 'space', title: 'Không gian mới', parentId: null }); go(itemHref(it.id)); }}>＋</button></div>
+        <div className="navtitle row spread">{t('KHÔNG GIAN')} <button className="btn ghost square tinybtn" aria-label="Tạo không gian" onClick={() => { const it = createItem(rt.app, { itemType: 'space', title: 'Không gian mới', parentId: null }); go(itemHref(it.id)); }}>＋</button></div>
         {roots.map((r) => <TreeNode key={r.id} item={r} depth={0} current={current} />)}
       </nav>
       <nav className="navgroup" aria-label="Workspace">
-        <div className="navtitle">WORKSPACE</div>
-        {nav('graph', '⌘', 'Đồ thị tri thức')}
-        {nav('approvals', '✎', 'Duyệt tài liệu')}
-        {nav('files', '▤', 'Tệp đính kèm')}
-        {nav('trash', '⌫', 'Thùng rác')}
-        {nav('settings', '⚙', 'Cài đặt')}
-        {rt.app.isAdmin && nav('admin', '▣', 'Quản trị')}
+        <div className="navtitle">{t('WORKSPACE')}</div>
+        {nav('graph', '⌘', t('Đồ thị tri thức'))}
+        {nav('approvals', '✎', t('Duyệt tài liệu'))}
+        {nav('files', '▤', t('Tệp đính kèm'))}
+        {nav('trash', '⌫', t('Thùng rác'))}
+        {nav('settings', '⚙', t('Cài đặt'))}
+        {rt.app.isAdmin && nav('admin', '▣', t('Quản trị'))}
       </nav>
       <div className="account" style={{ position: 'relative' }}>
         <div className="row">
@@ -107,7 +108,7 @@ function Sidebar({ current, route }: { current?: string; route: string }) {
   );
 }
 
-export const roleLabel = (r?: string) => ({ owner: 'Chủ sở hữu', admin: 'Quản trị', member: 'Thành viên', guest: 'Khách' } as any)[r ?? ''] ?? '';
+export const roleLabel = (r?: string) => t(({ owner: 'Chủ sở hữu', admin: 'Quản trị', member: 'Thành viên', guest: 'Khách' } as any)[r ?? ''] ?? '');
 
 function SyncChip() {
   const { rt } = useRt();
@@ -115,7 +116,7 @@ function SyncChip() {
   const st = syncState(rt.store, rt.workspaceId, ws?.mode === 'team');
   const pending = rt.store.ops.filter((o) => o.workspaceId === rt.workspaceId && o.status !== 'synced').length;
   const cls = st === 'attention' ? 'red' : st === 'pending' ? 'amber' : 'green';
-  const label = !rt.online && ws?.mode === 'team' ? `Offline · ${pending} chờ đồng bộ` : st === 'pending' ? `${SYNC_LABEL[st]} · ${pending}` : SYNC_LABEL[st];
+  const label = !rt.online && ws?.mode === 'team' ? `Offline · ${pending} ${t('Chờ đồng bộ').toLowerCase()}` : st === 'pending' ? `${t(SYNC_LABEL[st])} · ${pending}` : t(SYNC_LABEL[st]);
   return <a href="#/sync" className={'chip ' + cls} title="Trạng thái lưu và đồng bộ">{label}</a>;
 }
 
@@ -178,7 +179,7 @@ export function Topbar({ crumbs, extra }: { crumbs: { label: string; href?: stri
       <div className="right row">
         <PeerAvatars />
         <SyncChip />
-        <button className="btn soft" onClick={() => window.dispatchEvent(new CustomEvent('taki:capture'))} title="Chụp vùng (Ctrl+Shift+4)"><Icon c="⊡" />Chụp</button>
+        <button className="btn soft" onClick={() => window.dispatchEvent(new CustomEvent('taki:capture'))} title="Chụp vùng (Ctrl+Shift+4)"><Icon c="⊡" />{t('Chụp')}</button>
         {extra}
         <button className="btn ghost square" aria-label="Menu lệnh (Ctrl+K)" onClick={() => window.dispatchEvent(new CustomEvent('taki:palette'))}>⋯</button>
       </div>
@@ -232,6 +233,7 @@ export function App() {
     root.style.fontSize = (prefs.fontSize ?? 14) + 'px';
     document.body.classList.toggle('reduce-motion', !!prefs.reduceMotion);
     document.body.classList.toggle('dense', prefs.density === 'compact');
+    setLang(prefs.lang === 'en' ? 'en' : 'vi');
   });
   useEffect(() => { const f = () => { try { if (localStorage.getItem('taki:sidebar')) return; } catch { /* */ } setCompact(matchMedia('(max-width: 1180px)').matches); }; window.addEventListener('resize', f); return () => window.removeEventListener('resize', f); }, []);
   const route = r0 ?? 'home';
@@ -265,7 +267,7 @@ export function App() {
   const current = route === 'item' ? (rt.store.getRaw(r1) as any)?.kind === 'item' ? r1 : (rt.store.getRaw(r1) as any)?.pageId : undefined;
   return (
     <div className={compact ? 'compact' : ''}>
-      <a className="skip" href="#main-content">Bỏ qua điều hướng</a>
+      <a className="skip" href="#main-content">{t('Bỏ qua điều hướng')}</a>
       <div className="app">
         <Sidebar current={current} route={route} />
         {content}

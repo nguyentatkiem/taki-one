@@ -244,6 +244,16 @@ await step('F15: AI qua dịch vụ — gửi nội dung trang, hiện bản nh�
   await page.unroute('**/api/ai');
   await page.evaluate(() => { localStorage.removeItem('taki:syncUrl'); const r = window.__taki; r.store.patch(r.workspaceId, { aiProvider: 'local' }); });
 });
+await step('F17: đổi ngôn ngữ sang tiếng Anh — khung giao diện dịch, quay lại tiếng Việt', async () => {
+  await page.evaluate(() => { location.hash = '#/settings'; });
+  await page.selectOption('label:has-text("Ngôn ngữ") select', 'en');
+  await page.evaluate(() => { location.hash = '#/home'; });
+  await page.waitForSelector('a.navitem:has-text("My tasks")');
+  expect(await page.locator('h1:has-text("Home")').count() === 1 && await page.evaluate(() => document.documentElement.lang) === 'en', 'chưa dịch');
+  await page.evaluate(() => { location.hash = '#/settings'; });
+  await page.selectOption('label:has-text("Language") select, label:has-text("Ngôn ngữ") select', 'vi');
+  await page.waitForSelector('a.navitem:has-text("Việc của tôi")');
+});
 await step('Đổi người dùng sang khách: không thấy tiêu đề việc riêng tư trên board', async () => {
   await page.evaluate(() => { localStorage.setItem('taki:user', 'u_khach'); location.hash = '#/item/it_board_landing'; location.reload(); });
   await page.waitForSelector('.bobj');
