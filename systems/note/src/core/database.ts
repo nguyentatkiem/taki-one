@@ -380,3 +380,48 @@ export function relationOptions(app: NoteApp, propId: ID) {
 
 export function newOptionId() { return uid('opt'); }
 export { PermissionError };
+
+// ---------- F12: xung đột đổi schema ----------
+/** Xung đột đổi kiểu thuộc tính: hai thiết bị đổi cùng một thuộc tính sang kiểu khác nhau. */
+export function schemaConflictInfo(app: NoteApp, conflictId: ID) {
+  const c = app.store.get(conflictId, 'conflict');
+  if (!c || c.entityKind !== 'property' || !c.fields.includes('type')) return null;
+  const p = app.store.get(c.entityId, 'property');
+  if (!p) return null;
+  const mine = c.mine.type as PropType, theirs = c.theirs.type as PropType;
+  return { property: p, mine, theirs, previewMine: previewPropertyChange(app, p.id, mine), previewTheirs: previewPropertyChange(app, p.id, theirs) };
+}
+
+/**
+ * Giải xung đột schema: chọn một kiểu rồi CHUYỂN ĐỔI LẠI toàn bộ giá trị theo kiểu đó (giá trị không chuyển được
+ * giữ ở trường dự phòng), tăng schemaVersion, đánh dấu đã giải. Khác với chọn bản thường: dữ liệu luôn khớp schema.
+ */
+export function resolveSchemaConflict(app: NoteApp, conflictId: ID, choice: 'mine' | 'theirs') {
+  const info = schemaConflictInfo(app, conflictId);
+  if (!info) throw new ValidationError('Không phải xung đột đổi kiểu thuộc tính');
+  const target = choice === 'mine' ? info.mine : info.theirs;
+  app.store.tx('resolveSchemaConflict', () => {
+    // khôi phục giá trị gốc từ trường dự phòng (nếu lần đổi kiểu trước làm mất) trước khi chuyển đổi lại
+    for (const r of app.store.list('item', (r) => r.databaseId === info.property.databaseId && r.itemType === 'record')) {
+      const raw = r.values?.[info.property.id + ':raw'];
+      if (raw !== undefined && (r.values?.[info.property.id] === null || r.values?.[info.property.id] === undefined)) {
+        const { [info.property.id + ':raw']: _drop, ...rest } = r.values!; void _drop;
+        app.store.patch<'item'>(r.id, { values: { ...rest, [info.property.id]: raw } });
+      }
+    }
+    changePropertyType(app, info.property.id, target);
+    const other = Object.fromEntries(Object.entries(choice === 'mine' ? app.store.get(conflictId, 'conflict')!.mine : {}).filter(([k]) => k !== 'type'));
+    if (Object.keys(other).length) app.store.patch<'property'>(info.property.id, other as any);
+    app.store.patch<'conflict'>(conflictId, { status: 'resolved' });
+    // Xung đột giá trị bản ghi chỉ do lần đổi kiểu này gây ra: đã chuyển lại theo kiểu thống nhất → đóng luôn
+    const pid = info.property.id, keys = new Set([pid, pid + ':raw']);
+    for (const c of app.store.list('conflict', (c) => c.status === 'open' && c.entityKind === 'item' && c.fields.length === 1 && c.fields[0] === 'values')) {
+      const rec = app.store.get(c.entityId, 'item');
+      if (rec?.databaseId !== info.property.databaseId) continue;
+      const a = (c.mine.values ?? {}) as Record<string, unknown>, b = (c.theirs.values ?? {}) as Record<string, unknown>;
+      const diff = [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
+      if (diff.every((k) => keys.has(k))) app.store.patch<'conflict'>(c.id, { status: 'resolved' });
+    }
+  });
+  return target;
+}

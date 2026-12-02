@@ -1,3 +1,5 @@
+import { cellRole, normalizeRect, mergeCells, splitCell, insertRow, deleteRow, insertCol, deleteCol } from '../../core/table';
+import { Resizer } from '../Resizer';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useRt, useCmd, go, itemHref, useAssetUrl, useRoute, initials, usePeers } from '../runtime';
 import { Topbar, Icon, ICON, crumbsFor } from '../App';
@@ -70,6 +72,7 @@ export function PageView({ page, focusBlock }: { page: Item; focusBlock?: string
         )}
         {panel && !splitItem && (
           <aside className="inspector scroll" aria-label="Bảng bên">
+            <Resizer cssVar="--panel-w" storageKey="taki:panelW" min={260} max={640} def={322} edge="right" label="Đổi độ rộng bảng bên" />
             <div className="row spread"><h2>{{ comments: 'Bình luận', history: 'Lịch sử phiên bản', links: 'Wiki và backlink', ai: 'Trợ lý AI', approval: 'Duyệt và ban hành' }[panel]}</h2><button className="btn ghost square" aria-label="Đóng" onClick={() => setPanel(null)}>✕</button></div>
             {panel === 'comments' && <CommentsPanel page={page} />}
             {panel === 'history' && <HistoryPanel page={page} />}
@@ -489,12 +492,38 @@ function TableBlock({ b, editable }: { b: Block; editable: boolean }) {
   const { rt } = useRt();
   const run = useCmd();
   const rows = b.props.rows ?? [['']];
-  const set = (r: number, c: number, v: string) => { const n = rows.map((x) => [...x]); n[r][c] = v; run(() => P.updateBlock(rt.app, b.id, { props: { rows: n } })); };
+  const merges = b.props.merges ?? [];
+  const [sel, setSel] = useState<{ r0: number; c0: number; r1: number; c1: number } | null>(null);
+  const save = (t: { rows: string[][]; merges: typeof merges }) => run(() => P.updateBlock(rt.app, b.id, { props: { rows: t.rows, merges: t.merges } }));
+  const set = (r: number, c: number, v: string) => { const n = rows.map((x) => [...x]); n[r][c] = v; save({ rows: n, merges }); };
+  const area = sel ? normalizeRect(merges, sel) : null;
+  const inSel = (r: number, c: number) => !!area && r >= area.r0 && r <= area.r1 && c >= area.c0 && c <= area.c1;
+  const pick = (r: number, c: number, shift: boolean) => setSel((x) => (shift && x ? { ...x, r1: r, c1: c } : { r0: r, c0: c, r1: r, c1: c }));
+  const at = area ?? { r0: rows.length - 1, c0: rows[0].length - 1, r1: rows.length - 1, c1: rows[0].length - 1 };
+  const anchorSel = sel ? cellRole(merges, sel.r0, sel.c0) : null;
   return (
-    <div className="tablewrap"><table><tbody>
-      {rows.map((row, ri) => <tr key={ri}>{row.map((cell, ci) => { const Tag = ri === 0 ? 'th' : 'td'; return <Tag key={ci}><input className="cellinput" aria-label={`Ô ${ri + 1},${ci + 1}`} defaultValue={cell} readOnly={!editable} onBlur={(e) => e.target.value !== cell && set(ri, ci, e.target.value)} /></Tag>; })}</tr>)}
+    <div className="tablewrap" data-testid="table-block"><table><tbody>
+      {rows.map((row, ri) => <tr key={ri}>{row.map((cell, ci) => {
+        const role = cellRole(merges, ri, ci);
+        if (role.kind === 'hidden') return null;
+        const Tag = ri === 0 ? 'th' : 'td';
+        return <Tag key={ci} rowSpan={role.kind === 'anchor' ? role.rs : undefined} colSpan={role.kind === 'anchor' ? role.cs : undefined} className={inSel(ri, ci) ? 'cellsel' : undefined}
+          onMouseDown={(e) => { if (editable && e.shiftKey) { e.preventDefault(); pick(ri, ci, true); } }}>
+          <input className="cellinput" aria-label={`Ô ${ri + 1},${ci + 1}`} defaultValue={cell} key={cell} readOnly={!editable} onFocus={(e) => { if (!(e.nativeEvent as any).shiftKey) pick(ri, ci, false); }} onBlur={(e) => e.target.value !== cell && set(ri, ci, e.target.value)} />
+        </Tag>;
+      })}</tr>)}
     </tbody></table>
-    {editable && <div className="row" style={{ padding: 6 }}><button className="btn ghost tinybtn" onClick={() => run(() => P.updateBlock(rt.app, b.id, { props: { rows: [...rows, rows[0].map(() => '')] } }))}>＋ Hàng</button><button className="btn ghost tinybtn" onClick={() => run(() => P.updateBlock(rt.app, b.id, { props: { rows: rows.map((r, i) => [...r, i === 0 ? 'Cột mới' : '']) } }))}>＋ Cột</button></div>}
+    {editable && <div className="row wrap" style={{ padding: 6 }}>
+      <button className="btn ghost tinybtn" onClick={() => save(insertRow(rows, merges, at.r1 + 1))}>＋ Hàng</button>
+      <button className="btn ghost tinybtn" onClick={() => save(insertCol(rows, merges, at.c1 + 1))}>＋ Cột</button>
+      {area && <>
+        <button className="btn ghost tinybtn" disabled={area.r0 === area.r1 && area.c0 === area.c1} onClick={() => { try { save(mergeCells(rows, merges, area)); setSel({ r0: area.r0, c0: area.c0, r1: area.r0, c1: area.c0 }); } catch (e: any) { alert(e.message); } }}>⊞ Gộp ô</button>
+        {anchorSel?.kind === 'anchor' && <button className="btn ghost tinybtn" onClick={() => save({ rows, merges: splitCell(merges, sel!.r0, sel!.c0) })}>⊟ Tách ô</button>}
+        <button className="btn ghost tinybtn" disabled={rows.length <= 1} onClick={() => { save(deleteRow(rows, merges, area.r0)); setSel(null); }}>－ Hàng</button>
+        <button className="btn ghost tinybtn" disabled={rows[0].length <= 1} onClick={() => { save(deleteCol(rows, merges, area.c0)); setSel(null); }}>－ Cột</button>
+        <small className="muted">Shift+bấm để chọn nhiều ô</small>
+      </>}
+    </div>}
     </div>
   );
 }

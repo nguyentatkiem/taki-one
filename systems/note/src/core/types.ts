@@ -121,6 +121,8 @@ export interface Block extends Base {
     url?: string;
     column?: number;
     rows?: string[][];
+    /** Vùng ô gộp của bảng. */
+    merges?: { r: number; c: number; rs: number; cs: number }[];
     collapsed?: boolean;
     syncedFrom?: ID;
     color?: string;
@@ -201,6 +203,8 @@ export interface MapNode extends Base {
   manualPos?: { x: number; y: number };
   collapsed?: boolean;
   assetId?: ID;
+  /** Ghi chú nhóm: khung bao các nhánh con kèm nhãn tóm tắt (vd "Giai đoạn 1"). */
+  groupNote?: string;
 }
 
 export interface CrossLink extends Base { kind: 'crossLink'; mapId: ID; fromId: ID; toId: ID; label: string }

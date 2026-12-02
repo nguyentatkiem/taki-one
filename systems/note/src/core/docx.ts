@@ -1,4 +1,5 @@
 // Xuất/nhập DOCX (Office Open XML) tối giản, không phụ thuộc thư viện.
+import { cellRole } from './table';
 import type { NoteApp } from './app';
 import type { BlobStore } from './assets';
 import type { Block, BlockType, ID } from './types';
@@ -58,7 +59,13 @@ export async function pageToDocx(app: NoteApp, blobs: BlobStore | null, pageId: 
       case 'divider': body.push('<w:p><w:pPr><w:pBdr><w:bottom w:val="single" w:sz="6" w:space="1" w:color="DCE5F2"/></w:pBdr></w:pPr></w:p>'); break;
       case 'table': {
         const rows = b.props.rows ?? [];
-        body.push(`<w:tbl><w:tblPr><w:tblStyle w:val="TableGrid"/><w:tblW w:w="0" w:type="auto"/><w:tblBorders>${['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map((s) => `<w:${s} w:val="single" w:sz="4" w:color="DCE5F2"/>`).join('')}</w:tblBorders></w:tblPr>${rows.map((row, ri) => `<w:tr>${row.map((c) => `<w:tc><w:p>${ri === 0 ? run(c, '<w:b/>') : runs(parseInline(c))}</w:p></w:tc>`).join('')}</w:tr>`).join('')}</w:tbl>`);
+        body.push(`<w:tbl><w:tblPr><w:tblStyle w:val="TableGrid"/><w:tblW w:w="0" w:type="auto"/><w:tblBorders>${['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map((s) => `<w:${s} w:val="single" w:sz="4" w:color="DCE5F2"/>`).join('')}</w:tblBorders></w:tblPr>${rows.map((row, ri) => `<w:tr>${row.map((c, ci) => {
+          const role = cellRole(b.props.merges, ri, ci);
+          const p = `<w:p>${ri === 0 ? run(c, '<w:b/>') : runs(parseInline(c))}</w:p>`;
+          if (role.kind === 'anchor') return `<w:tc><w:tcPr>${role.cs > 1 ? `<w:gridSpan w:val="${role.cs}"/>` : ''}${role.rs > 1 ? '<w:vMerge w:val="restart"/>' : ''}</w:tcPr>${p}</w:tc>`;
+          if (role.kind === 'hidden') return ci === role.by.c ? `<w:tc><w:tcPr>${role.by.cs > 1 ? `<w:gridSpan w:val="${role.by.cs}"/>` : ''}<w:vMerge/></w:tcPr><w:p/></w:tc>` : '';
+          return `<w:tc>${p}</w:tc>`;
+        }).join('')}</w:tr>`).join('')}</w:tbl>`);
         break;
       }
       case 'image': {
@@ -128,8 +135,22 @@ export async function parseDocx(bytes: Uint8Array): Promise<DocxParsed> {
   const bodyXml = xml.match(/<w:body>([\s\S]*)<\/w:body>/)?.[1] ?? '';
   for (const m of bodyXml.matchAll(/<w:tbl>([\s\S]*?)<\/w:tbl>|<w:p\b[^>]*>([\s\S]*?)<\/w:p>|<w:p\b[^>]*\/>/g)) {
     if (m[1] !== undefined) {
-      const rows = [...m[1].matchAll(/<w:tr\b[^>]*>([\s\S]*?)<\/w:tr>/g)].map((r) => [...r[1].matchAll(/<w:tc\b[^>]*>([\s\S]*?)<\/w:tc>/g)].map((c) => [...c[1].matchAll(/<w:p\b[^>]*>([\s\S]*?)<\/w:p>/g)].map((pp) => runText(pp[1])).join(' ').trim().replace(/^\*\*([\s\S]*)\*\*$/, '$1')));
-      if (rows.length) out.blocks.push({ type: 'table', text: '', props: { rows } });
+      // Ô gộp: gridSpan (ngang) và vMerge (dọc) → lưới đầy đủ + danh sách vùng gộp
+      const rows: string[][] = []; const merges: { r: number; c: number; rs: number; cs: number }[] = [];
+      [...m[1].matchAll(/<w:tr\b[^>]*>([\s\S]*?)<\/w:tr>/g)].forEach((tr, ri) => {
+        const row: string[] = []; let col = 0;
+        for (const tc of tr[1].matchAll(/<w:tc\b[^>]*>([\s\S]*?)<\/w:tc>/g)) {
+          const span = +(tc[1].match(/<w:gridSpan w:val="(\d+)"/)?.[1] ?? 1);
+          const vm = tc[1].match(/<w:vMerge(?: w:val="(\w+)")?\/>/);
+          const text = [...tc[1].matchAll(/<w:p\b[^>]*>([\s\S]*?)<\/w:p>/g)].map((pp) => runText(pp[1])).join(' ').trim().replace(/^\*\*([\s\S]*)\*\*$/, '$1');
+          if (vm && vm[1] !== 'restart') { const up = merges.find((x) => x.c === col && x.r + x.rs === ri); if (up) up.rs++; }
+          else if (span > 1 || vm) merges.push({ r: ri, c: col, rs: 1, cs: span });
+          row.push(vm && vm[1] !== 'restart' ? '' : text); for (let k = 1; k < span; k++) row.push('');
+          col += span;
+        }
+        rows.push(row);
+      });
+      if (rows.length) out.blocks.push({ type: 'table', text: '', props: { rows, ...(merges.some((x) => x.rs * x.cs > 1) ? { merges: merges.filter((x) => x.rs * x.cs > 1) } : {}) } });
       continue;
     }
     const p = m[2] ?? '';

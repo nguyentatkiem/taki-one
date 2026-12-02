@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useRt, useRoute, go, itemHref, initials, useCmd, usePeers } from './runtime';
 import { t, setLang } from './i18n';
+import { Resizer, applySavedWidths } from './Resizer';
+applySavedWidths();
 import { children, breadcrumb, createItem, resolveLink } from '../core/workspace';
 import type { Item, ItemType } from '../core/types';
 import { syncState, SYNC_LABEL } from '../core/sync';
@@ -56,6 +58,7 @@ function Sidebar({ current, route }: { current?: string; route: string }) {
   );
   return (
     <aside className="side" aria-label="Điều hướng">
+      <Resizer cssVar="--side-w" storageKey="taki:sideW" min={190} max={420} def={244} edge="left" label="Đổi độ rộng thanh bên" />
       <div className="brand"><span className="logo" role="button" tabIndex={0} aria-label="Mở thanh bên" onClick={() => document.querySelector('.compact') && window.dispatchEvent(new CustomEvent('taki:sidebar'))} /><span>TAKI ONE NOTE</span><button className="btn ghost square tinybtn right collapsebtn" aria-label="Thu gọn / mở thanh bên" title="Thu gọn thanh bên (Ctrl+\\)" onClick={() => window.dispatchEvent(new CustomEvent('taki:sidebar'))}>⇤</button></div>
       <div style={{ position: 'relative' }}>
         <button className="workspace row btn-reset" onClick={() => setWsMenu(!wsMenu)} aria-haspopup="menu" aria-expanded={wsMenu}>

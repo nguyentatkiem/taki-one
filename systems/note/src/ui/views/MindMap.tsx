@@ -157,6 +157,14 @@ export function MapView({ map }: { map: Item }) {
                   const d = layoutMode === 'vertical' ? `M${a.x},${a.y + H / 2} V${(a.y + b.y) / 2} H${b.x} V${b.y - H / 2}` : layoutMode === 'radial' ? `M${a.x},${a.y} L${b.x},${b.y}` : `M${a.x + W / 2},${a.y} H${(a.x + b.x) / 2} V${b.y} H${b.x - W / 2}`;
                   return <path key={'e' + n.id} d={d} fill="none" stroke={col} strokeWidth={2} />;
                 })}
+                {nodes.filter((n) => n.groupNote && visible.has(n.id) && !n.collapsed).map((n) => {
+                  // Ghi chú nhóm: ngoặc bao các node con đang hiện, nhãn tóm tắt bên ngoài
+                  const kids = nodes.filter((c) => c.parentId === n.id && visible.has(c.id)).map((c) => P(c.id)).filter(Boolean) as { x: number; y: number }[];
+                  if (!kids.length) return null;
+                  const x0 = Math.min(...kids.map((k) => k.x)) - W / 2 - 10, x1 = Math.max(...kids.map((k) => k.x)) + W / 2 + 10;
+                  const y0 = Math.min(...kids.map((k) => k.y)) - H / 2 - 8, y1 = Math.max(...kids.map((k) => k.y)) + H / 2 + 8;
+                  return <g key={'g' + n.id} className="groupnote" data-testid="group-note"><rect x={x0} y={y0} width={x1 - x0} height={y1 - y0} rx={12} fill="rgba(128,100,192,.06)" stroke="#8064c0" strokeDasharray="5 4" /><text x={layoutMode === 'vertical' ? (x0 + x1) / 2 : x1 + 8} y={layoutMode === 'vertical' ? y1 + 16 : (y0 + y1) / 2} fontSize={12} fontWeight={700} fill="#5f459d" textAnchor={layoutMode === 'vertical' ? 'middle' : 'start'}>{n.groupNote}</text></g>;
+                })}
                 {crosses.filter((l) => visible.has(l.fromId) && visible.has(l.toId)).map((l) => { const a = P(l.fromId), b = P(l.toId); if (!a || !b) return null; return <g key={l.id}><path d={`M${a.x},${a.y} Q${(a.x + b.x) / 2 + 60},${(a.y + b.y) / 2 - 60} ${b.x},${b.y}`} fill="none" stroke="#9d76bd" strokeDasharray="6 5" strokeWidth={2} /><text x={(a.x + b.x) / 2 + 30} y={(a.y + b.y) / 2 - 34} fontSize={11} fill="#6b4a8f" textAnchor="middle">{l.label}</text></g>; })}
                 {nodes.filter((n) => visible.has(n.id)).map((n) => {
                   const p = P(n.id); if (!p) return null;
@@ -250,6 +258,7 @@ function NodeInspector({ n, editable, onClose, onFocus, onCross }: { n: MapNode;
       <div className="stack">
         <input className="field" defaultValue={n.label} key={n.id + n.label} readOnly={!editable} aria-label="Nhãn" onBlur={(e) => e.target.value !== n.label && u({ label: e.target.value })} />
         <textarea className="field" rows={3} defaultValue={n.note} key={n.id + 'n'} readOnly={!editable} placeholder="Ghi chú" onBlur={(e) => e.target.value !== n.note && u({ note: e.target.value })} />
+        {M.childrenOf(rt.app, n.id).length > 0 && <input className="field" aria-label="Ghi chú nhóm" placeholder="Ghi chú nhóm cho các nhánh con (vd: Giai đoạn 1)" defaultValue={n.groupNote ?? ''} key={n.id + 'g' + (n.groupNote ?? '')} readOnly={!editable} onBlur={(e) => e.target.value !== (n.groupNote ?? '') && run(() => M.setGroupNote(rt.app, n.id, e.target.value))} />}
         {n.parentId && <div className="row wrap">{Object.entries(PALETTE).map(([k, [bg]]) => <button key={k} className="swatch" style={{ background: bg }} aria-label={k} aria-pressed={n.color === k} disabled={!editable} onClick={() => u({ color: k })} />)}</div>}
         <label className="row">Ưu tiên <select className="field" value={n.priority ?? ''} disabled={!editable} onChange={(e) => u({ priority: e.target.value ? (+e.target.value as any) : undefined })}><option value="">—</option><option value={1}>Thấp</option><option value={2}>Vừa</option><option value={3}>Cao</option></select></label>
         <label className="row">Tiến độ <input type="range" min={0} max={100} step={10} value={n.progress ?? 0} disabled={!editable} onChange={(e) => u({ progress: +e.target.value })} /> {n.progress ?? 0}%</label>

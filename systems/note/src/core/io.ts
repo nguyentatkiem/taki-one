@@ -64,6 +64,7 @@ export function pageToHtml(app: NoteApp, pageId: ID, assetUrl: (assetId: ID) => 
       case 'todo': return `<p><input type="checkbox" disabled ${b.props.checked ? 'checked' : ''}> ${t}</p>`;
       case 'quote': return `<blockquote>${t}</blockquote>`; case 'callout': return `<aside class="callout">${t}</aside>`;
       case 'divider': return '<hr>'; case 'code': return `<pre><code>${t}</code></pre>`;
+      case 'table': return tableHtml(b.props.rows ?? [], b.props.merges, (c) => inlineToHtml(parseInline(c)));
       case 'image': return `<figure><img src="${assetUrl(b.props.assetId!)}" alt="${escapeHtml(app.store.get(b.props.assetId, 'asset')?.altText ?? '')}"><figcaption>${escapeHtml(b.props.caption ?? '')}</figcaption></figure>`;
       default: return `<p>${t}</p>`;
     }
@@ -170,6 +171,7 @@ export { parseMarkdownOutline };
 import { parseDocx, pageToDocx } from './docx';
 import { zip as zipFiles, unzip, text as utf8 } from './zip';
 import { createAsset, type BlobStore } from './assets';
+import { tableHtml } from './table';
 export { pageToDocx };
 
 export async function importDocx(app: NoteApp, blobs: BlobStore, parentId: ID | null, name: string, bytes: Uint8Array) {

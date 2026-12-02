@@ -45,6 +45,25 @@ await step('F02: Ctrl+B định dạng đậm, hiển thị khi rời khối, l�
   await page.waitForTimeout(300);
   expect(await page.locator('.fmtview strong:has-text("ở đây")').count() === 1, 'không thấy chữ đậm');
 });
+await step('AC16: gõ tiếng Việt qua bộ gõ (IME composition thật của Chromium) — không lưu chữ dở, Enter khi đang ghép không tách khối', async () => {
+  const cdp = await page.context().newCDPSession(page);
+  await page.click('button.addblock'); await page.waitForTimeout(200);
+  const id = await page.evaluate(() => document.activeElement.closest('[id^="b-"]').id.slice(2));
+  const before = await page.evaluate(() => window.__taki.store.list('block').length);
+  const compose = async (steps, commit) => { for (const t of steps) { await cdp.send('Input.imeSetComposition', { text: t, selectionStart: t.length, selectionEnd: t.length }); await page.waitForTimeout(60); } await cdp.send('Input.insertText', { text: commit }); await page.waitForTimeout(60); };
+  await compose(['t', 'ti', 'tie', 'tiê', 'tiên', 'tiêng', 'tiếng'], 'tiếng');
+  await page.keyboard.type(' ');
+  // Enter khi đang ghép chữ: thuộc về bộ gõ, không được tách khối
+  await cdp.send('Input.imeSetComposition', { text: 'Vi', selectionStart: 2, selectionEnd: 2 });
+  await cdp.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 229, nativeVirtualKeyCode: 229 });
+  await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 229 });
+  await compose(['Viê', 'Việ', 'Việt'], 'Việt');
+  await page.waitForTimeout(700);
+  const r = await page.evaluate((id) => ({ text: window.__taki.store.get(id, 'block').text, dom: document.querySelector('#b-' + id + ' [contenteditable]').textContent, n: window.__taki.store.list('block').length, saved: window.__taki.store.ops.filter((o) => o.entityId === id && o.patch && 'text' in o.patch).map((o) => o.patch.text) }), id);
+  expect(r.dom === 'tiếng Việt' && r.text === 'tiếng Việt', 'sai nội dung: ' + JSON.stringify(r));
+  expect(r.n === before, 'Enter khi đang ghép đã tách khối');
+  expect(!r.saved.some((t) => /tiê$|tiên$|Vi$|Viê$/.test(t)), 'lưu chữ đang ghép dở: ' + JSON.stringify(r.saved));
+});
 await step('F01: thanh tab nhớ các tài liệu đã mở, đóng tab', async () => {
   await page.evaluate(() => { location.hash = '#/item/it_map_agent'; });
   await page.waitForSelector('.tabstrip');
@@ -324,9 +343,20 @@ await step('F17: đổi ngôn ngữ sang tiếng Anh — khung giao diện dịc
   await page.evaluate(() => { location.hash = '#/home'; });
   await page.waitForSelector('a.navitem:has-text("My tasks")');
   expect(await page.locator('h1:has-text("Home")').count() === 1 && await page.evaluate(() => document.documentElement.lang) === 'en', 'chưa dịch');
+  // Các màn nội dung cũng được dịch (không chỉ khung), nội dung người dùng giữ nguyên
+  const leftVi = async () => page.evaluate(() => { const VI = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i; const out = []; const w = document.createTreeWalker(document.querySelector('main') ?? document.body, NodeFilter.SHOW_TEXT); for (let n = w.nextNode(); n; n = w.nextNode()) { const t = n.nodeValue.trim(); if (t && VI.test(t) && !n.parentElement.closest('textarea,input,[contenteditable],.blocks,code,pre,[data-no-translate]') && n.parentElement.offsetParent) out.push(t); } return out; });
+  for (const [r, h] of [['#/settings', 'Appearance and accessibility'], ['#/admin', 'Workspace administration'], ['#/import', 'Import, export and restore'], ['#/automation', 'Automation']]) {
+    await page.evaluate((r) => { location.hash = r; }, r);
+    await page.waitForSelector(`text=${h}`, { timeout: 5000 });
+    const v = await leftVi();
+    expect(v.filter((x) => !/Việc hoàn thành|Một đầu việc vừa hoàn thành|TAKI Office Việt|Tiếng Việt/.test(x)).length === 0, r + ' còn tiếng Việt: ' + v.slice(0, 5).join(' | '));
+  }
+  await page.evaluate(() => { location.hash = '#/item/it_db_kho_sop'; });
+  await page.waitForSelector('text=⚲ Filter/sort');
   await page.evaluate(() => { location.hash = '#/settings'; });
   await page.selectOption('label:has-text("Language") select, label:has-text("Ngôn ngữ") select', 'vi');
   await page.waitForSelector('a.navitem:has-text("Việc của tôi")');
+  await page.waitForSelector('text=Giao diện và tiếp cận'); // nội dung màn trở lại tiếng Việt
 });
 await step('F14: nhập PDF có lớp chữ → trang có tiêu đề, đoạn, gạch đầu dòng và tệp gốc', async () => {
   await page.evaluate(() => { location.hash = '#/import'; });
@@ -397,6 +427,33 @@ await step('F04: chụp cuộn — chọn vùng, cuộn nội dung, ghép thành
   await page.waitForFunction(() => location.hash === '#/capture', null, { timeout: 15000 });
   const a = await page.evaluate(() => window.__taki.store.list('asset', (a) => a.capture?.mode === 'scroll').map((a) => [a.width, a.height])[0]);
   expect(a && a[1] > 1300, 'ảnh cuộn chưa đủ dài: ' + JSON.stringify(a));
+});
+await step('F02/F01/F07: gộp ô bảng, kéo đổi độ rộng thanh bên bằng bàn phím, ghi chú nhóm Mind Map', async () => {
+  await page.evaluate(() => { location.hash = '#/item/it_page_sop_onboarding'; });
+  await page.waitForSelector('.blk');
+  await page.click('button.addblock'); await page.waitForTimeout(150);
+  await page.keyboard.type('/bang'); await page.waitForSelector('.slashmenu'); await page.keyboard.press('Enter');
+  const tb = page.locator('[data-testid=table-block]').last();
+  await tb.waitFor();
+  await tb.locator('input[aria-label="Ô 2,1"]').fill('A'); await tb.locator('input[aria-label="Ô 2,2"]').fill('B');
+  await tb.locator('input[aria-label="Ô 2,1"]').click();
+  await tb.locator('td:has(input[aria-label="Ô 2,2"])').click({ modifiers: ['Shift'] });
+  await tb.locator('button:has-text("Gộp ô")').click();
+  await page.waitForFunction(() => [...document.querySelectorAll('[data-testid=table-block] td')].some((td) => td.colSpan === 2));
+  const v = await tb.locator('input[aria-label="Ô 2,1"]').inputValue();
+  expect(v === 'A B', 'gộp mất chữ: ' + v);
+  // Thanh bên: bàn phím →
+  const w0 = await page.evaluate(() => document.querySelector('.side').getBoundingClientRect().width);
+  await page.focus('[aria-label="Đổi độ rộng thanh bên"]'); await page.keyboard.press('Shift+ArrowRight');
+  const w1 = await page.evaluate(() => document.querySelector('.side').getBoundingClientRect().width);
+  expect(w1 - w0 >= 40, 'không đổi độ rộng: ' + w0 + '→' + w1);
+  await page.keyboard.press('Home');
+  // Mind Map: ghi chú nhóm
+  await page.evaluate(() => { location.hash = '#/item/it_map_agent'; });
+  await page.waitForSelector('g[role=treeitem]');
+  const id = await page.evaluate(() => { const st = window.__taki.store; const ns = st.list('mapNode', (n) => n.mapId === 'it_map_agent'); return ns.find((n) => n.parentId && ns.some((c) => c.parentId === n.id)).id; });
+  await page.evaluate((id) => { const st = window.__taki.store; st.patch(id, { groupNote: 'Giai đoạn 1' }); }, id);
+  await page.waitForSelector('[data-testid=group-note] >> text=Giai đoạn 1');
 });
 await step('Đổi người dùng sang khách: không thấy tiêu đề việc riêng tư trên board', async () => {
   await page.evaluate(() => { localStorage.setItem('taki:user', 'u_khach'); location.hash = '#/item/it_board_landing'; location.reload(); });

@@ -5,6 +5,7 @@ import { Topbar, Icon, ICON, TYPE_LABEL, crumbsFor, roleLabel } from '../App';
 import * as W from '../../core/workspace';
 import { assetUsages, replaceAssetFile, assetVersions, restoreAssetVersion, readAssetVersionBytes } from '../../core/assets';
 import { importPdf } from '../../core/pdfimport';
+import { schemaConflictInfo, resolveSchemaConflict } from '../../core/database';
 import { createVault, openVault } from '../../core/vault';
 import { newTotpSecret, otpauthUri, verifyTotp } from '../../core/totp';
 import { pdfExtractor } from '../pdfjs';
@@ -437,6 +438,19 @@ export function SyncView() {
       {conflicts.map((c) => {
         const ent: any = rt.store.get(c.entityId);
         const where = ent?.kind === 'block' ? rt.store.get(ent.pageId, 'item')?.title : ent?.title ?? ent?.label;
+        const sc = schemaConflictInfo(rt.app, c.id);
+        if (sc) return (
+          <div key={c.id} className="card stack" data-testid="schema-conflict">
+            <strong>Đổi kiểu thuộc tính “{sc.property.name}” bị xung đột</strong>
+            <small>Hai thiết bị đổi cùng thuộc tính sang kiểu khác nhau. Chọn một kiểu: mọi giá trị sẽ được chuyển lại theo kiểu đó (giá trị không chuyển được giữ ở trường dự phòng, không mất dữ liệu).</small>
+            <div className="cols equal">
+              {([['theirs', 'Bản trên máy chủ', sc.theirs, sc.previewTheirs], ['mine', 'Bản của bạn', sc.mine, sc.previewMine]] as const).map(([k, label, ty, pv]) => (
+                <div key={k} className="stack"><span className="label">{label}: {ty}</span><small>{pv.affected} bản ghi có giá trị · {pv.lossy} không chuyển được</small>
+                  <button className={'btn ' + (k === 'mine' ? 'primary' : '')} onClick={() => run(() => resolveSchemaConflict(rt.app, c.id, k), 'Đã thống nhất kiểu ' + ty)}>Dùng kiểu {ty}</button></div>
+              ))}
+            </div>
+          </div>
+        );
         return (
           <div key={c.id} className="card stack">
             <strong>{where ?? c.entityId} · trường: {c.fields.join(', ')}</strong>
@@ -558,7 +572,7 @@ export function ImportExportView() {
     <Page title="Nhập, xuất và phục hồi" sub="Mọi tác vụ dài có tiến độ, nhật ký chuyển đổi và kết quả từng mục.">
       <div className="grid g2">
         <div className="card stack"><h2>Nhập</h2>
-          <p>Markdown, TXT, HTML, CSV, OPML và tệp .md/.csv trong gói xuất Notion (đã giải nén, chọn nhiều tệp).</p>
+          <p>Markdown, TXT, HTML, CSV, OPML, DOCX, PDF và tệp .md/.csv trong gói xuất Notion (đã giải nén, chọn nhiều tệp).</p>
           <input type="file" multiple accept=".md,.markdown,.txt,.html,.htm,.csv,.opml,.docx,.zip,.pdf" onChange={async (e) => {
             const files = [...(e.target.files ?? [])]; const out: string[] = [];
             for (const [i, f] of files.entries()) {
@@ -574,7 +588,7 @@ export function ImportExportView() {
           }} />
           {progress && <div className="hint">{progress}</div>}
           {log.map((l, i) => <small key={i} className={l.startsWith('✗') ? 'danger' : ''}>{l}</small>)}
-          <small className="muted">Gói Notion: chọn nguyên tệp .zip đã xuất (Markdown & CSV) — giữ cây trang và ảnh. PDF: đính kèm nguyên bản (kéo thả vào trang); chưa chuyển nội dung PDF thành khối.</small>
+          <small className="muted">Gói Notion: chọn nguyên tệp .zip đã xuất (Markdown & CSV) — giữ cây trang và ảnh. PDF: chữ thành khối (tiêu đề, đoạn, danh sách), bản gốc đính kèm.</small>
         </div>
         <div className="card stack"><h2>Xuất</h2>
           <button className="btn" onClick={async () => { setProgress('Đang nén…'); const z = await exportWorkspaceZip(rt.app, rt.blobs); setProgress(''); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([z as any], { type: 'application/zip' })); a.download = `${rt.app.workspace?.name}.zip`; a.click(); }}>Toàn workspace → .zip (Markdown/CSV/OPML + tệp)</button>

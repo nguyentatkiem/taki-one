@@ -56,6 +56,15 @@ export function addSibling(app: NoteApp, nodeId: ID, label = 'Nhánh mới') {
   return addChild(app, n.parentId, label, idx + 1);
 }
 
+/** Đặt/xóa ghi chú nhóm cho các nhánh con của một node. */
+export function setGroupNote(app: NoteApp, nodeId: ID, text: string) {
+  const n = app.store.get(nodeId, 'mapNode');
+  if (!n) throw new ValidationError('Node không còn');
+  app.require(n.mapId, 'edit', 'sửa Mind Map');
+  if (text.trim() && !childrenOf(app, nodeId).length) throw new ValidationError('Nhánh chưa có node con để ghi chú nhóm');
+  return app.store.patch<'mapNode'>(nodeId, { groupNote: text.trim() || undefined });
+}
+
 export function updateNode(app: NoteApp, id: ID, patch: Partial<MapNode>) {
   const n = app.store.get(id, 'mapNode');
   if (!n) throw new ValidationError('Node không còn');
@@ -229,7 +238,7 @@ export function nodeToTask(app: NoteApp, nodeId: ID) {
 }
 
 // ---------- Nhập/xuất ----------
-export interface ParsedNode { label: string; children: ParsedNode[] }
+export interface ParsedNode { label: string; children: ParsedNode[]; groupNote?: string }
 
 export function parseMarkdownOutline(md: string): ParsedNode[] {
   const root: ParsedNode = { label: '', children: [] };
@@ -242,7 +251,8 @@ export function parseMarkdownOutline(md: string): ParsedNode[] {
     if (h) { level = h[1].length - 1; label = h[2]; }
     else if (li) { level = 10 + Math.floor(li[1].replace(/\t/g, '  ').length / 2); label = li[2]; }
     else continue;
-    const node = { label: label.trim(), children: [] };
+    const g = label.match(/\s*\{nhóm: ([^}]*)\}\s*$/);
+    const node: ParsedNode = { label: (g ? label.slice(0, g.index) : label).trim(), children: [], ...(g ? { groupNote: g[1] } : {}) };
     while (stack.length > 1 && stack[stack.length - 1].level >= level) stack.pop();
     stack[stack.length - 1].node.children.push(node);
     stack.push({ level, node });
@@ -254,7 +264,7 @@ export function parseOpml(xml: string): ParsedNode[] {
   if (typeof DOMParser !== 'undefined') {
     const doc = new DOMParser().parseFromString(xml, 'text/xml');
     if (doc.querySelector('parsererror')) throw new ValidationError('OPML không hợp lệ');
-    const walk = (el: Element): ParsedNode => ({ label: el.getAttribute('text') ?? '', children: [...el.children].filter((c) => c.tagName === 'outline').map(walk) });
+    const walk = (el: Element): ParsedNode => ({ label: el.getAttribute('text') ?? '', children: [...el.children].filter((c) => c.tagName === 'outline').map(walk), ...(el.getAttribute('_groupNote') ? { groupNote: el.getAttribute('_groupNote')! } : {}) });
     const body = doc.querySelector('body');
     return body ? [...body.children].filter((c) => c.tagName === 'outline').map(walk) : [];
   }
@@ -266,7 +276,9 @@ export function parseOpml(xml: string): ParsedNode[] {
   while ((m = re.exec(xml))) {
     if (m[0].startsWith('</')) { stack.pop(); continue; }
     const text = (m[1].match(/text="([^"]*)"/)?.[1] ?? '').replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
-    const n = { label: text, children: [] };
+    const dec = (x: string) => x.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+    const gn = m[1].match(/_groupNote="([^"]*)"/)?.[1];
+    const n: ParsedNode = { label: text, children: [], ...(gn ? { groupNote: dec(gn) } : {}) };
     stack[stack.length - 1].children.push(n);
     if (!m[2]) stack.push(n);
   }
@@ -277,7 +289,7 @@ export function importOutline(app: NoteApp, mapId: ID, parentId: ID, nodes: Pars
   app.require(mapId, 'edit', 'nhập');
   let n = 0;
   app.store.tx('importOutline', () => {
-    const add = (pid: ID, list: ParsedNode[]) => list.forEach((x) => { const c = addChild(app, pid, x.label); n++; add(c.id, x.children); });
+    const add = (pid: ID, list: ParsedNode[]) => list.forEach((x) => { const c = addChild(app, pid, x.label); n++; add(c.id, x.children); if (x.groupNote && x.children.length) app.store.patch<'mapNode'>(c.id, { groupNote: x.groupNote }); });
     add(parentId, nodes);
   });
   return n;
@@ -287,14 +299,14 @@ export function exportMarkdown(app: NoteApp, mapId: ID) {
   const t = tree(app, mapId);
   if (!t) return { text: '', lost: [] as string[] };
   const lines = [`# ${t.node.label}`];
-  const walk = (n: TreeNode, d: number) => { lines.push(`${'  '.repeat(d)}- ${n.node.label}`); n.children.forEach((c) => walk(c, d + 1)); };
+  const walk = (n: TreeNode, d: number) => { lines.push(`${'  '.repeat(d)}- ${n.node.label}${n.node.groupNote ? ` {nhóm: ${n.node.groupNote}}` : ''}`); n.children.forEach((c) => walk(c, d + 1)); };
   t.children.forEach((c) => walk(c, 0));
   return { text: lines.join('\n') + '\n', lost: lostOnExport(app, mapId) };
 }
 
 export function exportOpml(app: NoteApp, mapId: ID) {
   const t = tree(app, mapId);
-  const walk = (n: TreeNode): string => `<outline text="${escapeHtml(n.node.label)}"${n.node.note ? ` _note="${escapeHtml(n.node.note)}"` : ''}>${n.children.map(walk).join('')}</outline>`;
+  const walk = (n: TreeNode): string => `<outline text="${escapeHtml(n.node.label)}"${n.node.note ? ` _note="${escapeHtml(n.node.note)}"` : ''}${n.node.groupNote ? ` _groupNote="${escapeHtml(n.node.groupNote)}"` : ''}>${n.children.map(walk).join('')}</outline>`;
   const text = `<?xml version="1.0" encoding="UTF-8"?>\n<opml version="2.0"><head><title>${escapeHtml(t?.node.label ?? '')}</title></head><body>${t ? walk(t) : ''}</body></opml>\n`;
   return { text, lost: lostOnExport(app, mapId) };
 }

@@ -292,7 +292,7 @@ export function NotificationsView() {
         <h2 className="section">Tùy chọn</h2>
         <div className="card stack">
           <label className="row"><input type="checkbox" checked={prefs.inapp} onChange={(e) => setPrefs({ inapp: e.target.checked })} />Trong ứng dụng</label>
-          <label className="row"><input type="checkbox" checked={prefs.email} onChange={(e) => setPrefs({ email: e.target.checked })} />Email (cần cấu hình dịch vụ gửi thư — hiện chưa kết nối)</label>
+          <a className="row blue" href="#/settings">Email và đẩy: thiết lập ở Cài đặt → Thông báo</a>
           <label className="row">Tần suất <select className="field" value={prefs.digest} onChange={(e) => setPrefs({ digest: e.target.value })}><option value="instant">Ngay lập tức</option><option value="hourly">Gom mỗi giờ</option><option value="daily">Tóm tắt hằng ngày</option></select></label>
         </div>
       </div></main>
