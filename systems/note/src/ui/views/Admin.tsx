@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { useRt, useCmd, go, itemHref, initials, demoServer } from '../runtime';
+import { useRt, useCmd, go, itemHref, initials, demoServer, blobTransport } from '../runtime';
+import { syncBlobs, retryUpload } from '../../core/blobsync';
 import { Topbar, Icon, ICON, TYPE_LABEL, crumbsFor, roleLabel } from '../App';
 import * as W from '../../core/workspace';
 import { assetUsages } from '../../core/assets';
@@ -217,6 +218,8 @@ export function SyncView() {
     setBusy(true);
     const tr = url ? new HttpTransport(url, token || undefined) : new LocalTransport(demoServer);
     const r = await applySyncBatch(rt.store, tr, rt.workspaceId);
+    const f = r.ok ? await syncBlobs(rt.store, rt.blobs, blobTransport(), rt.workspaceId).catch(() => null) : null;
+    if (f && (f.uploaded || f.downloaded || f.failed)) toast({ text: `Tệp: lên ${f.uploaded}, về ${f.downloaded}${f.failed ? `, lỗi ${f.failed}` : ''}`, kind: f.failed ? 'warn' : 'ok' });
     setBusy(false);
     toast({ text: r.ok ? `Đã đồng bộ: gửi ${r.pushed}, nhận ${r.pulled}${r.conflicts ? `, ${r.conflicts} xung đột` : ''}` : 'Đồng bộ lỗi: ' + r.error + '. Dữ liệu vẫn an toàn trên máy, sẽ thử lại.', kind: r.ok ? (r.conflicts ? 'warn' : 'ok') : 'error' });
   };
@@ -248,8 +251,10 @@ export function SyncView() {
       <div className="tablewrap scroll" style={{ maxHeight: 300 }}><table><thead><tr><th>Lúc</th><th>Loại</th><th>Đối tượng</th><th>Trạng thái</th><th>Thử</th><th>Lỗi</th></tr></thead><tbody>
         {pending.slice(-80).reverse().map((o) => <tr key={o.opId}><td>{new Date(o.at).toLocaleTimeString('vi-VN')}</td><td>{o.type} {o.entityKind}</td><td className="tiny">{o.entityId.slice(0, 16)}</td><td>{o.status}</td><td>{o.attempts}</td><td className="tiny">{o.lastError}</td></tr>)}
       </tbody></table></div>
-      <h2 className="section">Tệp trên máy</h2>
-      <p>{local.length} tệp ({fmtSize(local.reduce((s, a) => s + a.size, 0))}) đã có trên máy. Tệp tải riêng với nội dung, có kiểm checksum.</p>
+      <h2 className="section">Tệp</h2>
+      <p>{local.length} tệp ({fmtSize(local.reduce((s, a) => s + a.size, 0))}). Tệp đồng bộ riêng với nội dung: tải lên theo đoạn 256 KB, đứt mạng thì lần sau tải tiếp từ đoạn đã nhận, kiểm SHA-256 khi xong.</p>
+      <div className="grid g4">{(['local', 'pending', 'uploaded', 'failed'] as const).map((k) => <div key={k} className="card"><small>{({ local: 'Chỉ trên máy', pending: 'Đang tải lên', uploaded: 'Đã lên máy chủ', failed: 'Lỗi tải lên' })[k]}</small><div className="metric">{local.filter((a) => a.uploadState === k).length}</div></div>)}</div>
+      {local.filter((a) => a.uploadState === 'failed' || a.uploadState === 'pending').map((a) => <div key={a.id} className="listrow"><div className="listcopy"><strong>{a.name}</strong><small>{fmtSize(a.size)} · đã gửi {fmtSize(Number(rt.store.meta['upload:' + a.id] ?? 0))} · thử {String(rt.store.meta['blobAttempts:' + a.id] ?? 0)} lần</small></div>{a.uploadState === 'failed' && <button className="btn" onClick={() => run(() => retryUpload(rt.store, a.id), 'Sẽ tải lại ở lượt đồng bộ sau')}>Thử lại</button>}</div>)}
       <h2 className="section">Dịch vụ đồng bộ</h2>
       <div className="card row wrap"><input className="field fill" placeholder="URL dịch vụ (vd http://127.0.0.1:3961). Để trống = máy chủ demo trong tab" value={url} onChange={(e) => setUrl(e.target.value)} /><input className="field" type="password" placeholder="Token" value={token} onChange={(e) => setToken(e.target.value)} aria-label="Token dịch vụ" /><button className="btn" onClick={() => { localStorage.setItem('taki:syncUrl', url); localStorage.setItem('taki:syncToken', token); toast({ text: 'Đã lưu. Tải lại trang để áp dụng.' }); }}>Lưu</button></div>
     </Page>

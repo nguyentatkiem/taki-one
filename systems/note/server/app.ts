@@ -108,9 +108,35 @@ export function createApp(cfg: ServerConfig) {
         return send(res, 200, sync.pull(Number(since) || 0, workspaceId));
       }
       // Kho tệp: tải lên có kiểm checksum, tải về theo ID.
+      const bstat = p.match(/^\/api\/blobs\/([\w-]+)\/status$/);
+      if (bstat && req.method === 'GET') {
+        if (!auth(req, 'sync') && !auth(req, 'read')) return send(res, 401, { error: 'unauthorized' });
+        const file = path.join(cfg.dataDir, 'blobs', bstat[1]);
+        if (fs.existsSync(file)) return send(res, 200, { complete: true, uploaded: fs.statSync(file).size });
+        return send(res, 200, { complete: false, uploaded: fs.existsSync(file + '.part') ? fs.statSync(file + '.part').size : 0 });
+      }
       const blob = p.match(/^\/api\/blobs\/([\w-]+)$/);
       if (blob) {
         const file = path.join(cfg.dataDir, 'blobs', blob[1]);
+        if (req.method === 'PUT' && url.searchParams.has('offset')) {
+          // Tải lên theo đoạn, tiếp tục được: offset phải bằng số byte đã nhận.
+          if (!auth(req, 'sync')) return send(res, 401, { error: 'unauthorized' });
+          const part = file + '.part';
+          if (fs.existsSync(file)) return send(res, 200, { complete: true });
+          const have = fs.existsSync(part) ? fs.statSync(part).size : 0;
+          const offset = Number(url.searchParams.get('offset'));
+          const total = Number(req.headers['x-total']);
+          if (!Number.isFinite(total) || total <= 0) return send(res, 400, { error: 'thiếu x-total' });
+          const buf = await readBody(req);
+          if (offset !== have) return send(res, 409, { uploaded: have });
+          fs.appendFileSync(part, buf);
+          const now = have + buf.length;
+          if (now < total) return send(res, 200, { uploaded: now });
+          const sum = crypto.createHash('sha256').update(fs.readFileSync(part)).digest('hex');
+          if (req.headers['x-checksum'] && req.headers['x-checksum'] !== sum) { fs.unlinkSync(part); return send(res, 422, { error: 'checksum không khớp' }); }
+          fs.renameSync(part, file);
+          return send(res, 200, { complete: true, checksum: sum });
+        }
         if (req.method === 'PUT') {
           if (!auth(req, 'sync')) return send(res, 401, { error: 'unauthorized' });
           const buf = await readBody(req);

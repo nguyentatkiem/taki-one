@@ -8,6 +8,7 @@ import { MemoryBlobStore } from '../core/assets';
 import type { BlobStore } from '../core/assets';
 import { HttpTransport, LocalTransport, SyncServer, applySyncBatch, type Transport } from '../core/sync';
 import type { ID } from '../core/types';
+import { MemoryBlobServer, HttpBlobTransport, syncBlobs, type BlobTransport } from '../core/blobsync';
 
 export interface Runtime {
   store: Store;
@@ -42,6 +43,8 @@ export async function bootRuntime(): Promise<Runtime> {
 
 /** Máy chủ đồng bộ chạy cùng tab (chế độ demo đội nhóm khi chưa cấu hình dịch vụ). */
 export const demoServer = new SyncServer();
+export const demoBlobServer = new MemoryBlobServer();
+export function blobTransport(): BlobTransport { const url = LS('taki:syncUrl'); return url ? new HttpBlobTransport(url, LS('taki:syncToken') ?? undefined) : demoBlobServer; }
 
 export function RuntimeProvider({ initial, children }: { initial: Runtime; children: React.ReactNode }) {
   const [rt, setRt] = useState(initial);
@@ -57,7 +60,8 @@ export function RuntimeProvider({ initial, children }: { initial: Runtime; child
       const ws = rt.store.get(rt.workspaceId, 'workspace');
       if (!ws || ws.mode !== 'team' || !navigator.onLine) return;
       const tr = rt.transport ?? new LocalTransport(demoServer);
-      await applySyncBatch(rt.store, tr, rt.workspaceId).catch(() => {});
+      const r = await applySyncBatch(rt.store, tr, rt.workspaceId).catch(() => null);
+      if (r?.ok) await syncBlobs(rt.store, rt.blobs, blobTransport(), rt.workspaceId).catch(() => {});
     }, 4000);
     return () => clearInterval(t);
   }, [rt]);
