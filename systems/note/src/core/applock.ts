@@ -1,5 +1,6 @@
 // Khóa ứng dụng bằng PIN (theo thiết bị). PIN băm PBKDF2-SHA256 + muối ngẫu nhiên; không lưu PIN gốc.
-export interface LockConfig { salt: string; hash: string; iterations: number; idleMinutes: number }
+import type { VaultConfig } from './vault';
+export interface LockConfig { salt: string; hash: string; iterations: number; idleMinutes: number; /** Mã hóa dữ liệu trên máy bằng PIN. */ vault?: VaultConfig; /** Xác thực 2 lớp khi mở khóa (TOTP). */ totp?: { secret: string; lastStep?: number } }
 
 const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
 const unhex = (s: string) => new Uint8Array(s.match(/../g)!.map((h) => parseInt(h, 16)));

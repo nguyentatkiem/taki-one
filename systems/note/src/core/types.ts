@@ -46,6 +46,8 @@ export interface Member extends Base {
   role: WorkspaceRole;
   groupIds: ID[];
   active: boolean;
+  /** Kênh nhận thông báo ngoài ứng dụng (mặc định bật cả email và đẩy khi dịch vụ có cấu hình). */
+  notify?: { email?: boolean; push?: boolean; types?: Notification['type'][] };
 }
 
 export interface Group extends Base { kind: 'group'; name: string }

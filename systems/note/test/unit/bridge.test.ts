@@ -87,3 +87,28 @@ it('F16: gửi SOP đã ban hành sang Knowledge OS bằng SSO, idempotent theo 
   expect((await (await push(DEMO.page, 'khong@co.vn')).json()).error).toContain('không có tài khoản');
   expect((await fetch(base + '/api/connectors/knowledge/sop', { method: 'POST', body: '{}' })).status).toBe(401);
 });
+
+it('F13: quản lý phiên — liệt kê thiết bị đăng nhập, thu hồi phiên khác, đăng xuất, tự thu hồi khi nghỉ việc', async () => {
+  const login = async (ua: string) => { const r = await fetch(base + '/api/taki/v1/sso', { method: 'POST', headers: { 'user-agent': ua }, body: JSON.stringify({ assertion: signAssertion(SECRET, 'note', 'nam@demo.taki') }) }); expect(r.status).toBe(200); return r.headers.getSetCookie()[0].split(';')[0]; };
+  const laptop = await login('Laptop Chrome'), phone = await login('Dien thoai Safari');
+  const list = await (await fetch(base + '/api/taki/v1/sessions', { headers: { cookie: laptop } })).json();
+  expect(list.data.length).toBe(2);
+  expect(list.data.find((s: any) => s.current).userAgent).toBe('Laptop Chrome');
+  const phoneId = list.data.find((s: any) => !s.current).id;
+  expect((await fetch(base + '/api/taki/v1/sessions/' + phoneId, { method: 'DELETE', headers: { cookie: laptop } })).status).toBe(200);
+  expect((await fetch(base + '/api/taki/v1/me', { headers: { cookie: phone } })).status).toBe(401); // phiên bị thu hồi
+  expect((await fetch(base + '/api/taki/v1/me', { headers: { cookie: laptop } })).status).toBe(200);
+  // Không thu hồi được phiên của người khác
+  const other = await (async () => { const r = await fetch(base + '/api/taki/v1/sso', { method: 'POST', body: JSON.stringify({ assertion: signAssertion(SECRET, 'note', 'minhanh@demo.taki') }) }); return r.headers.getSetCookie()[0].split(';')[0]; })();
+  const otherId = (await (await fetch(base + '/api/taki/v1/sessions', { headers: { cookie: other } })).json()).data.find((s: any) => s.current).id;
+  expect((await fetch(base + '/api/taki/v1/sessions/' + otherId, { method: 'DELETE', headers: { cookie: laptop } })).status).toBe(404);
+  // Đăng xuất
+  expect((await fetch(base + '/api/taki/v1/logout', { method: 'POST', headers: { cookie: laptop } })).status).toBe(200);
+  expect((await fetch(base + '/api/taki/v1/me', { headers: { cookie: laptop } })).status).toBe(401);
+  // Nghỉ việc: quản trị vô hiệu thành viên → mọi phiên của email đó bị thu hồi
+  const again = await login('May moi');
+  const m = store.list('member', (x) => x.email === 'nam@demo.taki')[0];
+  store.patch<'member'>(m.id, { active: false });
+  await applySyncBatch(store, new HttpTransport(base, 't'), DEMO.ws);
+  expect((await fetch(base + '/api/taki/v1/me', { headers: { cookie: again } })).status).toBe(401);
+});

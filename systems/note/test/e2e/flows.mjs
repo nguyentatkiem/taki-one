@@ -255,6 +255,51 @@ await step('F13: khóa ứng dụng bằng PIN — sai PIN bị từ chối, đ�
   await page.waitForSelector('.lockscreen', { state: 'detached' });
   await page.click('button:has-text("Tắt khóa")');
 });
+await step('F13: mã hóa dữ liệu trên máy + xác thực 2 lớp — IndexedDB không còn chữ rõ, mở lại cần PIN và mã TOTP', async () => {
+  const { createHmac } = await import('node:crypto');
+  const hotp = (b32, counter) => {
+    const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'; let bits = 0, v = 0; const key = [];
+    for (const c of b32.replace(/\s/g, '')) { v = (v << 5) | A.indexOf(c); bits += 5; if (bits >= 8) { key.push((v >>> (bits - 8)) & 255); bits -= 8; } }
+    const msg = Buffer.alloc(8); msg.writeBigUInt64BE(BigInt(counter));
+    const h = createHmac('sha1', Buffer.from(key)).update(msg).digest(); const o = h[19] & 15;
+    return String((((h[o] & 127) << 24) | (h[o + 1] << 16) | (h[o + 2] << 8) | h[o + 3]) % 1e6).padStart(6, '0');
+  };
+  await page.evaluate(() => { location.hash = '#/settings'; });
+  await page.fill('input[aria-label="PIN mới"]', '2468');
+  await page.click('button:has-text("Bật khóa")');
+  await page.fill('input[aria-label="PIN xác nhận mã hóa"]', '2468');
+  await page.click('[data-testid=vault-settings] button:has-text("Bật mã hóa")');
+  await page.waitForSelector('text=Đã mã hóa toàn bộ dữ liệu trên máy', { timeout: 30000 });
+  // 2FA
+  await page.click('button:has-text("Thiết lập ứng dụng xác thực")');
+  const secret = (await page.textContent('[data-testid=totp-secret]')).replace(/\s/g, '');
+  await page.fill('input[aria-label="Mã xác nhận 2 lớp"]', hotp(secret, Math.floor(Date.now() / 30000)));
+  await page.click('[data-testid=totp-settings] button:has-text("Xác nhận")');
+  await page.waitForSelector('text=Đang bật · mở khóa cần PIN và mã 6 số');
+  await page.waitForTimeout(500);
+  await page.reload();
+  await page.waitForSelector('input[aria-label="Nhập PIN"]');
+  // Đọc thẳng IndexedDB khi chưa mở khóa: không có chữ rõ
+  const raw = await page.evaluate(() => new Promise((res) => { const r = indexedDB.open('taki-one-note'); r.onsuccess = () => { const q = r.result.transaction('entities').objectStore('entities').getAll(); q.onsuccess = () => res(JSON.stringify(q.result).slice(0, 200000)); }; }));
+  expect(!raw.includes('SOP onboarding') && raw.includes('"__enc":1'), 'IndexedDB còn chữ rõ');
+  await page.fill('input[aria-label="Nhập PIN"]', '9999'); await page.keyboard.press('Enter');
+  await page.waitForSelector('text=Sai PIN');
+  await page.waitForTimeout(100);
+  await page.fill('input[aria-label="Nhập PIN"]', '2468'); await page.keyboard.press('Enter');
+  await page.waitForSelector('input[aria-label="Mã xác thực 2 lớp"]');
+  await page.fill('input[aria-label="Mã xác thực 2 lớp"]', hotp(secret, Math.floor(Date.now() / 30000) + 1)); await page.keyboard.press('Enter');
+  await page.waitForSelector('.app', { timeout: 30000 });
+  await page.evaluate(() => { location.hash = '#/item/it_page_sop_onboarding'; });
+  await page.waitForSelector('text=SOP onboarding học viên');
+  // Dọn: tắt 2FA, tắt mã hóa, tắt khóa
+  await page.evaluate(() => { location.hash = '#/settings'; });
+  await page.click('button:has-text("Tắt xác thực 2 lớp")');
+  await page.fill('input[aria-label="PIN xác nhận mã hóa"]', '2468');
+  await page.click('[data-testid=vault-settings] button:has-text("Tắt mã hóa")');
+  await page.waitForSelector('text=Đã tắt mã hóa', { timeout: 30000 });
+  await page.click('button:has-text("Tắt khóa")');
+  await page.reload(); await page.waitForSelector('.app');
+});
 await step('F15: AI qua dịch vụ — gửi nội dung trang, hiện bản nháp, chỉ ghi khi duyệt', async () => {
   let sent = null;
   await page.route('**/api/ai', async (route) => { sent = JSON.parse(route.request().postData()); await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ status: 'ok', draft: '- [ ] Xác nhận thanh toán\n- [ ] Gửi email chào mừng', items: [], citations: [], model: 'claude-opus-5-5' }) }); });

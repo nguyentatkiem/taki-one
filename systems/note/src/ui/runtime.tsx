@@ -10,6 +10,7 @@ import { HttpTransport, LocalTransport, SyncServer, applySyncBatch, type Transpo
 import type { ID } from '../core/types';
 import { MemoryBlobServer, HttpBlobTransport, syncBlobs, type BlobTransport } from '../core/blobsync';
 import { CoEditHub } from '../core/coedit';
+import { runReminders } from '../core/tasks';
 import { PresenceHub, broadcastChannel, sseChannel, type PresenceChannel } from '../core/presence';
 
 export interface Runtime {
@@ -22,6 +23,8 @@ export interface Runtime {
   transport?: Transport;
   online: boolean;
   presence: PresenceHub;
+  /** Lớp lưu trên máy (để bật/tắt mã hóa). */
+  persistence?: { rekey?(k: CryptoKey | undefined): Promise<void>; key?: CryptoKey };
 }
 
 const SESSION = Math.random().toString(36).slice(2);
@@ -41,10 +44,13 @@ const Ctx = createContext<{ rt: Runtime; setUser(u: ID): void; setWorkspace(w: I
 
 const LS = (k: string, v?: string) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { /* bộ nhớ trình duyệt bị chặn */ } return null; };
 
-export async function bootRuntime(): Promise<Runtime> {
-  let persistence; let blobs: any;
-  try { persistence = new IdbPersistence(); blobs = new IdbBlobStore(); await persistence.load(); }
-  catch { persistence = new MemoryPersistence(); blobs = new MemoryBlobStore(); }
+export async function bootRuntime(key?: CryptoKey): Promise<Runtime> {
+  let persistence: any; let blobs: any;
+  try { persistence = new IdbPersistence(key); blobs = new IdbBlobStore(key); await persistence.load(); }
+  catch (e: any) {
+    if (/mã hóa/.test(String(e?.message))) throw e; // không bao giờ âm thầm thay dữ liệu mã hóa bằng bản demo
+    persistence = new MemoryPersistence(); blobs = new MemoryBlobStore();
+  }
   const store = new Store(persistence);
   const loaded = await store.load().catch(() => false);
   if (!loaded) { seedDemo(store); await store.whenSaved(); }
@@ -58,7 +64,7 @@ export async function bootRuntime(): Promise<Runtime> {
   }
   const app = new NoteApp(store, userId, store.get(workspaceId, 'workspace') ? workspaceId : DEMO.ws);
   const url = LS('taki:syncUrl');
-  return { store, blobs, userId, workspaceId: app.workspaceId, app, index: new SearchIndex(app), transport: url ? new HttpTransport(url, LS('taki:syncToken') ?? undefined) : undefined, online: navigator.onLine, presence: makePresence(store, userId, app.workspaceId) };
+  return { store, blobs, userId, workspaceId: app.workspaceId, app, index: new SearchIndex(app), transport: url ? new HttpTransport(url, LS('taki:syncToken') ?? undefined) : undefined, online: navigator.onLine, presence: makePresence(store, userId, app.workspaceId), persistence };
 }
 
 /** Máy chủ đồng bộ chạy cùng tab (chế độ demo đội nhóm khi chưa cấu hình dịch vụ). */
@@ -87,9 +93,18 @@ export function RuntimeProvider({ initial, children }: { initial: Runtime; child
   }, [rt]);
   useEffect(() => {
     const hb = setInterval(() => { rt.presence.heartbeat(); rt.presence.coedit?.ping(); }, 5000);
+    // Nhắc việc chạy nền mỗi phút (idempotent theo khóa nhắc); thông báo mới → thông báo hệ điều hành khi tab ở nền
+    const seen = new Set(rt.store.list('notification', (n) => n.userId === rt.userId).map((n) => n.id));
+    const rem = setInterval(() => {
+      try { runReminders(rt.app); } catch { /* không có quyền/không thành viên */ }
+      for (const n of rt.store.list('notification', (n) => n.userId === rt.userId && !n.read && n.workspaceId === rt.workspaceId)) {
+        if (seen.has(n.id)) continue; seen.add(n.id);
+        if (document.hidden && typeof Notification !== 'undefined' && Notification.permission === 'granted') { try { const x = new Notification('TAKI ONE NOTE', { body: n.text, tag: n.dedupeKey }); x.onclick = () => { window.focus(); if (n.targetId) location.hash = '#/item/' + n.targetId; }; } catch { /* */ } }
+      }
+    }, 60_000);
     const bye = () => rt.presence.leave();
     window.addEventListener('pagehide', bye);
-    return () => { clearInterval(hb); window.removeEventListener('pagehide', bye); };
+    return () => { clearInterval(hb); clearInterval(rem); window.removeEventListener('pagehide', bye); };
   }, [rt.presence]);
   const api = useMemo(() => ({
     rt,

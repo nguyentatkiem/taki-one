@@ -5,6 +5,8 @@ import { Topbar, Icon, ICON, TYPE_LABEL, crumbsFor, roleLabel } from '../App';
 import * as W from '../../core/workspace';
 import { assetUsages, replaceAssetFile, assetVersions, restoreAssetVersion, readAssetVersionBytes } from '../../core/assets';
 import { importPdf } from '../../core/pdfimport';
+import { createVault, openVault } from '../../core/vault';
+import { newTotpSecret, otpauthUri, verifyTotp } from '../../core/totp';
 import { pdfExtractor } from '../pdfjs';
 import { applySyncBatch, LocalTransport, HttpTransport, resolveConflict, syncState, SYNC_LABEL } from '../../core/sync';
 import { createBackup, verifyBackup, restoreBackup, type BackupPackage } from '../../core/backup';
@@ -17,7 +19,7 @@ import type { Item, Role, Rule } from '../../core/types';
 import { Thumb, AnnotateModal, hotkeyOf } from './Capture';
 import { buildPublicHtml } from '../../core/publish';
 import { t } from '../i18n';
-import { hashPin, type LockConfig } from '../../core/applock';
+import { hashPin, verifyPin, type LockConfig } from '../../core/applock';
 import { OcrPanel } from './Page';
 
 const Page = ({ title, sub, crumbs, children, actions }: { title: string; sub?: string; crumbs?: any[]; children: React.ReactNode; actions?: React.ReactNode }) => {
@@ -160,8 +162,8 @@ export function SettingsView() {
           <label className="row">Phím tắt chụp <input className={'field ' + (conflicts ? 'invalid' : '')} value={hk} onChange={(e) => setHk(e.target.value)} onKeyDown={(e) => { if (e.key.length === 1 || /^F\d+$/.test(e.key)) { e.preventDefault(); setHk([e.ctrlKey || e.metaKey ? 'Ctrl' : '', e.shiftKey ? 'Shift' : '', e.altKey ? 'Alt' : '', e.key.toUpperCase()].filter(Boolean).join('+')); } }} /><button className="btn" disabled={!!conflicts} onClick={async () => { if (window.takiDesktop) { const r = await window.takiDesktop.setHotkey(hk); if (!r.ok) { toast({ text: `${r.accelerator} đang bị ứng dụng khác giữ — chọn tổ hợp khác`, kind: 'error' }); return; } } set({ captureHotkey: hk }); toast({ text: 'Đã lưu phím tắt chụp', kind: 'ok' }); }}>Lưu</button></label>
           {conflicts && <div className="hint warn">{conflicts}. Chọn tổ hợp khác.</div>}
           <div className="tablewrap"><table><thead><tr><th>Nền tảng</th><th>Vùng</th><th>Cửa sổ</th><th>Toàn màn hình</th><th>Hẹn giờ</th><th>Chụp cuộn</th><th>Phím toàn cục</th></tr></thead><tbody>
-            <tr><td>Web (bản này)</td><td>✓ qua chọn nguồn</td><td>✓</td><td>✓</td><td>✓</td><td>✗ cờ tắt</td><td>✗ chỉ khi tab đang mở</td></tr>
-            <tr><td>Desktop (Electron){desk ? ' — đang dùng' : ''}</td><td>✓</td><td>✓ danh sách cửa sổ</td><td>✓ nhiều màn hình, theo DPI</td><td>✓</td><td>✗ cờ tắt</td><td>✓ toàn cục, báo xung đột</td></tr>
+            <tr><td>Web (bản này)</td><td>✓ qua chọn nguồn</td><td>✓</td><td>✓</td><td>✓</td><td>✓ chọn vùng rồi cuộn</td><td>✗ chỉ khi tab đang mở</td></tr>
+            <tr><td>Desktop (Electron){desk ? ' — đang dùng' : ''}</td><td>✓</td><td>✓ danh sách cửa sổ</td><td>✓ nhiều màn hình, theo DPI</td><td>✓</td><td>✓ chọn vùng rồi cuộn</td><td>✓ toàn cục, báo xung đột</td></tr>
             <tr><td>Mobile</td><td colSpan={6}>Camera scan qua trình duyệt di động (chọn ảnh/camera)</td></tr>
           </tbody></table></div>
           <small className="muted">Trình duyệt sẽ hỏi quyền ghi màn hình khi bạn chụp lần đầu. Từ chối → có hướng dẫn và phương án dán ảnh.</small>
@@ -170,6 +172,7 @@ export function SettingsView() {
             <label className="row">Nơi xử lý AI <select className="field" value={ws.aiProvider} onChange={(e) => run(() => rt.store.patch(ws.id, { aiProvider: e.target.value } as any))}><option value="local">Mô hình local (offline)</option><option value="service">Claude qua dịch vụ đồng bộ (máy chủ cần ANTHROPIC_API_KEY)</option></select></label>
             <label className="row">Chế độ <select className="field" value={ws.mode} onChange={(e) => run(() => rt.store.patch(ws.id, { mode: e.target.value } as any))}><option value="personal">Cá nhân (local-only)</option><option value="team">Đội nhóm (đồng bộ)</option></select></label>
             <label className="row">Chu kỳ rà soát mặc định <input type="number" className="field" style={{ width: 80 }} value={ws.settings.reviewDays} onChange={(e) => run(() => rt.store.patch(ws.id, { settings: { ...ws.settings, reviewDays: +e.target.value } } as any))} /> ngày</label></>}
+          <NotifySettings />
           <AppLockSettings />
           <h2>Dữ liệu trên máy</h2>
           {desk && <div className="stack"><small>Thư mục dữ liệu (desktop, {desk.platform}{desk.session ? ' · ' + desk.session : ''}): <code>{desk.dataDir}</code></small>
@@ -179,6 +182,135 @@ export function SettingsView() {
         </div>
       </div>
     </Page>
+  );
+}
+
+/** F10 — Thông báo ngoài ứng dụng: email (SMTP của dịch vụ đồng bộ), đẩy (Web Push), thông báo hệ điều hành khi ứng dụng đang mở. */
+function NotifySettings() {
+  const { rt, toast } = useRt();
+  const me = rt.store.list('member', (m) => m.userId === rt.userId && m.workspaceId === rt.workspaceId)[0];
+  const pref = me?.notify ?? {};
+  const types = pref.types ?? ['mention', 'assign', 'approval', 'due'];
+  const url = (() => { try { return localStorage.getItem('taki:syncUrl'); } catch { return null; } })();
+  const tok = (() => { try { return localStorage.getItem('taki:syncToken'); } catch { return null; } })();
+  const [svc, setSvc] = useState<{ publicKey: string; email: boolean } | null>(null);
+  const [pushOn, setPushOn] = useState<boolean | null>(null);
+  const [osPerm, setOsPerm] = useState(typeof Notification !== 'undefined' ? Notification.permission : 'denied');
+  useEffect(() => {
+    if (url) fetch(url + '/api/push/key').then((r) => r.json()).then(setSvc).catch(() => setSvc(null));
+    navigator.serviceWorker?.getRegistration('/').then((r) => r?.pushManager.getSubscription()).then((s) => setPushOn(!!s)).catch(() => setPushOn(false));
+  }, [url]);
+  const setPref = (p: Partial<NonNullable<typeof pref>>) => { if (me) { rt.store.patch<'member'>(me.id, { notify: { ...pref, ...p } }); } };
+  const b64 = (s: string) => { const p = '='.repeat((4 - (s.length % 4)) % 4); const raw = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(raw, (c) => c.charCodeAt(0)); };
+  const enablePush = async () => {
+    try {
+      if (!url || !svc) throw new Error('Cần cấu hình dịch vụ đồng bộ (Đồng bộ → URL dịch vụ) để nhận thông báo đẩy');
+      if (!('serviceWorker' in navigator) || !('PushManager' in window)) throw new Error('Trình duyệt này không hỗ trợ thông báo đẩy');
+      if ((await Notification.requestPermission()) !== 'granted') throw new Error('Bạn đã từ chối quyền thông báo — bật lại trong cài đặt trang web của trình duyệt');
+      const reg = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+      await navigator.serviceWorker.ready;
+      const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(svc.publicKey) });
+      const r = await fetch(url + '/api/push/subscribe', { method: 'POST', headers: { 'content-type': 'application/json', ...(tok ? { authorization: 'Bearer ' + tok } : {}) }, body: JSON.stringify({ userId: rt.userId, subscription: sub.toJSON() }) });
+      if (!r.ok) throw new Error('Dịch vụ từ chối đăng ký (' + r.status + ')');
+      setPushOn(true); setPref({ push: true }); toast({ text: 'Đã bật thông báo đẩy trên thiết bị này', kind: 'ok' });
+    } catch (e: any) { toast({ text: e.message, kind: 'error' }); }
+  };
+  const disablePush = async () => {
+    const reg = await navigator.serviceWorker?.getRegistration('/'); const sub = await reg?.pushManager.getSubscription();
+    if (sub && url) await fetch(url + '/api/push/subscribe', { method: 'DELETE', headers: { 'content-type': 'application/json', ...(tok ? { authorization: 'Bearer ' + tok } : {}) }, body: JSON.stringify({ userId: rt.userId, subscription: { endpoint: sub.endpoint } }) }).catch(() => {});
+    await sub?.unsubscribe(); setPushOn(false);
+  };
+  const LABEL: Record<string, string> = { mention: 'Nhắc tên', assign: 'Giao việc', approval: 'Duyệt tài liệu', due: 'Nhắc việc / đến hạn', reply: 'Trả lời bình luận' };
+  return (
+    <div className="stack" data-testid="notify-settings">
+      <h2>Thông báo</h2>
+      <small className="muted">{url ? (svc ? `Dịch vụ: ${svc.email ? 'có gửi email' : 'chưa cấu hình SMTP (chỉ đẩy)'}` : 'Không kết nối được dịch vụ') : 'Chưa kết nối dịch vụ đồng bộ — chỉ có thông báo trong ứng dụng.'}</small>
+      <label className="row"><input type="checkbox" checked={pref.email !== false} onChange={(e) => setPref({ email: e.target.checked })} />Gửi email tới {me?.email}</label>
+      <div className="row">{pushOn ? <><span className="chip green">Đẩy: đang bật trên thiết bị này</span><button className="btn ghost" onClick={disablePush}>Tắt</button></> : <button className="btn" onClick={enablePush}>Bật thông báo đẩy trên thiết bị này</button>}</div>
+      <div className="row"><span>Thông báo hệ điều hành khi ứng dụng mở nền:</span>{osPerm === 'granted' ? <span className="chip green">Đã cho phép</span> : <button className="btn ghost" onClick={async () => setOsPerm(await Notification.requestPermission())}>Cho phép</button>}</div>
+      <div className="row wrap">{Object.entries(LABEL).map(([k, v]) => <label key={k} className="row"><input type="checkbox" checked={types.includes(k as any)} onChange={(e) => setPref({ types: (e.target.checked ? [...types, k] : types.filter((x) => x !== k)) as any })} />{v}</label>)}</div>
+    </div>
+  );
+}
+
+/** F13 — Thiết bị và phiên đăng nhập (phiên SSO qua TAKI ONE do dịch vụ quản lý; thu hồi được từng phiên). */
+function SessionsCard() {
+  const { rt, toast } = useRt();
+  const url = (() => { try { return localStorage.getItem('taki:syncUrl') ?? (document.documentElement.dataset.takiEmbed === '1' ? `${location.protocol}//${location.hostname}:3961` : null); } catch { return null; } })();
+  const [list, setList] = useState<{ id: string; current: boolean; userAgent: string; ip: string; createdAt: number; lastSeen: number }[] | null>(null);
+  const load = () => { if (url) fetch(url + '/api/taki/v1/sessions', { credentials: 'include' }).then((r) => (r.ok ? r.json() : null)).then((j) => setList(j?.data ?? null)).catch(() => setList(null)); };
+  useEffect(load, [url]);
+  const del = async (path: string, msg: string) => { const r = await fetch(url + path, { method: path.endsWith('logout') ? 'POST' : 'DELETE', credentials: 'include' }).catch(() => null); if (r?.ok) { toast({ text: msg, kind: 'ok' }); load(); } else toast({ text: 'Không thực hiện được', kind: 'error' }); };
+  return (
+    <div className="card stack" data-testid="sessions"><h2>Thiết bị và phiên đăng nhập</h2>
+      <div className="listrow"><div className="listcopy"><strong>Trình duyệt này</strong><small>{navigator.userAgent.split(') ')[0].slice(0, 60)}) · {rt.store.deviceId.slice(0, 12)}</small></div><span className="chip green">Hiện tại</span></div>
+      {list ? <>
+        {list.filter((x) => !x.current).map((x) => <div key={x.id} className="listrow"><div className="listcopy"><strong>{x.userAgent.slice(0, 60) || 'Thiết bị'}</strong><small>{x.ip} · đăng nhập {new Date(x.createdAt).toLocaleString('vi-VN')} · hoạt động {new Date(x.lastSeen).toLocaleString('vi-VN')}</small></div><button className="btn ghost" onClick={() => del('/api/taki/v1/sessions/' + encodeURIComponent(x.id), 'Đã thu hồi phiên')}>Thu hồi</button></div>)}
+        <div className="row">{list.some((x) => !x.current) && <button className="btn" onClick={() => del('/api/taki/v1/sessions', 'Đã đăng xuất mọi thiết bị khác')}>Đăng xuất thiết bị khác</button>}<button className="btn ghost" onClick={() => del('/api/taki/v1/logout', 'Đã đăng xuất')}>Đăng xuất</button></div>
+      </> : <small className="muted">Phiên đăng nhập qua TAKI ONE (SSO) hiển thị ở đây khi dùng NOTE trong vỏ TAKI ONE. Thành viên nghỉ việc bị thu hồi mọi phiên tự động.</small>}
+    </div>
+  );
+}
+
+/** F13 — Mã hóa dữ liệu trên máy (IndexedDB: thực thể, hàng đợi đồng bộ, tệp) bằng khóa bọc theo PIN. */
+function VaultSettings({ cfg, save }: { cfg: LockConfig; save(c: LockConfig | null): void }) {
+  const { rt, toast } = useRt();
+  const [pin, setPin] = useState('');
+  const [busy, setBusy] = useState(false);
+  const p = rt.persistence; const b = rt.blobs as any;
+  if (!p?.rekey) return <small className="muted">Mã hóa trên máy cần IndexedDB (không khả dụng ở chế độ này).</small>;
+  const go = async () => {
+    setBusy(true);
+    try {
+      if (!(await verifyPin(pin, cfg))) throw new Error('Sai PIN');
+      if (cfg.vault) {
+        const v = await openVault(pin, cfg.vault); if (!v) throw new Error('Không mở được khóa dữ liệu');
+        await p.rekey!(undefined); await b.rekey?.(undefined);
+        const { vault, ...rest } = cfg; void vault; save(rest);
+        toast({ text: 'Đã tắt mã hóa — dữ liệu trên máy ở dạng thường', kind: 'ok' });
+      } else {
+        const v = await createVault(pin);
+        await p.rekey!(v.key); await b.rekey?.(v.key);
+        save({ ...cfg, vault: v.config });
+        toast({ text: 'Đã mã hóa toàn bộ dữ liệu trên máy (AES-256-GCM)', kind: 'ok' });
+      }
+      setPin('');
+    } catch (e: any) { toast({ text: e.message, kind: 'error' }); }
+    setBusy(false);
+  };
+  return (
+    <div className="stack" data-testid="vault-settings">
+      <h3>Mã hóa dữ liệu trên máy</h3>
+      {cfg.vault ? <div className="hint ok">Đang bật · nội dung, hàng đợi đồng bộ và tệp lưu ở dạng mã hóa AES-256-GCM; cần PIN để mở ứng dụng.</div> : <small className="muted">Mã hóa nội dung lưu trong trình duyệt/ứng dụng bằng khóa bọc theo PIN. Quên PIN = không khôi phục được dữ liệu chưa đồng bộ.</small>}
+      <div className="row"><input className="field" type="password" inputMode="numeric" placeholder="Nhập PIN hiện tại" aria-label="PIN xác nhận mã hóa" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} />
+        <button className={'btn ' + (cfg.vault ? 'danger' : 'primary')} disabled={busy || pin.length < 4} onClick={go}>{busy ? 'Đang xử lý…' : cfg.vault ? 'Tắt mã hóa' : 'Bật mã hóa'}</button></div>
+    </div>
+  );
+}
+
+/** F13 — Xác thực 2 lớp khi mở khóa: mã TOTP từ ứng dụng xác thực. */
+function TotpSettings({ cfg, save }: { cfg: LockConfig; save(c: LockConfig | null): void }) {
+  const { rt, toast } = useRt();
+  const [draft, setDraft] = useState<string | null>(null);
+  const [qr, setQr] = useState('');
+  const [code, setCode] = useState('');
+  const me = rt.store.list('member', (m) => m.userId === rt.userId)[0];
+  useEffect(() => { if (!draft) return; import('qrcode').then((q) => q.toString(otpauthUri(draft, me?.email ?? rt.userId), { type: 'svg', margin: 1 })).then(setQr).catch(() => setQr('')); }, [draft]);
+  if (cfg.totp) return (
+    <div className="stack" data-testid="totp-settings"><h3>Xác thực 2 lớp</h3><div className="hint ok">Đang bật · mở khóa cần PIN và mã 6 số.</div>
+      <button className="btn danger" onClick={() => { const { totp, ...rest } = cfg; void totp; save(rest); toast({ text: 'Đã tắt xác thực 2 lớp', kind: 'ok' }); }}>Tắt xác thực 2 lớp</button></div>
+  );
+  return (
+    <div className="stack" data-testid="totp-settings">
+      <h3>Xác thực 2 lớp</h3>
+      {!draft ? <button className="btn" onClick={() => setDraft(newTotpSecret())}>Thiết lập ứng dụng xác thực…</button> : <>
+        <small>Quét mã bằng Google Authenticator / Authy / 1Password, hoặc nhập khóa: <code data-testid="totp-secret">{draft.match(/.{1,4}/g)!.join(' ')}</code></small>
+        {qr && <div style={{ width: 160 }} dangerouslySetInnerHTML={{ __html: qr }} />}
+        <div className="row"><input className="field" inputMode="numeric" autoComplete="one-time-code" placeholder="Mã 6 số để xác nhận" aria-label="Mã xác nhận 2 lớp" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} />
+          <button className="btn primary" disabled={code.length !== 6} onClick={async () => { const st = await verifyTotp(draft, code); if (st === null) { toast({ text: 'Mã chưa đúng — kiểm tra giờ trên điện thoại', kind: 'error' }); return; } save({ ...cfg, totp: { secret: draft, lastStep: st } }); setDraft(null); setCode(''); toast({ text: 'Đã bật xác thực 2 lớp', kind: 'ok' }); }}>Xác nhận</button>
+          <button className="btn ghost" onClick={() => setDraft(null)}>Hủy</button></div>
+      </>}
+    </div>
   );
 }
 
@@ -194,7 +326,9 @@ function AppLockSettings() {
       {cfg ? (<>
         <div className="hint ok">Đang bật · tự khóa sau {cfg.idleMinutes} phút không thao tác</div>
         <label className="row">Tự khóa sau <select className="field" value={cfg.idleMinutes} onChange={(e) => save({ ...cfg, idleMinutes: +e.target.value })}>{[1, 5, 15, 30, 60].map((m) => <option key={m} value={m}>{m} phút</option>)}</select></label>
-        <div className="row"><button className="btn" onClick={() => window.dispatchEvent(new CustomEvent('taki:lock'))}>Khóa ngay</button><button className="btn danger" onClick={() => save(null)}>Tắt khóa</button></div>
+        <div className="row"><button className="btn" onClick={() => window.dispatchEvent(new CustomEvent('taki:lock'))}>Khóa ngay</button><button className="btn danger" disabled={!!cfg.vault} title={cfg.vault ? 'Tắt mã hóa dữ liệu trước' : undefined} onClick={() => save(null)}>Tắt khóa</button></div>
+        <VaultSettings cfg={cfg} save={save} />
+        <TotpSettings cfg={cfg} save={save} />
       </>) : (
         <div className="row"><input className="field" type="password" inputMode="numeric" autoComplete="new-password" placeholder="PIN 4–8 số" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} aria-label="PIN mới" /><button className="btn primary" disabled={pin.length < 4} onClick={async () => { try { save(await hashPin(pin)); setPin(''); toast({ text: 'Đã bật khóa ứng dụng', kind: 'ok' }); } catch (e: any) { toast({ text: e.message, kind: 'error' }); } }}>Bật khóa</button></div>
       )}
@@ -261,7 +395,7 @@ export function MembersView() {
             <button className="btn primary" disabled={!f.name || !/@/.test(f.email)} onClick={() => { run(() => W.inviteMember(rt.app, { userId: 'u_' + uid('x').slice(2, 10), name: f.name, email: f.email, role: f.role }), 'Đã thêm (gửi lời mời cần dịch vụ email)'); setF({ name: '', email: '', role: 'member' }); }}>Mời</button></div>}
           <div className="card stack"><h2>Nhóm</h2>{groups.map((g) => <div key={g.id}>{g.name} · {members.filter((m) => m.groupIds.includes(g.id)).length} người</div>)}
             {rt.app.isAdmin && <button className="btn" onClick={() => { const n = prompt('Tên nhóm'); if (n) run(() => rt.store.create('group', rt.workspaceId, { name: n })); }}>＋ Nhóm</button>}</div>
-          <div className="card stack"><h2>Thiết bị</h2><div className="listrow"><div className="listcopy"><strong>Trình duyệt này</strong><small>{navigator.userAgent.split(') ')[0].slice(0, 60)}) · {rt.store.deviceId.slice(0, 12)}</small></div><span className="chip green">Hiện tại</span></div><small className="muted">Danh sách thiết bị khác cần dịch vụ đồng bộ có tài khoản.</small></div>
+          <SessionsCard />
         </div>
       </div>
     </Page>

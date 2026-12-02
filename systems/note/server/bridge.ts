@@ -36,17 +36,19 @@ export const tokenFor = (secret: string, kind: 'summary' | 'approvals', id = MOD
 export const checkBearer = (secret: string, kind: 'summary' | 'approvals', header: string | undefined) => safeEq((header ?? '').replace(/^Bearer\s+/i, ''), tokenFor(secret, kind));
 
 /** Phiên NOTE: email.hạn.chữ-ký (HMAC bằng khóa phiên riêng của dịch vụ). */
-export function sessionToken(key: string, email: string, now = Date.now(), ttlMs = 12 * 3600_000) {
-  const body = b64url(JSON.stringify({ email, exp: now + ttlMs }));
+export function sessionToken(key: string, email: string, now = Date.now(), ttlMs = 12 * 3600_000, sid = crypto.randomBytes(12).toString('base64url')) {
+  const body = b64url(JSON.stringify({ email, exp: now + ttlMs, sid }));
   return `${body}.${b64url(hmac(key, 'sess:' + body))}`;
 }
-export function readSession(key: string, cookieHeader: string | undefined, now = Date.now()): string | null {
+/** Đọc phiên từ cookie: chữ ký đúng, chưa hết hạn. Kiểm thu hồi do nơi gọi (sổ phiên). */
+export function readSessionInfo(key: string, cookieHeader: string | undefined, now = Date.now()): { email: string; sid: string; exp: number } | null {
   const raw = (cookieHeader ?? '').split(/;\s*/).find((c) => c.startsWith(COOKIE + '='))?.slice(COOKIE.length + 1);
   if (!raw) return null;
   const [body, sig] = raw.split('.');
   if (!body || !sig || !safeEq(b64url(hmac(key, 'sess:' + body)), sig)) return null;
-  try { const v = JSON.parse(Buffer.from(body, 'base64url').toString('utf8')); return v.exp > now ? v.email : null; } catch { return null; }
+  try { const v = JSON.parse(Buffer.from(body, 'base64url').toString('utf8')); return v.exp > now && typeof v.sid === 'string' ? v : null; } catch { return null; }
 }
+export function readSession(key: string, cookieHeader: string | undefined, now = Date.now()): string | null { return readSessionInfo(key, cookieHeader, now)?.email ?? null; }
 
 const live = (sync: SyncServer) => [...sync.entities.values()].filter((e: any) => !e.deletedAt && !e.trashedAt) as any[];
 
