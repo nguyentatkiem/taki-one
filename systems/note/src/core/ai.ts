@@ -17,7 +17,7 @@ export interface TaskSuggestion { key: string; title: string; assigneeId?: ID; d
 export function aiStatus(app: NoteApp) {
   const ws = app.workspace;
   if (!ws?.aiEnabled) return { enabled: false, where: 'Đã tắt trong workspace' };
-  return { enabled: true, where: ws.aiProvider === 'local' ? 'Xử lý trên máy (mô hình quy tắc local, chạy cả khi offline)' : 'Dịch vụ AI đã cấu hình' };
+  return { enabled: true, where: ws.aiProvider === 'local' ? 'Xử lý trên máy (mô hình quy tắc local, chạy cả khi offline)' : 'Claude qua dịch vụ đồng bộ (cần mạng; khi offline dùng mô hình local)' };
 }
 
 function ensureAi(app: NoteApp) { if (!app.workspace?.aiEnabled) throw new ValidationError('AI đã bị tắt trong workspace này'); }

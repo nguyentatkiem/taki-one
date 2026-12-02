@@ -11,6 +11,7 @@ import { canEdit } from '../../core/permissions';
 import { TASK_STATUS_LABEL, type ID, type Item, type Task, type TaskStatus } from '../../core/types';
 import { createReference } from '../../core/tasks';
 import { Thumb } from './Capture';
+import { serviceAvailable, serviceAsk } from '../aiService';
 
 /** D06 — Inbox. */
 export function InboxView() {
@@ -314,13 +315,14 @@ export function AskView() {
         <div className="card stack">
           <div className="row"><input className="field fill" placeholder="Ví dụ: Quy trình gửi email chào mừng thế nào?" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { try { setAns(ask(rt.app, q, scope || undefined)); setErr(''); } catch (er: any) { setErr(er.message); } } }} />
             <select className="field" value={scope} onChange={(e) => setScope(e.target.value)}><option value="">Toàn workspace</option>{projects.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}</select>
-            <button className="btn primary" onClick={() => { try { setAns(ask(rt.app, q, scope || undefined)); setErr(''); } catch (er: any) { setErr(er.message); } }}>Hỏi</button></div>
+            <button className="btn primary" onClick={() => { try { setAns(ask(rt.app, q, scope || undefined)); setErr(''); } catch (er: any) { setErr(er.message); } }}>Hỏi</button>
+            {serviceAvailable(rt.app) && <button className="btn soft" onClick={async () => { const r = await serviceAsk(rt.app, q); if (r.status === 'error' || r.status === 'refused') { setErr(r.message ?? 'Mô hình từ chối'); return; } setErr(''); setAns(r.status === 'insufficient' ? { status: 'insufficient', answer: r.draft ?? 'Không đủ dữ liệu.', citations: [] } as any : { status: 'ok', answer: r.draft ?? '', citations: (r.citations ?? []).map((n) => { const s = r.sources.find((x) => x.n === n)!; return { n, itemId: s.itemId, blockId: s.blockId, title: s.title }; }) } as any); }}>✦ Hỏi Claude</button>}</div>
           {err && <div className="hint error">{err}</div>}
           {ans && (ans.status === 'insufficient' ? <div className="hint warn">{ans.answer}</div> : <>
             <div className="hint" style={{ whiteSpace: 'pre-wrap', display: 'block' }}>{ans.answer}</div>
             <h3>Nguồn</h3>{ans.citations.map((c) => <a key={c.n} className="listrow" href={c.itemId ? itemHref(c.blockId ?? c.itemId) : '#/tasks'}>[{c.n}] {c.title}</a>)}
           </>)}
-          <small className="muted">Xử lý: mô hình quy tắc local trên máy. Kết quả tính riêng theo quyền của từng người hỏi, không dùng bộ nhớ đệm của người khác.</small>
+          <small className="muted">“Hỏi”: mô hình quy tắc trên máy. “Hỏi Claude”: gửi câu hỏi kèm tối đa 8 đoạn nguồn bạn có quyền đọc tới dịch vụ AI. Kết quả tính riêng theo quyền từng người hỏi, không dùng bộ nhớ đệm của người khác.</small>
         </div>
       </div></main>
     </>

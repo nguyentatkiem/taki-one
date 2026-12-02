@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { SyncServer } from '../src/core/sync';
+import { createAiHandler, aiConfigured, validateAiRequest, AI_MODEL, type AiRequest, type AiResult } from './ai';
 import type { Entity, Op } from '../src/core/types';
 
 export interface ServerConfig {
@@ -13,6 +14,8 @@ export interface ServerConfig {
   webhooks: { url: string; secret: string }[];
   corsOrigin?: string;
   fetchImpl?: typeof fetch;
+  /** Bộ xử lý AI (thay được khi kiểm thử). Không có → bật khi máy chủ có khóa Anthropic. */
+  ai?: ((r: AiRequest) => Promise<AiResult>) | null;
   now?: () => number;
 }
 
@@ -83,6 +86,8 @@ export function createApp(cfg: ServerConfig) {
   const send = (res: http.ServerResponse, code: number, body: unknown) => { res.writeHead(code, { 'content-type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(body)); };
   const visible = (e: Entity | undefined) => e && !e.deletedAt;
 
+  const ai = cfg.ai === undefined ? (aiConfigured() ? createAiHandler() : null) : cfg.ai;
+  const aiHits = new Map<string, number[]>();
   const presence = new Map<string, any>();
   const streams = new Set<{ ws: string; res: http.ServerResponse }>();
   const server = http.createServer(async (req, res) => {
@@ -227,6 +232,20 @@ export function createApp(cfg: ServerConfig) {
           res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': "default-src 'none'; img-src data:; style-src 'unsafe-inline'", 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'x-robots-tag': 'noindex' });
           fs.createReadStream(file).pipe(res); return;
         }
+      }
+      // ---- AI qua dịch vụ ----
+      if (p === '/api/ai/status' && req.method === 'GET') return send(res, 200, { enabled: !!ai, model: ai ? AI_MODEL : null });
+      if (p === '/api/ai' && req.method === 'POST') {
+        if (!auth(req, 'sync')) return send(res, 401, { error: 'unauthorized' });
+        if (!ai) return send(res, 503, { error: 'Dịch vụ AI chưa được cấu hình trên máy chủ' });
+        const ip = req.socket.remoteAddress ?? '';
+        const hits = (aiHits.get(ip) ?? []).filter((t) => now() - t < 60_000);
+        if (hits.length >= 20) return send(res, 429, { error: 'Quá nhiều yêu cầu AI, thử lại sau một phút' });
+        aiHits.set(ip, [...hits, now()]);
+        const body = JSON.parse((await readBody(req, 5 * 1024 * 1024)).toString('utf8'));
+        const bad = validateAiRequest(body);
+        if (bad) return send(res, 400, { error: bad });
+        return send(res, 200, await ai(body));
       }
       if (p === '/api/webhooks/deliveries' && req.method === 'GET') {
         if (!auth(req, 'admin')) return send(res, 401, { error: 'unauthorized' });

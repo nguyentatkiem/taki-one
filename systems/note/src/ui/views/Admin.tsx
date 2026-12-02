@@ -126,7 +126,7 @@ export function SettingsView() {
           <small className="muted">Trình duyệt sẽ hỏi quyền ghi màn hình khi bạn chụp lần đầu. Từ chối → có hướng dẫn và phương án dán ảnh.</small>
           {rt.app.isAdmin && <><h2>Workspace</h2>
             <label className="row"><input type="checkbox" checked={ws.aiEnabled} onChange={(e) => run(() => rt.store.patch(ws.id, { aiEnabled: e.target.checked } as any))} />Bật AI trong workspace</label>
-            <label className="row">Nơi xử lý AI <select className="field" value={ws.aiProvider} onChange={(e) => run(() => rt.store.patch(ws.id, { aiProvider: e.target.value } as any))}><option value="local">Mô hình local (offline)</option><option value="service">Dịch vụ đã cấu hình (chưa cấu hình)</option></select></label>
+            <label className="row">Nơi xử lý AI <select className="field" value={ws.aiProvider} onChange={(e) => run(() => rt.store.patch(ws.id, { aiProvider: e.target.value } as any))}><option value="local">Mô hình local (offline)</option><option value="service">Claude qua dịch vụ đồng bộ (máy chủ cần ANTHROPIC_API_KEY)</option></select></label>
             <label className="row">Chế độ <select className="field" value={ws.mode} onChange={(e) => run(() => rt.store.patch(ws.id, { mode: e.target.value } as any))}><option value="personal">Cá nhân (local-only)</option><option value="team">Đội nhóm (đồng bộ)</option></select></label>
             <label className="row">Chu kỳ rà soát mặc định <input type="number" className="field" style={{ width: 80 }} value={ws.settings.reviewDays} onChange={(e) => run(() => rt.store.patch(ws.id, { settings: { ...ws.settings, reviewDays: +e.target.value } } as any))} /> ngày</label></>}
           <AppLockSettings />

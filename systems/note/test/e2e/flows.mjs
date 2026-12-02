@@ -226,6 +226,24 @@ await step('F13: khóa ứng dụng bằng PIN — sai PIN bị từ chối, đ�
   await page.waitForSelector('.lockscreen', { state: 'detached' });
   await page.click('button:has-text("Tắt khóa")');
 });
+await step('F15: AI qua dịch vụ — gửi nội dung trang, hiện bản nháp, chỉ ghi khi duyệt', async () => {
+  let sent = null;
+  await page.route('**/api/ai', async (route) => { sent = JSON.parse(route.request().postData()); await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ status: 'ok', draft: '- [ ] Xác nhận thanh toán\n- [ ] Gửi email chào mừng', items: [], citations: [], model: 'claude-opus-5-5' }) }); });
+  await page.evaluate(() => { localStorage.setItem('taki:syncUrl', 'http://127.0.0.1:3999'); const r = window.__taki; r.store.patch(r.workspaceId, { aiProvider: 'service' }); });
+  await page.evaluate(() => { location.hash = '#/item/it_page_sop_onboarding'; });
+  await page.waitForSelector('.blk');
+  const n0 = await page.locator('.blk').count();
+  await page.click('button:has-text("AI")');
+  await page.click('button:has-text("✦ Checklist")');
+  await page.waitForSelector('text=Bản nháp: Checklist');
+  expect(sent && sent.task === 'checklist' && sent.text.includes('Gửi email chào mừng'), 'không gửi nội dung trang');
+  expect(await page.locator('.blk').count() === n0, 'đã ghi trước khi duyệt');
+  await page.click('button:has-text("Duyệt và áp dụng")');
+  await page.waitForTimeout(300);
+  expect(await page.locator('.blk').count() === n0 + 2, 'không chèn sau khi duyệt');
+  await page.unroute('**/api/ai');
+  await page.evaluate(() => { localStorage.removeItem('taki:syncUrl'); const r = window.__taki; r.store.patch(r.workspaceId, { aiProvider: 'local' }); });
+});
 await step('Đổi người dùng sang khách: không thấy tiêu đề việc riêng tư trên board', async () => {
   await page.evaluate(() => { localStorage.setItem('taki:user', 'u_khach'); location.hash = '#/item/it_board_landing'; location.reload(); });
   await page.waitForSelector('.bobj');

@@ -17,6 +17,7 @@ import { TASK_STATUS_LABEL, type Block, type BlockType, type Item, type TaskStat
 import { AnnotateModal } from './Capture';
 import { parseInline, hasInline, toggleWrap, type Inline } from '../../core/inline';
 import { MeetingTools } from './Work';
+import { serviceAvailable, callAi, pageText, serviceTasks } from '../aiService';
 
 export const SLASH: { type: BlockType; label: string; icon: string; keys: string }[] = [
   { type: 'paragraph', label: 'Văn bản', icon: '¶', keys: 'van ban text' },
@@ -687,16 +688,37 @@ function ApprovalPanel({ page }: { page: Item }) {
 }
 
 function AiPanel({ page }: { page: Item }) {
-  const { rt } = useRt();
+  const { rt, toast } = useRt();
   const run = useCmd();
   const st = aiStatus(rt.app);
   const [draft, setDraft] = useState<null | { title: string; text?: string; blocks?: { type: any; text: string }[]; sources: { blockId?: string; quote: string }[] }>(null);
   const [sug, setSug] = useState<TaskSuggestion[] | null>(null);
   const [chosen, setChosen] = useState<string[]>([]);
+  const [busy, setBusy] = useState('');
   if (!st.enabled) return <div className="hint warn">AI đã tắt trong workspace. Quản trị viên bật lại trong Cài đặt.</div>;
+  const svc = serviceAvailable(rt.app) && rt.online;
+  const viaService = async (label: string, body: Record<string, unknown>, asBlocks = false) => {
+    setBusy(label);
+    const r = await callAi({ ...body, text: body.text ?? pageText(rt.app, page.id) });
+    setBusy('');
+    if (r.status !== 'ok' && r.status !== 'insufficient') { toast({ text: r.status === 'refused' ? 'Mô hình từ chối yêu cầu này.' : r.message ?? 'Lỗi AI', kind: 'error' }); return; }
+    const d = r.draft ?? '';
+    setDraft(asBlocks ? { title: label + ' · ' + r.model, blocks: d.split('\n').filter((l) => l.trim()).map((l) => ({ type: /^- \[ \]/.test(l) ? 'todo' : 'paragraph', text: l.replace(/^- \[ \]\s*/, '') })), sources: [] } : { title: label + ' · ' + r.model, text: d, sources: [] });
+  };
   return (
     <div className="stack">
-      <div className="hint"><span>Nơi xử lý: {st.where}. AI chỉ ghi sau khi bạn duyệt.</span></div>
+      <div className="hint"><span>Nơi xử lý: {svc ? st.where : 'Xử lý trên máy (mô hình quy tắc local)'}. AI chỉ ghi sau khi bạn duyệt.{busy && ` Đang chạy: ${busy}…`}</span></div>
+      {svc && (
+        <div className="row wrap">
+          <button className="btn soft" disabled={!!busy} onClick={() => viaService('Tóm tắt', { task: 'summarize' })}>✦ Tóm tắt</button>
+          <button className="btn soft" disabled={!!busy} onClick={() => viaService('Viết lại', { task: 'rewrite' })}>✦ Viết lại</button>
+          <button className="btn soft" disabled={!!busy} onClick={() => viaService('Dịch sang tiếng Anh', { task: 'translate', targetLang: 'tiếng Anh' })}>✦ Dịch (EN)</button>
+          <button className="btn soft" disabled={!!busy} onClick={() => viaService('Checklist', { task: 'checklist' }, true)}>✦ Checklist</button>
+          <button className="btn soft" disabled={!!busy} onClick={async () => { setBusy('Trích việc'); const r = await serviceTasks(rt.app, page.id); setBusy(''); if (Array.isArray(r)) { setSug(r); setChosen([]); } else toast({ text: r.message ?? 'Lỗi AI', kind: 'error' }); }}>✦ Trích việc</button>
+          <button className="btn soft" disabled={!!busy} onClick={async () => { const img = blocksOf(rt.app, page.id).find((b) => b.type === 'image'); const blob = img && (await rt.blobs.get(img.props.assetId!)); if (!blob) { toast({ text: 'Trang chưa có ảnh', kind: 'warn' }); return; } let s = ''; for (const c of blob.bytes) s += String.fromCharCode(c); await viaService('Hướng dẫn từ ảnh', { task: 'image_steps', text: '-', image: { mediaType: blob.mime, base64: btoa(s) } }); }}>✦ Hướng dẫn từ ảnh</button>
+        </div>
+      )}
+      {svc && <small className="muted">Bộ nút dưới đây chạy mô hình quy tắc trên máy (không gửi dữ liệu ra ngoài):</small>}
       <div className="row wrap">
         <button className="btn" onClick={() => { const r = run(() => summarize(rt.app, page.id)); if (r) setDraft({ title: 'Tóm tắt', text: r.draft, sources: r.sources }); }}>Tóm tắt</button>
         <button className="btn" onClick={() => { const r = run(() => makeChecklist(rt.app, page.id)); if (r) setDraft({ title: 'Checklist', blocks: r.draft, sources: r.sources }); }}>Tạo checklist</button>
