@@ -44,7 +44,7 @@ Sau đó vào **Cài đặt → Chế độ: Đội nhóm**, rồi **Đồng b�
 ```bash
 npm test             # 70 kiểm thử: AC01–AC17, dịch vụ HTTP, cầu nối TAKI ONE, AI, ZIP/DOCX, đồng bộ tệp, hiệu năng
 npm run build && npm run preview &   # rồi:
-npm run test:e2e     # 27 màn mở không lỗi + chụp ảnh màn hình (Chromium/Playwright)
+npm run test:e2e     # 28 màn mở không lỗi + chụp ảnh màn hình (Chromium/Playwright)
 node test/e2e/flows.mjs              # 22 luồng thao tác thật trên giao diện
 npm run desktop:test                 # ứng dụng desktop thật trong Xvfb (Linux)
 ```
