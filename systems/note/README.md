@@ -21,6 +21,16 @@ Bản build tĩnh:
 npm run build && npm run preview
 ```
 
+Ứng dụng desktop (Electron — phím tắt chụp toàn cục, chụp qua hệ điều hành):
+
+```bash
+cd desktop && npm install && cd ..
+npm run desktop          # chạy
+npm run desktop:dist     # bộ cài Linux AppImage + .deb (macOS: cd desktop && npm run dist:mac; Windows: npm run dist:win)
+```
+
+Chạy trong vỏ TAKI ONE (đăng nhập một lần, số liệu tổng quan, mở trong khung): từ gốc repo `node scripts/up.mjs note`.
+
 Dịch vụ đồng bộ đội nhóm (tùy chọn):
 
 ```bash
@@ -32,10 +42,11 @@ Sau đó vào **Cài đặt → Chế độ: Đội nhóm**, rồi **Đồng b�
 ## Kiểm thử
 
 ```bash
-npm test             # 45 kiểm thử: AC01–AC17 ở tầng dữ liệu, dịch vụ HTTP/webhook/API, hiệu năng
+npm test             # 70 kiểm thử: AC01–AC17, dịch vụ HTTP, cầu nối TAKI ONE, AI, ZIP/DOCX, đồng bộ tệp, hiệu năng
 npm run build && npm run preview &   # rồi:
 npm run test:e2e     # 27 màn mở không lỗi + chụp ảnh màn hình (Chromium/Playwright)
-node test/e2e/flows.mjs              # 12 luồng thao tác thật trên giao diện
+node test/e2e/flows.mjs              # 22 luồng thao tác thật trên giao diện
+npm run desktop:test                 # ứng dụng desktop thật trong Xvfb (Linux)
 ```
 
 ## Luồng demo (dữ liệu giả, ID cố định trong `src/core/seed.ts`)
@@ -75,7 +86,8 @@ src/core/     Lõi nghiệp vụ thuần TypeScript (không phụ thuộc UI) �
   automation.ts   Quy tắc trigger → hành động, idempotent theo sự kiện, chặn vòng lặp
   io.ts, pdf.ts   Nhập/xuất Markdown/HTML/CSV/OPML, ma trận định dạng, tạo PDF từ ảnh quét
 src/ui/       React: App (khung), runtime (kho + IndexedDB + định tuyến), views/* theo từng nhóm màn
-server/       Dịch vụ đồng bộ self-host (Node thuần): /api/sync, /api/v1, /api/blobs, webhook HMAC + retry
+server/       Dịch vụ self-host: đồng bộ, /api/v1, tệp theo đoạn, webhook, cầu nối TAKI ONE, Knowledge OS, AI (Claude), hiện diện SSE, trang công khai
+desktop/      Ứng dụng Electron: phím tắt toàn cục, chụp qua hệ điều hành, thư mục dữ liệu, bộ cài
 design/       Bộ 86 ảnh giao diện + manifest + 87 bản xem trước HTML (nguồn token màu/giao diện)
 docs/         Báo cáo nghiệm thu, đối chiếu màn hình, ma trận nền tảng, API
 ```
