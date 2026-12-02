@@ -179,7 +179,7 @@ describe("Cầu nối TAKI ONE: approvals", () => {
       expect(new Date(i.createdAt).toString()).not.toBe("Invalid Date");
       expect(i.dueAt === null || new Date(i.dueAt).toString() !== "Invalid Date").toBe(true);
       expect(i.path.startsWith("/")).toBe(true);
-      if (i.dueAt) expect(i.status).toBe(Date.parse(i.dueAt) < Date.now() ? "overdue" : "pending");
+      if (i.dueAt) expect(i.status).toBe(Date.parse(i.dueAt) < t.clock.now().getTime() ? "overdue" : "pending");
     }
     const created = j.items.map((i: { createdAt: string }) => i.createdAt);
     expect(created).toEqual([...created].sort().reverse());
