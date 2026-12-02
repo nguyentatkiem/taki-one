@@ -199,6 +199,33 @@ await step('Menu lệnh Ctrl+K: tạo trang mới bằng bàn phím', async () =
   await page.waitForTimeout(400);
   expect((await page.inputValue('input.titleinput.h1')) === 'trang mới', 'không tạo trang');
 });
+await step('F11: hiện diện giữa hai tab — avatar, con trỏ, theo dõi người trình bày', async () => {
+  const other = await ctx.newPage();
+  await other.goto(BASE + '#/item/it_board_landing'); await other.waitForSelector('.bobj');
+  await page.evaluate(() => { location.hash = '#/item/it_board_landing'; }); await page.waitForSelector('.bobj');
+  await page.mouse.move(800, 500); await page.mouse.move(820, 520);
+  await other.waitForSelector('.peers .avatar', { timeout: 8000 });
+  await other.waitForSelector('.rcursor', { timeout: 8000 });
+  await page.click('button:has-text("Trình chiếu")');
+  await other.waitForSelector('button:has-text("Theo dõi")', { timeout: 8000 });
+  await other.click('button:has-text("Theo dõi")');
+  await other.waitForSelector('text=Đang theo');
+  await other.click('button:has-text("Thoát chế độ theo")');
+  await page.click('button:has-text("Kết thúc")');
+  await other.close();
+});
+await step('F13: khóa ứng dụng bằng PIN — sai PIN bị từ chối, đúng PIN mở', async () => {
+  await page.evaluate(() => { location.hash = '#/settings'; });
+  await page.fill('input[aria-label="PIN mới"]', '2468');
+  await page.click('button:has-text("Bật khóa")');
+  await page.click('button:has-text("Khóa ngay")');
+  await page.waitForSelector('.lockscreen');
+  await page.fill('input[aria-label="Nhập PIN"]', '1111'); await page.keyboard.press('Enter');
+  await page.waitForSelector('text=Sai PIN');
+  await page.fill('input[aria-label="Nhập PIN"]', '2468'); await page.keyboard.press('Enter');
+  await page.waitForSelector('.lockscreen', { state: 'detached' });
+  await page.click('button:has-text("Tắt khóa")');
+});
 await step('Đổi người dùng sang khách: không thấy tiêu đề việc riêng tư trên board', async () => {
   await page.evaluate(() => { localStorage.setItem('taki:user', 'u_khach'); location.hash = '#/item/it_board_landing'; location.reload(); });
   await page.waitForSelector('.bobj');

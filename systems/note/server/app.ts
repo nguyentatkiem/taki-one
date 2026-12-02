@@ -83,10 +83,12 @@ export function createApp(cfg: ServerConfig) {
   const send = (res: http.ServerResponse, code: number, body: unknown) => { res.writeHead(code, { 'content-type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(body)); };
   const visible = (e: Entity | undefined) => e && !e.deletedAt;
 
+  const presence = new Map<string, any>();
+  const streams = new Set<{ ws: string; res: http.ServerResponse }>();
   const server = http.createServer(async (req, res) => {
     res.setHeader('access-control-allow-origin', cfg.corsOrigin ?? '*');
     res.setHeader('access-control-allow-headers', 'authorization, content-type, x-checksum');
-    res.setHeader('access-control-allow-methods', 'GET, POST, PUT, OPTIONS');
+    res.setHeader('access-control-allow-methods', 'GET, POST, PUT, DELETE, OPTIONS');
     if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
     const url = new URL(req.url ?? '/', 'http://x');
     const p = url.pathname;
@@ -182,6 +184,50 @@ export function createApp(cfg: ServerConfig) {
         persist();
         return send(res, r.status === 'applied' ? 201 : 200, { id, status: r.status });
       }
+      // ---- Hiện diện thời gian thực (SSE). EventSource không gửi header nên token qua query. ----
+      if (p === '/api/presence/stream' && req.method === 'GET') {
+        const tok = url.searchParams.get('token') ?? '';
+        if (Object.keys(cfg.tokens).length && !(cfg.tokens[tok] ?? []).some((x) => x === 'sync' || x === 'admin')) return send(res, 401, { error: 'unauthorized' });
+        const ws = url.searchParams.get('workspaceId') ?? '';
+        res.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-cache', connection: 'keep-alive' });
+        res.write(': ok\n\n');
+        for (const m of presence.values()) if (m.workspaceId === ws && now() - m.at < 15000) res.write(`data: ${JSON.stringify(m)}\n\n`);
+        const sub = { ws, res }; streams.add(sub);
+        const ping = setInterval(() => res.write(': ping\n\n'), 20000);
+        req.on('close', () => { clearInterval(ping); streams.delete(sub); });
+        return;
+      }
+      if (p === '/api/presence' && req.method === 'POST') {
+        if (!auth(req, 'sync')) return send(res, 401, { error: 'unauthorized' });
+        const m = JSON.parse((await readBody(req, 64 * 1024)).toString('utf8'));
+        if (typeof m?.sessionId !== 'string' || typeof m?.workspaceId !== 'string') return send(res, 400, { error: 'thiếu sessionId/workspaceId' });
+        // Chỉ chuyển tiếp trường hiện diện, không nội dung tài liệu
+        const clean = { sessionId: m.sessionId, userId: String(m.userId ?? ''), name: String(m.name ?? '').slice(0, 80), color: String(m.color ?? '').slice(0, 16), workspaceId: m.workspaceId, itemId: m.itemId, blockId: m.blockId, cursor: m.cursor, presenting: m.presenting, leave: !!m.leave, at: now() };
+        if (clean.leave) presence.delete(clean.sessionId); else presence.set(clean.sessionId, clean);
+        for (const s of streams) if (s.ws === clean.workspaceId) s.res.write(`data: ${JSON.stringify(clean)}\n\n`);
+        return send(res, 200, { ok: true });
+      }
+      // ---- Trang xuất bản công khai ----
+      if (p === '/api/publish' && req.method === 'POST') {
+        if (!auth(req, 'sync')) return send(res, 401, { error: 'unauthorized' });
+        const { itemId, workspaceId, html, slug: want } = JSON.parse((await readBody(req, 20 * 1024 * 1024)).toString('utf8'));
+        if (!itemId || !workspaceId || typeof html !== 'string') return send(res, 400, { error: 'thiếu dữ liệu' });
+        const slug = (typeof want === 'string' && /^[a-z0-9-]{8,64}$/.test(want)) ? want : crypto.randomBytes(9).toString('base64url').toLowerCase().replace(/[^a-z0-9]/g, 'x');
+        fs.mkdirSync(path.join(cfg.dataDir, 'published'), { recursive: true });
+        atomicWrite(path.join(cfg.dataDir, 'published', slug + '.html'), html);
+        atomicWrite(path.join(cfg.dataDir, 'published', slug + '.json'), JSON.stringify({ itemId, workspaceId, at: now() }));
+        return send(res, 200, { slug, path: '/p/' + slug });
+      }
+      const pub = p.match(/^\/(?:api\/publish|p)\/([a-z0-9-]{8,64})$/);
+      if (pub) {
+        const file = path.join(cfg.dataDir, 'published', pub[1] + '.html');
+        if (req.method === 'DELETE') { if (!auth(req, 'sync')) return send(res, 401, { error: 'unauthorized' }); for (const ext of ['.html', '.json']) fs.rmSync(file.replace(/\.html$/, ext), { force: true }); return send(res, 200, { ok: true }); }
+        if (req.method === 'GET') {
+          if (!fs.existsSync(file)) { res.writeHead(410, { 'content-type': 'text/html; charset=utf-8' }); res.end('<!doctype html><meta charset="utf-8"><title>Không còn</title><p style="font-family:sans-serif;margin:40px">Trang đã ngừng xuất bản hoặc không tồn tại. Liên hệ người chia sẻ để được cấp lại.</p>'); return; }
+          res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': "default-src 'none'; img-src data:; style-src 'unsafe-inline'", 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'x-robots-tag': 'noindex' });
+          fs.createReadStream(file).pipe(res); return;
+        }
+      }
       if (p === '/api/webhooks/deliveries' && req.method === 'GET') {
         if (!auth(req, 'admin')) return send(res, 401, { error: 'unauthorized' });
         return send(res, 200, deliveries.map(({ body, ...d }) => d));
@@ -192,6 +238,6 @@ export function createApp(cfg: ServerConfig) {
     }
   });
   const timer = setInterval(() => void deliver(), 15_000);
-  server.on('close', () => { clearInterval(timer); flushNow(); });
+  server.on('close', () => { clearInterval(timer); for (const s of streams) s.res.end(); flushNow(); });
   return { server, sync, deliver, deliveries: () => deliveries, flushNow };
 }

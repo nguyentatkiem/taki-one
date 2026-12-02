@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useRt, useCmd, go, itemHref, useAssetUrl } from '../runtime';
+import { useRt, useCmd, go, itemHref, useAssetUrl, usePeers } from '../runtime';
 import { Topbar, Icon, crumbsFor } from '../App';
 import * as B from '../../core/board';
 import { readReference, setTaskStatus, createReference } from '../../core/tasks';
@@ -43,7 +43,15 @@ export function BoardView({ board }: { board: Item }) {
     setView({ z, x: (r.width - b.w * z) / 2 - b.x * z, y: (r.height - b.h * z) / 2 - b.y * z + 30 });
   };
   useEffect(() => { if (objs.length) setTimeout(() => fit(), 0); }, [board.id]);
-  useEffect(() => { if (present && frames[present.i]) fit(frames[present.i]); }, [present?.i]);
+  useEffect(() => { if (present && frames[present.i]) fit(frames[present.i]); rt.presence.update({ presenting: present ? { itemId: board.id, step: present.i } : undefined }); }, [present?.i, !!present]);
+  // Chế độ theo người trình bày: người xem bám frame của người trình bày, có thể thoát bất cứ lúc nào.
+  const peers = usePeers(board.id);
+  const presenter = peers.find((p) => p.presenting?.itemId === board.id);
+  const [following, setFollowing] = useState<string | null>(null);
+  const followed = peers.find((p) => p.sessionId === following && p.presenting);
+  useEffect(() => { if (followed && frames[followed.presenting!.step]) fit(frames[followed.presenting!.step]); }, [followed?.presenting?.step]);
+  useEffect(() => { if (following && !followed) setFollowing(null); }, [!!followed]);
+  const lastCursor = useRef(0);
 
   const onKey = (e: React.KeyboardEvent) => {
     if (editing || (e.target as HTMLElement).tagName === 'INPUT' || (e.target as HTMLElement).tagName === 'TEXTAREA') return;
@@ -78,6 +86,7 @@ export function BoardView({ board }: { board: Item }) {
     setMarquee({ x: w.x, y: w.y, w: 0, h: 0 });
   };
   const onMove = (e: React.PointerEvent) => {
+    if (Date.now() - lastCursor.current > 60) { lastCursor.current = Date.now(); rt.presence.update({ cursor: toWorld(e.clientX, e.clientY) }); }
     const d = dragRef.current;
     if (penPts) { const w = toWorld(e.clientX, e.clientY); setPenPts([...penPts, { x: w.x, y: w.y, p: e.pressure || 0.5 }]); return; }
     if (!d) return;
@@ -189,6 +198,7 @@ export function BoardView({ board }: { board: Item }) {
                     {editable && <circle cx={g.mx} cy={g.my} r={6} fill="#fff" stroke="#5980cf" style={{ cursor: 'pointer', pointerEvents: 'all' }} onPointerDown={(e) => { e.stopPropagation(); const l = prompt('Nhãn đường nối (xóa hết nội dung + OK để giữ, gõ "xoa" để xóa)', c.label); if (l === 'xoa') run(() => rt.store.destroy(c.id)); else if (l !== null) run(() => rt.store.patch(c.id, { label: l } as any)); }} />}</g>); })}
                 {penPts && (tool === 'lasso' ? <polygon points={penPts.map((p) => `${p.x},${p.y}`).join(' ')} fill="#2155d914" stroke="#2155d9" strokeDasharray="6 4" strokeWidth={1.5} /> : <polyline points={penPts.map((p) => `${p.x},${p.y}`).join(' ')} fill="none" stroke="#1f2937" strokeWidth={3} />)}
               </svg>
+              {peers.filter((p) => p.cursor).map((p) => <div key={p.sessionId} className="rcursor" style={{ transform: `translate(${p.cursor!.x}px, ${p.cursor!.y}px)` }} aria-hidden="true"><svg width="16" height="18"><path d="M1 1 L1 15 L5 11 L9 17 L11 16 L7 10 L13 10 Z" fill={p.color} stroke="#fff" /></svg><span style={{ background: p.color }}>{p.name}</span></div>)}
               {marquee && <div className="marquee" style={{ left: marquee.x, top: marquee.y, width: marquee.w, height: marquee.h }} />}
             </div>
           </div>
@@ -213,6 +223,12 @@ export function BoardView({ board }: { board: Item }) {
             </div>
           )}
           {showList && <ObjectList objs={objs} sel={sel} onSel={(id) => { setSel([id]); const o = rt.store.get(id, 'boardObject')!; fit({ x: o.x - 100, y: o.y - 100, w: o.w + 200, h: o.h + 200 }); }} onClose={() => setShowList(false)} />}
+          {presenter && !present && (
+            <div className="presentbar row" role="status">
+              {following ? <><strong>Đang theo {followed?.name}: frame {(followed?.presenting?.step ?? 0) + 1}/{frames.length}</strong><button className="btn primary" onClick={() => setFollowing(null)}>Thoát chế độ theo</button></>
+                : <><span>{presenter.name} đang trình chiếu board này</span><button className="btn primary" onClick={() => setFollowing(presenter.sessionId)}>Theo dõi</button></>}
+            </div>
+          )}
           {present && (
             <div className="presentbar row">
               <strong>Frame {present.i + 1}/{frames.length}: {frames[present.i]?.text}</strong>

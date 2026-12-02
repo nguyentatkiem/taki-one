@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { useRt, useCmd, go, itemHref, useAssetUrl, useRoute, initials } from '../runtime';
+import { useRt, useCmd, go, itemHref, useAssetUrl, useRoute, initials, usePeers } from '../runtime';
 import { Topbar, Icon, ICON, crumbsFor } from '../App';
 import { blocksOf, duplicateTree, trashItem, renameItem, togglePin, toggleFavorite } from '../../core/workspace';
 import * as P from '../../core/pages';
@@ -204,7 +204,7 @@ export function PageDoc({ page, focusBlock, panel, setPanel, setFocusMode }: { p
         {blocks.map((b, i) => (
           <BlockView key={b.id} b={b} prev={blocks[i - 1]} index={i} blocks={blocks} page={page} editable={editable} highlight={hits.some((h) => h.blockId === b.id)} focused={focusBlock === b.id}
             selected={selected.includes(b.id)} onSelect={(shift) => setSelected((s) => shift ? (s.includes(b.id) ? s.filter((x) => x !== b.id) : [...s, b.id]) : [b.id])}
-            onFocus={() => setFocusId(b.id)} onPasteFiles={onPasteFiles} onAnnotate={setAnnotate} />
+            onFocus={() => { setFocusId(b.id); rt.presence.update({ blockId: b.id }); }} onPasteFiles={onPasteFiles} onAnnotate={setAnnotate} />
         ))}
         {editable && <button className="addblock" onClick={() => { const nb = run(() => P.insertBlock(rt.app, page.id, {})); if (nb) setTimeout(() => focusBlockEl(nb.id), 0); }}>＋ Thêm khối (gõ "/" để chọn loại)</button>}
       </div>
@@ -388,6 +388,7 @@ function BlockView({ b, prev, index, blocks, page, editable, highlight, focused,
     default: body = <p className="block">{textEl()}</p>;
   }
   const links = P.wikiLinks(b.text);
+  const editors = usePeers(page.id).filter((p) => p.blockId === b.id);
   return (
     <div id={'b-' + b.id} role="listitem" className={'blk ' + (selected ? 'sel ' : '') + (highlight ? 'hit ' : '') + (focused ? 'flash ' : '') + (b.props.column !== undefined ? 'col' + b.props.column : '')}
       onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
@@ -399,6 +400,7 @@ function BlockView({ b, prev, index, blocks, page, editable, highlight, focused,
           <button className="btn ghost square tinybtn" aria-label="Bình luận khối" onClick={() => { const q = getSelection()?.toString(); const body = prompt(q ? `Bình luận về "${q}"` : 'Bình luận cho khối này'); if (body) run(() => P.addComment(rt.app, page.id, body, { blockId: b.id, quote: q || undefined }), 'Đã thêm bình luận'); }}>✎{comments ? <sup>{comments}</sup> : null}</button>
         </div>
       )}
+      {editors.length > 0 && <span className="peerflag" style={{ background: editors[0].color }} title={editors.map((e) => e.name).join(', ') + ' đang sửa'}>{editors.map((e) => e.name).join(', ')} đang sửa</span>}
       {body}
       {links.length > 0 && <div className="row wrap" style={{ gap: 6 }}>{links.map((l, i) => { const t = P.resolveWiki(rt.app, l.title, l.id); return t ? <a key={i} className="chip blue" href={itemHref(t.id)}>↗ {l.title}</a> : <button key={i} className="chip" onClick={() => { const c = run(() => createItem(rt.app, { itemType: 'page', title: l.title, parentId: page.parentId })); if (c) go(itemHref(c.id)); }}>＋ Tạo "{l.title}"</button>; })}</div>}
       {slash !== null && options.length > 0 && (

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useRt, useRoute, go, itemHref, initials, useCmd } from './runtime';
+import { useRt, useRoute, go, itemHref, initials, useCmd, usePeers } from './runtime';
 import { children, breadcrumb, createItem, resolveLink } from '../core/workspace';
 import type { Item, ItemType } from '../core/types';
 import { syncState, SYNC_LABEL } from '../core/sync';
@@ -15,6 +15,7 @@ import { CommandPalette } from './views/Palette';
 import { LinkState, ShareLanding } from './views/States';
 import { ScanView } from './views/Scan';
 import { GraphView } from './views/Graph';
+import { AppLock } from './views/Lock';
 
 export const ICON: Record<string, string> = { space: '▱', folder: '▱', project: '▱', page: '▧', board: '▦', map: '⌘', database: '▥', record: '▤' };
 export const TYPE_LABEL: Record<string, string> = { space: 'Không gian', folder: 'Thư mục', project: 'Dự án', page: 'Trang', board: 'Freeform', map: 'Mind Map', database: 'Cơ sở dữ liệu', record: 'Bản ghi' };
@@ -147,6 +148,19 @@ function TabStrip() {
   );
 }
 
+function PeerAvatars() {
+  const { parts } = useRoute();
+  const peers = usePeers(parts[0] === 'item' ? parts[1] : undefined);
+  const uniq = [...new Map(peers.map((p) => [p.userId, p])).values()];
+  if (!uniq.length) return null;
+  return (
+    <div className="avatars peers" aria-label={'Đang xem: ' + uniq.map((p) => p.name).join(', ')} title={'Đang xem: ' + uniq.map((p) => p.name + (p.blockId ? ' (đang sửa)' : '')).join(', ')}>
+      {uniq.slice(0, 4).map((p) => <span key={p.sessionId} className="avatar" style={{ background: p.color, color: '#fff' }}>{initials(p.name)}</span>)}
+      {uniq.length > 4 && <span className="avatar">+{uniq.length - 4}</span>}
+    </div>
+  );
+}
+
 export function Topbar({ crumbs, extra }: { crumbs: { label: string; href?: string }[]; extra?: React.ReactNode }) {
   return (
     <header className="topbar">
@@ -162,6 +176,7 @@ export function Topbar({ crumbs, extra }: { crumbs: { label: string; href?: stri
         ))}
       </nav>
       <div className="right row">
+        <PeerAvatars />
         <SyncChip />
         <button className="btn soft" onClick={() => window.dispatchEvent(new CustomEvent('taki:capture'))} title="Chụp vùng (Ctrl+Shift+4)"><Icon c="⊡" />Chụp</button>
         {extra}
@@ -205,6 +220,7 @@ export function App() {
     return () => { window.removeEventListener('taki:sidebar', toggle); window.removeEventListener('keydown', key); };
   }, []);
   useEffect(() => { if (r0 === 'item' && r1 && (rt.store.getRaw(r1) as any)?.kind === 'item') openTab(r1); }, [r0, r1]);
+  useEffect(() => { rt.presence.update({ itemId: r0 === 'item' ? r1 : undefined, blockId: undefined, cursor: undefined, presenting: undefined }); }, [r0, r1, rt.presence]);
   useCaptureHotkey();
   useEffect(() => {
     const prefs: any = rt.store.meta['prefs:' + rt.userId] ?? {};
@@ -261,6 +277,7 @@ export function App() {
       </nav>
       <CaptureOverlay />
       <CommandPalette />
+      <AppLock />
     </div>
   );
 }

@@ -13,6 +13,8 @@ import { effectiveRole } from '../../core/permissions';
 import { uid, sha256 } from '../../core/util';
 import type { Item, Role, Rule } from '../../core/types';
 import { Thumb, AnnotateModal, hotkeyOf } from './Capture';
+import { buildPublicHtml } from '../../core/publish';
+import { hashPin, type LockConfig } from '../../core/applock';
 import { OcrPanel } from './Page';
 
 const Page = ({ title, sub, crumbs, children, actions }: { title: string; sub?: string; crumbs?: any[]; children: React.ReactNode; actions?: React.ReactNode }) => {
@@ -127,12 +129,33 @@ export function SettingsView() {
             <label className="row">Nơi xử lý AI <select className="field" value={ws.aiProvider} onChange={(e) => run(() => rt.store.patch(ws.id, { aiProvider: e.target.value } as any))}><option value="local">Mô hình local (offline)</option><option value="service">Dịch vụ đã cấu hình (chưa cấu hình)</option></select></label>
             <label className="row">Chế độ <select className="field" value={ws.mode} onChange={(e) => run(() => rt.store.patch(ws.id, { mode: e.target.value } as any))}><option value="personal">Cá nhân (local-only)</option><option value="team">Đội nhóm (đồng bộ)</option></select></label>
             <label className="row">Chu kỳ rà soát mặc định <input type="number" className="field" style={{ width: 80 }} value={ws.settings.reviewDays} onChange={(e) => run(() => rt.store.patch(ws.id, { settings: { ...ws.settings, reviewDays: +e.target.value } } as any))} /> ngày</label></>}
+          <AppLockSettings />
           <h2>Dữ liệu trên máy</h2>
           <small>Lưu trong IndexedDB của trình duyệt (thực thể + hàng đợi đồng bộ trong cùng giao dịch).</small>
           <button className="btn danger" onClick={() => confirm('Xóa toàn bộ dữ liệu trên máy và nạp lại workspace demo?') && reset()}>Đặt lại dữ liệu demo</button>
         </div>
       </div>
     </Page>
+  );
+}
+
+function AppLockSettings() {
+  const { toast } = useRt();
+  const [cfg, setCfg] = useState<LockConfig | null>(() => { try { return JSON.parse(localStorage.getItem('taki:lock') ?? 'null'); } catch { return null; } });
+  const [pin, setPin] = useState('');
+  const save = (c: LockConfig | null) => { try { if (c) localStorage.setItem('taki:lock', JSON.stringify(c)); else localStorage.removeItem('taki:lock'); } catch { /* */ } setCfg(c); window.dispatchEvent(new CustomEvent('taki:lockcfg')); };
+  return (
+    <>
+      <h2>Khóa ứng dụng</h2>
+      <small className="muted">Theo thiết bị này. PIN được băm PBKDF2 có muối, không lưu PIN gốc. Khóa che toàn bộ nội dung khi rảnh tay.</small>
+      {cfg ? (<>
+        <div className="hint ok">Đang bật · tự khóa sau {cfg.idleMinutes} phút không thao tác</div>
+        <label className="row">Tự khóa sau <select className="field" value={cfg.idleMinutes} onChange={(e) => save({ ...cfg, idleMinutes: +e.target.value })}>{[1, 5, 15, 30, 60].map((m) => <option key={m} value={m}>{m} phút</option>)}</select></label>
+        <div className="row"><button className="btn" onClick={() => window.dispatchEvent(new CustomEvent('taki:lock'))}>Khóa ngay</button><button className="btn danger" onClick={() => save(null)}>Tắt khóa</button></div>
+      </>) : (
+        <div className="row"><input className="field" type="password" inputMode="numeric" autoComplete="new-password" placeholder="PIN 4–8 số" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} aria-label="PIN mới" /><button className="btn primary" disabled={pin.length < 4} onClick={async () => { try { save(await hashPin(pin)); setPin(''); toast({ text: 'Đã bật khóa ứng dụng', kind: 'ok' }); } catch (e: any) { toast({ text: e.message, kind: 'error' }); } }}>Bật khóa</button></div>
+      )}
+    </>
   );
 }
 
@@ -418,6 +441,38 @@ export function ApprovalsView() {
   );
 }
 
+/** F11 — Xuất bản trang công khai: chọn rõ ảnh và nội dung liên kết được công khai. */
+function PublishPanel({ item }: { item: Item }) {
+  const { rt, toast } = useRt();
+  const [opt, setOpt] = useState({ images: true, refs: false });
+  const [pv, setPv] = useState<null | { html: string; preview: any }>(null);
+  const key = 'published:' + item.id;
+  const pub = rt.store.meta[key] as { slug: string; url: string; at: number } | undefined;
+  const url = localStorage.getItem('taki:syncUrl'); const token = localStorage.getItem('taki:syncToken') ?? '';
+  const build = async () => { try { setPv(await buildPublicHtml(rt.app, rt.blobs, item.id, opt)); } catch (e: any) { toast({ text: e.message, kind: 'error' }); } };
+  const publish = async () => {
+    if (!pv) return;
+    if (!url) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([pv.html], { type: 'text/html' })); a.download = item.title + '.html'; a.click(); toast({ text: 'Chưa cấu hình dịch vụ: đã tải trang HTML tĩnh để tự đăng.', kind: 'warn' }); return; }
+    const r = await fetch(url + '/api/publish', { method: 'POST', headers: { 'content-type': 'application/json', ...(token ? { authorization: 'Bearer ' + token } : {}) }, body: JSON.stringify({ itemId: item.id, workspaceId: rt.workspaceId, html: pv.html, slug: pub?.slug }) }).catch(() => null);
+    if (!r?.ok) { toast({ text: 'Xuất bản lỗi: ' + (r?.status ?? 'mất kết nối'), kind: 'error' }); return; }
+    const j = await r.json(); rt.store.meta[key] = { slug: j.slug, url: url + j.path, at: Date.now() }; rt.store.flush(); rt.app.audit('publish', item.id);
+    toast({ text: 'Đã xuất bản', kind: 'ok' });
+  };
+  const unpublish = async () => { if (!pub || !url) return; await fetch(`${url}/api/publish/${pub.slug}`, { method: 'DELETE', headers: token ? { authorization: 'Bearer ' + token } : {} }).catch(() => null); delete rt.store.meta[key]; rt.store.flush(); rt.app.audit('unpublish', item.id); toast({ text: 'Đã ngừng xuất bản — link trả "không còn"', kind: 'ok' }); };
+  return (
+    <div className="card stack" style={{ marginTop: 18 }}>
+      <h2>Xuất bản trang công khai</h2>
+      <p>Tạo một trang HTML tĩnh ai có link cũng xem được (không cần tài khoản, không chạy script). Chỉ những gì bạn chọn dưới đây được công khai.</p>
+      <label className="row"><input type="checkbox" checked={opt.images} onChange={(e) => { setOpt({ ...opt, images: e.target.checked }); setPv(null); }} />Công khai ảnh trong trang</label>
+      <label className="row"><input type="checkbox" checked={opt.refs} onChange={(e) => { setOpt({ ...opt, refs: e.target.checked }); setPv(null); }} />Công khai tiêu đề thẻ việc/nội dung nhúng (nguồn riêng tư luôn bị ẩn)</label>
+      <div className="row"><button className="btn" onClick={build}>Xem trước nội dung công khai</button>{pv && <button className="btn primary" onClick={publish}>{url ? (pub ? 'Cập nhật bản xuất bản' : 'Xuất bản') : 'Tải trang HTML'}</button>}{pub && <button className="btn danger" onClick={unpublish}>Ngừng xuất bản</button>}</div>
+      {pv && <div className="hint">Sẽ công khai: {pv.preview.blocks} khối, {pv.preview.images} ảnh, {pv.preview.refsPublic} nội dung liên kết. Bị ẩn: {pv.preview.refsHidden} nội dung liên kết.</div>}
+      {pv && <iframe title="Xem trước trang công khai" sandbox="" srcDoc={pv.html} style={{ width: '100%', height: 320, border: '1px solid var(--line)', borderRadius: 8 }} />}
+      {pub && <div className="hint ok">Đang xuất bản: <a href={pub.url} target="_blank" rel="noopener noreferrer">{pub.url}</a> · {new Date(pub.at).toLocaleString('vi-VN')}</div>}
+    </div>
+  );
+}
+
 /** D49 — Chia sẻ và quyền truy cập. */
 export function ShareView({ item }: { item: Item }) {
   const { rt } = useRt();
@@ -459,6 +514,7 @@ export function ShareView({ item }: { item: Item }) {
           <small className="muted">Thu hồi có hiệu lực ngay trên dịch vụ. Máy đang offline chỉ thực thi khi kết nối lại.</small>
         </div>
       </div>
+      {item.itemType === 'page' && canShare && <PublishPanel item={item} />}
     </Page>
   );
 }
