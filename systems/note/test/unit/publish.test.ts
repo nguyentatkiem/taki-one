@@ -52,3 +52,21 @@ it('F11: hiện diện qua SSE giữa hai thiết bị, chỉ chuyển tiếp tr
   expect(got[0].secret).toBeUndefined();
   expect((await fetch(`${base}/api/presence/stream?workspaceId=x&token=sai`)).status).toBe(401);
 });
+
+it('F11: tin cùng sửa được chuyển tiếp qua SSE (không lưu), tin sai định dạng bị từ chối', async () => {
+  const { TextDoc } = await import('../../src/core/coedit');
+  const A = new TextDoc('A', 'abc');
+  const ops = A.insert(3, 'đ');
+  const got: any[] = [];
+  await new Promise<void>((resolve) => {
+    const req = http.get(`${base}/api/presence/stream?workspaceId=${DEMO.ws}&token=t`, (res) => {
+      res.setEncoding('utf8');
+      res.on('data', (chunk: string) => { for (const line of chunk.split('\n')) if (line.startsWith('data: ')) { const m = JSON.parse(line.slice(6)); if (m.coedit) { got.push(m); req.destroy(); resolve(); } } });
+      setTimeout(() => fetch(base + '/api/presence', { method: 'POST', headers: { authorization: 'Bearer t' }, body: JSON.stringify({ sessionId: 's2', userId: 'u', workspaceId: DEMO.ws, coedit: { blockId: DEMO.anchorBlock, epoch: 'e1', from: 's2', kind: 'ops', ops, at: 1 } }) }), 50);
+    });
+  });
+  const B = new TextDoc('B', 'abc');
+  for (const op of got[0].coedit.ops) B.apply(op);
+  expect(B.text()).toBe('abcđ');
+  expect((await fetch(base + '/api/presence', { method: 'POST', headers: { authorization: 'Bearer t' }, body: JSON.stringify({ sessionId: 's2', workspaceId: DEMO.ws, coedit: { blockId: 1, kind: 'x' } }) })).status).toBe(400);
+});

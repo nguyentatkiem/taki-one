@@ -9,6 +9,7 @@ import type { BlobStore } from '../core/assets';
 import { HttpTransport, LocalTransport, SyncServer, applySyncBatch, type Transport } from '../core/sync';
 import type { ID } from '../core/types';
 import { MemoryBlobServer, HttpBlobTransport, syncBlobs, type BlobTransport } from '../core/blobsync';
+import { CoEditHub } from '../core/coedit';
 import { PresenceHub, broadcastChannel, sseChannel, type PresenceChannel } from '../core/presence';
 
 export interface Runtime {
@@ -28,7 +29,10 @@ function makePresence(store: Store, userId: ID, workspaceId: ID) {
   const m = store.list('member', (x) => x.userId === userId)[0];
   const url = LS('taki:syncUrl');
   const chans = [broadcastChannel(), url ? sseChannel(url, workspaceId, LS('taki:syncToken') ?? undefined) : null].filter(Boolean) as PresenceChannel[];
-  return new PresenceHub(chans, { sessionId: SESSION, userId, name: (m?.name ?? userId).replace(' (demo)', ''), workspaceId });
+  const hub = new PresenceHub(chans, { sessionId: SESSION, userId, name: (m?.name ?? userId).replace(' (demo)', ''), workspaceId });
+  hub.coedit = new CoEditHub(SESSION, (e) => hub.sendEdit(e));
+  hub.onEdit((e) => hub.coedit!.receive(e));
+  return hub;
 }
 
 type Toast = { id: number; text: string; kind?: 'ok' | 'error' | 'warn'; action?: { label: string; run: () => void } };
@@ -82,7 +86,7 @@ export function RuntimeProvider({ initial, children }: { initial: Runtime; child
     return () => clearInterval(t);
   }, [rt]);
   useEffect(() => {
-    const hb = setInterval(() => rt.presence.heartbeat(), 5000);
+    const hb = setInterval(() => { rt.presence.heartbeat(); rt.presence.coedit?.ping(); }, 5000);
     const bye = () => rt.presence.leave();
     window.addEventListener('pagehide', bye);
     return () => { clearInterval(hb); window.removeEventListener('pagehide', bye); };

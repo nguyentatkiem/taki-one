@@ -254,7 +254,7 @@ function wrapSelection(el: HTMLElement, mark: string, onChange: (t: string) => v
   onChange(res.text);
 }
 
-function Editable({ text, onChange, onKey, onPaste, className, placeholder, readOnly, onFocus, label }: { text: string; onChange(t: string): void; onKey?(e: React.KeyboardEvent<HTMLDivElement>): void; onPaste?(e: React.ClipboardEvent): void; className?: string; placeholder?: string; readOnly?: boolean; onFocus?(): void; label: string }) {
+function Editable({ text, onChange, onKey, onPaste, className, placeholder, readOnly, onFocus, onBlur, label }: { text: string; onChange(t: string): void; onKey?(e: React.KeyboardEvent<HTMLDivElement>): void; onPaste?(e: React.ClipboardEvent): void; className?: string; placeholder?: string; readOnly?: boolean; onFocus?(): void; onBlur?(): void; label: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const composing = useRef(false);
   const [focused, setFocused] = useState(false);
@@ -265,7 +265,7 @@ function Editable({ text, onChange, onKey, onPaste, className, placeholder, read
       {showFmt && <div className={'editable fmtview ' + (className ?? '')} aria-hidden="true" onMouseDown={(e) => { if ((e.target as HTMLElement).tagName === 'A') return; e.preventDefault(); ref.current?.focus(); }}><InlineView nodes={parseInline(text)} /></div>}
     <div ref={ref} className={'editable ' + (showFmt ? 'fmthidden ' : '') + (className ?? '')} contentEditable={!readOnly} suppressContentEditableWarning role="textbox" aria-label={label} aria-multiline="true" data-placeholder={placeholder} spellCheck
       onFocus={() => { setFocused(true); onFocus?.(); }}
-      onBlur={() => setFocused(false)}
+      onBlur={() => { setFocused(false); onBlur?.(); }}
       onCompositionStart={() => { composing.current = true; }}
       onCompositionEnd={(e) => { composing.current = false; onChange((e.target as HTMLElement).textContent ?? ''); }}
       onInput={(e) => { if (!composing.current) onChange((e.target as HTMLElement).textContent ?? ''); }}
@@ -279,6 +279,22 @@ function Editable({ text, onChange, onKey, onPaste, className, placeholder, read
       onPaste={onPaste} />
     </div>
   );
+}
+
+/** Đặt nội dung do người khác sửa mà giữ con trỏ của mình (ánh xạ qua tiền tố/hậu tố chung). */
+function setRemoteText(el: HTMLElement, next: string) {
+  const prev = el.textContent ?? '';
+  const sel = getSelection();
+  let caret = -1;
+  if (document.activeElement === el && sel && sel.rangeCount) { const r = sel.getRangeAt(0); const pre = document.createRange(); pre.selectNodeContents(el); pre.setEnd(r.endContainer, r.endOffset); caret = pre.toString().length; }
+  let p = 0; while (p < prev.length && p < next.length && prev[p] === next[p]) p++;
+  let s = 0; while (s < prev.length - p && s < next.length - p && prev[prev.length - 1 - s] === next[next.length - 1 - s]) s++;
+  el.textContent = next;
+  if (caret < 0) return;
+  const mapped = caret <= p ? caret : caret >= prev.length - s ? next.length - (prev.length - caret) : next.length - s;
+  const node = el.firstChild; if (!node) return;
+  const r = document.createRange(); r.setStart(node, Math.min(mapped, node.textContent?.length ?? 0)); r.collapse(true);
+  sel!.removeAllRanges(); sel!.addRange(r);
 }
 
 function caretAtStart() { const s = getSelection(); return !!s && s.anchorOffset === 0 && s.isCollapsed; }
@@ -301,10 +317,28 @@ function BlockView({ b, prev, index, blocks, page, editable, highlight, focused,
       setTimeout(() => focusBlockEl(b.id), 0);
       return;
     }
+    ce?.local(b.id, text);
+    // Đang cùng sửa: chỉ một thiết bị (người ghi) lưu xuống kho, tránh ghi đè các bản trung gian
+    if (ce && !ce.isWriter(b.id)) return;
     timer.current = setTimeout(() => run(() => P.updateBlock(rt.app, b.id, { text })), 250);
   };
-  const flush = () => { clearTimeout(timer.current); const el = document.querySelector(`#b-${b.id} [contenteditable]`) as HTMLElement | null; if (el && el.textContent !== b.text && !el.textContent?.startsWith('/')) run(() => P.updateBlock(rt.app, b.id, { text: el.textContent ?? '' })); };
+  const flush = () => { clearTimeout(timer.current); const el = document.querySelector(`#b-${b.id} [contenteditable]`) as HTMLElement | null; if (el && el.textContent !== b.text && !el.textContent?.startsWith('/') && (!ce || ce.isWriter(b.id) || !ce.active(b.id).length)) run(() => P.updateBlock(rt.app, b.id, { text: el.textContent ?? '' })); };
   useEffect(() => () => clearTimeout(timer.current), []);
+  // F11 — cùng sửa từng ký tự: vào phiên khi bắt đầu sửa khối, nhận thay đổi của người khác ngay khi gõ
+  const ce = editable ? rt.presence.coedit : undefined;
+  const joinCoedit = () => {
+    if (!ce || ce.sessions.has(b.id)) return;
+    const el = document.querySelector(`#b-${b.id} [contenteditable]`) as HTMLElement | null;
+    ce.join(b.id, el?.textContent ?? b.text);
+    ce.subscribe(b.id, (text) => {
+      const el = document.querySelector(`#b-${b.id} [contenteditable]`) as HTMLElement | null;
+      if (!el || el.textContent === text) return;
+      setRemoteText(el, text);
+      if (ce.isWriter(b.id)) { clearTimeout(timer.current); timer.current = setTimeout(() => run(() => P.updateBlock(rt.app, b.id, { text })), 250); }
+    });
+  };
+  const leaveCoedit = () => { if (!ce?.sessions.has(b.id)) return; const others = ce.active(b.id).length; flush(); if (!others) ce.leave(b.id); else setTimeout(() => { if (document.activeElement?.closest(`#b-${b.id}`)) return; flush(); ce.leave(b.id); }, 1500); };
+  useEffect(() => () => { if (ce?.sessions.has(b.id)) ce.leave(b.id); }, [ce, b.id]);
   const options = slash !== null ? SLASH.filter((s) => (s.label + ' ' + s.keys).toLowerCase().includes(slash.toLowerCase()) || s.keys.includes(slash.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').toLowerCase())) : [];
   const applySlash = (t: BlockType) => {
     setSlash(null);
@@ -360,7 +394,7 @@ function BlockView({ b, prev, index, blocks, page, editable, highlight, focused,
   const comments = rt.store.list('comment', (c) => c.anchor.blockId === b.id && !c.resolved && c.threadId === c.id).length;
   const numbered = b.type === 'numbered' ? (() => { let n = 1; for (let i = index - 1; i >= 0 && blocks[i].type === 'numbered'; i--) n++; return n; })() : 0;
   const placeholder = index === 0 && blocks.length === 1 ? 'Gõ nội dung, hoặc "/" để chọn loại khối' : b.type.startsWith('heading') ? 'Tiêu đề' : '';
-  const textEl = (cls = '') => <Editable label={`Khối ${index + 1}`} text={b.text} onChange={save} onKey={onKey} onPaste={onPaste} className={cls} placeholder={placeholder} readOnly={!editable} onFocus={onFocus} />;
+  const textEl = (cls = '') => <Editable label={`Khối ${index + 1}`} text={b.text} onChange={save} onKey={onKey} onPaste={onPaste} className={cls} placeholder={placeholder} readOnly={!editable} onFocus={() => { joinCoedit(); onFocus(); }} onBlur={leaveCoedit} />;
   let body: React.ReactNode;
   switch (b.type) {
     case 'heading1': body = <h1 className="blkh">{textEl()}</h1>; break;

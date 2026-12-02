@@ -1,6 +1,7 @@
 // Hiện diện thời gian thực: ai đang xem/sửa, con trỏ trên canvas, chế độ theo người trình bày.
 // Kênh có thể là BroadcastChannel (nhiều tab cùng máy) hoặc SSE của dịch vụ đồng bộ (nhiều thiết bị).
 import type { ID } from './types';
+import type { CoEditMsg, CoEditHub } from './coedit';
 
 export interface PresenceMsg {
   sessionId: string; // mỗi tab/thiết bị một phiên
@@ -14,6 +15,8 @@ export interface PresenceMsg {
   presenting?: { itemId: ID; step: number; view?: { x: number; y: number; z: number } };
   at: number;
   leave?: boolean;
+  /** Tin cùng sửa (không lưu vào danh sách hiện diện). */
+  coedit?: CoEditMsg;
 }
 
 export interface PresenceChannel { send(m: PresenceMsg): void; onMessage(cb: (m: PresenceMsg) => void): () => void; close(): void }
@@ -26,14 +29,18 @@ export class PresenceHub {
   private listeners = new Set<() => void>();
   private offs: (() => void)[] = [];
   me: PresenceMsg;
+  /** Cùng sửa từng ký tự (gắn khi khởi tạo runtime). */
+  coedit?: CoEditHub;
   ttl = 15000;
   now: () => number = () => Date.now();
   constructor(private channels: PresenceChannel[], me: Omit<PresenceMsg, 'at' | 'color'> & { color?: string }) {
     this.me = { ...me, color: me.color ?? colorFor(me.userId), at: 0 };
     for (const c of channels) this.offs.push(c.onMessage((m) => this.receive(m)));
   }
+  private editListeners = new Set<(m: CoEditMsg) => void>();
   receive(m: PresenceMsg) {
     if (m.sessionId === this.me.sessionId || m.workspaceId !== this.me.workspaceId) return;
+    if (m.coedit) { for (const l of this.editListeners) l(m.coedit); return; }
     if (m.leave) this.peers.delete(m.sessionId); else this.peers.set(m.sessionId, m);
     this.emit();
   }
@@ -46,6 +53,9 @@ export class PresenceHub {
   /** Người khác đang ở cùng mục (không tính phiên của mình). */
   on(itemId: ID) { return [...this.peers.values()].filter((p) => p.itemId === itemId && this.now() - p.at <= this.ttl); }
   presenters(itemId?: ID) { return [...this.peers.values()].filter((p) => p.presenting && (!itemId || p.presenting.itemId === itemId)); }
+  /** Gửi tin cùng sửa qua cùng các kênh. */
+  sendEdit(e: CoEditMsg) { for (const c of this.channels) c.send({ ...this.me, at: this.now(), coedit: e }); }
+  onEdit(cb: (m: CoEditMsg) => void) { this.editListeners.add(cb); return () => this.editListeners.delete(cb); }
   subscribe(cb: () => void) { this.listeners.add(cb); return () => this.listeners.delete(cb); }
   private emit() { for (const l of this.listeners) l(); }
   leave() { for (const c of this.channels) c.send({ ...this.me, leave: true, at: this.now() }); }
@@ -68,7 +78,7 @@ export function sseChannel(baseUrl: string, workspaceId: ID, token?: string): Pr
   const es = new EventSource(`${baseUrl}/api/presence/stream?${q}`);
   let last = 0;
   return {
-    send: (m) => { const t = Date.now(); if (!m.leave && !m.cursor && t - last < 1000 && !m.presenting) return; last = t; fetch(`${baseUrl}/api/presence`, { method: 'POST', headers: { 'content-type': 'application/json', ...(token ? { authorization: 'Bearer ' + token } : {}) }, body: JSON.stringify(m), keepalive: true }).catch(() => {}); },
+    send: (m) => { const t = Date.now(); if (!m.leave && !m.cursor && !m.coedit && t - last < 1000 && !m.presenting) return; if (!m.coedit) last = t; fetch(`${baseUrl}/api/presence`, { method: 'POST', headers: { 'content-type': 'application/json', ...(token ? { authorization: 'Bearer ' + token } : {}) }, body: JSON.stringify(m), keepalive: true }).catch(() => {}); },
     onMessage: (cb) => { const f = (e: MessageEvent) => { try { cb(JSON.parse(e.data)); } catch { /* */ } }; es.addEventListener('message', f); return () => es.removeEventListener('message', f); },
     close: () => es.close(),
   };

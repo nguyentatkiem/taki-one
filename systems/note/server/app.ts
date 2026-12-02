@@ -217,6 +217,15 @@ export function createApp(cfg: ServerConfig) {
         if (!auth(req, 'sync')) return send(res, 401, { error: 'unauthorized' });
         const m = JSON.parse((await readBody(req, 64 * 1024)).toString('utf8'));
         if (typeof m?.sessionId !== 'string' || typeof m?.workspaceId !== 'string') return send(res, 400, { error: 'thiếu sessionId/workspaceId' });
+        // Tin cùng sửa: chuyển tiếp ngay tới các thiết bị cùng workspace, không lưu trên máy chủ
+        // (cùng ranh giới tin cậy với /api/sync: chỉ thiết bị có token đồng bộ mới nhận)
+        if (m.coedit) {
+          const e = m.coedit;
+          if (typeof e.blockId !== 'string' || typeof e.epoch !== 'string' || typeof e.from !== 'string' || !['ops', 'want', 'state', 'bye'].includes(e.kind) || (e.ops && !Array.isArray(e.ops))) return send(res, 400, { error: 'tin cùng sửa không hợp lệ' });
+          const fwd = { sessionId: m.sessionId, userId: String(m.userId ?? ''), workspaceId: m.workspaceId, at: now(), coedit: { blockId: e.blockId, epoch: e.epoch, from: e.from, kind: e.kind, ops: e.ops, base: typeof e.base === 'string' ? e.base : undefined, at: e.at } };
+          for (const s of streams) if (s.ws === m.workspaceId) s.res.write(`data: ${JSON.stringify(fwd)}\n\n`);
+          return send(res, 200, { ok: true });
+        }
         // Chỉ chuyển tiếp trường hiện diện, không nội dung tài liệu
         const clean = { sessionId: m.sessionId, userId: String(m.userId ?? ''), name: String(m.name ?? '').slice(0, 80), color: String(m.color ?? '').slice(0, 16), workspaceId: m.workspaceId, itemId: m.itemId, blockId: m.blockId, cursor: m.cursor, presenting: m.presenting, leave: !!m.leave, at: now() };
         if (clean.leave) presence.delete(clean.sessionId); else presence.set(clean.sessionId, clean);

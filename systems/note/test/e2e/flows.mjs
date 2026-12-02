@@ -215,6 +215,34 @@ await step('F11: hiện diện giữa hai tab — avatar, con trỏ, theo dõi n
   await page.click('button:has-text("Kết thúc")');
   await other.close();
 });
+await step('F11: hai tab cùng sửa một khối — thấy từng ký tự của nhau, gõ đồng thời vẫn hội tụ', async () => {
+  const other = await ctx.newPage();
+  const sel = '#b-bl_sop_buoc_2 [contenteditable]';
+  await other.goto(BASE + '#/item/it_page_sop_onboarding'); await other.waitForSelector(sel);
+  await page.evaluate(() => { location.hash = '#/item/it_page_sop_onboarding'; }); await page.waitForSelector(sel);
+  await page.click(sel); await page.keyboard.press('End');
+  await other.click(sel); await other.keyboard.press('End');
+  await page.waitForTimeout(300);
+  await page.keyboard.type(' [Anh]');
+  await other.waitForFunction((s) => document.querySelector(s).textContent.includes('[Anh]'), sel, { timeout: 8000 });
+  await other.keyboard.press('Home');
+  await other.keyboard.type('Bước: ');
+  await page.waitForFunction((s) => document.querySelector(s).textContent.startsWith('Bước: '), sel, { timeout: 8000 });
+  // Gõ đồng thời ở hai đầu khối
+  await Promise.all([page.keyboard.type(' ượ1', { delay: 30 }), other.keyboard.type('ẫ2 ', { delay: 30 })]);
+  await page.waitForFunction(() => true);
+  const both = async () => [await page.textContent(sel), await other.textContent(sel)];
+  let t = await both();
+  for (let i = 0; i < 40 && t[0] !== t[1]; i++) { await page.waitForTimeout(150); t = await both(); }
+  expect(t[0] === t[1], 'chưa hội tụ: ' + JSON.stringify(t));
+  expect(t[0].includes('ượ1') && t[0].includes('ẫ2') && t[0].includes('[Anh]'), 'mất ký tự: ' + t[0]);
+  await page.locator('h1, .titleinput').first().click(); await other.locator('h1, .titleinput').first().click();
+  await page.waitForTimeout(400);
+  const stored = [await page.evaluate(() => window.__taki.store.get('bl_sop_buoc_2', 'block').text), await other.evaluate(() => window.__taki.store.get('bl_sop_buoc_2', 'block').text)];
+  // Đúng một tab (người ghi) lưu bản cuối xuống kho; tab kia nhận qua đồng bộ
+  expect(stored.filter((x) => x === t[0]).length >= 1, 'người ghi chưa lưu: ' + JSON.stringify(stored));
+  await other.close();
+});
 await step('F13: khóa ứng dụng bằng PIN — sai PIN bị từ chối, đúng PIN mở', async () => {
   await page.evaluate(() => { location.hash = '#/settings'; });
   await page.fill('input[aria-label="PIN mới"]', '2468');
