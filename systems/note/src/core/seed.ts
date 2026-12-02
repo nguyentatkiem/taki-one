@@ -25,14 +25,15 @@ export function seedDemo(store: Store, now = Date.now()) {
   inviteMember(app, { userId: DEMO.reviewer, name: 'Lan Phương (demo)', email: 'phuong@demo.taki', role: 'member' });
   inviteMember(app, { userId: DEMO.guest, name: 'Khách Thu (demo)', email: 'thu@khach.demo', role: 'guest' });
 
-  createItem(app, { id: DEMO.space, itemType: 'space', title: 'Không gian chung', parentId: null, icon: '🏫' });
+  createItem(app, { id: DEMO.space, itemType: 'space', title: 'Đào tạo', parentId: null, icon: '▱' });
+  createItem(app, { id: 'it_space_marketing', itemType: 'space', title: 'Marketing', parentId: null, icon: '▱' });
   createItem(app, { id: DEMO.project, itemType: 'project', title: 'AI Business Systems', parentId: DEMO.space, icon: '🤖' });
 
   // Trang SOP
   const page = createItem(app, { id: DEMO.page, itemType: 'page', title: 'SOP onboarding học viên', parentId: DEMO.project, icon: '📘', extra: { tags: ['sop', 'onboarding'], docStatus: 'draft' } });
   const first = store.list('block', (b) => b.pageId === page.id)[0];
   store.patch<'block'>(first.id, { type: 'heading2', text: 'Mục đích' });
-  let after = insertBlock(app, page.id, { text: 'Đảm bảo mọi học viên mới được chào đón, có tài khoản học tập và biết lộ trình trong 24 giờ đầu.' }).id;
+  let after = insertBlock(app, page.id, { text: 'Quy trình xác nhận thông tin, gửi email và chuẩn bị cho học viên trước buổi đầu tiên. Đảm bảo mọi học viên mới được chào đón, có tài khoản học tập và biết lộ trình trong 24 giờ đầu.' }).id;
   after = insertBlock(app, page.id, { afterId: after, type: 'heading2', text: 'Các bước' }).id;
   after = insertBlock(app, page.id, { afterId: after, type: 'numbered', text: 'Xác nhận thanh toán và tạo hồ sơ học viên trong CRM.' }).id;
   after = insertBlock(app, page.id, { id: DEMO.anchorBlock, afterId: after, type: 'numbered', text: 'Gửi email chào mừng kèm đường dẫn nhóm học tập.' }).id;
@@ -62,16 +63,23 @@ export function seedDemo(store: Store, now = Date.now()) {
   // Mind Map
   createItem(app, { id: DEMO.map, itemType: 'map', title: 'Hệ thống AI Agent', parentId: DEMO.project, icon: '🧠' });
   const root = rootOf(app, DEMO.map);
-  const n1 = addChild(app, root.id, 'Thu thập dữ liệu');
-  addChild(app, n1.id, 'Form đăng ký');
-  addChild(app, n1.id, 'CRM');
-  const n2 = addChild(app, root.id, 'Agent xử lý');
-  addChild(app, n2.id, 'Phân loại học viên');
-  const n2b = addChild(app, n2.id, 'Soạn email chào mừng');
-  const n3 = addChild(app, root.id, 'Đầu ra');
-  const n3a = addChild(app, n3.id, 'Báo cáo tuần');
-  addCrossLink(app, n2b.id, n3a.id, 'tổng hợp vào');
-  createReference(app, 'task', DEMO.task, { mapId: DEMO.map, parentNodeId: n2b.id });
+  const n1 = addChild(app, root.id, 'Dữ liệu');
+  store.patch(n1.id, { color: 'blue' } as any);
+  addChild(app, n1.id, 'Nguồn dữ liệu');
+  const n1b = addChild(app, n1.id, 'Kho tài liệu & OCR');
+  const n2 = addChild(app, root.id, 'Agent');
+  store.patch(n2.id, { color: 'teal' } as any);
+  addChild(app, n2.id, 'Agent nội dung');
+  addChild(app, n2.id, 'Agent hỗ trợ lớp');
+  const n3 = addChild(app, root.id, 'Vận hành');
+  store.patch(n3.id, { color: 'violet' } as any);
+  const n3a = addChild(app, n3.id, 'Onboarding học viên');
+  store.patch(n3a.id, { refId: DEMO.page, refKind: 'item' } as any);
+  createReference(app, 'task', DEMO.task, { mapId: DEMO.map, parentNodeId: n3.id });
+  const n4 = addChild(app, root.id, 'Đo lường');
+  store.patch(n4.id, { color: 'gold' } as any);
+  addChild(app, n4.id, 'KPI lớp học');
+  addCrossLink(app, n1b.id, n3a.id, 'cung cấp tài liệu');
 
   // Cơ sở dữ liệu
   createItem(app, { id: DEMO.db, itemType: 'database', title: 'Kho SOP TAKI', parentId: DEMO.project, icon: '🗂️' });

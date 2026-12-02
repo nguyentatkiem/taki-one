@@ -6,10 +6,10 @@ import type { Store } from './store';
 
 export function createWorkspace(store: Store, opts: { name: string; mode: 'personal' | 'team'; userId: ID; userName: string; email?: string; id?: ID }): Workspace {
   return store.tx('createWorkspace', () => {
-    const ws = store.create('workspace', '', {
-      id: opts.id, name: opts.name, mode: opts.mode, aiEnabled: true, aiProvider: 'local', settings: { reviewDays: 90 },
+    const id = opts.id ?? uid('ws');
+    const ws = store.create('workspace', id, {
+      id, name: opts.name, mode: opts.mode, aiEnabled: true, aiProvider: 'local', settings: { reviewDays: 90 },
     } as any) as Workspace;
-    store.patch(ws.id, { workspaceId: ws.id } as any);
     store.create('member', ws.id, { userId: opts.userId, name: opts.userName, email: opts.email ?? '', role: 'owner', groupIds: [], active: true });
     return store.get(ws.id, 'workspace')!;
   });

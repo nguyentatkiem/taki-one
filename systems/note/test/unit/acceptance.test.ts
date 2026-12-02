@@ -392,7 +392,7 @@ describe('AC14 — sao lưu và phục hồi sang workspace mới', () => {
     expect(tasks.readReference(r, refBlock.props.refId).state).toBe('ok');
     expect(board.boardObjects(r, idMap.get(DEMO.board)!).length).toBeGreaterThan(3);
     expect(board.boardConnectors(r, idMap.get(DEMO.board)!).every((c) => board.connectorGeometry(r, c))).toBe(true);
-    expect(mm.tree(r, idMap.get(DEMO.map)!)!.children.length).toBe(3);
+    expect(mm.tree(r, idMap.get(DEMO.map)!)!.children.length).toBe(4);
     const v = db.runView(r, db.views(r, idMap.get(DEMO.db)!)[0].id);
     expect(v.records.length).toBe(4);
     expect(db.cellValue(r, v.records[0], v.allProps.find((p) => p.type === 'formula')!).value).toBe(75);
@@ -427,7 +427,7 @@ describe('AC16 — bàn phím (tầng lệnh): di chuyển node bằng outline, 
     const root = mm.rootOf(owner, DEMO.map);
     const kids = mm.childrenOf(owner, root.id);
     mm.moveUpDown(owner, kids[2].id, -1);
-    expect(mm.childrenOf(owner, root.id).map((n) => n.id)).toEqual([kids[0].id, kids[2].id, kids[1].id]);
+    expect(mm.childrenOf(owner, root.id).map((n) => n.id)).toEqual([kids[0].id, kids[2].id, kids[1].id, kids[3].id]);
     const gc = mm.childrenOf(owner, kids[0].id)[0];
     mm.outdent(owner, gc.id);
     expect(store.get(gc.id, 'mapNode')!.parentId).toBe(root.id);
