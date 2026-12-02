@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { SyncServer } from '../src/core/sync';
+import * as bridge from './bridge';
 import { createAiHandler, aiConfigured, validateAiRequest, AI_MODEL, type AiRequest, type AiResult } from './ai';
 import type { Entity, Op } from '../src/core/types';
 
@@ -16,6 +17,10 @@ export interface ServerConfig {
   fetchImpl?: typeof fetch;
   /** Bộ xử lý AI (thay được khi kiểm thử). Không có → bật khi máy chủ có khóa Anthropic. */
   ai?: ((r: AiRequest) => Promise<AiResult>) | null;
+  /** Cầu nối TAKI ONE: khóa HMAC chung (TAKI_ONE_SECRET). Thiếu/ngắn → các route /api/taki/v1/* trả 404. */
+  takiSecret?: string;
+  takiOrigins?: string[];
+  knowledge?: { api: string; spaceId: string } | null;
   now?: () => number;
 }
 
@@ -86,6 +91,12 @@ export function createApp(cfg: ServerConfig) {
   const send = (res: http.ServerResponse, code: number, body: unknown) => { res.writeHead(code, { 'content-type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(body)); };
   const visible = (e: Entity | undefined) => e && !e.deletedAt;
 
+  const takiSecret = (cfg.takiSecret ?? process.env.TAKI_ONE_SECRET ?? '').length >= 32 ? (cfg.takiSecret ?? process.env.TAKI_ONE_SECRET)! : null;
+  // Origin của web NOTE được đọc phiên SSO (cookie) qua /api/taki/v1/me
+  const takiOrigins = cfg.takiOrigins ?? (process.env.TAKI_NOTE_WEB_ORIGIN ?? 'http://127.0.0.1:3960,http://localhost:3960').split(',').map((x) => x.trim()).filter(Boolean);
+  const sessionKey = process.env.TAKI_NOTE_SESSION_KEY ?? crypto.randomBytes(32).toString('hex');
+  const knowledge = cfg.knowledge !== undefined ? cfg.knowledge : process.env.TAKI_NOTE_KNOWLEDGE_API && process.env.TAKI_NOTE_KNOWLEDGE_SPACE ? { api: process.env.TAKI_NOTE_KNOWLEDGE_API, spaceId: process.env.TAKI_NOTE_KNOWLEDGE_SPACE } : null;
+  const ssoHits = new Map<string, number[]>();
   const ai = cfg.ai === undefined ? (aiConfigured() ? createAiHandler() : null) : cfg.ai;
   const aiHits = new Map<string, number[]>();
   const presence = new Map<string, any>();
@@ -232,6 +243,52 @@ export function createApp(cfg: ServerConfig) {
           res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': "default-src 'none'; img-src data:; style-src 'unsafe-inline'", 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'x-robots-tag': 'noindex' });
           fs.createReadStream(file).pipe(res); return;
         }
+      }
+      // ---- Cầu nối TAKI ONE (docs/BRIDGE_CONTRACT.md) ----
+      if (p.startsWith('/api/taki/v1/')) {
+        if (!takiSecret) return send(res, 404, { error: 'NOT_FOUND' });
+        const email = typeof req.headers['x-taki-one-email'] === 'string' ? req.headers['x-taki-one-email'] : undefined;
+        if (p === '/api/taki/v1/sso' && req.method === 'POST') {
+          const ip = req.socket.remoteAddress ?? '';
+          const hits = (ssoHits.get(ip) ?? []).filter((t) => now() - t < 60_000);
+          if (hits.length >= 30) return send(res, 429, { error: 'RATE_LIMITED' });
+          ssoHits.set(ip, [...hits, now()]);
+          const body = JSON.parse((await readBody(req, 8 * 1024)).toString('utf8') || '{}');
+          const v = bridge.verifyAssertion(takiSecret, body.assertion, now());
+          if (!v) return send(res, 401, { error: 'INVALID_ASSERTION' });
+          const m = bridge.findMember(sync, v.email);
+          if (!m) return send(res, 403, { error: 'SSO_USER_NOT_FOUND' });
+          res.setHeader('set-cookie', `${bridge.COOKIE}=${bridge.sessionToken(sessionKey, m.email, now())}; Path=/; HttpOnly; SameSite=Lax; Max-Age=43200`);
+          return send(res, 200, { data: { ok: true, user: { email: m.email, name: m.name }, tenant_id: m.workspaceId ?? null } });
+        }
+        if (p === '/api/taki/v1/summary' && req.method === 'GET') {
+          if (!bridge.checkBearer(takiSecret, 'summary', req.headers.authorization)) return send(res, 401, { error: 'UNAUTHORIZED' });
+          const out = bridge.summary(sync, email, now());
+          return out ? send(res, 200, out) : send(res, 404, { error: 'NO_WORKSPACE' });
+        }
+        if (p === '/api/taki/v1/approvals' && req.method === 'GET') {
+          if (!bridge.checkBearer(takiSecret, 'approvals', req.headers.authorization)) return send(res, 401, { error: 'UNAUTHORIZED' });
+          const out = bridge.approvals(sync, email, now());
+          return out ? send(res, 200, out) : send(res, 200, { schemaVersion: '1.0', moduleId: 'note', tenantId: null, total: 0, items: [] });
+        }
+        if (p === '/api/taki/v1/me' && req.method === 'GET') {
+          // Web NOTE (cổng khác) hỏi người dùng của phiên SSO: chỉ trả lời origin được phép, kèm cookie.
+          const origin = String(req.headers.origin ?? '');
+          if (origin && takiOrigins.concat(cfg.corsOrigin ? [cfg.corsOrigin] : []).includes(origin)) { res.setHeader('access-control-allow-origin', origin); res.setHeader('access-control-allow-credentials', 'true'); res.setHeader('vary', 'origin'); }
+          const e = bridge.readSession(sessionKey, req.headers.cookie, now());
+          const m = e ? bridge.findMember(sync, e) : null;
+          return m ? send(res, 200, { data: { email: m.email, userId: m.userId, workspaceId: m.workspaceId, name: m.name } }) : send(res, 401, { error: 'NO_SESSION' });
+        }
+        return send(res, 404, { error: 'NOT_FOUND' });
+      }
+      if (p === '/api/connectors/status' && req.method === 'GET') return send(res, 200, { takiOne: !!takiSecret, knowledge: !!(takiSecret && knowledge), ai: !!ai });
+      if (p === '/api/connectors/knowledge/sop' && req.method === 'POST') {
+        if (!auth(req, 'sync')) return send(res, 401, { error: 'unauthorized' });
+        if (!takiSecret || !knowledge) return send(res, 503, { error: 'Chưa cấu hình kết nối Knowledge OS (TAKI_ONE_SECRET, TAKI_NOTE_KNOWLEDGE_API, TAKI_NOTE_KNOWLEDGE_SPACE)' });
+        const body = JSON.parse((await readBody(req, 8 * 1024)).toString('utf8') || '{}');
+        if (typeof body.itemId !== 'string' || typeof body.email !== 'string') return send(res, 400, { error: 'cần itemId và email' });
+        const r = await bridge.pushSopToKnowledge({ sync, itemId: body.itemId, email: body.email, secret: takiSecret, knowledgeApi: knowledge.api, spaceId: knowledge.spaceId, fetchImpl: cfg.fetchImpl });
+        return send(res, r.ok ? 200 : 502, r);
       }
       // ---- AI qua dịch vụ ----
       if (p === '/api/ai/status' && req.method === 'GET') return send(res, 200, { enabled: !!ai, model: ai ? AI_MODEL : null });

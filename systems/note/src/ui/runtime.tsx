@@ -44,8 +44,14 @@ export async function bootRuntime(): Promise<Runtime> {
   const store = new Store(persistence);
   const loaded = await store.load().catch(() => false);
   if (!loaded) { seedDemo(store); await store.whenSaved(); }
-  const userId = LS('taki:user') ?? DEMO.owner;
-  const workspaceId = LS('taki:ws') ?? DEMO.ws;
+  let userId = LS('taki:user') ?? DEMO.owner;
+  let workspaceId = LS('taki:ws') ?? DEMO.ws;
+  // Đăng nhập một lần qua TAKI ONE: dịch vụ đã cấp cookie phiên NOTE → nhận đúng người dùng
+  const surl = LS('taki:syncUrl') ?? (document.documentElement.dataset.takiEmbed === '1' ? `${location.protocol}//${location.hostname}:3961` : null);
+  if (surl) {
+    const me = await fetch(surl + '/api/taki/v1/me', { credentials: 'include' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    if (me?.data?.userId && store.list('member', (m) => m.userId === me.data.userId && m.workspaceId === me.data.workspaceId).length) { userId = me.data.userId; workspaceId = me.data.workspaceId; LS('taki:user', userId); LS('taki:ws', workspaceId); }
+  }
   const app = new NoteApp(store, userId, store.get(workspaceId, 'workspace') ? workspaceId : DEMO.ws);
   const url = LS('taki:syncUrl');
   return { store, blobs, userId, workspaceId: app.workspaceId, app, index: new SearchIndex(app), transport: url ? new HttpTransport(url, LS('taki:syncToken') ?? undefined) : undefined, online: navigator.onLine, presence: makePresence(store, userId, app.workspaceId) };

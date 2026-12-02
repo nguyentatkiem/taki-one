@@ -221,3 +221,9 @@ body.dark .bobj.t-frame{background:#162238e0!important;border-color:#2c3d5c}
 .rcursor{position:absolute;pointer-events:none;z-index:9;transition:transform .08s linear}
 .rcursor span{position:absolute;left:12px;top:12px;color:#fff;font-size:11px;font-weight:700;padding:1px 6px;border-radius:6px;white-space:nowrap}
 .lockscreen{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:var(--bg);backdrop-filter:blur(12px)}
+
+/* Chế độ nhúng trong vỏ TAKI ONE (BRIDGE_CONTRACT §4): chỉ còn một lớp giao diện của vỏ */
+html[data-taki-embed="1"] .side,html[data-taki-embed="1"] .mobilenav,html[data-taki-embed="1"] .skip{display:none!important}
+html[data-taki-embed="1"] .app{grid-template-columns:minmax(0,1fr)!important}
+html[data-taki-embed="1"] .topbar,html[data-taki-embed="1"] .main{grid-column:1}
+html[data-taki-embed="1"] .topbar .crumb>.btn.square{display:none}

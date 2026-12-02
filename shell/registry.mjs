@@ -1,6 +1,7 @@
 /**
- * Danh bạ 9 hệ thống trong systems/. Thêm hệ thống mới: thêm một dòng ở đây và triển khai docs/BRIDGE_CONTRACT.md.
+ * Danh bạ 10 hệ thống trong systems/. Thêm hệ thống mới: thêm một dòng ở đây và triển khai docs/BRIDGE_CONTRACT.md.
  * kind "next": Fastify API + Next.js web (8 app cùng khung). kind "vite": TAKI VIDEO AGENT (Vite + Postgres Docker).
+ * kind "note": TAKI ONE NOTE (web Vite tĩnh + dịch vụ đồng bộ Node thuần, npm).
  */
 export const MODULES = [
   { id: "crm", name: "CRM & Bán hàng", short: "CRM", group: "Kinh doanh", icon: "users", desc: "Lead, khách hàng 360, pipeline, báo giá", dir: "crm", kind: "next", webPort: 3870, apiPort: 3871, cookie: "taki_crm_sid", repo: "taki-crm" },
@@ -11,6 +12,7 @@ export const MODULES = [
   { id: "knowledge", name: "Kho tri thức · DNA · SOP", short: "Tri thức", group: "Vận hành", icon: "book", desc: "Tài liệu, DNA doanh nghiệp, SOP, hỏi AI", dir: "knowledge", kind: "next", webPort: 3910, apiPort: 3911, cookie: "taki_kos_sid", repo: "taki-knowledge-os" },
   { id: "ads", name: "Ads AI", short: "Ads AI", group: "Marketing", icon: "megaphone", desc: "Chi tiêu, chiến dịch, đề xuất tối ưu", dir: "ads", kind: "next", webPort: 3560, apiPort: 3561, cookie: "taki_sid", repo: "taki-ads-ai-os" },
   { id: "seo", name: "SEO Agent", short: "SEO", group: "Marketing", icon: "search", desc: "Từ khoá, cluster, lịch biên tập, kỹ thuật", dir: "seo", kind: "next", webPort: 3770, apiPort: 3771, cookie: "taki_seo_sid", repo: "taki-seo-agent-os" },
+  { id: "note", name: "TAKI ONE NOTE · Ghi chú · Freeform · Mind Map", short: "Ghi chú", group: "Vận hành", icon: "book", desc: "Trang khối, Freeform, Mind Map, CSDL, SOP", dir: "note", kind: "note", webPort: 3960, apiPort: 3961, cookie: "taki_note_sid", repo: "taki-one/systems/note" },
   { id: "video", name: "Video Agent", short: "Video", group: "Marketing", icon: "play", desc: "Xưởng video, lịch đăng, hiệu suất kênh", dir: "video", kind: "vite", webPort: 3995, apiPort: 8995, cookie: "tva_session", repo: "taki-video-agent", logoutHeaders: { "x-tva-client": "web" } }
 ];
 

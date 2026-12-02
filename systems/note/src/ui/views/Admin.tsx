@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useRt, useCmd, go, itemHref, initials, demoServer, blobTransport } from '../runtime';
 import { syncBlobs, retryUpload } from '../../core/blobsync';
 import { Topbar, Icon, ICON, TYPE_LABEL, crumbsFor, roleLabel } from '../App';
@@ -330,6 +330,11 @@ export function IntegrationsView() {
   const hooks = (rt.store.meta['webhooks:' + rt.workspaceId] as any[]) ?? [];
   const save = (k: string, v: any) => { rt.store.meta[k + rt.workspaceId] = v; rt.store.flush(); };
   const published = rt.store.list('item', (i) => i.workspaceId === rt.workspaceId && i.docStatus === 'published');
+  const surl = localStorage.getItem('taki:syncUrl') ?? ''; const stok = localStorage.getItem('taki:syncToken') ?? '';
+  const [conn, setConn] = useState<null | { takiOne: boolean; knowledge: boolean; ai: boolean }>(null);
+  const [kEmail, setKEmail] = useState(rt.app.member?.email ?? '');
+  useEffect(() => { if (surl) fetch(surl + '/api/connectors/status').then((r) => r.json()).then(setConn).catch(() => setConn(null)); }, [surl]);
+  const svc = async (path: string, body: unknown) => { const r = await fetch(surl + path, { method: 'POST', headers: { 'content-type': 'application/json', ...(stok ? { authorization: 'Bearer ' + stok } : {}) }, body: JSON.stringify(body) }).catch(() => null); return r ? r.json().catch(() => ({ ok: false, error: 'HTTP ' + r.status })) : { ok: false, error: 'Không kết nối được dịch vụ' }; };
   const exportForKnowledgeOS = () => {
     const out = published.map((p) => { const v = rt.store.get(p.publishedVersionId, 'version'); return { id: p.id, title: p.title, version: v?.number, publishedAt: v?.publishedAt, approvedBy: v?.approvedBy, reviewDue: p.reviewDue, blocks: v?.snapshot.blocks.map((b) => ({ type: b.type, text: b.text })) }; });
     dl('taki-knowledge-os-sop.json', JSON.stringify({ format: 'taki-sop-export', version: 1, workspace: rt.app.workspace?.name, items: out }, null, 2));
@@ -337,7 +342,8 @@ export function IntegrationsView() {
   const connectors = [
     { name: 'TAKI Screen Studio', desc: 'Nhập ảnh chụp qua gói tệp (.zip/.png + manifest JSON) — xem trước và chọn đích trước khi ghi.', status: 'Chưa kết nối trực tiếp', action: <a className="btn" href="#/inbox">Nhập ảnh thủ công qua Inbox</a> },
     { name: 'TAKI Office Việt', desc: 'Nhận tài liệu xuất (HTML/Markdown).', status: 'Chưa kết nối', action: <a className="btn" href="#/import">Xuất thủ công</a> },
-    { name: 'TAKI Knowledge OS', desc: 'Nhận SOP đã ban hành (snapshot chỉ đọc, kèm người duyệt và hạn rà soát).', status: 'Chưa kết nối', action: <button className="btn" onClick={exportForKnowledgeOS}>Xuất {published.length} SOP đã ban hành</button> },
+    { name: 'TAKI Knowledge OS', desc: 'Nhận SOP đã ban hành: dịch vụ đăng nhập Knowledge OS bằng SSO của TAKI ONE và tạo tài liệu loại SOP (Knowledge OS tự duyệt theo quy trình của nó). Gửi lại cùng phiên bản không tạo trùng.', status: conn?.knowledge ? 'Đã kết nối' : 'Chưa cấu hình trên dịch vụ', action: <div className="stack">{conn?.knowledge && <><input className="field" placeholder="Email tài khoản Knowledge OS" value={kEmail} onChange={(e) => setKEmail(e.target.value)} />{published.map((p) => <button key={p.id} className="btn primary" onClick={async () => { const r = await svc('/api/connectors/knowledge/sop', { itemId: p.id, email: kEmail }); toast({ text: r.ok ? `Đã gửi "${p.title}" → ${r.code}` : r.error, kind: r.ok ? 'ok' : 'error' }); if (r.ok) rt.app.audit('connector:knowledge', p.id, 'ok', r.code); }}>Gửi "{p.title}" sang Knowledge OS</button>)}</>}<button className="btn" onClick={exportForKnowledgeOS}>Xuất {published.length} SOP thủ công (.json)</button></div> },
+    { name: 'Vỏ TAKI ONE', desc: 'Đăng nhập một lần, số liệu tổng quan, hàng chờ duyệt và mở NOTE trong khung của TAKI ONE (docs/BRIDGE_CONTRACT.md).', status: conn?.takiOne ? 'Đã kết nối' : 'Chưa cấu hình (thiếu TAKI_ONE_SECRET trên dịch vụ)', action: <small className="muted">Chạy qua launcher của TAKI ONE: <code>node scripts/up.mjs note</code></small> },
     { name: 'Lịch (Google/Outlook)', desc: 'Đồng bộ hạn việc sang lịch.', status: 'Chưa cấu hình', action: <button className="btn" onClick={() => { const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//TAKI ONE NOTE//VI', ...rt.store.list('task', (t) => t.workspaceId === rt.workspaceId && !!t.due).flatMap((t) => ['BEGIN:VEVENT', 'UID:' + t.id, 'DTSTART:' + new Date(t.due!).toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z', 'SUMMARY:' + t.title, 'END:VEVENT']), 'END:VCALENDAR'].join('\r\n'); dl('viec.ics', ics, 'text/calendar'); }}>Xuất .ics</button> },
   ];
   return (

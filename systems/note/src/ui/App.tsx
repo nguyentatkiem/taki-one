@@ -221,6 +221,8 @@ export function App() {
   }, []);
   useEffect(() => { if (r0 === 'item' && r1 && (rt.store.getRaw(r1) as any)?.kind === 'item') openTab(r1); }, [r0, r1]);
   useEffect(() => { rt.presence.update({ itemId: r0 === 'item' ? r1 : undefined, blockId: undefined, cursor: undefined, presenting: undefined }); }, [r0, r1, rt.presence]);
+  // Báo đường dẫn cho vỏ TAKI ONE khi đang nhúng (không kèm dữ liệu nghiệp vụ)
+  useEffect(() => { if (document.documentElement.dataset.takiEmbed === '1') window.parent.postMessage({ type: 'taki-one:route', app: 'note', path: location.pathname + location.hash, title: document.title }, '*'); }, [r0, r1]);
   useCaptureHotkey();
   useEffect(() => {
     const prefs: any = rt.store.meta['prefs:' + rt.userId] ?? {};
