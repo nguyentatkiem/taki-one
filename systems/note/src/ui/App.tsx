@@ -14,6 +14,7 @@ import { CaptureOverlay, CapturePreview, useCaptureHotkey } from './views/Captur
 import { CommandPalette } from './views/Palette';
 import { LinkState, ShareLanding } from './views/States';
 import { ScanView } from './views/Scan';
+import { GraphView } from './views/Graph';
 
 export const ICON: Record<string, string> = { space: '▱', folder: '▱', project: '▱', page: '▧', board: '▦', map: '⌘', database: '▥', record: '▤' };
 export const TYPE_LABEL: Record<string, string> = { space: 'Không gian', folder: 'Thư mục', project: 'Dự án', page: 'Trang', board: 'Freeform', map: 'Mind Map', database: 'Cơ sở dữ liệu', record: 'Bản ghi' };
@@ -81,6 +82,7 @@ function Sidebar({ current, route }: { current?: string; route: string }) {
       </nav>
       <nav className="navgroup" aria-label="Workspace">
         <div className="navtitle">WORKSPACE</div>
+        {nav('graph', '⌘', 'Đồ thị tri thức')}
         {nav('approvals', '✎', 'Duyệt tài liệu')}
         {nav('files', '▤', 'Tệp đính kèm')}
         {nav('trash', '⌫', 'Thùng rác')}
@@ -238,6 +240,7 @@ export function App() {
     case 'onboarding': content = <OnboardingView />; break;
     case 's': content = <ShareLanding token={r1} />; break;
     case 'scan': content = <ScanView />; break;
+    case 'graph': content = <GraphView />; break;
     default: content = <HomeView />;
   }
   if (route === 'onboarding') return <>{content}<CaptureOverlay /><CommandPalette /></>;

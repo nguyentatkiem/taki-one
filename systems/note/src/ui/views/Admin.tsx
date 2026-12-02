@@ -6,7 +6,7 @@ import * as W from '../../core/workspace';
 import { assetUsages } from '../../core/assets';
 import { applySyncBatch, LocalTransport, HttpTransport, resolveConflict, syncState, SYNC_LABEL } from '../../core/sync';
 import { createBackup, verifyBackup, restoreBackup, type BackupPackage } from '../../core/backup';
-import { importFile, exportWorkspaceMarkdown, FORMAT_MATRIX } from '../../core/io';
+import { importFile, exportWorkspaceMarkdown, FORMAT_MATRIX, importDocx, importZipPackage, exportWorkspaceZip } from '../../core/io';
 import { handleEvent } from '../../core/automation';
 import { approvalsFor, overdueReviews } from '../../core/approvals';
 import { effectiveRole } from '../../core/permissions';
@@ -353,20 +353,24 @@ export function ImportExportView() {
       <div className="grid g2">
         <div className="card stack"><h2>Nhập</h2>
           <p>Markdown, TXT, HTML, CSV, OPML và tệp .md/.csv trong gói xuất Notion (đã giải nén, chọn nhiều tệp).</p>
-          <input type="file" multiple accept=".md,.markdown,.txt,.html,.htm,.csv,.opml" onChange={async (e) => {
+          <input type="file" multiple accept=".md,.markdown,.txt,.html,.htm,.csv,.opml,.docx,.zip" onChange={async (e) => {
             const files = [...(e.target.files ?? [])]; const out: string[] = [];
             for (const [i, f] of files.entries()) {
               setProgress(`Đang nhập ${i + 1}/${files.length}: ${f.name}`);
-              try { const r = await importFile(rt.app, parent, { name: f.name, text: await f.text() }); out.push(`✓ ${f.name} → ${r.item.title}: ${r.log.join('; ')}`); }
+              try {
+                if (/\.docx$/i.test(f.name)) { const r = await importDocx(rt.app, rt.blobs, parent, f.name, new Uint8Array(await f.arrayBuffer())); out.push(`✓ ${f.name} → ${r.item.title}: ${r.log.join('; ')}`); continue; }
+                if (/\.zip$/i.test(f.name)) { const r = await importZipPackage(rt.app, rt.blobs, parent, new Uint8Array(await f.arrayBuffer())); out.push(`✓ ${f.name}: ${r.count} mục`, ...r.log); continue; }
+                const r = await importFile(rt.app, parent, { name: f.name, text: await f.text() }); out.push(`✓ ${f.name} → ${r.item.title}: ${r.log.join('; ')}`); }
               catch (er: any) { out.push(`✗ ${f.name}: ${er.message}`); }
             }
             setProgress(''); setLog(out);
           }} />
           {progress && <div className="hint">{progress}</div>}
           {log.map((l, i) => <small key={i} className={l.startsWith('✗') ? 'danger' : ''}>{l}</small>)}
-          <small className="muted">DOCX/PDF: chưa có bộ chuyển đổi nội dung — tệp được đính kèm nguyên bản qua kéo thả vào trang.</small>
+          <small className="muted">Gói Notion: chọn nguyên tệp .zip đã xuất (Markdown & CSV) — giữ cây trang và ảnh. PDF: đính kèm nguyên bản (kéo thả vào trang); chưa chuyển nội dung PDF thành khối.</small>
         </div>
         <div className="card stack"><h2>Xuất</h2>
+          <button className="btn" onClick={async () => { setProgress('Đang nén…'); const z = await exportWorkspaceZip(rt.app, rt.blobs); setProgress(''); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([z as any], { type: 'application/zip' })); a.download = `${rt.app.workspace?.name}.zip`; a.click(); }}>Toàn workspace → .zip (Markdown/CSV/OPML + tệp)</button>
           <button className="btn" onClick={() => { const files = exportWorkspaceMarkdown(rt.app); dl(`${rt.app.workspace?.name}-markdown.json`, JSON.stringify(files, null, 2)); toast({ text: `Đã xuất ${files.length} tệp (Markdown/CSV/OPML, giữ cấu trúc thư mục trong đường dẫn)` }); }}>Toàn workspace → Markdown/CSV/OPML</button>
           <button className="btn primary" disabled={!rt.app.isAdmin} onClick={async () => { setProgress('Đang tạo gói sao lưu…'); const pkg = await createBackup(rt.app, rt.blobs).catch((er) => { toast({ text: er.message, kind: 'error' }); return null; }); setProgress(''); if (pkg) { dl(`taki-backup-${rt.app.workspace?.name}-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(pkg)); toast({ text: `Đã sao lưu ${pkg.entities.length} thực thể, ${pkg.manifest.blobs.length} tệp`, kind: 'ok' }); } }}>Sao lưu đầy đủ (manifest + checksum)</button>
           <h3>Ma trận định dạng</h3>

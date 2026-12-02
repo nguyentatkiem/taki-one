@@ -6,7 +6,7 @@ const BASE = process.env.BASE ?? 'http://127.0.0.1:3960/';
 const OUT = process.env.OUT ?? 'test/e2e/shots';
 import fs from 'node:fs';
 fs.mkdirSync(OUT, { recursive: true });
-const routes = process.argv.slice(2).length ? process.argv.slice(2) : ['home', 'item/it_page_sop_onboarding', 'item/it_board_landing', 'item/it_map_agent', 'item/it_db_kho_sop', 'inbox', 'search?q=chao mung', 'tasks', 'notifications', 'approvals', 'files', 'trash', 'settings', 'admin', 'members', 'sync', 'automation', 'integrations', 'import', 'templates', 'ask', 'capture', 'scan', 'item/it_page_hop_tuan', 'item/it_proj_ai', 'item/it_page_sop_onboarding/share', 'onboarding'];
+const routes = process.argv.slice(2).length ? process.argv.slice(2) : ['home', 'item/it_page_sop_onboarding', 'item/it_board_landing', 'item/it_map_agent', 'item/it_db_kho_sop', 'inbox', 'search?q=chao mung', 'tasks', 'notifications', 'approvals', 'files', 'trash', 'settings', 'admin', 'members', 'sync', 'automation', 'integrations', 'import', 'templates', 'ask', 'capture', 'scan', 'graph', 'item/it_page_hop_tuan', 'item/it_proj_ai', 'item/it_page_sop_onboarding/share', 'onboarding'];
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
 const errors = [];

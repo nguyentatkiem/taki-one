@@ -7,7 +7,7 @@ import { readReference, setTaskStatus, taskFromSource, referencesTo } from '../.
 import { createAsset, ocrText } from '../../core/assets';
 import { submitApproval, approveAndPublish, returnToDraft, approvalNote, draftChangedSinceSubmit } from '../../core/approvals';
 import { summarize, makeChecklist, suggestTags, suggestTasksFromMeeting, applyTaskSuggestions, applyDraftBlocks, aiStatus, draftMapFromPage, type TaskSuggestion } from '../../core/ai';
-import { pageToMarkdown, pageToHtml } from '../../core/io';
+import { pageToMarkdown, pageToHtml, pageToDocx } from '../../core/io';
 import { createItem } from '../../core/workspace';
 import { importOutline, parseMarkdownOutline, rootOf } from '../../core/mindmap';
 import { similarItems } from '../../core/search';
@@ -156,6 +156,7 @@ export function PageDoc({ page, focusBlock, panel, setPanel, setFocusMode }: { p
                 <button className="menuitem" onClick={() => run(() => P.saveAsTemplate(rt.app, page.id), 'Đã lưu vào thư viện mẫu')}>❏ Lưu làm mẫu</button>
                 <button className="menuitem" onClick={() => exportFile(page.title + '.md', pageToMarkdown(rt.app, page.id), 'text/markdown')}>⇩ Xuất Markdown</button>
                 <button className="menuitem" onClick={() => exportFile(page.title + '.html', pageToHtml(rt.app, page.id), 'text/html')}>⇩ Xuất HTML</button>
+                <button className="menuitem" onClick={async () => { const d = await pageToDocx(rt.app, rt.blobs, page.id).catch((e) => { toast({ text: e.message, kind: 'error' }); return null; }); if (d) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([d as any], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' })); a.download = page.title + '.docx'; a.click(); } }}>⇩ Xuất Word (.docx)</button>
                 <div className="rule" />
                 <button className="menuitem danger" onClick={() => { if (confirm('Chuyển trang vào thùng rác?')) { run(() => trashItem(rt.app, page.id)); go('#/home'); } }}>⌫ Xóa vào thùng rác</button>
               </div>

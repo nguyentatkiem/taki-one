@@ -125,6 +125,22 @@ await step('F08: timeline kéo đổi ngày; nhóm lọc lồng nhau; xuất Exc
   const [dl] = await Promise.all([page.waitForEvent('download'), page.click('button:has-text("Excel")')]);
   const fs = await import('node:fs'); expect(fs.readFileSync(await dl.path(), 'utf8').includes('urn:schemas-microsoft-com:office:spreadsheet'), 'không phải Excel');
 });
+await step('F14/F09: xuất DOCX từ trang, nhập lại qua màn Nhập; đồ thị tri thức hiển thị liên kết', async () => {
+  await page.evaluate(() => { location.hash = '#/item/it_page_sop_onboarding'; });
+  await page.waitForSelector('.blk');
+  await page.click('button[aria-label="Thêm thao tác"]');
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('text=Xuất Word (.docx)')]);
+  const p = await dl.path();
+  await page.evaluate(() => { location.hash = '#/import'; });
+  await page.waitForSelector('input[type=file][accept*=".docx"]');
+  await page.setInputFiles('input[type=file][accept*=".docx"]', { name: 'sop-nhap-lai.docx', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', buffer: (await import('node:fs')).readFileSync(p) });
+  await page.waitForSelector('small:has-text("sop-nhap-lai.docx")', { timeout: 15000 });
+  const txt = await page.textContent('.card:has-text("Nhập")');
+  expect(txt.includes('✓ sop-nhap-lai.docx'), 'nhập DOCX lỗi: ' + txt.slice(0, 200));
+  await page.evaluate(() => { location.hash = '#/graph'; });
+  await page.waitForSelector('svg[aria-label="Đồ thị liên kết tri thức"] g[role=link]');
+  expect(await page.locator('svg[aria-label="Đồ thị liên kết tri thức"] line').count() >= 3, 'thiếu cạnh');
+});
 await step('Mind Map: chọn node + Tab thêm nhánh con, Outline thụt lề đổi cha', async () => {
   await page.evaluate(() => { location.hash = '#/item/it_map_agent'; });
   await page.waitForSelector('g[role=treeitem]');
