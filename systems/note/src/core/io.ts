@@ -81,6 +81,30 @@ export function databaseToCsv(app: NoteApp, dbId: ID): string {
   return csvStringify(rows);
 }
 
+/** Xuất CSDL dạng bảng tính Excel (SpreadsheetML 2003, mở được bằng Excel/LibreOffice/Numbers). Giữ kiểu số và ngày. */
+export function databaseToXls(app: NoteApp, dbId: ID): string {
+  const db = app.require(dbId, 'view', 'xuất');
+  const props = properties(app, dbId);
+  const x = (s: string) => escapeHtml(s);
+  const cell = (p: (typeof props)[number], v: unknown) => {
+    if (v === null || v === undefined || v === '') return '<Cell/>';
+    if ((p.type === 'number' || p.type === 'currency' || p.type === 'formula' || p.type === 'rollup') && typeof v === 'number') return `<Cell><Data ss:Type="Number">${v}</Data></Cell>`;
+    if ((p.type === 'date' || p.type === 'due') && typeof v === 'number') return `<Cell ss:StyleID="d"><Data ss:Type="DateTime">${new Date(v).toISOString().slice(0, 19)}</Data></Cell>`;
+    if (p.type === 'checkbox') return `<Cell><Data ss:Type="Boolean">${v ? 1 : 0}</Data></Cell>`;
+    let s: string;
+    if (p.options) s = (Array.isArray(v) ? v : [v]).map((k) => p.options!.find((o) => o.id === k)?.label ?? String(k)).join(', ');
+    else if (p.type === 'relation' && Array.isArray(v)) s = v.map((id) => app.store.get(id, 'item')?.title ?? '').join(', ');
+    else if (p.type === 'person') s = app.store.list('member', (m) => m.userId === v)[0]?.name ?? String(v);
+    else s = String(v);
+    return `<Cell><Data ss:Type="String">${x(s)}</Data></Cell>`;
+  };
+  const rows = records(app, dbId).map((r) => '<Row>' + props.map((p) => cell(p, cellValue(app, r, p).value)).join('') + '</Row>');
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Styles><Style ss:ID="h"><Font ss:Bold="1"/></Style><Style ss:ID="d"><NumberFormat ss:Format="dd/mm/yyyy"/></Style></Styles><Worksheet ss:Name="${x(db.title.slice(0, 31).replace(/[\\/?*[\]:]/g, ' '))}"><Table><Row>${props.map((p) => `<Cell ss:StyleID="h"><Data ss:Type="String">${x(p.name)}</Data></Cell>`).join('')}</Row>${rows.join('')}</Table></Worksheet></Workbook>
+`;
+}
+
 export { exportMarkdown as mapToMarkdown, exportOpml as mapToOpml };
 
 /** Nhập tệp: chọn loại theo đuôi. Trả nhật ký chuyển đổi. */

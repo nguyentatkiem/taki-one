@@ -3,10 +3,10 @@ import { useRt, useCmd, go, itemHref, initials } from '../runtime';
 import { Topbar, Icon, crumbsFor } from '../App';
 import * as D from '../../core/database';
 import { idsToNames, namesToIds, parseFormula } from '../../core/formula';
-import { databaseToCsv } from '../../core/io';
+import { databaseToCsv, databaseToXls } from '../../core/io';
 import { canEdit } from '../../core/permissions';
 import { fmtDate, uid } from '../../core/util';
-import type { FilterCond, Item, Property, PropType, View } from '../../core/types';
+import type { FilterCond, FilterGroup, Item, Property, PropType, View } from '../../core/types';
 import { PageDoc } from './Page';
 
 const PT: [PropType, string][] = [['text', 'Văn bản'], ['number', 'Số'], ['currency', 'Tiền tệ'], ['date', 'Ngày'], ['due', 'Hạn'], ['person', 'Người phụ trách'], ['select', 'Chọn một'], ['multiSelect', 'Chọn nhiều'], ['status', 'Trạng thái'], ['checkbox', 'Checkbox'], ['url', 'URL'], ['file', 'Tệp'], ['formula', 'Công thức'], ['relation', 'Quan hệ'], ['rollup', 'Rollup']];
@@ -51,6 +51,7 @@ export function DatabaseView({ db }: { db: Item }) {
             <div className="row wrap">
               {editable && <button className="btn" onClick={() => setPanel(panel === 'import' ? null : 'import')}>⇪ Nhập CSV</button>}
               <button className="btn" onClick={csvDl}>⇩ Xuất CSV</button>
+              <button className="btn" onClick={() => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([databaseToXls(rt.app, db.id)], { type: 'application/vnd.ms-excel' })); a.download = db.title + '.xls'; a.click(); }}>⇩ Excel</button>
               <button className="btn" onClick={() => setPanel(panel === 'form' ? null : 'form')}>Biểu mẫu</button>
               <button className="btn" onClick={() => setPanel(panel === 'report' ? null : 'report')}>Báo cáo</button>
               {editable && <button className="btn primary" onClick={() => { const r = run(() => D.addRecord(rt.app, db.id, {}, 'Bản ghi mới')); if (r) go(itemHref(r.id)); }}><Icon c="+" />Bản ghi</button>}
@@ -182,17 +183,44 @@ function CalendarLayout({ res, view, editable }: { res: ReturnType<typeof D.runV
 
 function TimelineLayout({ res, view }: { res: ReturnType<typeof D.runView>; view: View }) {
   const { rt } = useRt();
+  const run = useCmd();
+  const gridRef = React.useRef<HTMLDivElement | null>(null);
+  const [drag, setDrag] = useState<{ id: string; mode: 'move' | 'end'; x0: number; s: number; e: number; dx: number } | null>(null);
   if (!view.dateProp) return <div className="hint warn">Chọn trường ngày cho timeline.</div>;
   const ts = res.records.map((r) => r.values?.[view.dateProp!] as number).filter(Boolean);
   if (!ts.length) return <div className="hint">Chưa có bản ghi có ngày.</div>;
-  const min = Math.min(...ts) - 3 * 864e5, max = Math.max(...ts) + 10 * 864e5;
+  const ends = view.endDateProp ? res.records.map((r) => r.values?.[view.endDateProp!] as number).filter(Boolean) : [];
+  const min = Math.min(...ts) - 3 * 864e5, max = Math.max(...ts, ...ends) + 10 * 864e5;
   const pct = (t: number) => ((t - min) / (max - min)) * 100;
+  const msPerPx = () => (max - min) / (gridRef.current?.getBoundingClientRect().width || 1);
+  const day = 864e5;
+  const finish = () => {
+    if (!drag) return;
+    const shift = Math.round((drag.dx * msPerPx()) / day) * day;
+    if (shift) run(() => rt.store.tx('timeline', () => {
+      if (drag.mode === 'move') { D.setValue(rt.app, drag.id, view.dateProp!, drag.s + shift); if (view.endDateProp && drag.e) D.setValue(rt.app, drag.id, view.endDateProp, drag.e + shift); }
+      else if (view.endDateProp) D.setValue(rt.app, drag.id, view.endDateProp, Math.max(drag.s + day, drag.e + shift));
+    }));
+    setDrag(null);
+  };
   return (
-    <div className="timeline">
-      {res.records.map((r, i) => { const s = r.values?.[view.dateProp!] as number; const e = (view.endDateProp && (r.values?.[view.endDateProp] as number)) || (s ? s + 5 * 864e5 : 0); return (
-        <div key={r.id} className="timerow"><div><a href={itemHref(r.id)}><strong>{r.title}</strong></a><div className="tiny">{fmtDate(s)}</div></div>
-          <div className="timegrid">{s ? <span className={'timebar ' + ['', 'teal', 'violet'][i % 3]} style={{ left: pct(s) + '%', width: Math.max(4, pct(e) - pct(s)) + '%' }}>{r.title}</span> : <small className="muted">Chưa có ngày</small>}</div></div>); })}
-      <div className="tiny" style={{ padding: 8 }}>{fmtDate(min)} → {fmtDate(max)} · {rt.store.get(view.dateProp, 'property')?.name}</div>
+    <div className="timeline" onPointerMove={(ev) => drag && setDrag({ ...drag, dx: ev.clientX - drag.x0 })} onPointerUp={finish} onPointerLeave={finish}>
+      {res.records.map((r, i) => {
+        const s0 = r.values?.[view.dateProp!] as number; const e0 = (view.endDateProp && (r.values?.[view.endDateProp] as number)) || (s0 ? s0 + 5 * day : 0);
+        const live = drag?.id === r.id ? Math.round((drag.dx * msPerPx()) / day) * day : 0;
+        const s = drag?.id === r.id && drag.mode === 'move' ? s0 + live : s0;
+        const e = drag?.id === r.id ? Math.max(s0 + day, e0 + live) : e0;
+        return (
+          <div key={r.id} className="timerow"><div><a href={itemHref(r.id)}><strong>{r.title}</strong></a><div className="tiny">{fmtDate(s)}{view.endDateProp && r.values?.[view.endDateProp] ? ' → ' + fmtDate(e) : ''}</div></div>
+            <div className="timegrid" ref={i === 0 ? gridRef : undefined}>{s ? (
+              <span className={'timebar drag ' + ['', 'teal', 'violet'][i % 3]} style={{ left: pct(s) + '%', width: Math.max(4, pct(e) - pct(s)) + '%' }} tabIndex={0} aria-label={`${r.title}: kéo để đổi ngày, mũi tên trái/phải để dời 1 ngày`}
+                onPointerDown={(ev) => { ev.currentTarget.setPointerCapture(ev.pointerId); setDrag({ id: r.id, mode: 'move', x0: ev.clientX, s: s0, e: view.endDateProp ? (r.values?.[view.endDateProp] as number) ?? 0 : 0, dx: 0 }); }}
+                onKeyDown={(ev) => { if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') { const d = ev.key === 'ArrowLeft' ? -day : day; run(() => rt.store.tx('timelineKey', () => { D.setValue(rt.app, r.id, view.dateProp!, s0 + d); if (view.endDateProp && r.values?.[view.endDateProp]) D.setValue(rt.app, r.id, view.endDateProp, (r.values[view.endDateProp] as number) + d); })); } }}>
+                {r.title}
+                {view.endDateProp && <i className="timegrip" aria-hidden="true" onPointerDown={(ev) => { ev.stopPropagation(); (ev.currentTarget.parentElement as HTMLElement).setPointerCapture(ev.pointerId); setDrag({ id: r.id, mode: 'end', x0: ev.clientX, s: s0, e: e0, dx: 0 }); }} />}
+              </span>) : <small className="muted">Chưa có ngày</small>}</div></div>);
+      })}
+      <div className="tiny" style={{ padding: 8 }}>{fmtDate(min)} → {fmtDate(max)} · {rt.store.get(view.dateProp, 'property')?.name}{view.endDateProp ? ' → ' + rt.store.get(view.endDateProp, 'property')?.name + ' · kéo mép phải để đổi độ dài' : ' · chọn "Ngày kết thúc" trong Lọc/sắp xếp để kéo giãn'}</div>
     </div>
   );
 }
@@ -203,26 +231,40 @@ function GalleryLayout({ res, list }: { res: ReturnType<typeof D.runView>; list:
   return <div className="grid g4">{res.records.map((r) => <Card key={r.id} r={r} res={res} />)}</div>;
 }
 
+/** Nhóm lọc lồng nhau AND/OR (tối đa 3 tầng). */
+function GroupEditor({ g, props, editable, depth, onChange, onRemove }: { g: FilterGroup; props: Property[]; editable: boolean; depth: number; onChange(g: FilterGroup): void; onRemove?(): void }) {
+  const setAt = (i: number, c: FilterCond | FilterGroup) => onChange({ ...g, conds: g.conds.map((x, j) => (j === i ? c : x)) });
+  const del = (i: number) => onChange({ ...g, conds: g.conds.filter((_, j) => j !== i) });
+  return (
+    <div className={'filtergroup d' + depth}>
+      <div className="row wrap">
+        <select className="field" aria-label="Kiểu nhóm" value={g.mode} disabled={!editable} onChange={(e) => onChange({ ...g, mode: e.target.value as any })}><option value="and">Thỏa TẤT CẢ (AND)</option><option value="or">Thỏa MỘT (OR)</option></select>
+        {editable && <button className="btn" onClick={() => onChange({ ...g, conds: [...g.conds, { propId: props[0].id, op: 'contains', value: '' }] })}>＋ Điều kiện</button>}
+        {editable && depth < 2 && <button className="btn" onClick={() => onChange({ ...g, conds: [...g.conds, { mode: g.mode === 'and' ? 'or' : 'and', conds: [] }] })}>＋ Nhóm con</button>}
+        {onRemove && editable && <button className="btn ghost" onClick={onRemove}>Xóa nhóm</button>}
+      </div>
+      {g.conds.map((c, i) => 'mode' in c ? (
+        <GroupEditor key={i} g={c} props={props} editable={editable} depth={depth + 1} onChange={(n) => setAt(i, n)} onRemove={() => del(i)} />
+      ) : (
+        <div key={i} className="row wrap">
+          <select className="field" aria-label="Thuộc tính" value={c.propId} disabled={!editable} onChange={(e) => setAt(i, { ...c, propId: e.target.value })}>{props.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
+          <select className="field" aria-label="Phép so sánh" value={c.op} disabled={!editable} onChange={(e) => setAt(i, { ...c, op: e.target.value as any })}>{[['contains', 'chứa'], ['eq', 'bằng'], ['neq', 'khác'], ['gt', '>'], ['lt', '<'], ['empty', 'trống'], ['notEmpty', 'không trống'], ['checked', 'đã chọn']].map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+          {!['empty', 'notEmpty', 'checked'].includes(c.op) && (props.find((p) => p.id === c.propId)?.options ? <select className="field" aria-label="Giá trị" value={String(c.value ?? '')} disabled={!editable} onChange={(e) => setAt(i, { ...c, value: e.target.value })}><option value="">—</option>{props.find((p) => p.id === c.propId)!.options!.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</select> : <input className="field" aria-label="Giá trị" defaultValue={String(c.value ?? '')} readOnly={!editable} onBlur={(e) => setAt(i, { ...c, value: ['number', 'currency'].includes(props.find((p) => p.id === c.propId)?.type ?? '') ? Number(e.target.value) : e.target.value })} />)}
+          {editable && <button className="btn ghost" aria-label="Xóa điều kiện" onClick={() => del(i)}>✕</button>}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function FilterPanel({ view, props, editable }: { view: View; props: Property[]; editable: boolean }) {
   const { rt } = useRt();
   const run = useCmd();
   const upd = (p: Partial<View>) => run(() => D.updateView(rt.app, view.id, p));
-  const conds = view.filter.conds as FilterCond[];
-  const setCond = (i: number, c: Partial<FilterCond>) => upd({ filter: { ...view.filter, conds: conds.map((x, j) => (j === i ? { ...x, ...c } : x)) } });
   return (
     <div className="card stack" style={{ marginBottom: 14 }}>
-      <div className="row wrap"><strong>Lọc</strong>
-        <select className="field" value={view.filter.mode} disabled={!editable} onChange={(e) => upd({ filter: { ...view.filter, mode: e.target.value as any } })}><option value="and">Thỏa TẤT CẢ (AND)</option><option value="or">Thỏa MỘT (OR)</option></select>
-        {editable && <button className="btn" onClick={() => upd({ filter: { ...view.filter, conds: [...conds, { propId: props[0].id, op: 'contains', value: '' }] } })}>＋ Điều kiện</button>}
-      </div>
-      {conds.map((c, i) => (
-        <div key={i} className="row wrap">
-          <select className="field" value={c.propId} onChange={(e) => setCond(i, { propId: e.target.value })}>{props.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
-          <select className="field" value={c.op} onChange={(e) => setCond(i, { op: e.target.value as any })}>{[['contains', 'chứa'], ['eq', 'bằng'], ['neq', 'khác'], ['gt', '>'], ['lt', '<'], ['empty', 'trống'], ['notEmpty', 'không trống'], ['checked', 'đã chọn']].map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
-          {!['empty', 'notEmpty', 'checked'].includes(c.op) && (props.find((p) => p.id === c.propId)?.options ? <select className="field" value={String(c.value ?? '')} onChange={(e) => setCond(i, { value: e.target.value })}><option value="">—</option>{props.find((p) => p.id === c.propId)!.options!.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</select> : <input className="field" defaultValue={String(c.value ?? '')} onBlur={(e) => setCond(i, { value: ['number', 'currency'].includes(props.find((p) => p.id === c.propId)?.type ?? '') ? Number(e.target.value) : e.target.value })} />)}
-          <button className="btn ghost" onClick={() => upd({ filter: { ...view.filter, conds: conds.filter((_, j) => j !== i) } })}>✕</button>
-        </div>
-      ))}
+      <strong>Lọc</strong>
+      <GroupEditor g={view.filter} props={props} editable={editable} depth={0} onChange={(g) => upd({ filter: g })} />
       <div className="row wrap"><strong>Sắp xếp</strong>
         {view.sorts.map((s, i) => <span key={i} className="chip blue">{props.find((p) => p.id === s.propId)?.name} {s.dir === 'asc' ? '↑' : '↓'} <button className="btn-reset" onClick={() => upd({ sorts: view.sorts.filter((_, j) => j !== i) })}>✕</button></span>)}
         <select className="field" value="" onChange={(e) => { const [id, dir] = e.target.value.split('|'); if (id) upd({ sorts: [...view.sorts, { propId: id, dir: dir as any }] }); }}><option value="">＋ Thêm cột sắp xếp</option>{props.flatMap((p) => [<option key={p.id + 'a'} value={p.id + '|asc'}>{p.name} ↑</option>, <option key={p.id + 'd'} value={p.id + '|desc'}>{p.name} ↓</option>])}</select>

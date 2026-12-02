@@ -4,7 +4,7 @@ let chromium;
 try { ({ chromium } = await import('playwright')); } catch { ({ chromium } = createRequire(import.meta.url)('playwright')); }
 const BASE = process.env.BASE ?? 'http://127.0.0.1:3960/';
 const browser = await chromium.launch();
-const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
 const page = await ctx.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
@@ -83,6 +83,47 @@ await step('Freeform: thêm sticky bằng công cụ, sửa chữ, còn sau tả
   await page.waitForTimeout(500);
   await page.reload(); await page.waitForSelector('.bobj');
   expect(await page.locator('.bobj:has-text("Sticky e2e")').count() === 1, 'sticky mất');
+});
+await step('F06: lasso chọn sticky; xuất PDF board theo frame', async () => {
+  await page.evaluate(() => { location.hash = '#/item/it_board_landing'; });
+  await page.waitForSelector('.bobj');
+  await page.click('button[aria-label="Lasso (L)"]');
+  const box = await page.locator('.bobj.t-sticky:has-text("Tiêu đề chưa nêu")').boundingBox();
+  const pts = [[box.x - 8, box.y - 8], [box.x + box.width + 8, box.y - 8], [box.x + box.width + 8, box.y + box.height + 8], [box.x - 8, box.y + box.height + 8]];
+  await page.mouse.move(pts[0][0], pts[0][1]); await page.mouse.down();
+  for (const p of pts.slice(1)) await page.mouse.move(p[0], p[1], { steps: 4 });
+  await page.mouse.move(pts[0][0], pts[0][1], { steps: 4 }); await page.mouse.up();
+  await page.waitForTimeout(200);
+  expect(await page.locator('.bobj.chosen').count() === 1, 'lasso chọn ' + await page.locator('.bobj.chosen').count());
+  await page.click('button[aria-label="Thêm"]');
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('text=Xuất PDF — mỗi frame một trang')]);
+  const fs = await import('node:fs'); const buf = fs.readFileSync(await dl.path());
+  expect(buf.slice(0, 8).toString() === '%PDF-1.4' && buf.length > 2000, 'PDF lỗi ' + buf.length);
+});
+await step('F07: xuất PDF Mind Map', async () => {
+  await page.evaluate(() => { location.hash = '#/item/it_map_agent'; });
+  await page.waitForSelector('g[role=treeitem]');
+  await page.click('button:has-text("Xuất")');
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('text=PDF toàn sơ đồ')]);
+  const fs = await import('node:fs'); expect(fs.readFileSync(await dl.path()).slice(0, 5).toString() === '%PDF-', 'không phải PDF');
+});
+await step('F08: timeline kéo đổi ngày; nhóm lọc lồng nhau; xuất Excel', async () => {
+  await page.evaluate(() => { location.hash = '#/item/it_db_kho_sop'; });
+  await page.waitForSelector('.tablewrap');
+  await page.click('button.tab:has-text("＋ View")'); await page.click('.menu.pop >> text=Timeline');
+  await page.waitForSelector('.timebar');
+  const bar = page.locator('.timebar').first();
+  const before = await page.locator('.timerow .tiny').first().textContent();
+  const b = await bar.boundingBox();
+  await page.mouse.move(b.x + 10, b.y + 5); await page.mouse.down(); await page.mouse.move(b.x + 160, b.y + 5, { steps: 6 }); await page.mouse.up();
+  await page.waitForTimeout(300);
+  const after = await page.locator('.timerow .tiny').first().textContent();
+  expect(before !== after, 'ngày không đổi: ' + before);
+  await page.click('button:has-text("Lọc/sắp xếp")');
+  await page.click('button:has-text("＋ Nhóm con")');
+  expect(await page.locator('.filtergroup.d1').count() === 1, 'không có nhóm con');
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('button:has-text("Excel")')]);
+  const fs = await import('node:fs'); expect(fs.readFileSync(await dl.path(), 'utf8').includes('urn:schemas-microsoft-com:office:spreadsheet'), 'không phải Excel');
 });
 await step('Mind Map: chọn node + Tab thêm nhánh con, Outline thụt lề đổi cha', async () => {
   await page.evaluate(() => { location.hash = '#/item/it_map_agent'; });
