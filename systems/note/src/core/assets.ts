@@ -152,3 +152,61 @@ export function auditRedactedPackage(pkg: { files: { name: string; bytes: Uint8A
   if (m.includes(originalChecksum)) problems.push('manifest tham chiếu ảnh gốc');
   return problems;
 }
+
+// ---------- Phiên bản tệp ----------
+const MAX_VERSIONS = 20;
+const canEditAsset = (app: NoteApp, a: Asset) => { if (a.ownerItemId) app.require(a.ownerItemId, 'edit', 'thay tệp'); else if (a.createdBy !== app.userId) throw new PermissionError(); };
+
+/**
+ * Thay nội dung tệp nhưng giữ bản cũ: bản hiện tại được lưu thành phiên bản (blob ở khóa riêng),
+ * mọi nơi đang dùng tệp (trang, Freeform, Mind Map) tự thấy bản mới vì vẫn cùng assetId.
+ */
+export async function replaceAssetFile(app: NoteApp, blobs: BlobStore, assetId: ID, opts: { bytes: Uint8Array; mime: string; name?: string; width?: number; height?: number; note?: string }) {
+  const a = app.store.get(assetId, 'asset');
+  if (!a) throw new ValidationError('Tệp không còn');
+  canEditAsset(app, a);
+  if (opts.bytes.length > MAX_FILE_BYTES) throw new ValidationError(`Tệp vượt giới hạn ${MAX_FILE_BYTES / 1024 / 1024} MB`);
+  const mime = sniffMime(opts.bytes, opts.mime);
+  if (!ALLOWED.test(mime)) throw new ValidationError('Định dạng tệp không được hỗ trợ: ' + mime);
+  const cur = await blobs.get(assetId);
+  if (!cur) throw new ValidationError('Chưa có dữ liệu bản hiện tại trên máy — hãy đồng bộ trước khi thay');
+  const n = a.version ?? 1;
+  const blobKey = `${assetId}-v${n}`;
+  await blobs.put(blobKey, cur.bytes, cur.mime);
+  const checksum = await sha256(opts.bytes);
+  await blobs.put(assetId, opts.bytes, mime);
+  let versions = [...(a.versions ?? []), { n, blobKey, name: a.name, mime: a.mime, size: a.size, checksum: a.checksum, width: a.width, height: a.height, annotations: a.annotations, at: Date.now(), by: app.userId, note: opts.note, uploaded: false }];
+  const dropped = versions.length > MAX_VERSIONS ? versions.slice(0, versions.length - MAX_VERSIONS) : [];
+  versions = versions.slice(-MAX_VERSIONS);
+  for (const d of dropped) await blobs.delete(d.blobKey).catch(() => {});
+  const isImage = mime.startsWith('image/');
+  return app.store.patch<'asset'>(assetId, {
+    name: opts.name ?? a.name, mime, size: opts.bytes.length, checksum, width: opts.width, height: opts.height,
+    version: n + 1, versions, uploadState: 'local', annotations: [], crop: undefined, rotate: undefined,
+    ocrStatus: isImage ? 'queued' : 'none', ocrWords: [], ocrTextEdited: undefined,
+  });
+}
+
+export function assetVersions(app: NoteApp, assetId: ID) {
+  const a = app.store.get(assetId, 'asset');
+  if (!a) return [];
+  if (a.ownerItemId && !canRead(app.store, app.userId, a.ownerItemId)) throw new PermissionError('Không có quyền xem tệp');
+  return [...(a.versions ?? [])].reverse();
+}
+
+export async function readAssetVersionBytes(app: NoteApp, blobs: BlobStore, assetId: ID, n: number) {
+  const v = assetVersions(app, assetId).find((x) => x.n === n);
+  if (!v) throw new ValidationError('Không có phiên bản ' + n);
+  const b = await blobs.get(v.blobKey);
+  if (!b) return { state: 'missing' as const, version: v };
+  if ((await sha256(b.bytes)) !== v.checksum) return { state: 'corrupt' as const, version: v };
+  return { state: 'ok' as const, version: v, bytes: b.bytes, mime: b.mime };
+}
+
+/** Khôi phục một phiên bản = tạo phiên bản mới có nội dung cũ (không xóa lịch sử). */
+export async function restoreAssetVersion(app: NoteApp, blobs: BlobStore, assetId: ID, n: number) {
+  const r = await readAssetVersionBytes(app, blobs, assetId, n);
+  if (r.state !== 'ok') throw new ValidationError(r.state === 'missing' ? 'Phiên bản chưa tải về máy' : 'Phiên bản bị hỏng (sai checksum)');
+  const a = await replaceAssetFile(app, blobs, assetId, { bytes: r.bytes, mime: r.mime, name: r.version.name, width: r.version.width, height: r.version.height, note: 'Khôi phục từ phiên bản ' + n });
+  return app.store.patch<'asset'>(assetId, { annotations: r.version.annotations });
+}

@@ -54,6 +54,17 @@ export async function syncBlobs(store: Store, blobs: BlobStore, bt: BlobTranspor
   const maxAttempts = opts.maxAttempts ?? 5;
   const res: BlobSyncResult = { uploaded: 0, downloaded: 0, failed: 0, corrupt: 0 };
   const assets = store.list('asset', (a) => a.workspaceId === workspaceId);
+  const upload = async (key: string, bytes: Uint8Array, checksum: string) => {
+    let { complete, uploaded } = await bt.status(key);
+    while (!complete && uploaded < bytes.length) {
+      const part = bytes.subarray(uploaded, Math.min(uploaded + chunk, bytes.length));
+      const r = await bt.putChunk(key, uploaded, bytes.length, checksum, part);
+      if (r.conflictAt !== undefined) { uploaded = r.conflictAt; continue; }
+      if (r.complete) complete = true; else uploaded = r.uploaded ?? uploaded + part.length;
+      store.meta['upload:' + key] = uploaded; // tiến độ giữ qua khởi động lại
+    }
+    delete store.meta['upload:' + key];
+  };
   for (const a of assets) {
     const local = await blobs.get(a.id);
     const attemptsKey = 'blobAttempts:' + a.id;
@@ -62,16 +73,9 @@ export async function syncBlobs(store: Store, blobs: BlobStore, bt: BlobTranspor
       if (a.uploadState === 'failed' && attempts >= maxAttempts) { res.failed++; continue; }
       try {
         if (a.uploadState === 'local' || a.uploadState === 'failed') store.patch<'asset'>(a.id, { uploadState: 'pending' });
-        let { complete, uploaded } = await bt.status(a.id);
-        while (!complete && uploaded < local.bytes.length) {
-          const part = local.bytes.subarray(uploaded, Math.min(uploaded + chunk, local.bytes.length));
-          const r = await bt.putChunk(a.id, uploaded, local.bytes.length, a.checksum, part);
-          if (r.conflictAt !== undefined) { uploaded = r.conflictAt; continue; }
-          if (r.complete) complete = true; else uploaded = r.uploaded ?? uploaded + part.length;
-          store.meta['upload:' + a.id] = uploaded; // tiến độ giữ qua khởi động lại
-        }
+        await upload(a.id, local.bytes, a.checksum);
         store.patch<'asset'>(a.id, { uploadState: 'uploaded' });
-        delete store.meta[attemptsKey]; delete store.meta['upload:' + a.id];
+        delete store.meta[attemptsKey];
         res.uploaded++;
       } catch {
         store.meta[attemptsKey] = attempts + 1;
@@ -85,6 +89,24 @@ export async function syncBlobs(store: Store, blobs: BlobStore, bt: BlobTranspor
         if ((await sha256(bytes)) !== a.checksum) { res.corrupt++; continue; }
         await blobs.put(a.id, bytes, a.mime);
         res.downloaded++;
+      } catch { res.failed++; }
+    }
+    // Phiên bản cũ của tệp: blob ở khóa riêng, đồng bộ như tệp thường
+    for (const v of a.versions ?? []) {
+      const vb = await blobs.get(v.blobKey);
+      try {
+        if (vb && !v.uploaded) {
+          await upload(v.blobKey, vb.bytes, v.checksum);
+          const cur = store.get(a.id, 'asset');
+          if (cur) store.patch<'asset'>(a.id, { versions: (cur.versions ?? []).map((x) => x.n === v.n ? { ...x, uploaded: true } : x) });
+          res.uploaded++;
+        } else if (!vb && v.uploaded) {
+          const bytes = await bt.get(v.blobKey);
+          if (!bytes) continue;
+          if ((await sha256(bytes)) !== v.checksum) { res.corrupt++; continue; }
+          await blobs.put(v.blobKey, bytes, v.mime);
+          res.downloaded++;
+        }
       } catch { res.failed++; }
     }
   }

@@ -2,6 +2,7 @@
 import { createRequire } from 'node:module';
 let chromium;
 try { ({ chromium } = await import('playwright')); } catch { ({ chromium } = createRequire(import.meta.url)('playwright')); }
+import { textPdf } from '../fixtures/textpdf.mjs';
 const BASE = process.env.BASE ?? 'http://127.0.0.1:3960/';
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
@@ -253,6 +254,29 @@ await step('F17: đổi ngôn ngữ sang tiếng Anh — khung giao diện dịc
   await page.evaluate(() => { location.hash = '#/settings'; });
   await page.selectOption('label:has-text("Language") select, label:has-text("Ngôn ngữ") select', 'vi');
   await page.waitForSelector('a.navitem:has-text("Việc của tôi")');
+});
+await step('F14: nhập PDF có lớp chữ → trang có tiêu đề, đoạn, gạch đầu dòng và tệp gốc', async () => {
+  await page.evaluate(() => { location.hash = '#/import'; });
+  const pdf = Buffer.from(textPdf([[{ size: 24, y: 780, text: 'PDF Import Check' }, { size: 11, y: 740, text: 'First paragraph line one' }, { size: 11, y: 727, text: 'continues here.' }, { size: 11, y: 700, text: '- bullet item' }]]));
+  await page.locator('input[type=file][accept*=".pdf"]').setInputFiles({ name: 'kiem-tra.pdf', mimeType: 'application/pdf', buffer: pdf });
+  await page.waitForSelector('text=/kiem-tra.pdf → PDF Import Check/', { timeout: 20000 });
+  const id = await page.evaluate(() => window.__taki.store.list('item', (i) => i.title === 'PDF Import Check')[0]?.id);
+  await page.evaluate((id) => { location.hash = '#/item/' + id; }, id);
+  await page.waitForSelector('.blk');
+  const txt = await page.textContent('.blocks');
+  expect(txt.includes('First paragraph line one continues here.') && txt.includes('bullet item'), 'thiếu nội dung: ' + txt.slice(0, 200));
+});
+await step('F05: thay tệp ảnh → bản cũ vào lịch sử, khôi phục được', async () => {
+  await page.evaluate(() => { location.hash = '#/files'; });
+  await page.waitForSelector('table tbody tr');
+  await page.locator('table tbody tr', { hasText: 'image/png' }).first().click();
+  await page.waitForSelector('[data-testid=asset-versions]');
+  const png = await page.evaluate(async () => { const c = document.createElement('canvas'); c.width = 64; c.height = 48; const x = c.getContext('2d'); x.fillStyle = '#e11'; x.fillRect(0, 0, 64, 48); const b = await new Promise((r) => c.toBlob(r, 'image/png')); return [...new Uint8Array(await b.arrayBuffer())]; });
+  await page.locator('[data-testid=replace-file]').setInputFiles({ name: 'ban-moi.png', mimeType: 'image/png', buffer: Buffer.from(png) });
+  await page.waitForSelector('[data-testid=asset-versions] >> text=/Bản 1 ·/');
+  await page.locator('[data-testid=asset-versions] button:has-text("Khôi phục")').first().click();
+  await page.waitForSelector('[data-testid=asset-versions] >> text=/Bản 2 ·/');
+  expect(await page.locator('[data-testid=asset-versions] h3:has-text("bản 3")').count() === 1, 'chưa lên bản 3');
 });
 await step('Đổi người dùng sang khách: không thấy tiêu đề việc riêng tư trên board', async () => {
   await page.evaluate(() => { localStorage.setItem('taki:user', 'u_khach'); location.hash = '#/item/it_board_landing'; location.reload(); });

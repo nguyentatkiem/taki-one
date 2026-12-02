@@ -13,7 +13,7 @@ import { PresenceHub, broadcastChannel, sseChannel, type PresenceChannel } from 
 
 export interface Runtime {
   store: Store;
-  blobs: BlobStore & { url?(id: ID): Promise<string | undefined> };
+  blobs: BlobStore & { url?(id: ID, version?: string): Promise<string | undefined>; forget?(id: ID): void };
   userId: ID;
   workspaceId: ID;
   app: NoteApp;
@@ -146,7 +146,8 @@ export const itemHref = (id: ID, anchor?: string) => `#/item/${id}${anchor ? '?'
 export function useAssetUrl(assetId?: ID) {
   const { rt } = useRt();
   const [url, setUrl] = useState<string>();
-  useEffect(() => { let off = false; if (assetId && rt.blobs.url) rt.blobs.url(assetId).then((u) => !off && setUrl(u)); return () => { off = true; }; }, [assetId, rt]);
+  const sum = assetId ? rt.store.get(assetId, 'asset')?.checksum : undefined;
+  useEffect(() => { let off = false; if (assetId && rt.blobs.url) rt.blobs.url(assetId, sum).then((u) => !off && setUrl(u)); return () => { off = true; }; }, [assetId, sum, rt]);
   return url;
 }
 

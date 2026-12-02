@@ -3,7 +3,9 @@ import { useRt, useCmd, go, itemHref, initials, demoServer, blobTransport } from
 import { syncBlobs, retryUpload } from '../../core/blobsync';
 import { Topbar, Icon, ICON, TYPE_LABEL, crumbsFor, roleLabel } from '../App';
 import * as W from '../../core/workspace';
-import { assetUsages } from '../../core/assets';
+import { assetUsages, replaceAssetFile, assetVersions, restoreAssetVersion, readAssetVersionBytes } from '../../core/assets';
+import { importPdf } from '../../core/pdfimport';
+import { pdfExtractor } from '../pdfjs';
 import { applySyncBatch, LocalTransport, HttpTransport, resolveConflict, syncState, SYNC_LABEL } from '../../core/sync';
 import { createBackup, verifyBackup, restoreBackup, type BackupPackage } from '../../core/backup';
 import { importFile, exportWorkspaceMarkdown, FORMAT_MATRIX, importDocx, importZipPackage, exportWorkspaceZip } from '../../core/io';
@@ -85,11 +87,47 @@ export function FilesView() {
             <h3>Đang dùng ở</h3>
             {assetUsages(rt.app, a.id).map((u, i) => <a key={i} className="listrow" href={itemHref(u.itemId)}>{u.where}: {u.title}</a>)}
             {a.mime.startsWith('image/') && <><button className="btn" onClick={() => setAnnot(a.id)}>✎ Chú thích / che thông tin</button><OcrPanel assetId={a.id} /></>}
+            <AssetVersions assetId={a.id} />
           </div>
         )}
       </div>
       {annot && <AnnotateModal assetId={annot} onClose={() => setAnnot(null)} />}
     </Page>
+  );
+}
+
+/** F05 — Phiên bản tệp: thay tệp giữ bản cũ, xem/tải/khôi phục. */
+function AssetVersions({ assetId }: { assetId: string }) {
+  const { rt, toast } = useRt();
+  const a = rt.store.get(assetId, 'asset')!;
+  const canEdit = !a.redacted && (a.ownerItemId ? ['edit', 'share', 'manage'].includes(rt.app.role(a.ownerItemId)) : a.createdBy === rt.userId);
+  const vs = assetVersions(rt.app, assetId);
+  const download = async (n: number) => {
+    const r = await readAssetVersionBytes(rt.app, rt.blobs, assetId, n);
+    if (r.state !== 'ok') return toast({ text: r.state === 'missing' ? 'Phiên bản chưa tải về máy — hãy đồng bộ' : 'Phiên bản bị hỏng (sai checksum)', kind: 'error' });
+    const u = URL.createObjectURL(new Blob([r.bytes], { type: r.mime })); const el = document.createElement('a'); el.href = u; el.download = r.version.name; el.click(); setTimeout(() => URL.revokeObjectURL(u), 1000);
+  };
+  return (
+    <div className="stack" data-testid="asset-versions">
+      <div className="row spread"><h3>Phiên bản · bản {a.version ?? 1}</h3>
+        {canEdit && <label className="btn" style={{ cursor: 'pointer' }}>⇪ Thay tệp…<input type="file" hidden data-testid="replace-file" onChange={async (e) => {
+          const f = e.target.files?.[0]; if (!f) return;
+          try {
+            let dims: { width?: number; height?: number } = {};
+            if (f.type.startsWith('image/')) { const bm = await createImageBitmap(f).catch(() => undefined); if (bm) dims = { width: bm.width, height: bm.height }; }
+            await replaceAssetFile(rt.app, rt.blobs, assetId, { bytes: new Uint8Array(await f.arrayBuffer()), mime: f.type, name: f.name, ...dims });
+            rt.blobs.forget?.(assetId);
+            toast({ text: 'Đã thay tệp — bản cũ giữ trong lịch sử', kind: 'ok' });
+          } catch (er: any) { toast({ text: er.message, kind: 'error' }); }
+          e.target.value = '';
+        }} /></label>}
+      </div>
+      {!vs.length && <small>Chưa có phiên bản cũ. Thay tệp sẽ giữ bản hiện tại trong lịch sử (tối đa 20 bản).</small>}
+      {vs.map((v) => <div key={v.n} className="listrow"><div className="listcopy"><strong>Bản {v.n} · {v.name}</strong><small>{fmtSize(v.size)} · {new Date(v.at).toLocaleString('vi-VN')} · {rt.store.list('member', (m) => m.userId === v.by)[0]?.name ?? v.by}{v.note ? ' · ' + v.note : ''}{v.uploaded ? '' : ' · chưa tải lên'}</small></div>
+        <button className="btn ghost" onClick={() => download(v.n)}>Tải</button>
+        {canEdit && <button className="btn" onClick={async () => { try { await restoreAssetVersion(rt.app, rt.blobs, assetId, v.n); rt.blobs.forget?.(assetId); toast({ text: `Đã khôi phục bản ${v.n} thành bản mới`, kind: 'ok' }); } catch (er: any) { toast({ text: er.message, kind: 'error' }); } }}>Khôi phục</button>}
+      </div>)}
+    </div>
   );
 }
 
@@ -387,12 +425,13 @@ export function ImportExportView() {
       <div className="grid g2">
         <div className="card stack"><h2>Nhập</h2>
           <p>Markdown, TXT, HTML, CSV, OPML và tệp .md/.csv trong gói xuất Notion (đã giải nén, chọn nhiều tệp).</p>
-          <input type="file" multiple accept=".md,.markdown,.txt,.html,.htm,.csv,.opml,.docx,.zip" onChange={async (e) => {
+          <input type="file" multiple accept=".md,.markdown,.txt,.html,.htm,.csv,.opml,.docx,.zip,.pdf" onChange={async (e) => {
             const files = [...(e.target.files ?? [])]; const out: string[] = [];
             for (const [i, f] of files.entries()) {
               setProgress(`Đang nhập ${i + 1}/${files.length}: ${f.name}`);
               try {
                 if (/\.docx$/i.test(f.name)) { const r = await importDocx(rt.app, rt.blobs, parent, f.name, new Uint8Array(await f.arrayBuffer())); out.push(`✓ ${f.name} → ${r.item.title}: ${r.log.join('; ')}`); continue; }
+                if (/\.pdf$/i.test(f.name)) { const r = await importPdf(rt.app, rt.blobs, parent, f.name, new Uint8Array(await f.arrayBuffer()), await pdfExtractor()); out.push(`✓ ${f.name} → ${r.item.title}: ${r.log.join('; ')}`); continue; }
                 if (/\.zip$/i.test(f.name)) { const r = await importZipPackage(rt.app, rt.blobs, parent, new Uint8Array(await f.arrayBuffer())); out.push(`✓ ${f.name}: ${r.count} mục`, ...r.log); continue; }
                 const r = await importFile(rt.app, parent, { name: f.name, text: await f.text() }); out.push(`✓ ${f.name} → ${r.item.title}: ${r.log.join('; ')}`); }
               catch (er: any) { out.push(`✗ ${f.name}: ${er.message}`); }

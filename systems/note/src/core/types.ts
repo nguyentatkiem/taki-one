@@ -273,6 +273,15 @@ export interface Asset extends Base {
   derivedFrom?: ID;
   redacted?: boolean;
   capture?: { mode: string; at: number; seq: number; batchId: ID };
+  /** Phiên bản tệp cũ (mới nhất cuối). Blob lưu ở khóa riêng `blobKey`. */
+  versions?: AssetVersion[];
+  /** Số phiên bản hiện tại (1 = bản đầu). */
+  version?: number;
+}
+
+export interface AssetVersion {
+  n: number; blobKey: string; name: string; mime: string; size: number; checksum: string;
+  width?: number; height?: number; annotations: AnnotationShape[]; at: number; by: ID; note?: string; uploaded?: boolean;
 }
 
 export interface CommentAnchor {

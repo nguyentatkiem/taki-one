@@ -47,6 +47,7 @@ export class IdbPersistence implements Persistence {
 export class IdbBlobStore implements BlobStore {
   private db = open();
   private cache = new Map<ID, string>();
+  private sums = new Map<ID, string>();
   async put(id: ID, bytes: Uint8Array, mime: string) {
     const d = await this.db; const t = d.transaction('blobs', 'readwrite');
     t.objectStore('blobs').put({ bytes, mime }, id); await done(t);
@@ -57,9 +58,13 @@ export class IdbBlobStore implements BlobStore {
   }
   async delete(id: ID) { const d = await this.db; const t = d.transaction('blobs', 'readwrite'); t.objectStore('blobs').delete(id); await done(t); this.cache.delete(id); }
   async keys() { const d = await this.db; return new Promise<ID[]>((res) => { const r = d.transaction('blobs').objectStore('blobs').getAllKeys(); r.onsuccess = () => res(r.result as ID[]); }); }
+  /** Bỏ URL đệm khi nội dung tệp đổi (thay tệp, khôi phục phiên bản). */
+  forget(id: ID) { const u = this.cache.get(id); if (u) URL.revokeObjectURL(u); this.cache.delete(id); }
   /** URL hiển thị (đã kiểm quyền ở tầng gọi). */
-  async url(id: ID) {
-    if (this.cache.has(id)) return this.cache.get(id)!;
+  async url(id: ID, version?: string) {
+    if (this.cache.has(id) && (version === undefined || this.sums.get(id) === version)) return this.cache.get(id)!;
+    if (this.cache.has(id)) this.forget(id);
+    if (version !== undefined) this.sums.set(id, version);
     const b = await this.get(id);
     if (!b) return undefined;
     const u = URL.createObjectURL(new Blob([b.bytes], { type: b.mime }));
