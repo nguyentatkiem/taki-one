@@ -4,7 +4,7 @@ let chromium;
 try { ({ chromium } = await import('playwright')); } catch { ({ chromium } = createRequire(import.meta.url)('playwright')); }
 const BASE = process.env.BASE ?? 'http://127.0.0.1:3960/';
 const browser = await chromium.launch();
-const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
 const page = await ctx.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
@@ -33,6 +33,24 @@ await step('Menu lệnh "/" đổi loại khối thành Checklist', async () => 
   await page.keyboard.type('Việc từ checklist');
   await page.waitForTimeout(400);
   expect(await page.locator('.check:has-text("Việc từ checklist")').count() === 1, 'không có checklist');
+});
+await step('F02: Ctrl+B định dạng đậm, hiển thị khi rời khối, lưu dạng **', async () => {
+  await page.click('button.addblock'); await page.waitForTimeout(150);
+  await page.keyboard.type('chữ đậm ở đây');
+  for (let i = 0; i < 7; i++) await page.keyboard.press('Shift+ArrowLeft');
+  await page.keyboard.press('Control+b');
+  await page.waitForTimeout(400);
+  await page.locator('h1, .titleinput').first().click();
+  await page.waitForTimeout(300);
+  expect(await page.locator('.fmtview strong:has-text("ở đây")').count() === 1, 'không thấy chữ đậm');
+});
+await step('F01: thanh tab nhớ các tài liệu đã mở, đóng tab', async () => {
+  await page.evaluate(() => { location.hash = '#/item/it_map_agent'; });
+  await page.waitForSelector('.tabstrip');
+  expect(await page.locator('.doctab').count() >= 2, 'thiếu tab');
+  await page.locator('.doctab:has-text("Hệ thống AI Agent") button').click();
+  await page.waitForTimeout(300);
+  expect(await page.locator('.doctab:has-text("Hệ thống AI Agent")').count() === 0, 'tab chưa đóng');
 });
 await step('Dán ảnh vào trình soạn thảo → khối ảnh đúng vị trí', async () => {
   const before = await page.locator('.imgblock').count();
@@ -65,6 +83,63 @@ await step('Freeform: thêm sticky bằng công cụ, sửa chữ, còn sau tả
   await page.waitForTimeout(500);
   await page.reload(); await page.waitForSelector('.bobj');
   expect(await page.locator('.bobj:has-text("Sticky e2e")').count() === 1, 'sticky mất');
+});
+await step('F06: lasso chọn sticky; xuất PDF board theo frame', async () => {
+  await page.evaluate(() => { location.hash = '#/item/it_board_landing'; });
+  await page.waitForSelector('.bobj');
+  await page.click('button[aria-label="Lasso (L)"]');
+  const box = await page.locator('.bobj.t-sticky:has-text("Tiêu đề chưa nêu")').boundingBox();
+  const pts = [[box.x - 8, box.y - 8], [box.x + box.width + 8, box.y - 8], [box.x + box.width + 8, box.y + box.height + 8], [box.x - 8, box.y + box.height + 8]];
+  await page.mouse.move(pts[0][0], pts[0][1]); await page.mouse.down();
+  for (const p of pts.slice(1)) await page.mouse.move(p[0], p[1], { steps: 4 });
+  await page.mouse.move(pts[0][0], pts[0][1], { steps: 4 }); await page.mouse.up();
+  await page.waitForTimeout(200);
+  expect(await page.locator('.bobj.chosen').count() === 1, 'lasso chọn ' + await page.locator('.bobj.chosen').count());
+  await page.click('button[aria-label="Thêm"]');
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('text=Xuất PDF — mỗi frame một trang')]);
+  const fs = await import('node:fs'); const buf = fs.readFileSync(await dl.path());
+  expect(buf.slice(0, 8).toString() === '%PDF-1.4' && buf.length > 2000, 'PDF lỗi ' + buf.length);
+});
+await step('F07: xuất PDF Mind Map', async () => {
+  await page.evaluate(() => { location.hash = '#/item/it_map_agent'; });
+  await page.waitForSelector('g[role=treeitem]');
+  await page.click('button:has-text("Xuất")');
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('text=PDF toàn sơ đồ')]);
+  const fs = await import('node:fs'); expect(fs.readFileSync(await dl.path()).slice(0, 5).toString() === '%PDF-', 'không phải PDF');
+});
+await step('F08: timeline kéo đổi ngày; nhóm lọc lồng nhau; xuất Excel', async () => {
+  await page.evaluate(() => { location.hash = '#/item/it_db_kho_sop'; });
+  await page.waitForSelector('.tablewrap');
+  await page.click('button.tab:has-text("＋ View")'); await page.click('.menu.pop >> text=Timeline');
+  await page.waitForSelector('.timebar');
+  const bar = page.locator('.timebar').first();
+  const before = await page.locator('.timerow .tiny').first().textContent();
+  const b = await bar.boundingBox();
+  await page.mouse.move(b.x + 10, b.y + 5); await page.mouse.down(); await page.mouse.move(b.x + 160, b.y + 5, { steps: 6 }); await page.mouse.up();
+  await page.waitForTimeout(300);
+  const after = await page.locator('.timerow .tiny').first().textContent();
+  expect(before !== after, 'ngày không đổi: ' + before);
+  await page.click('button:has-text("Lọc/sắp xếp")');
+  await page.click('button:has-text("＋ Nhóm con")');
+  expect(await page.locator('.filtergroup.d1').count() === 1, 'không có nhóm con');
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('button:has-text("Excel")')]);
+  const fs = await import('node:fs'); expect(fs.readFileSync(await dl.path(), 'utf8').includes('urn:schemas-microsoft-com:office:spreadsheet'), 'không phải Excel');
+});
+await step('F14/F09: xuất DOCX từ trang, nhập lại qua màn Nhập; đồ thị tri thức hiển thị liên kết', async () => {
+  await page.evaluate(() => { location.hash = '#/item/it_page_sop_onboarding'; });
+  await page.waitForSelector('.blk');
+  await page.click('button[aria-label="Thêm thao tác"]');
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('text=Xuất Word (.docx)')]);
+  const p = await dl.path();
+  await page.evaluate(() => { location.hash = '#/import'; });
+  await page.waitForSelector('input[type=file][accept*=".docx"]');
+  await page.setInputFiles('input[type=file][accept*=".docx"]', { name: 'sop-nhap-lai.docx', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', buffer: (await import('node:fs')).readFileSync(p) });
+  await page.waitForSelector('small:has-text("sop-nhap-lai.docx")', { timeout: 15000 });
+  const txt = await page.textContent('.card:has-text("Nhập")');
+  expect(txt.includes('✓ sop-nhap-lai.docx'), 'nhập DOCX lỗi: ' + txt.slice(0, 200));
+  await page.evaluate(() => { location.hash = '#/graph'; });
+  await page.waitForSelector('svg[aria-label="Đồ thị liên kết tri thức"] g[role=link]');
+  expect(await page.locator('svg[aria-label="Đồ thị liên kết tri thức"] line').count() >= 3, 'thiếu cạnh');
 });
 await step('Mind Map: chọn node + Tab thêm nhánh con, Outline thụt lề đổi cha', async () => {
   await page.evaluate(() => { location.hash = '#/item/it_map_agent'; });
@@ -123,6 +198,61 @@ await step('Menu lệnh Ctrl+K: tạo trang mới bằng bàn phím', async () =
   await page.keyboard.press('Enter');
   await page.waitForTimeout(400);
   expect((await page.inputValue('input.titleinput.h1')) === 'trang mới', 'không tạo trang');
+});
+await step('F11: hiện diện giữa hai tab — avatar, con trỏ, theo dõi người trình bày', async () => {
+  const other = await ctx.newPage();
+  await other.goto(BASE + '#/item/it_board_landing'); await other.waitForSelector('.bobj');
+  await page.evaluate(() => { location.hash = '#/item/it_board_landing'; }); await page.waitForSelector('.bobj');
+  await page.mouse.move(800, 500); await page.mouse.move(820, 520);
+  await other.waitForSelector('.peers .avatar', { timeout: 8000 });
+  await other.waitForSelector('.rcursor', { timeout: 8000 });
+  await page.click('button:has-text("Trình chiếu")');
+  await other.waitForSelector('button:has-text("Theo dõi")', { timeout: 8000 });
+  await other.click('button:has-text("Theo dõi")');
+  await other.waitForSelector('text=Đang theo');
+  await other.click('button:has-text("Thoát chế độ theo")');
+  await page.click('button:has-text("Kết thúc")');
+  await other.close();
+});
+await step('F13: khóa ứng dụng bằng PIN — sai PIN bị từ chối, đúng PIN mở', async () => {
+  await page.evaluate(() => { location.hash = '#/settings'; });
+  await page.fill('input[aria-label="PIN mới"]', '2468');
+  await page.click('button:has-text("Bật khóa")');
+  await page.click('button:has-text("Khóa ngay")');
+  await page.waitForSelector('.lockscreen');
+  await page.fill('input[aria-label="Nhập PIN"]', '1111'); await page.keyboard.press('Enter');
+  await page.waitForSelector('text=Sai PIN');
+  await page.fill('input[aria-label="Nhập PIN"]', '2468'); await page.keyboard.press('Enter');
+  await page.waitForSelector('.lockscreen', { state: 'detached' });
+  await page.click('button:has-text("Tắt khóa")');
+});
+await step('F15: AI qua dịch vụ — gửi nội dung trang, hiện bản nháp, chỉ ghi khi duyệt', async () => {
+  let sent = null;
+  await page.route('**/api/ai', async (route) => { sent = JSON.parse(route.request().postData()); await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ status: 'ok', draft: '- [ ] Xác nhận thanh toán\n- [ ] Gửi email chào mừng', items: [], citations: [], model: 'claude-opus-5-5' }) }); });
+  await page.evaluate(() => { localStorage.setItem('taki:syncUrl', 'http://127.0.0.1:3999'); const r = window.__taki; r.store.patch(r.workspaceId, { aiProvider: 'service' }); });
+  await page.evaluate(() => { location.hash = '#/item/it_page_sop_onboarding'; });
+  await page.waitForSelector('.blk');
+  const n0 = await page.locator('.blk').count();
+  await page.click('button:has-text("AI")');
+  await page.click('button:has-text("✦ Checklist")');
+  await page.waitForSelector('text=Bản nháp: Checklist');
+  expect(sent && sent.task === 'checklist' && sent.text.includes('Gửi email chào mừng'), 'không gửi nội dung trang');
+  expect(await page.locator('.blk').count() === n0, 'đã ghi trước khi duyệt');
+  await page.click('button:has-text("Duyệt và áp dụng")');
+  await page.waitForTimeout(300);
+  expect(await page.locator('.blk').count() === n0 + 2, 'không chèn sau khi duyệt');
+  await page.unroute('**/api/ai');
+  await page.evaluate(() => { localStorage.removeItem('taki:syncUrl'); const r = window.__taki; r.store.patch(r.workspaceId, { aiProvider: 'local' }); });
+});
+await step('F17: đổi ngôn ngữ sang tiếng Anh — khung giao diện dịch, quay lại tiếng Việt', async () => {
+  await page.evaluate(() => { location.hash = '#/settings'; });
+  await page.selectOption('label:has-text("Ngôn ngữ") select', 'en');
+  await page.evaluate(() => { location.hash = '#/home'; });
+  await page.waitForSelector('a.navitem:has-text("My tasks")');
+  expect(await page.locator('h1:has-text("Home")').count() === 1 && await page.evaluate(() => document.documentElement.lang) === 'en', 'chưa dịch');
+  await page.evaluate(() => { location.hash = '#/settings'; });
+  await page.selectOption('label:has-text("Language") select, label:has-text("Ngôn ngữ") select', 'vi');
+  await page.waitForSelector('a.navitem:has-text("Việc của tôi")');
 });
 await step('Đổi người dùng sang khách: không thấy tiêu đề việc riêng tư trên board', async () => {
   await page.evaluate(() => { localStorage.setItem('taki:user', 'u_khach'); location.hash = '#/item/it_board_landing'; location.reload(); });

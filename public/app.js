@@ -1,6 +1,6 @@
 /* TAKI ONE · giao diện vỏ theo design/concepts. Định tuyến hash:
    #/  #/apps  #/approvals  #/app/<id>?p=/duong-dan  #/connections  #/design
-   Mọi con số lấy từ /api/one/* (số thật của 9 hệ thống). Không có dữ liệu thì nói không có. */
+   Mọi con số lấy từ /api/one/* (số thật của 10 hệ thống). Không có dữ liệu thì nói không có. */
 import { icon, MODULE_ICON, MODULE_TILE } from "/icons.js";
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -50,7 +50,7 @@ async function loadDemoAccounts() {
     box.hidden = false;
     $("#demo-list").querySelectorAll(".demo-acc").forEach((b) => (b.onclick = async () => {
       const label = b.querySelector(".go");
-      b.disabled = true; label.textContent = "Đang vào 9 hệ thống…"; $("#login-error").textContent = "";
+      b.disabled = true; label.textContent = "Đang vào 10 hệ thống…"; $("#login-error").textContent = "";
       try {
         const res = await api("/api/one/demo-login", { method: "POST", body: JSON.stringify({ email: b.dataset.email }) });
         state.sso = Object.fromEntries(res.data.sso.map((x) => [x.id, x]));
@@ -66,7 +66,7 @@ $("#login-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const f = new FormData(e.target);
   const btn = e.target.querySelector("button");
-  btn.disabled = true; btn.textContent = "Đang đăng nhập vào 9 hệ thống…"; $("#login-error").textContent = "";
+  btn.disabled = true; btn.textContent = "Đang đăng nhập vào 10 hệ thống…"; $("#login-error").textContent = "";
   try {
     const r = await api("/api/one/login", { method: "POST", body: JSON.stringify({ email: f.get("email"), password: f.get("password"), code: f.get("code") || undefined }) });
     state.sso = Object.fromEntries(r.data.sso.map((s) => [s.id, s]));
@@ -90,8 +90,8 @@ async function loadSummaries(force = false) {
   state.summaries = r.data; state.summaryAt = Date.now();
   const n = r.data.filter((s) => s.status === "connected").length;
   const b = $("#live-badge");
-  b.className = `live ${n === 9 ? "ok" : n ? "warn" : "bad"}`;
-  b.innerHTML = `${icon("database", 18)}<span class="lt">Dữ liệu thật · </span>${n}/9 nguồn`;
+  b.className = `live ${n === r.data.length ? "ok" : n ? "warn" : "bad"}`;
+  b.innerHTML = `${icon("database", 18)}<span class="lt">Dữ liệu thật · </span>${n}/${r.data.length} nguồn`;
   renderNav();
   return r.data;
 }
@@ -158,7 +158,7 @@ function renderNav() {
     link("/finance", "wallet", "Doanh thu & Dòng tiền") +
     `<a href="#/app/video?p=${encodeURIComponent("/runs")}" class="${appId === "video" && (state.appPath.video ?? "").startsWith("/runs") ? "active" : ""}">${icon("sparkles", 22)}<span>Nhật ký Agent</span></a>` +
     link("/access", "shield", "Phân quyền") +
-    (state.me?.canManage ? link("/users", "users", "Người dùng") + link("/events", "share", "Liên thông 9 hệ") + link("/notify", "bell", "Bản tin & cảnh báo") : "") +
+    (state.me?.canManage ? link("/users", "users", "Người dùng") + link("/events", "share", "Liên thông 10 hệ") + link("/notify", "bell", "Bản tin & cảnh báo") : "") +
     link("/brain", "book", "Nạp DNA & sản phẩm") +
     link("/improve", "refresh", "Vòng cải tiến") +
     `<h4>Không gian làm việc</h4>` +
@@ -234,7 +234,7 @@ function insights() {
   return out.slice(0, 3);
 }
 function approvalRows(items, limit) {
-  if (!items.length) return `<div class="empty-box">Không có yêu cầu nào đang chờ trong 9 hệ thống.</div>`;
+  if (!items.length) return `<div class="empty-box">Không có yêu cầu nào đang chờ trong 10 hệ thống.</div>`;
   return items.slice(0, limit).map((i) => `<div class="aprow">${modTile(i.moduleId)}<div class="txt"><strong title="${esc(i.title)}">${esc(i.title)}</strong><small>${esc(modOf(i.moduleId)?.short)}${i.kind ? ` · ${esc(i.kind)}` : ""}${i.amountVnd ? ` · ${esc(fullVnd(i.amountVnd))}` : ""}${i.status === "overdue" ? " · quá hạn" : ""}</small></div><button class="btn" data-go="/app/${i.moduleId}?p=${encodeURIComponent(i.path)}">Xem xét</button></div>`).join("");
 }
 function appCards(big) {
@@ -284,22 +284,22 @@ async function viewOverview(el) {
   box.innerHTML = `<div class="kpis">${KPI.map(kpiCard).join("")}</div>
     <div class="row r-2-1">
       <section class="panel"><div class="panel-head"><div><h2>Tăng trưởng kinh doanh</h2><div class="sub">Doanh thu đã thu và số khách hàng theo ngày</div></div><div class="legend"><span><i style="background:#0755ec"></i>Doanh thu (đã thu ròng)</span><span><i style="background:#12b886"></i>Khách hàng</span></div></div><div class="panel-body">${chart}</div></section>
-      <section class="intel"><div class="intel-head">${icon("sparkles", 34, 1.8)}<div><h2>TAKI Intelligence</h2><div class="sub">Gợi ý từ số liệu thật của 9 hệ thống</div></div></div>
+      <section class="intel"><div class="intel-head">${icon("sparkles", 34, 1.8)}<div><h2>TAKI Intelligence</h2><div class="sub">Gợi ý từ số liệu thật của 10 hệ thống</div></div></div>
         ${ins.map((x) => `<div class="insight"><div class="ib">${icon(x.ic, 22)}</div><div><strong>${esc(x.t)}</strong><span>${esc(x.s)}</span></div></div>`).join("") || `<div class="insight"><div><strong>Chưa có điểm cần chú ý</strong><span>Các chỉ số chính đang ổn</span></div></div>`}
         <button class="btn" data-go="/approvals">Mở Trung tâm phê duyệt</button><small>Quy tắc tự động trên số liệu, không phải dự báo AI</small></section>
     </div>
     <div class="row r-2-1">
       <section class="panel"><div class="panel-head"><div><h2>Hệ sinh thái ứng dụng</h2><div class="sub">Kết nối và vận hành toàn bộ doanh nghiệp trên TAKI ONE</div></div><a class="link-more" href="#/apps">Quản lý ứng dụng ${icon("arrowRight", 16)}</a></div><div class="panel-body"><div class="apps">${appCards(false)}</div></div></section>
-      <section class="panel"><div class="panel-head"><div><h2>Cần bạn phê duyệt</h2><div class="sub">${state.approvals ? `${nf.format(state.approvals.total)} yêu cầu đang chờ trong 9 hệ thống` : "Chưa đọc được hàng chờ"}</div></div><a class="link-more" href="#/approvals">Xem tất cả ${icon("arrowRight", 16)}</a></div><div class="panel-body"><div class="approvals-list">${approvalRows(state.approvals?.items ?? [], 4)}</div></div></section>
+      <section class="panel"><div class="panel-head"><div><h2>Cần bạn phê duyệt</h2><div class="sub">${state.approvals ? `${nf.format(state.approvals.total)} yêu cầu đang chờ trong 10 hệ thống` : "Chưa đọc được hàng chờ"}</div></div><a class="link-more" href="#/approvals">Xem tất cả ${icon("arrowRight", 16)}</a></div><div class="panel-body"><div class="approvals-list">${approvalRows(state.approvals?.items ?? [], 4)}</div></div></section>
     </div>
     ${dataStrip()}
-    <div class="foot">Số liệu thật từ database của 9 hệ thống · tài khoản demo của từng hệ thống theo config/sso-map.json</div>`;
+    <div class="foot">Số liệu thật từ database của 10 hệ thống · tài khoản demo của từng hệ thống theo config/sso-map.json</div>`;
   bindGo(box);
 }
 
 /* ---------- B01 · Hệ sinh thái ---------- */
 async function viewApps(el) {
-  el.innerHTML = `<div class="hero"><div class="hero-main"><div class="crumb">TAKI ONE ${icon("arrowRight", 14)} Ứng dụng</div><h1>Hệ sinh thái ứng dụng</h1><p>9 hệ thống cốt lõi, một lần đăng nhập. Mỗi hệ thống giữ database, phân quyền và nghiệp vụ riêng.</p>
+  el.innerHTML = `<div class="hero"><div class="hero-main"><div class="crumb">TAKI ONE ${icon("arrowRight", 14)} Ứng dụng</div><h1>Hệ sinh thái ứng dụng</h1><p>10 hệ thống cốt lõi, một lần đăng nhập. Mỗi hệ thống giữ database, phân quyền và nghiệp vụ riêng.</p>
     <div class="hero-actions"><button class="pill white" data-go="/connections">${icon("share", 22)} Trung tâm kết nối</button><button class="pill" data-go="/approvals">${icon("check", 22)} Phê duyệt</button></div></div></div><div id="apps-box" style="margin-top:20px">Đang tải…</div>`;
   bindGo(el);
   await loadSummaries();
@@ -309,8 +309,8 @@ async function viewApps(el) {
 
 /* ---------- B05 · Trung tâm phê duyệt ---------- */
 async function viewApprovals(el) {
-  el.innerHTML = `<div class="hero"><div class="hero-main"><h1>Trung tâm phê duyệt</h1><p>Toàn bộ yêu cầu đang chờ duyệt trong 9 hệ thống. Duyệt hoặc từ chối trong hệ thống gốc để giữ đúng quyền, uỷ quyền và nhật ký kiểm toán.</p>
-    <div class="hero-actions"><button class="pill white">${icon("check", 22)} Trung tâm phê duyệt</button><button class="pill" id="ap-refresh">${icon("refresh", 22)} Làm mới</button></div></div><div class="datepill">${icon("calendar", 20)} ${esc(monthLabel())}</div></div><div id="ap">Đang đọc hàng chờ của 9 hệ thống…</div>`;
+  el.innerHTML = `<div class="hero"><div class="hero-main"><h1>Trung tâm phê duyệt</h1><p>Toàn bộ yêu cầu đang chờ duyệt trong 10 hệ thống. Duyệt hoặc từ chối trong hệ thống gốc để giữ đúng quyền, uỷ quyền và nhật ký kiểm toán.</p>
+    <div class="hero-actions"><button class="pill white">${icon("check", 22)} Trung tâm phê duyệt</button><button class="pill" id="ap-refresh">${icon("refresh", 22)} Làm mới</button></div></div><div class="datepill">${icon("calendar", 20)} ${esc(monthLabel())}</div></div><div id="ap">Đang đọc hàng chờ của 10 hệ thống…</div>`;
   $("#ap-refresh").onclick = async () => { await loadApprovals(true); paintApprovals(); };
   await Promise.all([loadApprovals(), loadSummaries()]);
   paintApprovals();
@@ -330,7 +330,7 @@ function paintApprovals() {
   box.innerHTML = `<div class="kpis">
       ${kpi("blue", "inbox", "Chờ phê duyệt", nf.format(A.total), `${nf.format(items.length)} yêu cầu đang hiện`)}
       ${kpi("red", "clock", "Quá hạn", nf.format(A.overdue), "Theo hạn xử lý của từng hệ thống")}
-      ${kpi("green", "grid", "Hệ thống có yêu cầu", `${withReq}/9`, `${9 - broken.length}/9 hệ thống trả được hàng chờ`)}
+      ${kpi("green", "grid", "Hệ thống có yêu cầu", `${withReq}/${mods.length}`, `${mods.length - broken.length}/${mods.length} hệ thống trả được hàng chờ`)}
       ${kpi("purple", "wallet", "Giá trị chờ duyệt", esc(money(sum)), "Tổng số tiền của yêu cầu có số tiền")}
     </div>
     ${broken.length ? `<div class="notice amber" style="margin-bottom:16px">Chưa đọc được hàng chờ của: ${broken.map((m) => `<b>${esc(modOf(m.id)?.short)}</b> (${esc(m.error)})`).join(", ")}.</div>` : ""}
@@ -441,9 +441,9 @@ async function viewConnections(el) {
   const days = Object.keys(state.history ?? {}).length;
   const kpi = (cls, ic, label, val, sub) => `<div class="kpi ${cls}">${tile(cls, ic)}<div class="kpi-body"><div class="kpi-label">${label}</div><div class="kpi-value num">${val}</div><div class="kpi-sub">${sub}</div></div></div>`;
   $("#conn").innerHTML = `<div class="kpis" style="margin-top:0">
-      ${kpi("blue", "database", "Nguồn số liệu", `${okN}/9`, "Đúng hợp đồng summary")}
-      ${kpi("green", "shield", "Đăng nhập một lần", Object.keys(state.sso).length ? `${ssoN}/9` : "—", Object.keys(state.sso).length ? "Ở lần đăng nhập gần nhất" : "Bấm Thử lại để kiểm tra")}
-      ${kpi("purple", "check", "Hàng chờ phê duyệt", `${apN}/9`, "Hệ thống trả được hàng chờ")}
+      ${kpi("blue", "database", "Nguồn số liệu", `${okN}/${state.modules.length}`, "Đúng hợp đồng summary")}
+      ${kpi("green", "shield", "Đăng nhập một lần", Object.keys(state.sso).length ? `${ssoN}/${state.modules.length}` : "—", Object.keys(state.sso).length ? "Ở lần đăng nhập gần nhất" : "Bấm Thử lại để kiểm tra")}
+      ${kpi("purple", "check", "Hàng chờ phê duyệt", `${apN}/${state.modules.length}`, "Hệ thống trả được hàng chờ")}
       ${kpi("cyan", "calendar", "Lịch sử số liệu", nf.format(days), "Ngày đã lưu để so sánh")}
     </div>
     <section class="panel"><div class="table-scroll"><table><thead><tr><th>Hệ thống</th><th>Web</th><th>API</th><th>Số liệu</th><th>Phê duyệt</th><th>Tài khoản trong app</th><th>Đăng nhập một lần</th></tr></thead><tbody>${state.modules.map((m) => {
@@ -463,7 +463,7 @@ async function viewConnections(el) {
 }
 
 function viewDesign(el) {
-  el.innerHTML = `<div class="hero" style="margin-bottom:16px"><div class="hero-main"><h1>Atlas thiết kế 60 màn</h1><p>Thiết kế mục tiêu với số liệu minh hoạ. Màn đã chạy thật: Tổng quan, Ứng dụng, Phê duyệt, Trung tâm kết nối và giao diện của 9 hệ thống.</p></div><button class="pill white" onclick="window.open('/design/TAKI_ONE_60_MAN_HINH.html','_blank','noopener')">${icon("external", 20)} Mở tab riêng</button></div>
+  el.innerHTML = `<div class="hero" style="margin-bottom:16px"><div class="hero-main"><h1>Atlas thiết kế 60 màn</h1><p>Thiết kế mục tiêu với số liệu minh hoạ. Màn đã chạy thật: Tổng quan, Ứng dụng, Phê duyệt, Trung tâm kết nối và giao diện của 10 hệ thống.</p></div><button class="pill white" onclick="window.open('/design/TAKI_ONE_60_MAN_HINH.html','_blank','noopener')">${icon("external", 20)} Mở tab riêng</button></div>
   <div class="frame-wrap"><iframe title="Atlas" src="/design/TAKI_ONE_60_MAN_HINH.html"></iframe></div>`;
 }
 
@@ -494,9 +494,9 @@ function openPalette() {
     shown = [...data, ...pages];
     sel = Math.min(sel, Math.max(shown.length - 1, 0));
     const row = (i, k) => `<li><button data-k="${k}" class="${k === sel ? "sel" : ""}">${i.data ? "🔎 " : ""}${esc(i.label)}<small>${esc(i.hint)}</small></button></li>`;
-    list.innerHTML = (data.length ? `<li class="sub" style="padding:8px 14px 2px">Dữ liệu trong 9 hệ</li>` : "") + data.map((i, k) => row(i, k)).join("") +
+    list.innerHTML = (data.length ? `<li class="sub" style="padding:8px 14px 2px">Dữ liệu trong 10 hệ</li>` : "") + data.map((i, k) => row(i, k)).join("") +
       (pages.length ? `<li class="sub" style="padding:8px 14px 2px">Trang và chỉ số</li>` : "") + pages.map((i, k) => row(i, k + data.length)).join("") +
-      (loading ? `<li class="sub" style="padding:10px 14px">Đang tìm trong 9 hệ…</li>` : "") +
+      (loading ? `<li class="sub" style="padding:10px 14px">Đang tìm trong 10 hệ…</li>` : "") +
       (!shown.length && !loading ? `<li class="sub" style="padding:14px">Không tìm thấy</li>` : "");
   };
   const fetchRemote = () => {
@@ -628,7 +628,7 @@ function pageContext() {
   return { module: "shell", path: (location.hash.slice(1) || "/").split("?")[0], title: `TAKI ONE · ${$("#view h1")?.textContent ?? title}` };
 }
 
-/* ---------- Góp ý trang này (mọi trang con của 9 hệ + vỏ) ---------- */
+/* ---------- Góp ý trang này (mọi trang con của 10 hệ + vỏ) ---------- */
 const FB_KIND_LABEL = { bug: "Lỗi", idea: "Đề xuất", data: "Số liệu sai", ux: "Khó dùng", praise: "Khen" };
 const fb = { rating: 0, kind: null, ctx: null };
 function openFeedback() {
@@ -752,7 +752,7 @@ async function loadChat() {
     return true;
   } catch { return false; }
 }
-const GREET = "Chào bạn. Tôi trả lời dựa trên DNA doanh nghiệp, danh mục sản phẩm, quy trình đã nạp, bài học đã duyệt và số liệu sống của 9 hệ, theo đúng quyền của bạn. Tôi chỉ đọc; nhờ tôi giao việc thì tôi soạn nháp để bạn duyệt. Câu trả lời nào sai, bấm 👎 và ghi câu đúng để tôi học.";
+const GREET = "Chào bạn. Tôi trả lời dựa trên DNA doanh nghiệp, danh mục sản phẩm, quy trình đã nạp, bài học đã duyệt và số liệu sống của 10 hệ, theo đúng quyền của bạn. Tôi chỉ đọc; nhờ tôi giao việc thì tôi soạn nháp để bạn duyệt. Câu trả lời nào sai, bấm 👎 và ghi câu đúng để tôi học.";
 $("#ai-new").addEventListener("click", async () => { await api("/api/one/ai/history/clear", { method: "POST", body: "{}" }).catch(() => null); chat.history = []; $("#ai-log").innerHTML = ""; addMsg("ai", GREET); });
 $("#fab-ai").addEventListener("click", async () => {
   const p = $("#ai-panel"); p.hidden = !p.hidden;
@@ -767,7 +767,7 @@ $("#ai-q").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shif
 
 /* ---------- Nạp DNA doanh nghiệp & sản phẩm ---------- */
 async function viewBrain(el) {
-  el.innerHTML = `<div class="hero"><div class="hero-main"><h1>Nạp DNA doanh nghiệp &amp; sản phẩm</h1><p>Bộ não của Trợ lý TAKI ONE: chỉ trả lời từ những gì nạp ở đây, bài học đã duyệt và số liệu sống của 9 hệ.</p>
+  el.innerHTML = `<div class="hero"><div class="hero-main"><h1>Nạp DNA doanh nghiệp &amp; sản phẩm</h1><p>Bộ não của Trợ lý TAKI ONE: chỉ trả lời từ những gì nạp ở đây, bài học đã duyệt và số liệu sống của 10 hệ.</p>
     <div class="tabbar"><a class="on" href="#/brain">${icon("book", 18)} Nguồn tri thức</a><a href="#/improve">${icon("refresh", 18)} Vòng cải tiến</a></div></div><div class="datepill" id="br-engine">${icon("sparkles", 20)} …</div></div><div id="br"><div class="notice">Đang đọc…</div></div>`;
   const d = (await api("/api/one/brain")).data;
   const box = $("#br"); if (!box) return;
@@ -807,7 +807,7 @@ async function viewBrain(el) {
 
 /* ---------- Vòng cải tiến: góp ý từ mọi trang con + bài học của trợ lý ---------- */
 async function viewImprove(el) {
-  el.innerHTML = `<div class="hero"><div class="hero-main"><h1>Vòng cải tiến</h1><p>Góp ý từ mọi trang con của 9 hệ, xử lý tới khi kiểm xong; câu trả lời sai của trợ lý thành bài học sau khi duyệt.</p>
+  el.innerHTML = `<div class="hero"><div class="hero-main"><h1>Vòng cải tiến</h1><p>Góp ý từ mọi trang con của 10 hệ, xử lý tới khi kiểm xong; câu trả lời sai của trợ lý thành bài học sau khi duyệt.</p>
     <div class="tabbar"><a class="on" href="#/improve">${icon("refresh", 18)} Vòng cải tiến</a><a href="#/brain">${icon("book", 18)} Nguồn tri thức</a></div></div><div class="datepill">${icon("check", 20)} Góp ý → Xử lý → Kiểm → Học</div></div><div id="im"><div class="notice">Đang đọc…</div></div>`;
   const [F, B, A] = await Promise.all([api("/api/one/feedback").then((r) => r.data), api("/api/one/brain").then((r) => r.data), api("/api/one/ai/stats").then((r) => r.data)]);
   const box = $("#im"); if (!box) return;
@@ -925,9 +925,9 @@ async function viewMe(el) {
 }
 
 
-/* ---------- Liên thông 9 hệ (trạm sự kiện) ---------- */
+/* ---------- Liên thông 10 hệ (trạm sự kiện) ---------- */
 async function viewEvents(el) {
-  el.innerHTML = `<div class="hero"><div class="hero-main"><h1>Liên thông 9 hệ</h1><p>Việc ở hệ này tự sinh việc ở hệ kia. TAKI ONE kéo sự kiện mỗi 30 giây, chuyển cho hệ đích, thử lại khi lỗi. Hệ đích tự kiểm quyền, không tạo trùng.</p>
+  el.innerHTML = `<div class="hero"><div class="hero-main"><h1>Liên thông 10 hệ</h1><p>Việc ở hệ này tự sinh việc ở hệ kia. TAKI ONE kéo sự kiện mỗi 30 giây, chuyển cho hệ đích, thử lại khi lỗi. Hệ đích tự kiểm quyền, không tạo trùng.</p>
     <div class="tabbar"><a class="on" href="#/events">${icon("share", 18)} Liên thông</a><a href="#/connections">${icon("database", 18)} Kết nối</a></div></div><div class="datepill"><button class="pill white" id="ev-run">${icon("refresh", 18)} Chạy ngay</button></div></div><div id="ev"><div class="notice">Đang đọc…</div></div>`;
   const paint = (d) => {
     const box = $("#ev"); if (!box) return;
@@ -954,7 +954,7 @@ async function viewNotify(el) {
   try { d = (await api("/api/one/notify")).data; } catch (e) { $("#nt").innerHTML = `<div class="notice amber">${esc(e.body?.message ?? e.message)}</div>`; return; }
   const pv = (await api("/api/one/notify/preview")).data.text;
   $("#nt-state").innerHTML = d.configured ? `${icon("check", 20)} Telegram đã cấu hình` : `${icon("alert", 20)} Chưa cấu hình Telegram`;
-  const AL = { overdue: "Công nợ mới quá hạn", approvals: "Việc chờ duyệt quá hạn tăng", ads: "Cảnh báo quảng cáo tăng", feedback: "Có góp ý mới", events: "Liên thông 9 hệ bị lỗi" };
+  const AL = { overdue: "Công nợ mới quá hạn", approvals: "Việc chờ duyệt quá hạn tăng", ads: "Cảnh báo quảng cáo tăng", feedback: "Có góp ý mới", events: "Liên thông 10 hệ bị lỗi" };
   $("#nt").innerHTML = `<div class="row r-2-1">
     <section class="panel"><div class="panel-head"><div><h2>Xem trước bản tin hôm nay</h2><div class="sub">Đúng nội dung sẽ gửi</div></div>${d.configured ? `<button class="btn primary" id="nt-test">${icon("arrowRight", 18)} Gửi thử ngay</button>` : ""}</div>
       <div class="panel-body"><div style="white-space:pre-wrap;background:#f5f8fe;border-radius:14px;padding:14px;line-height:1.6;font-size:14px">${pv.replace(/<(?!\/?b>)[^>]*>/g, "")}</div></div></section>

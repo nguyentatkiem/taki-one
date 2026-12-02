@@ -5,6 +5,7 @@ import * as M from '../../core/mindmap';
 import { readReference, setTaskStatus } from '../../core/tasks';
 import { addRecord, properties } from '../../core/database';
 import { canEdit } from '../../core/permissions';
+import { jpegsToPdf } from '../../core/pdf';
 import { fold } from '../../core/util';
 import { TASK_STATUS_LABEL, type Item, type MapNode, type TaskStatus } from '../../core/types';
 
@@ -92,7 +93,7 @@ export function MapView({ map }: { map: Item }) {
     }
     setDragPos(null);
   };
-  const exportPng = async (branchId?: string) => {
+  const exportPng = async (branchId?: string, format: 'png' | 'pdf' = 'png') => {
     const ids = branchId ? nodes.filter((n) => M.isAncestorNode(rt.app, branchId, n.id)).map((n) => n.id) : nodes.map((n) => n.id);
     const pts = ids.map((id) => pos.get(id)!).filter(Boolean);
     const minX = Math.min(...pts.map((p) => p.x)) - W, minY = Math.min(...pts.map((p) => p.y)) - H, maxX = Math.max(...pts.map((p) => p.x)) + W, maxY = Math.max(...pts.map((p) => p.y)) + H;
@@ -101,6 +102,12 @@ export function MapView({ map }: { map: Item }) {
     svg.querySelector('g.vp')?.setAttribute('transform', '');
     const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(svg)); await img.decode();
     const c = document.createElement('canvas'); c.width = (maxX - minX) * 2; c.height = (maxY - minY) * 2; const ctx = c.getContext('2d')!; ctx.fillStyle = '#f2f6fd'; ctx.fillRect(0, 0, c.width, c.height); ctx.scale(2, 2); ctx.drawImage(img, 0, 0);
+    if (format === 'pdf') {
+      const blob: Blob = await new Promise((res) => c.toBlob((x) => res(x!), 'image/jpeg', 0.92));
+      const pdf = jpegsToPdf([{ jpeg: new Uint8Array(await blob.arrayBuffer()), width: c.width, height: c.height }], map.title);
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([pdf as any], { type: 'application/pdf' })); a.download = map.title + '.pdf'; a.click();
+      return;
+    }
     const a = document.createElement('a'); a.href = c.toDataURL('image/png'); a.download = map.title + '.png'; a.click();
   };
   const download = (name: string, text: string) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text])); a.download = name; a.click(); };
@@ -134,6 +141,8 @@ export function MapView({ map }: { map: Item }) {
                   <button className="menuitem" onClick={() => { const r = M.exportOpml(rt.app, map.id); download(map.title + '.opml', r.text); if (r.lost.length) alert('Đã xuất OPML. Chỉ còn ở bản gốc: ' + r.lost.join(', ')); }}>OPML</button>
                   <button className="menuitem" onClick={() => exportPng()}>PNG toàn sơ đồ</button>
                   {sel && <button className="menuitem" onClick={() => exportPng(sel)}>PNG nhánh đang chọn</button>}
+                  <button className="menuitem" onClick={() => exportPng(undefined, 'pdf')}>PDF toàn sơ đồ</button>
+                  {sel && <button className="menuitem" onClick={() => exportPng(sel, 'pdf')}>PDF nhánh đang chọn</button>}
                   {editable && <><div className="rule" /><ImportButton mapId={map.id} parentId={sel ?? tree?.node.id} /></>}
                 </div>}
               </div>

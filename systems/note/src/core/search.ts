@@ -2,6 +2,7 @@ import type { NoteApp } from './app';
 import type { ID } from './types';
 import { canReadEntity } from './permissions';
 import { fold } from './util';
+import { stripInline } from './inline';
 
 export type HitSource = 'title' | 'block' | 'file' | 'comment' | 'ocr' | 'transcript' | 'task' | 'board' | 'map' | 'record';
 export interface SearchHit {
@@ -37,7 +38,7 @@ export class SearchIndex {
       if (e.deletedAt || e.workspaceId !== ws || (e as any).trashedAt) continue;
       switch (e.kind) {
         case 'item': add('i:' + e.id, { id: e.id, itemId: e.id, source: e.itemType === 'record' ? 'record' : 'title', text: e.title + ' ' + e.tags.join(' '), entity: e }); break;
-        case 'block': add('b:' + e.id, { id: e.id, itemId: e.pageId, source: 'block', text: e.text + (e.props.caption ? ' ' + e.props.caption : ''), entity: e, anchor: { blockId: e.id } }); break;
+        case 'block': add('b:' + e.id, { id: e.id, itemId: e.pageId, source: 'block', text: (e.type === 'code' ? e.text : stripInline(e.text)) + (e.props.caption ? ' ' + e.props.caption : ''), entity: e, anchor: { blockId: e.id } }); break;
         case 'comment': add('c:' + e.id, { id: e.id, itemId: e.itemId, source: 'comment', text: e.body, entity: e, anchor: { blockId: e.anchor.blockId, objectId: e.anchor.objectId } }); break;
         case 'task': add('t:' + e.id, { id: e.id, itemId: e.projectId ?? e.source?.itemId ?? null, source: 'task', text: e.title + ' ' + (e.note ?? ''), entity: e }); break;
         case 'boardObject': add('o:' + e.id, { id: e.id, itemId: e.boardId, source: 'board', text: e.text, entity: e, anchor: { objectId: e.id } }); break;

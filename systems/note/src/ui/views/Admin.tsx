@@ -1,17 +1,21 @@
-import React, { useState } from 'react';
-import { useRt, useCmd, go, itemHref, initials, demoServer } from '../runtime';
+import React, { useEffect, useState } from 'react';
+import { useRt, useCmd, go, itemHref, initials, demoServer, blobTransport } from '../runtime';
+import { syncBlobs, retryUpload } from '../../core/blobsync';
 import { Topbar, Icon, ICON, TYPE_LABEL, crumbsFor, roleLabel } from '../App';
 import * as W from '../../core/workspace';
 import { assetUsages } from '../../core/assets';
 import { applySyncBatch, LocalTransport, HttpTransport, resolveConflict, syncState, SYNC_LABEL } from '../../core/sync';
 import { createBackup, verifyBackup, restoreBackup, type BackupPackage } from '../../core/backup';
-import { importFile, exportWorkspaceMarkdown, FORMAT_MATRIX } from '../../core/io';
+import { importFile, exportWorkspaceMarkdown, FORMAT_MATRIX, importDocx, importZipPackage, exportWorkspaceZip } from '../../core/io';
 import { handleEvent } from '../../core/automation';
 import { approvalsFor, overdueReviews } from '../../core/approvals';
 import { effectiveRole } from '../../core/permissions';
 import { uid, sha256 } from '../../core/util';
 import type { Item, Role, Rule } from '../../core/types';
 import { Thumb, AnnotateModal, hotkeyOf } from './Capture';
+import { buildPublicHtml } from '../../core/publish';
+import { t } from '../i18n';
+import { hashPin, type LockConfig } from '../../core/applock';
 import { OcrPanel } from './Page';
 
 const Page = ({ title, sub, crumbs, children, actions }: { title: string; sub?: string; crumbs?: any[]; children: React.ReactNode; actions?: React.ReactNode }) => {
@@ -91,9 +95,11 @@ export function FilesView() {
 
 /** D59 — Cài đặt cá nhân & tiếp cận; D18 — cài đặt chụp & quyền. */
 export function SettingsView() {
-  const { rt, reset } = useRt();
+  const { rt, reset, toast } = useRt();
   const run = useCmd();
   const prefs: any = rt.store.meta['prefs:' + rt.userId] ?? {};
+  const [desk, setDesk] = useState<null | { platform: string; dataDir: string; hotkey: string; session: string | null }>(null);
+  useEffect(() => { window.takiDesktop?.info().then(setDesk); }, []);
   const set = (p: any) => { rt.store.meta['prefs:' + rt.userId] = { ...prefs, ...p }; rt.store.flush(); };
   const ws = rt.app.workspace!;
   const [hk, setHk] = useState(hotkeyOf(prefs));
@@ -102,7 +108,7 @@ export function SettingsView() {
     <Page title="Cài đặt" sub="Cài đặt cá nhân lưu theo thiết bị; cài đặt workspace áp dụng cho mọi thành viên.">
       <div className="grid g2">
         <div className="card stack"><h2>Giao diện và tiếp cận</h2>
-          <label className="row">Ngôn ngữ <select className="field" value={prefs.lang ?? 'vi'} onChange={(e) => set({ lang: e.target.value })}><option value="vi">Tiếng Việt</option><option value="en">English (đang dịch)</option></select></label>
+          <label className="row">{t('Ngôn ngữ')} <select className="field" value={prefs.lang ?? 'vi'} onChange={(e) => set({ lang: e.target.value })}><option value="vi">Tiếng Việt</option><option value="en">English (khung giao diện)</option></select></label>
           <label className="row">Chủ đề <select className="field" value={prefs.theme ?? 'system'} onChange={(e) => set({ theme: e.target.value })}><option value="system">Theo hệ thống</option><option value="light">Sáng</option><option value="dark">Tối</option></select></label>
           <label className="row">Cỡ chữ <input type="range" min={12} max={20} value={prefs.fontSize ?? 14} onChange={(e) => set({ fontSize: +e.target.value })} /> {prefs.fontSize ?? 14}px</label>
           <label className="row">Mật độ <select className="field" value={prefs.density ?? 'comfortable'} onChange={(e) => set({ density: e.target.value })}><option value="comfortable">Thoáng</option><option value="compact">Gọn</option></select></label>
@@ -113,25 +119,48 @@ export function SettingsView() {
           <small>Ctrl/⌘+K menu lệnh · {hotkeyOf(prefs)} chụp · Ctrl/⌘+F tìm trong trang · Alt+↑/↓ di chuyển khối · Tab/Enter thêm node · Ctrl/⌘+Z hoàn tác</small>
         </div>
         <div className="card stack"><h2>Chụp màn hình và quyền</h2>
-          <label className="row">Phím tắt chụp <input className={'field ' + (conflicts ? 'invalid' : '')} value={hk} onChange={(e) => setHk(e.target.value)} onKeyDown={(e) => { if (e.key.length === 1 || /^F\d+$/.test(e.key)) { e.preventDefault(); setHk([e.ctrlKey || e.metaKey ? 'Ctrl' : '', e.shiftKey ? 'Shift' : '', e.altKey ? 'Alt' : '', e.key.toUpperCase()].filter(Boolean).join('+')); } }} /><button className="btn" disabled={!!conflicts} onClick={() => set({ captureHotkey: hk })}>Lưu</button></label>
+          <label className="row">Phím tắt chụp <input className={'field ' + (conflicts ? 'invalid' : '')} value={hk} onChange={(e) => setHk(e.target.value)} onKeyDown={(e) => { if (e.key.length === 1 || /^F\d+$/.test(e.key)) { e.preventDefault(); setHk([e.ctrlKey || e.metaKey ? 'Ctrl' : '', e.shiftKey ? 'Shift' : '', e.altKey ? 'Alt' : '', e.key.toUpperCase()].filter(Boolean).join('+')); } }} /><button className="btn" disabled={!!conflicts} onClick={async () => { if (window.takiDesktop) { const r = await window.takiDesktop.setHotkey(hk); if (!r.ok) { toast({ text: `${r.accelerator} đang bị ứng dụng khác giữ — chọn tổ hợp khác`, kind: 'error' }); return; } } set({ captureHotkey: hk }); toast({ text: 'Đã lưu phím tắt chụp', kind: 'ok' }); }}>Lưu</button></label>
           {conflicts && <div className="hint warn">{conflicts}. Chọn tổ hợp khác.</div>}
           <div className="tablewrap"><table><thead><tr><th>Nền tảng</th><th>Vùng</th><th>Cửa sổ</th><th>Toàn màn hình</th><th>Hẹn giờ</th><th>Chụp cuộn</th><th>Phím toàn cục</th></tr></thead><tbody>
             <tr><td>Web (bản này)</td><td>✓ qua chọn nguồn</td><td>✓</td><td>✓</td><td>✓</td><td>✗ cờ tắt</td><td>✗ chỉ khi tab đang mở</td></tr>
-            <tr><td>macOS/Windows/Linux (shell desktop)</td><td colSpan={6}>Chưa đóng gói trong repo này — xem docs/NANG_LUC_NEN_TANG.md</td></tr>
+            <tr><td>Desktop (Electron){desk ? ' — đang dùng' : ''}</td><td>✓</td><td>✓ danh sách cửa sổ</td><td>✓ nhiều màn hình, theo DPI</td><td>✓</td><td>✗ cờ tắt</td><td>✓ toàn cục, báo xung đột</td></tr>
             <tr><td>Mobile</td><td colSpan={6}>Camera scan qua trình duyệt di động (chọn ảnh/camera)</td></tr>
           </tbody></table></div>
           <small className="muted">Trình duyệt sẽ hỏi quyền ghi màn hình khi bạn chụp lần đầu. Từ chối → có hướng dẫn và phương án dán ảnh.</small>
           {rt.app.isAdmin && <><h2>Workspace</h2>
             <label className="row"><input type="checkbox" checked={ws.aiEnabled} onChange={(e) => run(() => rt.store.patch(ws.id, { aiEnabled: e.target.checked } as any))} />Bật AI trong workspace</label>
-            <label className="row">Nơi xử lý AI <select className="field" value={ws.aiProvider} onChange={(e) => run(() => rt.store.patch(ws.id, { aiProvider: e.target.value } as any))}><option value="local">Mô hình local (offline)</option><option value="service">Dịch vụ đã cấu hình (chưa cấu hình)</option></select></label>
+            <label className="row">Nơi xử lý AI <select className="field" value={ws.aiProvider} onChange={(e) => run(() => rt.store.patch(ws.id, { aiProvider: e.target.value } as any))}><option value="local">Mô hình local (offline)</option><option value="service">Claude qua dịch vụ đồng bộ (máy chủ cần ANTHROPIC_API_KEY)</option></select></label>
             <label className="row">Chế độ <select className="field" value={ws.mode} onChange={(e) => run(() => rt.store.patch(ws.id, { mode: e.target.value } as any))}><option value="personal">Cá nhân (local-only)</option><option value="team">Đội nhóm (đồng bộ)</option></select></label>
             <label className="row">Chu kỳ rà soát mặc định <input type="number" className="field" style={{ width: 80 }} value={ws.settings.reviewDays} onChange={(e) => run(() => rt.store.patch(ws.id, { settings: { ...ws.settings, reviewDays: +e.target.value } } as any))} /> ngày</label></>}
+          <AppLockSettings />
           <h2>Dữ liệu trên máy</h2>
+          {desk && <div className="stack"><small>Thư mục dữ liệu (desktop, {desk.platform}{desk.session ? ' · ' + desk.session : ''}): <code>{desk.dataDir}</code></small>
+            <button className="btn" onClick={async () => { const r = await window.takiDesktop!.chooseDataDir(); if (r.error) toast({ text: r.error, kind: 'error' }); else if (r.ok && confirm('Đã chọn ' + r.dataDir + '. Khởi động lại để dùng thư mục mới? Dữ liệu cũ vẫn ở chỗ cũ.')) window.takiDesktop!.relaunch(); }}>Đổi thư mục dữ liệu…</button></div>}
           <small>Lưu trong IndexedDB của trình duyệt (thực thể + hàng đợi đồng bộ trong cùng giao dịch).</small>
           <button className="btn danger" onClick={() => confirm('Xóa toàn bộ dữ liệu trên máy và nạp lại workspace demo?') && reset()}>Đặt lại dữ liệu demo</button>
         </div>
       </div>
     </Page>
+  );
+}
+
+function AppLockSettings() {
+  const { toast } = useRt();
+  const [cfg, setCfg] = useState<LockConfig | null>(() => { try { return JSON.parse(localStorage.getItem('taki:lock') ?? 'null'); } catch { return null; } });
+  const [pin, setPin] = useState('');
+  const save = (c: LockConfig | null) => { try { if (c) localStorage.setItem('taki:lock', JSON.stringify(c)); else localStorage.removeItem('taki:lock'); } catch { /* */ } setCfg(c); window.dispatchEvent(new CustomEvent('taki:lockcfg')); };
+  return (
+    <>
+      <h2>Khóa ứng dụng</h2>
+      <small className="muted">Theo thiết bị này. PIN được băm PBKDF2 có muối, không lưu PIN gốc. Khóa che toàn bộ nội dung khi rảnh tay.</small>
+      {cfg ? (<>
+        <div className="hint ok">Đang bật · tự khóa sau {cfg.idleMinutes} phút không thao tác</div>
+        <label className="row">Tự khóa sau <select className="field" value={cfg.idleMinutes} onChange={(e) => save({ ...cfg, idleMinutes: +e.target.value })}>{[1, 5, 15, 30, 60].map((m) => <option key={m} value={m}>{m} phút</option>)}</select></label>
+        <div className="row"><button className="btn" onClick={() => window.dispatchEvent(new CustomEvent('taki:lock'))}>Khóa ngay</button><button className="btn danger" onClick={() => save(null)}>Tắt khóa</button></div>
+      </>) : (
+        <div className="row"><input className="field" type="password" inputMode="numeric" autoComplete="new-password" placeholder="PIN 4–8 số" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} aria-label="PIN mới" /><button className="btn primary" disabled={pin.length < 4} onClick={async () => { try { save(await hashPin(pin)); setPin(''); toast({ text: 'Đã bật khóa ứng dụng', kind: 'ok' }); } catch (e: any) { toast({ text: e.message, kind: 'error' }); } }}>Bật khóa</button></div>
+      )}
+    </>
   );
 }
 
@@ -217,6 +246,8 @@ export function SyncView() {
     setBusy(true);
     const tr = url ? new HttpTransport(url, token || undefined) : new LocalTransport(demoServer);
     const r = await applySyncBatch(rt.store, tr, rt.workspaceId);
+    const f = r.ok ? await syncBlobs(rt.store, rt.blobs, blobTransport(), rt.workspaceId).catch(() => null) : null;
+    if (f && (f.uploaded || f.downloaded || f.failed)) toast({ text: `Tệp: lên ${f.uploaded}, về ${f.downloaded}${f.failed ? `, lỗi ${f.failed}` : ''}`, kind: f.failed ? 'warn' : 'ok' });
     setBusy(false);
     toast({ text: r.ok ? `Đã đồng bộ: gửi ${r.pushed}, nhận ${r.pulled}${r.conflicts ? `, ${r.conflicts} xung đột` : ''}` : 'Đồng bộ lỗi: ' + r.error + '. Dữ liệu vẫn an toàn trên máy, sẽ thử lại.', kind: r.ok ? (r.conflicts ? 'warn' : 'ok') : 'error' });
   };
@@ -248,8 +279,10 @@ export function SyncView() {
       <div className="tablewrap scroll" style={{ maxHeight: 300 }}><table><thead><tr><th>Lúc</th><th>Loại</th><th>Đối tượng</th><th>Trạng thái</th><th>Thử</th><th>Lỗi</th></tr></thead><tbody>
         {pending.slice(-80).reverse().map((o) => <tr key={o.opId}><td>{new Date(o.at).toLocaleTimeString('vi-VN')}</td><td>{o.type} {o.entityKind}</td><td className="tiny">{o.entityId.slice(0, 16)}</td><td>{o.status}</td><td>{o.attempts}</td><td className="tiny">{o.lastError}</td></tr>)}
       </tbody></table></div>
-      <h2 className="section">Tệp trên máy</h2>
-      <p>{local.length} tệp ({fmtSize(local.reduce((s, a) => s + a.size, 0))}) đã có trên máy. Tệp tải riêng với nội dung, có kiểm checksum.</p>
+      <h2 className="section">Tệp</h2>
+      <p>{local.length} tệp ({fmtSize(local.reduce((s, a) => s + a.size, 0))}). Tệp đồng bộ riêng với nội dung: tải lên theo đoạn 256 KB, đứt mạng thì lần sau tải tiếp từ đoạn đã nhận, kiểm SHA-256 khi xong.</p>
+      <div className="grid g4">{(['local', 'pending', 'uploaded', 'failed'] as const).map((k) => <div key={k} className="card"><small>{({ local: 'Chỉ trên máy', pending: 'Đang tải lên', uploaded: 'Đã lên máy chủ', failed: 'Lỗi tải lên' })[k]}</small><div className="metric">{local.filter((a) => a.uploadState === k).length}</div></div>)}</div>
+      {local.filter((a) => a.uploadState === 'failed' || a.uploadState === 'pending').map((a) => <div key={a.id} className="listrow"><div className="listcopy"><strong>{a.name}</strong><small>{fmtSize(a.size)} · đã gửi {fmtSize(Number(rt.store.meta['upload:' + a.id] ?? 0))} · thử {String(rt.store.meta['blobAttempts:' + a.id] ?? 0)} lần</small></div>{a.uploadState === 'failed' && <button className="btn" onClick={() => run(() => retryUpload(rt.store, a.id), 'Sẽ tải lại ở lượt đồng bộ sau')}>Thử lại</button>}</div>)}
       <h2 className="section">Dịch vụ đồng bộ</h2>
       <div className="card row wrap"><input className="field fill" placeholder="URL dịch vụ (vd http://127.0.0.1:3961). Để trống = máy chủ demo trong tab" value={url} onChange={(e) => setUrl(e.target.value)} /><input className="field" type="password" placeholder="Token" value={token} onChange={(e) => setToken(e.target.value)} aria-label="Token dịch vụ" /><button className="btn" onClick={() => { localStorage.setItem('taki:syncUrl', url); localStorage.setItem('taki:syncToken', token); toast({ text: 'Đã lưu. Tải lại trang để áp dụng.' }); }}>Lưu</button></div>
     </Page>
@@ -302,6 +335,11 @@ export function IntegrationsView() {
   const hooks = (rt.store.meta['webhooks:' + rt.workspaceId] as any[]) ?? [];
   const save = (k: string, v: any) => { rt.store.meta[k + rt.workspaceId] = v; rt.store.flush(); };
   const published = rt.store.list('item', (i) => i.workspaceId === rt.workspaceId && i.docStatus === 'published');
+  const surl = localStorage.getItem('taki:syncUrl') ?? ''; const stok = localStorage.getItem('taki:syncToken') ?? '';
+  const [conn, setConn] = useState<null | { takiOne: boolean; knowledge: boolean; ai: boolean }>(null);
+  const [kEmail, setKEmail] = useState(rt.app.member?.email ?? '');
+  useEffect(() => { if (surl) fetch(surl + '/api/connectors/status').then((r) => r.json()).then(setConn).catch(() => setConn(null)); }, [surl]);
+  const svc = async (path: string, body: unknown) => { const r = await fetch(surl + path, { method: 'POST', headers: { 'content-type': 'application/json', ...(stok ? { authorization: 'Bearer ' + stok } : {}) }, body: JSON.stringify(body) }).catch(() => null); return r ? r.json().catch(() => ({ ok: false, error: 'HTTP ' + r.status })) : { ok: false, error: 'Không kết nối được dịch vụ' }; };
   const exportForKnowledgeOS = () => {
     const out = published.map((p) => { const v = rt.store.get(p.publishedVersionId, 'version'); return { id: p.id, title: p.title, version: v?.number, publishedAt: v?.publishedAt, approvedBy: v?.approvedBy, reviewDue: p.reviewDue, blocks: v?.snapshot.blocks.map((b) => ({ type: b.type, text: b.text })) }; });
     dl('taki-knowledge-os-sop.json', JSON.stringify({ format: 'taki-sop-export', version: 1, workspace: rt.app.workspace?.name, items: out }, null, 2));
@@ -309,7 +347,8 @@ export function IntegrationsView() {
   const connectors = [
     { name: 'TAKI Screen Studio', desc: 'Nhập ảnh chụp qua gói tệp (.zip/.png + manifest JSON) — xem trước và chọn đích trước khi ghi.', status: 'Chưa kết nối trực tiếp', action: <a className="btn" href="#/inbox">Nhập ảnh thủ công qua Inbox</a> },
     { name: 'TAKI Office Việt', desc: 'Nhận tài liệu xuất (HTML/Markdown).', status: 'Chưa kết nối', action: <a className="btn" href="#/import">Xuất thủ công</a> },
-    { name: 'TAKI Knowledge OS', desc: 'Nhận SOP đã ban hành (snapshot chỉ đọc, kèm người duyệt và hạn rà soát).', status: 'Chưa kết nối', action: <button className="btn" onClick={exportForKnowledgeOS}>Xuất {published.length} SOP đã ban hành</button> },
+    { name: 'TAKI Knowledge OS', desc: 'Nhận SOP đã ban hành: dịch vụ đăng nhập Knowledge OS bằng SSO của TAKI ONE và tạo tài liệu loại SOP (Knowledge OS tự duyệt theo quy trình của nó). Gửi lại cùng phiên bản không tạo trùng.', status: conn?.knowledge ? 'Đã kết nối' : 'Chưa cấu hình trên dịch vụ', action: <div className="stack">{conn?.knowledge && <><input className="field" placeholder="Email tài khoản Knowledge OS" value={kEmail} onChange={(e) => setKEmail(e.target.value)} />{published.map((p) => <button key={p.id} className="btn primary" onClick={async () => { const r = await svc('/api/connectors/knowledge/sop', { itemId: p.id, email: kEmail }); toast({ text: r.ok ? `Đã gửi "${p.title}" → ${r.code}` : r.error, kind: r.ok ? 'ok' : 'error' }); if (r.ok) rt.app.audit('connector:knowledge', p.id, 'ok', r.code); }}>Gửi "{p.title}" sang Knowledge OS</button>)}</>}<button className="btn" onClick={exportForKnowledgeOS}>Xuất {published.length} SOP thủ công (.json)</button></div> },
+    { name: 'Vỏ TAKI ONE', desc: 'Đăng nhập một lần, số liệu tổng quan, hàng chờ duyệt và mở NOTE trong khung của TAKI ONE (docs/BRIDGE_CONTRACT.md).', status: conn?.takiOne ? 'Đã kết nối' : 'Chưa cấu hình (thiếu TAKI_ONE_SECRET trên dịch vụ)', action: <small className="muted">Chạy qua launcher của TAKI ONE: <code>node scripts/up.mjs note</code></small> },
     { name: 'Lịch (Google/Outlook)', desc: 'Đồng bộ hạn việc sang lịch.', status: 'Chưa cấu hình', action: <button className="btn" onClick={() => { const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//TAKI ONE NOTE//VI', ...rt.store.list('task', (t) => t.workspaceId === rt.workspaceId && !!t.due).flatMap((t) => ['BEGIN:VEVENT', 'UID:' + t.id, 'DTSTART:' + new Date(t.due!).toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z', 'SUMMARY:' + t.title, 'END:VEVENT']), 'END:VCALENDAR'].join('\r\n'); dl('viec.ics', ics, 'text/calendar'); }}>Xuất .ics</button> },
   ];
   return (
@@ -348,20 +387,24 @@ export function ImportExportView() {
       <div className="grid g2">
         <div className="card stack"><h2>Nhập</h2>
           <p>Markdown, TXT, HTML, CSV, OPML và tệp .md/.csv trong gói xuất Notion (đã giải nén, chọn nhiều tệp).</p>
-          <input type="file" multiple accept=".md,.markdown,.txt,.html,.htm,.csv,.opml" onChange={async (e) => {
+          <input type="file" multiple accept=".md,.markdown,.txt,.html,.htm,.csv,.opml,.docx,.zip" onChange={async (e) => {
             const files = [...(e.target.files ?? [])]; const out: string[] = [];
             for (const [i, f] of files.entries()) {
               setProgress(`Đang nhập ${i + 1}/${files.length}: ${f.name}`);
-              try { const r = await importFile(rt.app, parent, { name: f.name, text: await f.text() }); out.push(`✓ ${f.name} → ${r.item.title}: ${r.log.join('; ')}`); }
+              try {
+                if (/\.docx$/i.test(f.name)) { const r = await importDocx(rt.app, rt.blobs, parent, f.name, new Uint8Array(await f.arrayBuffer())); out.push(`✓ ${f.name} → ${r.item.title}: ${r.log.join('; ')}`); continue; }
+                if (/\.zip$/i.test(f.name)) { const r = await importZipPackage(rt.app, rt.blobs, parent, new Uint8Array(await f.arrayBuffer())); out.push(`✓ ${f.name}: ${r.count} mục`, ...r.log); continue; }
+                const r = await importFile(rt.app, parent, { name: f.name, text: await f.text() }); out.push(`✓ ${f.name} → ${r.item.title}: ${r.log.join('; ')}`); }
               catch (er: any) { out.push(`✗ ${f.name}: ${er.message}`); }
             }
             setProgress(''); setLog(out);
           }} />
           {progress && <div className="hint">{progress}</div>}
           {log.map((l, i) => <small key={i} className={l.startsWith('✗') ? 'danger' : ''}>{l}</small>)}
-          <small className="muted">DOCX/PDF: chưa có bộ chuyển đổi nội dung — tệp được đính kèm nguyên bản qua kéo thả vào trang.</small>
+          <small className="muted">Gói Notion: chọn nguyên tệp .zip đã xuất (Markdown & CSV) — giữ cây trang và ảnh. PDF: đính kèm nguyên bản (kéo thả vào trang); chưa chuyển nội dung PDF thành khối.</small>
         </div>
         <div className="card stack"><h2>Xuất</h2>
+          <button className="btn" onClick={async () => { setProgress('Đang nén…'); const z = await exportWorkspaceZip(rt.app, rt.blobs); setProgress(''); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([z as any], { type: 'application/zip' })); a.download = `${rt.app.workspace?.name}.zip`; a.click(); }}>Toàn workspace → .zip (Markdown/CSV/OPML + tệp)</button>
           <button className="btn" onClick={() => { const files = exportWorkspaceMarkdown(rt.app); dl(`${rt.app.workspace?.name}-markdown.json`, JSON.stringify(files, null, 2)); toast({ text: `Đã xuất ${files.length} tệp (Markdown/CSV/OPML, giữ cấu trúc thư mục trong đường dẫn)` }); }}>Toàn workspace → Markdown/CSV/OPML</button>
           <button className="btn primary" disabled={!rt.app.isAdmin} onClick={async () => { setProgress('Đang tạo gói sao lưu…'); const pkg = await createBackup(rt.app, rt.blobs).catch((er) => { toast({ text: er.message, kind: 'error' }); return null; }); setProgress(''); if (pkg) { dl(`taki-backup-${rt.app.workspace?.name}-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(pkg)); toast({ text: `Đã sao lưu ${pkg.entities.length} thực thể, ${pkg.manifest.blobs.length} tệp`, kind: 'ok' }); } }}>Sao lưu đầy đủ (manifest + checksum)</button>
           <h3>Ma trận định dạng</h3>
@@ -409,6 +452,38 @@ export function ApprovalsView() {
   );
 }
 
+/** F11 — Xuất bản trang công khai: chọn rõ ảnh và nội dung liên kết được công khai. */
+function PublishPanel({ item }: { item: Item }) {
+  const { rt, toast } = useRt();
+  const [opt, setOpt] = useState({ images: true, refs: false });
+  const [pv, setPv] = useState<null | { html: string; preview: any }>(null);
+  const key = 'published:' + item.id;
+  const pub = rt.store.meta[key] as { slug: string; url: string; at: number } | undefined;
+  const url = localStorage.getItem('taki:syncUrl'); const token = localStorage.getItem('taki:syncToken') ?? '';
+  const build = async () => { try { setPv(await buildPublicHtml(rt.app, rt.blobs, item.id, opt)); } catch (e: any) { toast({ text: e.message, kind: 'error' }); } };
+  const publish = async () => {
+    if (!pv) return;
+    if (!url) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([pv.html], { type: 'text/html' })); a.download = item.title + '.html'; a.click(); toast({ text: 'Chưa cấu hình dịch vụ: đã tải trang HTML tĩnh để tự đăng.', kind: 'warn' }); return; }
+    const r = await fetch(url + '/api/publish', { method: 'POST', headers: { 'content-type': 'application/json', ...(token ? { authorization: 'Bearer ' + token } : {}) }, body: JSON.stringify({ itemId: item.id, workspaceId: rt.workspaceId, html: pv.html, slug: pub?.slug }) }).catch(() => null);
+    if (!r?.ok) { toast({ text: 'Xuất bản lỗi: ' + (r?.status ?? 'mất kết nối'), kind: 'error' }); return; }
+    const j = await r.json(); rt.store.meta[key] = { slug: j.slug, url: url + j.path, at: Date.now() }; rt.store.flush(); rt.app.audit('publish', item.id);
+    toast({ text: 'Đã xuất bản', kind: 'ok' });
+  };
+  const unpublish = async () => { if (!pub || !url) return; await fetch(`${url}/api/publish/${pub.slug}`, { method: 'DELETE', headers: token ? { authorization: 'Bearer ' + token } : {} }).catch(() => null); delete rt.store.meta[key]; rt.store.flush(); rt.app.audit('unpublish', item.id); toast({ text: 'Đã ngừng xuất bản — link trả "không còn"', kind: 'ok' }); };
+  return (
+    <div className="card stack" style={{ marginTop: 18 }}>
+      <h2>Xuất bản trang công khai</h2>
+      <p>Tạo một trang HTML tĩnh ai có link cũng xem được (không cần tài khoản, không chạy script). Chỉ những gì bạn chọn dưới đây được công khai.</p>
+      <label className="row"><input type="checkbox" checked={opt.images} onChange={(e) => { setOpt({ ...opt, images: e.target.checked }); setPv(null); }} />Công khai ảnh trong trang</label>
+      <label className="row"><input type="checkbox" checked={opt.refs} onChange={(e) => { setOpt({ ...opt, refs: e.target.checked }); setPv(null); }} />Công khai tiêu đề thẻ việc/nội dung nhúng (nguồn riêng tư luôn bị ẩn)</label>
+      <div className="row"><button className="btn" onClick={build}>Xem trước nội dung công khai</button>{pv && <button className="btn primary" onClick={publish}>{url ? (pub ? 'Cập nhật bản xuất bản' : 'Xuất bản') : 'Tải trang HTML'}</button>}{pub && <button className="btn danger" onClick={unpublish}>Ngừng xuất bản</button>}</div>
+      {pv && <div className="hint">Sẽ công khai: {pv.preview.blocks} khối, {pv.preview.images} ảnh, {pv.preview.refsPublic} nội dung liên kết. Bị ẩn: {pv.preview.refsHidden} nội dung liên kết.</div>}
+      {pv && <iframe title="Xem trước trang công khai" sandbox="" srcDoc={pv.html} style={{ width: '100%', height: 320, border: '1px solid var(--line)', borderRadius: 8 }} />}
+      {pub && <div className="hint ok">Đang xuất bản: <a href={pub.url} target="_blank" rel="noopener noreferrer">{pub.url}</a> · {new Date(pub.at).toLocaleString('vi-VN')}</div>}
+    </div>
+  );
+}
+
 /** D49 — Chia sẻ và quyền truy cập. */
 export function ShareView({ item }: { item: Item }) {
   const { rt } = useRt();
@@ -450,6 +525,7 @@ export function ShareView({ item }: { item: Item }) {
           <small className="muted">Thu hồi có hiệu lực ngay trên dịch vụ. Máy đang offline chỉ thực thi khi kết nối lại.</small>
         </div>
       </div>
+      {item.itemType === 'page' && canShare && <PublishPanel item={item} />}
     </Page>
   );
 }

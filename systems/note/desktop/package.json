@@ -1,0 +1,71 @@
+{
+  "name": "taki-one-note-desktop",
+  "version": "0.1.1",
+  "private": true,
+  "description": "TAKI ONE NOTE desktop (Electron): phím tắt chụp toàn cục, chụp màn hình/cửa sổ hệ thống, thư mục dữ liệu",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "pack:linux": "electron-builder --linux dir",
+    "dist:linux": "electron-builder --linux AppImage deb --publish never",
+    "dist:mac": "electron-builder --mac dmg",
+    "dist:win": "electron-builder --win nsis",
+    "test": "xvfb-run -a -s \"-screen 0 1600x1000x24\" node test-electron.cjs"
+  },
+  "devDependencies": {
+    "electron": "45.5.0",
+    "electron-builder": "26.18.1"
+  },
+  "author": "TAKI",
+  "homepage": "https://github.com/nguyentatkiem/taki-one",
+  "build": {
+    "appId": "vn.taki.onenote",
+    "productName": "TAKI ONE NOTE",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "lib.cjs",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../dist",
+        "to": "web"
+      }
+    ],
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Office",
+      "maintainer": "TAKI",
+      "syncDesktopName": true
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "category": "public.app-category.productivity",
+      "extendInfo": {
+        "NSScreenCaptureUsageDescription": "TAKI ONE NOTE cần quyền ghi màn hình để chụp vùng và chèn vào ghi chú."
+      }
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "deleteAppDataOnUninstall": false
+    },
+    "publish": null
+  },
+  "repository": "https://github.com/nguyentatkiem/taki-one",
+  "desktopName": "taki-one-note-desktop.desktop"
+}

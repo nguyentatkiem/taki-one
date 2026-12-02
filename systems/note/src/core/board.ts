@@ -210,3 +210,24 @@ export function applyBoardTemplate(app: NoteApp, boardId: ID, key: string) {
 export function frames(app: NoteApp, boardId: ID) {
   return app.store.list('boardObject', (o) => o.boardId === boardId && o.type === 'frame').sort((a, b) => a.y - b.y || a.x - b.x);
 }
+
+/** Lasso: chọn đối tượng có tâm nằm trong đa giác (ray casting). */
+export function pointInPolygon(p: { x: number; y: number }, poly: { x: number; y: number }[]) {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const a = poly[i], b = poly[j];
+    if ((a.y > p.y) !== (b.y > p.y) && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) inside = !inside;
+  }
+  return inside;
+}
+export function objectsInLasso(objs: BoardObject[], poly: { x: number; y: number }[]) {
+  if (poly.length < 3) return [];
+  return objs.filter((o) => o.type !== 'frame' && pointInPolygon({ x: o.x + o.w / 2, y: o.y + o.h / 2 }, poly)).map((o) => o.id);
+}
+
+/** Chia vùng xuất thành các trang A4 ngang khi board lớn. */
+export function pageTiles(b: { x: number; y: number; w: number; h: number }, pageW = 1600, pageH = 1131) {
+  const tiles: { x: number; y: number; w: number; h: number }[] = [];
+  for (let y = b.y; y < b.y + b.h; y += pageH) for (let x = b.x; x < b.x + b.w; x += pageW) tiles.push({ x, y, w: Math.min(pageW, b.x + b.w - x), h: Math.min(pageH, b.y + b.h - y) });
+  return tiles;
+}

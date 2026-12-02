@@ -11,6 +11,8 @@ import { canEdit } from '../../core/permissions';
 import { TASK_STATUS_LABEL, type ID, type Item, type Task, type TaskStatus } from '../../core/types';
 import { createReference } from '../../core/tasks';
 import { Thumb } from './Capture';
+import { t } from '../i18n';
+import { serviceAvailable, serviceAsk } from '../aiService';
 
 /** D06 — Inbox. */
 export function InboxView() {
@@ -175,12 +177,12 @@ export function TasksView() {
       <Topbar crumbs={[{ label: rt.app.workspace?.name ?? '' }, { label: 'Việc của tôi' }]} />
       <main className="main tinted" id="main-content">
         <div className={'body scroll ' + (task ? 'haspanel' : '')}>
-          <div className="heading"><div><h1>Việc của tôi</h1><p>{b.today.length} hôm nay · {b.overdue.length} quá hạn · {b.upcoming.length} sắp tới</p></div></div>
+          <div className="heading"><div><h1>{t('Việc của tôi')}</h1><p>{b.today.length} hôm nay · {b.overdue.length} quá hạn · {b.upcoming.length} sắp tới</p></div></div>
           <div className="card row"><input className="field fill" placeholder="Thêm việc nhanh… (Enter)" value={title} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && title.trim()) { run(() => createTask(rt.app, { title, assigneeId: rt.userId, due: tab === 'today' ? Date.now() + 3600e3 : undefined })); setTitle(''); } }} /></div>
           <div className="tabbar" role="tablist" style={{ marginTop: 14 }}>
-            {BUCKETS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={'tab btn-reset ' + (tab === k ? 'on' : '')} onClick={() => setTab(k)}>{l} <span className="chip">{b[k].length}</span></button>)}
-            <button role="tab" aria-selected={tab === 'calendar'} className={'tab btn-reset ' + (tab === 'calendar' ? 'on' : '')} onClick={() => setTab('calendar')}>Lịch</button>
-            <button role="tab" aria-selected={tab === 'all'} className={'tab btn-reset ' + (tab === 'all' ? 'on' : '')} onClick={() => setTab('all')}>Tất cả việc nhóm</button>
+            {BUCKETS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={'tab btn-reset ' + (tab === k ? 'on' : '')} onClick={() => setTab(k)}>{t(l)} <span className="chip">{b[k].length}</span></button>)}
+            <button role="tab" aria-selected={tab === 'calendar'} className={'tab btn-reset ' + (tab === 'calendar' ? 'on' : '')} onClick={() => setTab('calendar')}>{t('Lịch')}</button>
+            <button role="tab" aria-selected={tab === 'all'} className={'tab btn-reset ' + (tab === 'all' ? 'on' : '')} onClick={() => setTab('all')}>{t('Tất cả việc nhóm')}</button>
             <select className="field right" value={prio} onChange={(e) => setPrio(e.target.value)} aria-label="Lọc ưu tiên"><option value="">Mọi mức ưu tiên</option><option value="urgent">Khẩn</option><option value="high">Cao</option><option value="normal">Thường</option><option value="low">Thấp</option></select>
           </div>
           {tab === 'calendar' ? <TaskCalendar tasks={[...b.today, ...b.upcoming, ...b.overdue, ...b.waiting]} onSel={setSel} /> : (
@@ -314,13 +316,14 @@ export function AskView() {
         <div className="card stack">
           <div className="row"><input className="field fill" placeholder="Ví dụ: Quy trình gửi email chào mừng thế nào?" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { try { setAns(ask(rt.app, q, scope || undefined)); setErr(''); } catch (er: any) { setErr(er.message); } } }} />
             <select className="field" value={scope} onChange={(e) => setScope(e.target.value)}><option value="">Toàn workspace</option>{projects.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}</select>
-            <button className="btn primary" onClick={() => { try { setAns(ask(rt.app, q, scope || undefined)); setErr(''); } catch (er: any) { setErr(er.message); } }}>Hỏi</button></div>
+            <button className="btn primary" onClick={() => { try { setAns(ask(rt.app, q, scope || undefined)); setErr(''); } catch (er: any) { setErr(er.message); } }}>Hỏi</button>
+            {serviceAvailable(rt.app) && <button className="btn soft" onClick={async () => { const r = await serviceAsk(rt.app, q); if (r.status === 'error' || r.status === 'refused') { setErr(r.message ?? 'Mô hình từ chối'); return; } setErr(''); setAns(r.status === 'insufficient' ? { status: 'insufficient', answer: r.draft ?? 'Không đủ dữ liệu.', citations: [] } as any : { status: 'ok', answer: r.draft ?? '', citations: (r.citations ?? []).map((n) => { const s = r.sources.find((x) => x.n === n)!; return { n, itemId: s.itemId, blockId: s.blockId, title: s.title }; }) } as any); }}>✦ Hỏi Claude</button>}</div>
           {err && <div className="hint error">{err}</div>}
           {ans && (ans.status === 'insufficient' ? <div className="hint warn">{ans.answer}</div> : <>
             <div className="hint" style={{ whiteSpace: 'pre-wrap', display: 'block' }}>{ans.answer}</div>
             <h3>Nguồn</h3>{ans.citations.map((c) => <a key={c.n} className="listrow" href={c.itemId ? itemHref(c.blockId ?? c.itemId) : '#/tasks'}>[{c.n}] {c.title}</a>)}
           </>)}
-          <small className="muted">Xử lý: mô hình quy tắc local trên máy. Kết quả tính riêng theo quyền của từng người hỏi, không dùng bộ nhớ đệm của người khác.</small>
+          <small className="muted">“Hỏi”: mô hình quy tắc trên máy. “Hỏi Claude”: gửi câu hỏi kèm tối đa 8 đoạn nguồn bạn có quyền đọc tới dịch vụ AI. Kết quả tính riêng theo quyền từng người hỏi, không dùng bộ nhớ đệm của người khác.</small>
         </div>
       </div></main>
     </>

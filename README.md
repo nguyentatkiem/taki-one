@@ -16,7 +16,7 @@ taki-one/
 │   ├── ads/          taki-ads-ai-os                   web 3560 · api 3561
 │   ├── seo/          taki-seo-agent-os                web 3770 · api 3771
 │   └── video/        taki-video-agent                 web 3995 · api 8995 · Postgres Docker 5495
-│   └── note/         TAKI ONE NOTE (mới, độc lập)     web 3960 · sync 3961 — xem systems/note/README.md
+│   └── note/         TAKI ONE NOTE                    web 3960 · api 3961 (dịch vụ đồng bộ + cầu nối) — systems/note/README.md
 ├── config/sso-map.json   Tài khoản dùng trong từng hệ thống khi đăng nhập một lần
 ├── design/           Atlas 60 màn hình + 16 ảnh concept (thiết kế mục tiêu)
 ├── docs/             BRIDGE_CONTRACT.md (hợp đồng cầu nối), ROADMAP.md, blueprint/, thiet-ke-goc/

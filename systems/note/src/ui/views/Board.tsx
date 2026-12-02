@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useRt, useCmd, go, itemHref, useAssetUrl } from '../runtime';
+import { useRt, useCmd, go, itemHref, useAssetUrl, usePeers } from '../runtime';
 import { Topbar, Icon, crumbsFor } from '../App';
 import * as B from '../../core/board';
 import { readReference, setTaskStatus, createReference } from '../../core/tasks';
@@ -8,9 +8,10 @@ import { suggestStickyGroups } from '../../core/ai';
 import { canEdit } from '../../core/permissions';
 import { TASK_STATUS_LABEL, type BoardObject, type Item, type TaskStatus } from '../../core/types';
 import { AnnotationShapes } from './Page';
+import { jpegsToPdf } from '../../core/pdf';
 
-type Tool = 'select' | 'hand' | 'pen' | 'shape' | 'text' | 'connect' | 'frame' | 'sticky';
-const TOOLS: [Tool, string, string][] = [['select', '➤', 'Chọn (V)'], ['hand', '✋', 'Kéo canvas (H)'], ['sticky', '▭', 'Sticky (S)'], ['pen', '✎', 'Bút (P)'], ['shape', '◇', 'Hình (R)'], ['text', 'T', 'Văn bản (T)'], ['connect', '↪', 'Đường nối (C)'], ['frame', '▣', 'Frame (F)']];
+type Tool = 'select' | 'lasso' | 'hand' | 'pen' | 'shape' | 'text' | 'connect' | 'frame' | 'sticky';
+const TOOLS: [Tool, string, string][] = [['select', '➤', 'Chọn (V)'], ['lasso', '◌', 'Lasso (L)'], ['hand', '✋', 'Kéo canvas (H)'], ['sticky', '▭', 'Sticky (S)'], ['pen', '✎', 'Bút (P)'], ['shape', '◇', 'Hình (R)'], ['text', 'T', 'Văn bản (T)'], ['connect', '↪', 'Đường nối (C)'], ['frame', '▣', 'Frame (F)']];
 const COLORS: [string, string][] = [['#fff0bc', 'Vàng'], ['#ffe2dd', 'Hồng'], ['#d9f5e9', 'Bạc hà'], ['#eae3ff', 'Tím nhạt'], ['#dbeafe', 'Xanh'], ['#ffffff', 'Trắng']];
 
 export function BoardView({ board }: { board: Item }) {
@@ -42,12 +43,20 @@ export function BoardView({ board }: { board: Item }) {
     setView({ z, x: (r.width - b.w * z) / 2 - b.x * z, y: (r.height - b.h * z) / 2 - b.y * z + 30 });
   };
   useEffect(() => { if (objs.length) setTimeout(() => fit(), 0); }, [board.id]);
-  useEffect(() => { if (present && frames[present.i]) fit(frames[present.i]); }, [present?.i]);
+  useEffect(() => { if (present && frames[present.i]) fit(frames[present.i]); rt.presence.update({ presenting: present ? { itemId: board.id, step: present.i } : undefined }); }, [present?.i, !!present]);
+  // Chế độ theo người trình bày: người xem bám frame của người trình bày, có thể thoát bất cứ lúc nào.
+  const peers = usePeers(board.id);
+  const presenter = peers.find((p) => p.presenting?.itemId === board.id);
+  const [following, setFollowing] = useState<string | null>(null);
+  const followed = peers.find((p) => p.sessionId === following && p.presenting);
+  useEffect(() => { if (followed && frames[followed.presenting!.step]) fit(frames[followed.presenting!.step]); }, [followed?.presenting?.step]);
+  useEffect(() => { if (following && !followed) setFollowing(null); }, [!!followed]);
+  const lastCursor = useRef(0);
 
   const onKey = (e: React.KeyboardEvent) => {
     if (editing || (e.target as HTMLElement).tagName === 'INPUT' || (e.target as HTMLElement).tagName === 'TEXTAREA') return;
     const k = e.key.toLowerCase();
-    const map: Record<string, Tool> = { v: 'select', h: 'hand', s: 'sticky', p: 'pen', r: 'shape', t: 'text', c: 'connect', f: 'frame' };
+    const map: Record<string, Tool> = { l: 'lasso', v: 'select', h: 'hand', s: 'sticky', p: 'pen', r: 'shape', t: 'text', c: 'connect', f: 'frame' };
     if (map[k] && !e.ctrlKey && !e.metaKey) setTool(map[k]);
     if ((k === 'delete' || k === 'backspace') && sel.length && editable) { run(() => B.deleteObjects(rt.app, sel)); setSel([]); }
     if (k.startsWith('arrow') && sel.length && editable) { e.preventDefault(); const d = e.shiftKey ? 32 : 8; run(() => B.moveObjects(rt.app, sel, k === 'arrowleft' ? -d : k === 'arrowright' ? d : 0, k === 'arrowup' ? -d : k === 'arrowdown' ? d : 0)); }
@@ -64,7 +73,7 @@ export function BoardView({ board }: { board: Item }) {
     (e.currentTarget as Element).setPointerCapture(e.pointerId);
     if (tool === 'hand' || e.shiftKey && e.altKey) { dragRef.current = { kind: 'pan', sx: e.clientX, sy: e.clientY, last: { x: view.x, y: view.y } }; return; }
     if (!editable) { dragRef.current = { kind: 'pan', sx: e.clientX, sy: e.clientY, last: { x: view.x, y: view.y } }; return; }
-    if (tool === 'pen') { setPenPts([{ x: w.x, y: w.y, p: e.pressure || 0.5 }]); return; }
+    if (tool === 'pen' || tool === 'lasso') { setPenPts([{ x: w.x, y: w.y, p: e.pressure || 0.5 }]); return; }
     if (tool === 'sticky' || tool === 'shape' || tool === 'text' || tool === 'frame') {
       e.preventDefault(); // giữ focus cho ô sửa chữ vừa tạo
       const o = run(() => B.addObject(rt.app, board.id, { type: tool, x: B.snap(w.x), y: B.snap(w.y) }));
@@ -77,6 +86,7 @@ export function BoardView({ board }: { board: Item }) {
     setMarquee({ x: w.x, y: w.y, w: 0, h: 0 });
   };
   const onMove = (e: React.PointerEvent) => {
+    if (Date.now() - lastCursor.current > 60) { lastCursor.current = Date.now(); rt.presence.update({ cursor: toWorld(e.clientX, e.clientY) }); }
     const d = dragRef.current;
     if (penPts) { const w = toWorld(e.clientX, e.clientY); setPenPts([...penPts, { x: w.x, y: w.y, p: e.pressure || 0.5 }]); return; }
     if (!d) return;
@@ -93,6 +103,7 @@ export function BoardView({ board }: { board: Item }) {
   };
   const onUp = (e: React.PointerEvent) => {
     const d = dragRef.current; dragRef.current = null;
+    if (penPts && tool === 'lasso') { setSel(B.objectsInLasso(objs, penPts)); setPenPts(null); return; }
     if (penPts) {
       if (penPts.length > 1) { const bb = B.bounds(penPts.map((p) => ({ ...p, w: 1, h: 1 }))); run(() => B.addObject(rt.app, board.id, { type: 'pen', x: bb.x, y: bb.y, w: Math.max(bb.w, 1), h: Math.max(bb.h, 1), points: penPts.map((p) => ({ x: p.x - bb.x, y: p.y - bb.y, p: p.p })) })); }
       setPenPts(null); return;
@@ -111,7 +122,7 @@ export function BoardView({ board }: { board: Item }) {
   };
   const startMove = (e: React.PointerEvent, o: BoardObject) => {
     // Công cụ tạo/vẽ được ưu tiên: để sự kiện đi tiếp tới canvas.
-    if (['sticky', 'shape', 'text', 'frame', 'pen', 'hand'].includes(tool)) return;
+    if (['sticky', 'shape', 'text', 'frame', 'pen', 'hand', 'lasso'].includes(tool)) return;
     e.stopPropagation();
     if (tool === 'connect') {
       if (!connFrom) setConnFrom(o.id);
@@ -132,13 +143,25 @@ export function BoardView({ board }: { board: Item }) {
     else setView((v) => ({ ...v, x: v.x - e.deltaX, y: v.y - e.deltaY }));
   };
   const selected = sel.length === 1 ? rt.store.get(sel[0], 'boardObject') : undefined;
-  const exportPng = async (target?: { x: number; y: number; w: number; h: number }) => {
-    const b = target ?? B.bounds(objs); const pad = 20;
-    const svgText = boardSvg(rt, objs.filter((o) => !target || (o.x < b.x + b.w && o.x + o.w > b.x && o.y < b.y + b.h && o.y + o.h > b.y)), conns, { x: b.x - pad, y: b.y - pad, w: b.w + pad * 2, h: b.h + pad * 2 });
+  const renderRegion = async (b: { x: number; y: number; w: number; h: number }, pad = 20, scale = 2) => {
+    const svgText = boardSvg(rt, objs.filter((o) => o.x < b.x + b.w && o.x + o.w > b.x && o.y < b.y + b.h && o.y + o.h > b.y), conns, { x: b.x - pad, y: b.y - pad, w: b.w + pad * 2, h: b.h + pad * 2 });
     const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgText); await img.decode();
-    const c = document.createElement('canvas'); const scale = 2; c.width = (b.w + pad * 2) * scale; c.height = (b.h + pad * 2) * scale;
-    const ctx = c.getContext('2d')!; ctx.scale(scale, scale); ctx.drawImage(img, 0, 0);
+    const c = document.createElement('canvas'); c.width = (b.w + pad * 2) * scale; c.height = (b.h + pad * 2) * scale;
+    const ctx = c.getContext('2d')!; ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, c.height); ctx.scale(scale, scale); ctx.drawImage(img, 0, 0);
+    return c;
+  };
+  const exportPng = async (target?: { x: number; y: number; w: number; h: number }) => {
+    const c = await renderRegion(target ?? B.bounds(objs));
     const a = document.createElement('a'); a.href = c.toDataURL('image/png'); a.download = board.title + '.png'; a.click();
+  };
+  /** PDF: theo frame (mỗi frame một trang) hoặc toàn board chia trang khi lớn. */
+  const exportPdf = async (mode: 'frames' | 'board' | 'selection') => {
+    const regions = mode === 'frames' ? frames.map((f) => ({ x: f.x, y: f.y, w: f.w, h: f.h })) : mode === 'selection' ? [B.bounds(sel.map((id) => rt.store.get(id, 'boardObject')!).filter(Boolean))] : B.pageTiles(B.bounds(objs));
+    if (!regions.length || !regions[0].w) { alert('Không có vùng để xuất'); return; }
+    const pages = [];
+    for (const r of regions) { const c = await renderRegion(r, 20, 1.5); const blob: Blob = await new Promise((res) => c.toBlob((x) => res(x!), 'image/jpeg', 0.9)); pages.push({ jpeg: new Uint8Array(await blob.arrayBuffer()), width: c.width, height: c.height }); }
+    const pdf = jpegsToPdf(pages, board.title);
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([pdf as any], { type: 'application/pdf' })); a.download = board.title + '.pdf'; a.click();
   };
   const elapsed = present ? Math.floor((Date.now() - present.start) / 1000) : 0;
   const [, tick] = useState(0);
@@ -155,7 +178,7 @@ export function BoardView({ board }: { board: Item }) {
             <div className="right row">
               <FrameMenu frames={frames} onJump={(f) => fit(f)} onExport={(f) => exportPng(f)} />
               <button className={'btn ' + (voting ? 'soft' : '')} onClick={() => setVoting(!voting)} aria-pressed={voting}><Icon c="♙" />{voting ? 'Đang bình chọn — bấm thẻ' : 'Bình chọn'}</button>
-              <MoreMenu board={board} editable={editable} onExport={() => exportPng()} onList={() => setShowList(!showList)} />
+              <MoreMenu board={board} editable={editable} onExport={() => exportPng()} onPdf={exportPdf} hasSel={sel.length > 0} onList={() => setShowList(!showList)} />
               <button className="btn primary" disabled={!frames.length} onClick={() => setPresent({ i: 0, start: Date.now() })}><Icon c="▷" />Trình chiếu</button>
             </div>
           </div>
@@ -173,8 +196,9 @@ export function BoardView({ board }: { board: Item }) {
                   <g key={c.id}><line x1={g.x1} y1={g.y1} x2={g.x2} y2={g.y2} stroke="#5980cf" strokeWidth={2} markerEnd={c.arrow !== 'none' ? 'url(#carrow)' : undefined} />
                     {c.label && <text x={g.mx} y={g.my - 6} textAnchor="middle" fontSize={12} fill="#2b466e" style={{ paintOrder: 'stroke', stroke: '#f2f6fd', strokeWidth: 4 }}>{c.label}</text>}
                     {editable && <circle cx={g.mx} cy={g.my} r={6} fill="#fff" stroke="#5980cf" style={{ cursor: 'pointer', pointerEvents: 'all' }} onPointerDown={(e) => { e.stopPropagation(); const l = prompt('Nhãn đường nối (xóa hết nội dung + OK để giữ, gõ "xoa" để xóa)', c.label); if (l === 'xoa') run(() => rt.store.destroy(c.id)); else if (l !== null) run(() => rt.store.patch(c.id, { label: l } as any)); }} />}</g>); })}
-                {penPts && <polyline points={penPts.map((p) => `${p.x},${p.y}`).join(' ')} fill="none" stroke="#1f2937" strokeWidth={3} />}
+                {penPts && (tool === 'lasso' ? <polygon points={penPts.map((p) => `${p.x},${p.y}`).join(' ')} fill="#2155d914" stroke="#2155d9" strokeDasharray="6 4" strokeWidth={1.5} /> : <polyline points={penPts.map((p) => `${p.x},${p.y}`).join(' ')} fill="none" stroke="#1f2937" strokeWidth={3} />)}
               </svg>
+              {peers.filter((p) => p.cursor).map((p) => <div key={p.sessionId} className="rcursor" style={{ transform: `translate(${p.cursor!.x}px, ${p.cursor!.y}px)` }} aria-hidden="true"><svg width="16" height="18"><path d="M1 1 L1 15 L5 11 L9 17 L11 16 L7 10 L13 10 Z" fill={p.color} stroke="#fff" /></svg><span style={{ background: p.color }}>{p.name}</span></div>)}
               {marquee && <div className="marquee" style={{ left: marquee.x, top: marquee.y, width: marquee.w, height: marquee.h }} />}
             </div>
           </div>
@@ -199,6 +223,12 @@ export function BoardView({ board }: { board: Item }) {
             </div>
           )}
           {showList && <ObjectList objs={objs} sel={sel} onSel={(id) => { setSel([id]); const o = rt.store.get(id, 'boardObject')!; fit({ x: o.x - 100, y: o.y - 100, w: o.w + 200, h: o.h + 200 }); }} onClose={() => setShowList(false)} />}
+          {presenter && !present && (
+            <div className="presentbar row" role="status">
+              {following ? <><strong>Đang theo {followed?.name}: frame {(followed?.presenting?.step ?? 0) + 1}/{frames.length}</strong><button className="btn primary" onClick={() => setFollowing(null)}>Thoát chế độ theo</button></>
+                : <><span>{presenter.name} đang trình chiếu board này</span><button className="btn primary" onClick={() => setFollowing(presenter.sessionId)}>Theo dõi</button></>}
+            </div>
+          )}
           {present && (
             <div className="presentbar row">
               <strong>Frame {present.i + 1}/{frames.length}: {frames[present.i]?.text}</strong>
@@ -294,7 +324,7 @@ function FrameMenu({ frames, onJump, onExport }: { frames: BoardObject[]; onJump
   );
 }
 
-function MoreMenu({ board, editable, onExport, onList }: { board: Item; editable: boolean; onExport(): void; onList(): void }) {
+function MoreMenu({ board, editable, onExport, onPdf, hasSel, onList }: { board: Item; editable: boolean; onExport(): void; onPdf(m: 'frames' | 'board' | 'selection'): void; hasSel: boolean; onList(): void }) {
   const { rt } = useRt();
   const run = useCmd();
   const [open, setOpen] = useState(false);
@@ -304,6 +334,9 @@ function MoreMenu({ board, editable, onExport, onList }: { board: Item; editable
       {open && <div className="menu pop" role="menu" style={{ top: 40, right: 0, width: 260 }} onClick={() => setOpen(false)}>
         <button className="menuitem" onClick={onList}>☰ Danh sách đối tượng (bàn phím)</button>
         <button className="menuitem" onClick={onExport}>⇩ Xuất toàn board PNG</button>
+        <button className="menuitem" onClick={() => onPdf('frames')}>⇩ Xuất PDF — mỗi frame một trang</button>
+        <button className="menuitem" onClick={() => onPdf('board')}>⇩ Xuất PDF toàn board (tự chia trang)</button>
+        {hasSel && <button className="menuitem" onClick={() => onPdf('selection')}>⇩ Xuất PDF vùng đang chọn</button>}
         {editable && <>
           <button className="menuitem" onClick={() => run(() => B.clusterStickies(rt.app, board.id, 'color'), 'Đã gom sticky theo màu')}>Gom sticky theo màu</button>
           <button className="menuitem" onClick={() => run(() => B.clusterStickies(rt.app, board.id, 'tag'), 'Đã gom sticky theo thẻ')}>Gom sticky theo thẻ</button>

@@ -18,9 +18,13 @@
     "postinstall": "node scripts/copy-ocr-assets.mjs",
     "predev": "node scripts/copy-ocr-assets.mjs",
     "prebuild": "node scripts/copy-ocr-assets.mjs",
-    "build:server": "vite build --ssr server/main.ts --outDir dist-server --emptyOutDir"
+    "build:server": "vite build --ssr server/main.ts --outDir dist-server --emptyOutDir",
+    "desktop": "npm run build && cd desktop && npx electron .",
+    "desktop:test": "npm run build && cd desktop && npm test",
+    "desktop:dist": "npm run build && cd desktop && npm run dist:linux"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.16.0",
     "react": "18.3.1",
     "react-dom": "18.3.1",
     "tesseract.js": "^5.1.1"

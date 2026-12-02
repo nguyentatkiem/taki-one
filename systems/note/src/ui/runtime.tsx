@@ -8,6 +8,8 @@ import { MemoryBlobStore } from '../core/assets';
 import type { BlobStore } from '../core/assets';
 import { HttpTransport, LocalTransport, SyncServer, applySyncBatch, type Transport } from '../core/sync';
 import type { ID } from '../core/types';
+import { MemoryBlobServer, HttpBlobTransport, syncBlobs, type BlobTransport } from '../core/blobsync';
+import { PresenceHub, broadcastChannel, sseChannel, type PresenceChannel } from '../core/presence';
 
 export interface Runtime {
   store: Store;
@@ -18,6 +20,15 @@ export interface Runtime {
   index: SearchIndex;
   transport?: Transport;
   online: boolean;
+  presence: PresenceHub;
+}
+
+const SESSION = Math.random().toString(36).slice(2);
+function makePresence(store: Store, userId: ID, workspaceId: ID) {
+  const m = store.list('member', (x) => x.userId === userId)[0];
+  const url = LS('taki:syncUrl');
+  const chans = [broadcastChannel(), url ? sseChannel(url, workspaceId, LS('taki:syncToken') ?? undefined) : null].filter(Boolean) as PresenceChannel[];
+  return new PresenceHub(chans, { sessionId: SESSION, userId, name: (m?.name ?? userId).replace(' (demo)', ''), workspaceId });
 }
 
 type Toast = { id: number; text: string; kind?: 'ok' | 'error' | 'warn'; action?: { label: string; run: () => void } };
@@ -33,15 +44,23 @@ export async function bootRuntime(): Promise<Runtime> {
   const store = new Store(persistence);
   const loaded = await store.load().catch(() => false);
   if (!loaded) { seedDemo(store); await store.whenSaved(); }
-  const userId = LS('taki:user') ?? DEMO.owner;
-  const workspaceId = LS('taki:ws') ?? DEMO.ws;
+  let userId = LS('taki:user') ?? DEMO.owner;
+  let workspaceId = LS('taki:ws') ?? DEMO.ws;
+  // Đăng nhập một lần qua TAKI ONE: dịch vụ đã cấp cookie phiên NOTE → nhận đúng người dùng
+  const surl = LS('taki:syncUrl') ?? (document.documentElement.dataset.takiEmbed === '1' ? `${location.protocol}//${location.hostname}:3961` : null);
+  if (surl) {
+    const me = await fetch(surl + '/api/taki/v1/me', { credentials: 'include' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    if (me?.data?.userId && store.list('member', (m) => m.userId === me.data.userId && m.workspaceId === me.data.workspaceId).length) { userId = me.data.userId; workspaceId = me.data.workspaceId; LS('taki:user', userId); LS('taki:ws', workspaceId); }
+  }
   const app = new NoteApp(store, userId, store.get(workspaceId, 'workspace') ? workspaceId : DEMO.ws);
   const url = LS('taki:syncUrl');
-  return { store, blobs, userId, workspaceId: app.workspaceId, app, index: new SearchIndex(app), transport: url ? new HttpTransport(url, LS('taki:syncToken') ?? undefined) : undefined, online: navigator.onLine };
+  return { store, blobs, userId, workspaceId: app.workspaceId, app, index: new SearchIndex(app), transport: url ? new HttpTransport(url, LS('taki:syncToken') ?? undefined) : undefined, online: navigator.onLine, presence: makePresence(store, userId, app.workspaceId) };
 }
 
 /** Máy chủ đồng bộ chạy cùng tab (chế độ demo đội nhóm khi chưa cấu hình dịch vụ). */
 export const demoServer = new SyncServer();
+export const demoBlobServer = new MemoryBlobServer();
+export function blobTransport(): BlobTransport { const url = LS('taki:syncUrl'); return url ? new HttpBlobTransport(url, LS('taki:syncToken') ?? undefined) : demoBlobServer; }
 
 export function RuntimeProvider({ initial, children }: { initial: Runtime; children: React.ReactNode }) {
   const [rt, setRt] = useState(initial);
@@ -57,14 +76,21 @@ export function RuntimeProvider({ initial, children }: { initial: Runtime; child
       const ws = rt.store.get(rt.workspaceId, 'workspace');
       if (!ws || ws.mode !== 'team' || !navigator.onLine) return;
       const tr = rt.transport ?? new LocalTransport(demoServer);
-      await applySyncBatch(rt.store, tr, rt.workspaceId).catch(() => {});
+      const r = await applySyncBatch(rt.store, tr, rt.workspaceId).catch(() => null);
+      if (r?.ok) await syncBlobs(rt.store, rt.blobs, blobTransport(), rt.workspaceId).catch(() => {});
     }, 4000);
     return () => clearInterval(t);
   }, [rt]);
+  useEffect(() => {
+    const hb = setInterval(() => rt.presence.heartbeat(), 5000);
+    const bye = () => rt.presence.leave();
+    window.addEventListener('pagehide', bye);
+    return () => { clearInterval(hb); window.removeEventListener('pagehide', bye); };
+  }, [rt.presence]);
   const api = useMemo(() => ({
     rt,
-    setUser(u: ID) { LS('taki:user', u); const app = new NoteApp(rt.store, u, rt.workspaceId); setRt({ ...rt, userId: u, app, index: new SearchIndex(app) }); },
-    setWorkspace(w: ID) { LS('taki:ws', w); const app = new NoteApp(rt.store, rt.userId, w); setRt({ ...rt, workspaceId: w, app, index: new SearchIndex(app) }); location.hash = '#/home'; },
+    setUser(u: ID) { LS('taki:user', u); rt.presence.close(); const app = new NoteApp(rt.store, u, rt.workspaceId); setRt({ ...rt, userId: u, app, index: new SearchIndex(app), presence: makePresence(rt.store, u, rt.workspaceId) }); },
+    setWorkspace(w: ID) { LS('taki:ws', w); rt.presence.close(); const app = new NoteApp(rt.store, rt.userId, w); setRt({ ...rt, workspaceId: w, app, index: new SearchIndex(app), presence: makePresence(rt.store, rt.userId, w) }); location.hash = '#/home'; },
     toast(t: Omit<Toast, 'id'>) { const id = Date.now() + Math.random(); setToasts((x) => [...x, { ...t, id }]); setTimeout(() => setToasts((x) => x.filter((y) => y.id !== id)), t.action ? 9000 : 4500); },
     async reset() { await rt.store.persistence.clear?.(); LS('taki:user', DEMO.owner); LS('taki:ws', DEMO.ws); location.hash = '#/home'; location.reload(); },
   }), [rt]);
@@ -81,6 +107,14 @@ export function RuntimeProvider({ initial, children }: { initial: Runtime; child
       </div>
     </Ctx.Provider>
   );
+}
+
+/** Danh sách người khác đang ở cùng mục, cập nhật thời gian thực. */
+export function usePeers(itemId?: ID) {
+  const c = useContext(Ctx)!;
+  const hub = c.rt.presence;
+  useSyncExternalStore((cb) => hub.subscribe(cb), () => hub.peers.size + ':' + [...hub.peers.values()].map((p) => p.at).join(','));
+  return itemId ? hub.on(itemId) : [];
 }
 
 export function useRt() {

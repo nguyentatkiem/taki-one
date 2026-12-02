@@ -9,6 +9,7 @@ import { canRead } from '../../core/permissions';
 import { fmtDate } from '../../core/util';
 import { TASK_STATUS_LABEL, type Item, type ItemType } from '../../core/types';
 import { NoteApp } from '../../core/app';
+import { t } from '../i18n';
 
 export function NewMenu({ parentId, onClose }: { parentId: string | null; onClose(): void }) {
   const create = useCreate();
@@ -29,8 +30,8 @@ export function HomeView() {
   const recent = recentItems(rt.app, 6);
   const pinned = rt.store.list('item', (i) => i.workspaceId === rt.workspaceId && i.pinnedBy.includes(rt.userId)).filter((i) => canRead(rt.store, rt.userId, i.id));
   const projects = pinned.length ? pinned : rt.store.list('item', (i) => i.workspaceId === rt.workspaceId && (i.itemType === 'project' || i.itemType === 'database')).filter((i) => canRead(rt.store, rt.userId, i.id)).slice(0, 3);
-  const t = myTasks(rt.app);
-  const mine = [...t.overdue, ...t.today, ...t.upcoming];
+  const mt = myTasks(rt.app);
+  const mine = [...mt.overdue, ...mt.today, ...mt.upcoming];
   const due = (mine.length ? mine : visibleTasks(rt.app).filter((x) => x.status !== 'done').sort((a, b) => (a.due ?? Infinity) - (b.due ?? Infinity))).slice(0, 4);
   const name = rt.app.member?.name.replace(' (demo)', '') ?? '';
   const sub = (i: Item) => {
@@ -47,17 +48,17 @@ export function HomeView() {
       <main className="main tinted" id="main-content">
         <div className="body scroll">
           <div className="heading">
-            <div><h1>Trang chủ</h1><p>Chào {name}. Đây là những tài liệu và đầu việc gần nhất.</p></div>
+            <div><h1>{t('Trang chủ')}</h1><p>{t('Chào {name}. Đây là những tài liệu và đầu việc gần nhất.', { name })}</p></div>
             <div style={{ position: 'relative' }}>
-              <button className="btn primary" onClick={() => setMenu(!menu)} aria-haspopup="menu"><Icon c="+" />Tạo mới</button>
+              <button className="btn primary" onClick={() => setMenu(!menu)} aria-haspopup="menu"><Icon c="+" />{t('Tạo mới')}</button>
               {menu && <NewMenu parentId={null} onClose={() => setMenu(false)} />}
             </div>
           </div>
           <div className="card row" style={{ padding: 16 }}>
             <span className="symbol big"><Icon c="⊡" /></span>
-            <div className="fill"><h2>Ghi lại điều đang làm</h2><p>Chụp một vùng rồi đưa ảnh vào đúng đoạn ghi chú.</p></div>
+            <div className="fill"><h2>{t('Ghi lại điều đang làm')}</h2><p>{t('Chụp một vùng rồi đưa ảnh vào đúng đoạn ghi chú.')}</p></div>
             <span className="key">Ctrl / ⌘ + ⇧ + 4</span>
-            <button className="btn primary" onClick={() => window.dispatchEvent(new CustomEvent('taki:capture'))}><Icon c="⊡" />Chụp vùng</button>
+            <button className="btn primary" onClick={() => window.dispatchEvent(new CustomEvent('taki:capture'))}><Icon c="⊡" />{t('Chụp vùng')}</button>
           </div>
           {empty ? (
             <div className="card centerstate" style={{ marginTop: 22 }}>
@@ -68,7 +69,7 @@ export function HomeView() {
             </div>
           ) : (
             <>
-              <h2 className="section">Tài liệu gần đây</h2>
+              <h2 className="section">{t('Tài liệu gần đây')}</h2>
               <div className="grid g3">
                 {recent.map((i) => (
                   <a key={i.id} className="card" href={itemHref(i.id)}>
@@ -78,7 +79,7 @@ export function HomeView() {
                   </a>
                 ))}
               </div>
-              <h2 className="section">Dự án ghim và đầu việc</h2>
+              <h2 className="section">{t('Dự án ghim và đầu việc')}</h2>
               <div className="grid g2">
                 <div className="card list">
                   {projects.map((p) => (
@@ -94,7 +95,7 @@ export function HomeView() {
                     <a key={tk.id} className="listrow" href={tk.source ? itemHref(tk.source.id) : '#/tasks'}>
                       <span className="symbol"><Icon c={tk.status === 'done' ? '✓' : '◷'} /></span>
                       <div className="listcopy"><strong>{tk.title}</strong><small>{rt.store.list('member', (m) => m.userId === tk.assigneeId)[0]?.name.replace(' (demo)', '') ?? 'Chưa giao'} · {fmtDate(tk.due)}</small></div>
-                      <span className={'chip ' + (tk.due && tk.due < Date.now() ? 'red' : 'blue')}>{TASK_STATUS_LABEL[tk.status]}</span>
+                      <span className={'chip ' + (tk.due && tk.due < Date.now() ? 'red' : 'blue')}>{t(TASK_STATUS_LABEL[tk.status])}</span>
                     </a>
                   ))}
                   {!due.length && <p className="muted">Không có việc sắp đến hạn.</p>}

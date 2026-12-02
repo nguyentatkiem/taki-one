@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { useRt, useCmd, go, itemHref, useAssetUrl, useRoute, initials } from '../runtime';
+import { useRt, useCmd, go, itemHref, useAssetUrl, useRoute, initials, usePeers } from '../runtime';
 import { Topbar, Icon, ICON, crumbsFor } from '../App';
 import { blocksOf, duplicateTree, trashItem, renameItem, togglePin, toggleFavorite } from '../../core/workspace';
 import * as P from '../../core/pages';
@@ -7,7 +7,7 @@ import { readReference, setTaskStatus, taskFromSource, referencesTo } from '../.
 import { createAsset, ocrText } from '../../core/assets';
 import { submitApproval, approveAndPublish, returnToDraft, approvalNote, draftChangedSinceSubmit } from '../../core/approvals';
 import { summarize, makeChecklist, suggestTags, suggestTasksFromMeeting, applyTaskSuggestions, applyDraftBlocks, aiStatus, draftMapFromPage, type TaskSuggestion } from '../../core/ai';
-import { pageToMarkdown, pageToHtml } from '../../core/io';
+import { pageToMarkdown, pageToHtml, pageToDocx } from '../../core/io';
 import { createItem } from '../../core/workspace';
 import { importOutline, parseMarkdownOutline, rootOf } from '../../core/mindmap';
 import { similarItems } from '../../core/search';
@@ -15,7 +15,9 @@ import { canEdit } from '../../core/permissions';
 import { fmtDate } from '../../core/util';
 import { TASK_STATUS_LABEL, type Block, type BlockType, type Item, type TaskStatus } from '../../core/types';
 import { AnnotateModal } from './Capture';
+import { parseInline, hasInline, toggleWrap, type Inline } from '../../core/inline';
 import { MeetingTools } from './Work';
+import { serviceAvailable, callAi, pageText, serviceTasks } from '../aiService';
 
 export const SLASH: { type: BlockType; label: string; icon: string; keys: string }[] = [
   { type: 'paragraph', label: 'Văn bản', icon: '¶', keys: 'van ban text' },
@@ -155,6 +157,7 @@ export function PageDoc({ page, focusBlock, panel, setPanel, setFocusMode }: { p
                 <button className="menuitem" onClick={() => run(() => P.saveAsTemplate(rt.app, page.id), 'Đã lưu vào thư viện mẫu')}>❏ Lưu làm mẫu</button>
                 <button className="menuitem" onClick={() => exportFile(page.title + '.md', pageToMarkdown(rt.app, page.id), 'text/markdown')}>⇩ Xuất Markdown</button>
                 <button className="menuitem" onClick={() => exportFile(page.title + '.html', pageToHtml(rt.app, page.id), 'text/html')}>⇩ Xuất HTML</button>
+                <button className="menuitem" onClick={async () => { const d = await pageToDocx(rt.app, rt.blobs, page.id).catch((e) => { toast({ text: e.message, kind: 'error' }); return null; }); if (d) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([d as any], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' })); a.download = page.title + '.docx'; a.click(); } }}>⇩ Xuất Word (.docx)</button>
                 <div className="rule" />
                 <button className="menuitem danger" onClick={() => { if (confirm('Chuyển trang vào thùng rác?')) { run(() => trashItem(rt.app, page.id)); go('#/home'); } }}>⌫ Xóa vào thùng rác</button>
               </div>
@@ -202,7 +205,7 @@ export function PageDoc({ page, focusBlock, panel, setPanel, setFocusMode }: { p
         {blocks.map((b, i) => (
           <BlockView key={b.id} b={b} prev={blocks[i - 1]} index={i} blocks={blocks} page={page} editable={editable} highlight={hits.some((h) => h.blockId === b.id)} focused={focusBlock === b.id}
             selected={selected.includes(b.id)} onSelect={(shift) => setSelected((s) => shift ? (s.includes(b.id) ? s.filter((x) => x !== b.id) : [...s, b.id]) : [b.id])}
-            onFocus={() => setFocusId(b.id)} onPasteFiles={onPasteFiles} onAnnotate={setAnnotate} />
+            onFocus={() => { setFocusId(b.id); rt.presence.update({ blockId: b.id }); }} onPasteFiles={onPasteFiles} onAnnotate={setAnnotate} />
         ))}
         {editable && <button className="addblock" onClick={() => { const nb = run(() => P.insertBlock(rt.app, page.id, {})); if (nb) setTimeout(() => focusBlockEl(nb.id), 0); }}>＋ Thêm khối (gõ "/" để chọn loại)</button>}
       </div>
@@ -222,18 +225,59 @@ async function imageSize(f: Blob): Promise<{ w: number; h: number } | undefined>
   try { const b = await createImageBitmap(f); return { w: b.width, h: b.height }; } catch { return undefined; }
 }
 
+export function InlineView({ nodes }: { nodes: Inline[] }): JSX.Element {
+  return <>{nodes.map((n, i) => {
+    switch (n.t) {
+      case 'text': return <React.Fragment key={i}>{n.v}</React.Fragment>;
+      case 'bold': return <strong key={i}><InlineView nodes={n.c} /></strong>;
+      case 'italic': return <em key={i}><InlineView nodes={n.c} /></em>;
+      case 'strike': return <s key={i}><InlineView nodes={n.c} /></s>;
+      case 'code': return <code key={i} className="icode">{n.v}</code>;
+      case 'link': return <a key={i} href={n.href} target="_blank" rel="noopener noreferrer" onMouseDown={(e) => e.stopPropagation()}><InlineView nodes={n.c} /></a>;
+      case 'wiki': return <span key={i} className="wikiref">{n.title}</span>;
+    }
+  })}</>;
+}
+
+/** Bọc vùng chọn bằng ký hiệu định dạng (Ctrl+B/I/E, Ctrl+Shift+X, Ctrl+K). */
+function wrapSelection(el: HTMLElement, mark: string, onChange: (t: string) => void, link?: string) {
+  const sel = getSelection(); if (!sel || !sel.rangeCount) return;
+  const r = sel.getRangeAt(0);
+  const pre = document.createRange(); pre.selectNodeContents(el); pre.setEnd(r.startContainer, r.startOffset);
+  const start = pre.toString().length, end = start + r.toString().length;
+  const text = el.textContent ?? '';
+  let res: { text: string; start: number; end: number };
+  if (link) { const label = text.slice(start, end) || 'liên kết'; const ins = `[${label}](${link})`; res = { text: text.slice(0, start) + ins + text.slice(end), start: start + 1, end: start + 1 + label.length }; }
+  else res = toggleWrap(text, start, end, mark);
+  el.textContent = res.text;
+  const node = el.firstChild; if (node) { const nr = document.createRange(); nr.setStart(node, Math.min(res.start, res.text.length)); nr.setEnd(node, Math.min(res.end, res.text.length)); sel.removeAllRanges(); sel.addRange(nr); }
+  onChange(res.text);
+}
+
 function Editable({ text, onChange, onKey, onPaste, className, placeholder, readOnly, onFocus, label }: { text: string; onChange(t: string): void; onKey?(e: React.KeyboardEvent<HTMLDivElement>): void; onPaste?(e: React.ClipboardEvent): void; className?: string; placeholder?: string; readOnly?: boolean; onFocus?(): void; label: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const composing = useRef(false);
+  const [focused, setFocused] = useState(false);
   useLayoutEffect(() => { if (ref.current && document.activeElement !== ref.current && ref.current.textContent !== text) ref.current.textContent = text; }, [text]);
+  const showFmt = !focused && hasInline(text);
   return (
-    <div ref={ref} className={'editable ' + (className ?? '')} contentEditable={!readOnly} suppressContentEditableWarning role="textbox" aria-label={label} aria-multiline="true" data-placeholder={placeholder} spellCheck
-      onFocus={onFocus}
+    <div className="editwrap">
+      {showFmt && <div className={'editable fmtview ' + (className ?? '')} aria-hidden="true" onMouseDown={(e) => { if ((e.target as HTMLElement).tagName === 'A') return; e.preventDefault(); ref.current?.focus(); }}><InlineView nodes={parseInline(text)} /></div>}
+    <div ref={ref} className={'editable ' + (showFmt ? 'fmthidden ' : '') + (className ?? '')} contentEditable={!readOnly} suppressContentEditableWarning role="textbox" aria-label={label} aria-multiline="true" data-placeholder={placeholder} spellCheck
+      onFocus={() => { setFocused(true); onFocus?.(); }}
+      onBlur={() => setFocused(false)}
       onCompositionStart={() => { composing.current = true; }}
       onCompositionEnd={(e) => { composing.current = false; onChange((e.target as HTMLElement).textContent ?? ''); }}
       onInput={(e) => { if (!composing.current) onChange((e.target as HTMLElement).textContent ?? ''); }}
-      onKeyDown={(e) => { if (!composing.current && !(e.nativeEvent as any).isComposing) onKey?.(e); }}
+      onKeyDown={(e) => {
+        if (composing.current || (e.nativeEvent as any).isComposing) return;
+        const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
+        if (mod && !readOnly && (k === 'b' || k === 'i' || k === 'e' || (k === 'x' && e.shiftKey))) { e.preventDefault(); wrapSelection(e.currentTarget, k === 'b' ? '**' : k === 'i' ? '*' : k === 'e' ? '`' : '~~', onChange); return; }
+        if (mod && k === 'k' && !readOnly) { e.preventDefault(); e.stopPropagation(); const el = e.currentTarget; const u = prompt('Địa chỉ liên kết (https://…)'); if (u && /^(https?:\/\/|mailto:)/.test(u)) wrapSelection(el, '', onChange, u); return; }
+        onKey?.(e);
+      }}
       onPaste={onPaste} />
+    </div>
   );
 }
 
@@ -345,6 +389,7 @@ function BlockView({ b, prev, index, blocks, page, editable, highlight, focused,
     default: body = <p className="block">{textEl()}</p>;
   }
   const links = P.wikiLinks(b.text);
+  const editors = usePeers(page.id).filter((p) => p.blockId === b.id);
   return (
     <div id={'b-' + b.id} role="listitem" className={'blk ' + (selected ? 'sel ' : '') + (highlight ? 'hit ' : '') + (focused ? 'flash ' : '') + (b.props.column !== undefined ? 'col' + b.props.column : '')}
       onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
@@ -356,6 +401,7 @@ function BlockView({ b, prev, index, blocks, page, editable, highlight, focused,
           <button className="btn ghost square tinybtn" aria-label="Bình luận khối" onClick={() => { const q = getSelection()?.toString(); const body = prompt(q ? `Bình luận về "${q}"` : 'Bình luận cho khối này'); if (body) run(() => P.addComment(rt.app, page.id, body, { blockId: b.id, quote: q || undefined }), 'Đã thêm bình luận'); }}>✎{comments ? <sup>{comments}</sup> : null}</button>
         </div>
       )}
+      {editors.length > 0 && <span className="peerflag" style={{ background: editors[0].color }} title={editors.map((e) => e.name).join(', ') + ' đang sửa'}>{editors.map((e) => e.name).join(', ')} đang sửa</span>}
       {body}
       {links.length > 0 && <div className="row wrap" style={{ gap: 6 }}>{links.map((l, i) => { const t = P.resolveWiki(rt.app, l.title, l.id); return t ? <a key={i} className="chip blue" href={itemHref(t.id)}>↗ {l.title}</a> : <button key={i} className="chip" onClick={() => { const c = run(() => createItem(rt.app, { itemType: 'page', title: l.title, parentId: page.parentId })); if (c) go(itemHref(c.id)); }}>＋ Tạo "{l.title}"</button>; })}</div>}
       {slash !== null && options.length > 0 && (
@@ -642,16 +688,37 @@ function ApprovalPanel({ page }: { page: Item }) {
 }
 
 function AiPanel({ page }: { page: Item }) {
-  const { rt } = useRt();
+  const { rt, toast } = useRt();
   const run = useCmd();
   const st = aiStatus(rt.app);
   const [draft, setDraft] = useState<null | { title: string; text?: string; blocks?: { type: any; text: string }[]; sources: { blockId?: string; quote: string }[] }>(null);
   const [sug, setSug] = useState<TaskSuggestion[] | null>(null);
   const [chosen, setChosen] = useState<string[]>([]);
+  const [busy, setBusy] = useState('');
   if (!st.enabled) return <div className="hint warn">AI đã tắt trong workspace. Quản trị viên bật lại trong Cài đặt.</div>;
+  const svc = serviceAvailable(rt.app) && rt.online;
+  const viaService = async (label: string, body: Record<string, unknown>, asBlocks = false) => {
+    setBusy(label);
+    const r = await callAi({ ...body, text: body.text ?? pageText(rt.app, page.id) });
+    setBusy('');
+    if (r.status !== 'ok' && r.status !== 'insufficient') { toast({ text: r.status === 'refused' ? 'Mô hình từ chối yêu cầu này.' : r.message ?? 'Lỗi AI', kind: 'error' }); return; }
+    const d = r.draft ?? '';
+    setDraft(asBlocks ? { title: label + ' · ' + r.model, blocks: d.split('\n').filter((l) => l.trim()).map((l) => ({ type: /^- \[ \]/.test(l) ? 'todo' : 'paragraph', text: l.replace(/^- \[ \]\s*/, '') })), sources: [] } : { title: label + ' · ' + r.model, text: d, sources: [] });
+  };
   return (
     <div className="stack">
-      <div className="hint"><span>Nơi xử lý: {st.where}. AI chỉ ghi sau khi bạn duyệt.</span></div>
+      <div className="hint"><span>Nơi xử lý: {svc ? st.where : 'Xử lý trên máy (mô hình quy tắc local)'}. AI chỉ ghi sau khi bạn duyệt.{busy && ` Đang chạy: ${busy}…`}</span></div>
+      {svc && (
+        <div className="row wrap">
+          <button className="btn soft" disabled={!!busy} onClick={() => viaService('Tóm tắt', { task: 'summarize' })}>✦ Tóm tắt</button>
+          <button className="btn soft" disabled={!!busy} onClick={() => viaService('Viết lại', { task: 'rewrite' })}>✦ Viết lại</button>
+          <button className="btn soft" disabled={!!busy} onClick={() => viaService('Dịch sang tiếng Anh', { task: 'translate', targetLang: 'tiếng Anh' })}>✦ Dịch (EN)</button>
+          <button className="btn soft" disabled={!!busy} onClick={() => viaService('Checklist', { task: 'checklist' }, true)}>✦ Checklist</button>
+          <button className="btn soft" disabled={!!busy} onClick={async () => { setBusy('Trích việc'); const r = await serviceTasks(rt.app, page.id); setBusy(''); if (Array.isArray(r)) { setSug(r); setChosen([]); } else toast({ text: r.message ?? 'Lỗi AI', kind: 'error' }); }}>✦ Trích việc</button>
+          <button className="btn soft" disabled={!!busy} onClick={async () => { const img = blocksOf(rt.app, page.id).find((b) => b.type === 'image'); const blob = img && (await rt.blobs.get(img.props.assetId!)); if (!blob) { toast({ text: 'Trang chưa có ảnh', kind: 'warn' }); return; } let s = ''; for (const c of blob.bytes) s += String.fromCharCode(c); await viaService('Hướng dẫn từ ảnh', { task: 'image_steps', text: '-', image: { mediaType: blob.mime, base64: btoa(s) } }); }}>✦ Hướng dẫn từ ảnh</button>
+        </div>
+      )}
+      {svc && <small className="muted">Bộ nút dưới đây chạy mô hình quy tắc trên máy (không gửi dữ liệu ra ngoài):</small>}
       <div className="row wrap">
         <button className="btn" onClick={() => { const r = run(() => summarize(rt.app, page.id)); if (r) setDraft({ title: 'Tóm tắt', text: r.draft, sources: r.sources }); }}>Tóm tắt</button>
         <button className="btn" onClick={() => { const r = run(() => makeChecklist(rt.app, page.id)); if (r) setDraft({ title: 'Checklist', blocks: r.draft, sources: r.sources }); }}>Tạo checklist</button>

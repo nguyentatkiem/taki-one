@@ -25,10 +25,9 @@ for (const m of MODULES) {
     console.log("⊘ video bỏ qua: cần Postgres — chạy `docker compose up -d` trong systems/video rồi đặt TEST_DATABASE_URL");
     continue;
   }
-  run(m.id, join(ROOT, "systems", m.dir), "pnpm", ["test"]);
+  run(m.id, join(ROOT, "systems", m.dir), m.kind === "note" ? "npm" : "pnpm", ["test"]);
 }
-// TAKI ONE NOTE dùng npm (chưa có trong registry của vỏ).
-if (!only.length || only.includes("note")) run("note", join(ROOT, "systems", "note"), "npm", ["test"]);
+
 const bad = rows.filter((r) => !r.ok);
 console.log(bad.length ? `\n${bad.length} phần lỗi: ${bad.map((r) => r.name).join(", ")}` : `\nTất cả ${rows.length} phần pass.${skipped.length ? ` Bỏ qua: ${skipped.join(", ")}.` : ""}`);
 process.exit(bad.length ? 1 : 0);
