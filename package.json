@@ -10,7 +10,7 @@
     "up": "node scripts/up.mjs",
     "down": "node scripts/down.mjs",
     "shell": "node shell/server.mjs",
-    "test": "node --test test/",
+    "test": "node --test \"test/*.test.mjs\"",
     "test:all": "node scripts/test-all.mjs",
     "check": "node --check shell/server.mjs && node --check shell/bridge.mjs && node --check public/app.js && node --check scripts/up.mjs"
   }

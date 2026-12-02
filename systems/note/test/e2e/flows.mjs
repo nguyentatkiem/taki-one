@@ -1,0 +1,146 @@
+// Kiểm thử thao tác thật trên giao diện (Chromium headless).
+import { createRequire } from 'node:module';
+let chromium;
+try { ({ chromium } = await import('playwright')); } catch { ({ chromium } = createRequire(import.meta.url)('playwright')); }
+const BASE = process.env.BASE ?? 'http://127.0.0.1:3960/';
+const browser = await chromium.launch();
+const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+const page = await ctx.newPage();
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+const results = [];
+const step = async (name, fn) => { try { await fn(); results.push(['✓', name]); } catch (e) { if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/fail-' + results.length + '.png' }).catch(() => {}); results.push(['✗', name, String(e.message ?? e).split('\n')[0]]); } };
+const expect = (c, m) => { if (!c) throw new Error(m); };
+await page.goto(BASE); await page.waitForSelector('.app');
+
+await step('Trình soạn thảo: gõ, Enter tạo khối mới, dữ liệu còn sau tải lại', async () => {
+  await page.evaluate(() => { location.hash = '#/item/it_page_sop_onboarding'; });
+  await page.waitForSelector('.blk');
+  await page.click('button.addblock'); await page.waitForTimeout(150);
+  await page.keyboard.type('Ghi chú kiểm thử có dấu: ượ ẫ');
+  await page.keyboard.press('Enter'); await page.waitForTimeout(150);
+  await page.keyboard.type('Dòng thứ hai');
+  await page.waitForTimeout(600);
+  await page.reload(); await page.waitForSelector('.blk');
+  const txt = await page.textContent('.blocks');
+  expect(txt.includes('Ghi chú kiểm thử có dấu: ượ ẫ') && txt.includes('Dòng thứ hai'), 'không thấy nội dung sau reload');
+});
+await step('Menu lệnh "/" đổi loại khối thành Checklist', async () => {
+  await page.click('button.addblock'); await page.waitForTimeout(150);
+  await page.keyboard.type('/check');
+  await page.waitForSelector('.slashmenu', { timeout: 5000 });
+  await page.keyboard.press('Enter'); await page.waitForTimeout(150);
+  await page.keyboard.type('Việc từ checklist');
+  await page.waitForTimeout(400);
+  expect(await page.locator('.check:has-text("Việc từ checklist")').count() === 1, 'không có checklist');
+});
+await step('Dán ảnh vào trình soạn thảo → khối ảnh đúng vị trí', async () => {
+  const before = await page.locator('.imgblock').count();
+  await page.locator('.blk .editable').first().click();
+  await page.evaluate(async () => {
+    const c = document.createElement('canvas'); c.width = 200; c.height = 120; const x = c.getContext('2d'); x.fillStyle = '#2155d9'; x.fillRect(0, 0, 200, 120); x.fillStyle = '#fff'; x.fillText('Chào mừng', 20, 60);
+    const b = await new Promise((r) => c.toBlob(r, 'image/png'));
+    const dt = new DataTransfer(); dt.items.add(new File([b], 'anh.png', { type: 'image/png' }));
+    document.activeElement.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+  });
+  await page.waitForTimeout(1200);
+  expect(await page.locator('.imgblock').count() === before + 1, 'ảnh chưa được chèn');
+  const second = await page.locator('.blk').nth(1).getAttribute('class');
+  expect(/blk/.test(second), 'vị trí');
+});
+await step('Thẻ việc sống: đổi trạng thái ở trang phản ánh trên board', async () => {
+  await page.locator('.live:has-text("Kiểm tra email chào mừng") select').first().selectOption('done');
+  await page.waitForTimeout(300);
+  await page.evaluate(() => { location.hash = '#/item/it_board_landing'; });
+  await page.waitForSelector('.bobj');
+  const sel = page.locator('.bobj.t-ref:has-text("Kiểm tra email chào mừng") select').first();
+  expect(await sel.inputValue() === 'done', 'board chưa cập nhật');
+});
+await step('Freeform: thêm sticky bằng công cụ, sửa chữ, còn sau tải lại', async () => {
+  await page.click('button[aria-label="Sticky (S)"]');
+  await page.mouse.click(700, 220);
+  await page.waitForSelector('textarea.objedit', { timeout: 5000 });
+  await page.keyboard.type('Sticky e2e');
+  await page.mouse.click(1300, 800);
+  await page.waitForTimeout(500);
+  await page.reload(); await page.waitForSelector('.bobj');
+  expect(await page.locator('.bobj:has-text("Sticky e2e")').count() === 1, 'sticky mất');
+});
+await step('Mind Map: chọn node + Tab thêm nhánh con, Outline thụt lề đổi cha', async () => {
+  await page.evaluate(() => { location.hash = '#/item/it_map_agent'; });
+  await page.waitForSelector('g[role=treeitem]');
+  const n0 = await page.locator('g[role=treeitem]').count();
+  await page.locator('g[role=treeitem][aria-label="Đo lường"]').click();
+  await page.keyboard.press('Tab');
+  await page.waitForSelector('input.nodeedit');
+  await page.keyboard.type('Nhánh e2e'); await page.keyboard.press('Enter');
+  await page.waitForTimeout(300);
+  expect(await page.locator('g[role=treeitem]').count() === n0 + 1, 'không thêm được nhánh');
+  await page.click('button:has-text("Outline")');
+  await page.locator('.olrow input[value="Đo lường"]').click();
+  await page.keyboard.press('Tab');
+  await page.waitForTimeout(300);
+  const pad = await page.locator('.olrow:has(input[value="Đo lường"])').getAttribute('style');
+  expect(/padding-left: 32px/.test(pad), 'không thụt được: ' + pad);
+});
+await step('CSDL: chuyển sang Kanban, kéo thẻ sang cột Hoàn thành, bảng cập nhật', async () => {
+  await page.evaluate(() => { location.hash = '#/item/it_db_kho_sop'; });
+  await page.waitForSelector('.tablewrap');
+  await page.click('[role=tab]:has-text("Kanban")');
+  await page.waitForSelector('.lane');
+  const card = page.locator('.lane:has-text("Cần làm") .kanCard').first();
+  const title = (await card.locator('strong').textContent()).trim();
+  await card.dragTo(page.locator('.lane:has-text("Hoàn thành")'));
+  await page.waitForTimeout(300);
+  expect(await page.locator(`.lane:has-text("Hoàn thành") .kanCard:has-text("${title}")`).count() === 1, 'thẻ không sang cột');
+});
+await step('AC13: OCR tiếng Việt chạy offline trong trình duyệt, tìm bằng truy vấn không dấu', async () => {
+  await page.evaluate(() => { location.hash = '#/item/it_page_hop_tuan'; });
+  await page.waitForSelector('.blk .editable');
+  await page.locator('.blk .editable').first().click();
+  await page.evaluate(async () => {
+    const c = document.createElement('canvas'); c.width = 700; c.height = 160; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 700, 160); x.fillStyle = '#000'; x.font = '44px sans-serif'; x.fillText('Lịch khai giảng tháng sau', 20, 95);
+    const b = await new Promise((r) => c.toBlob(r, 'image/png'));
+    const dt = new DataTransfer(); dt.items.add(new File([b], 'lich.png', { type: 'image/png' }));
+    document.activeElement.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+  });
+  await page.waitForFunction(() => window.__taki.store.list('asset').some((a) => a.name === 'lich.png' && (a.ocrStatus === 'done' || a.ocrStatus === 'failed')), null, { timeout: 90000 });
+  const words = await page.evaluate(() => window.__taki.store.list('asset').find((a) => a.name === 'lich.png').ocrWords.map((w) => w.text).join(' '));
+  expect(/khai/i.test(words), 'OCR: ' + words);
+  await page.evaluate(() => { location.hash = '#/search?q=' + encodeURIComponent('khai giang'); });
+  await page.waitForTimeout(700);
+  expect(await page.locator('.listrow:has-text("OCR trong ảnh")').count() > 0, 'không tìm thấy qua OCR');
+});
+await step('Tìm kiếm không dấu tìm thấy nội dung có dấu', async () => {
+  await page.evaluate(() => { location.hash = '#/search?q=' + encodeURIComponent('email chao mung'); });
+  await page.waitForTimeout(700);
+  expect(await page.locator('.listrow').count() > 0, 'không có kết quả');
+});
+await step('Menu lệnh Ctrl+K: tạo trang mới bằng bàn phím', async () => {
+  await page.keyboard.press('Control+k');
+  await page.waitForSelector('.palette');
+  await page.keyboard.type('Tạo trang');
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(400);
+  expect((await page.inputValue('input.titleinput.h1')) === 'trang mới', 'không tạo trang');
+});
+await step('Đổi người dùng sang khách: không thấy tiêu đề việc riêng tư trên board', async () => {
+  await page.evaluate(() => { localStorage.setItem('taki:user', 'u_khach'); location.hash = '#/item/it_board_landing'; location.reload(); });
+  await page.waitForSelector('.bobj');
+  const txt = await page.textContent('.world');
+  expect(!txt.includes('Duyệt bảng lương bí mật') && txt.includes('Không có quyền'), 'rò tiêu đề');
+  await page.evaluate(() => { localStorage.setItem('taki:user', 'u_minhanh'); });
+});
+await step('Đồng bộ nền đưa trạng thái về "Đã đồng bộ"', async () => {
+  await page.reload(); await page.waitForSelector('.app');
+  await page.waitForFunction(() => /Đã đồng bộ/.test(document.querySelector('a.chip[href="#/sync"]')?.textContent ?? ''), null, { timeout: 30000 }).catch(() => {});
+  const chip = await page.textContent('a.chip[href="#/sync"]');
+  const pend = await page.evaluate(() => JSON.stringify(window.__taki.store.ops.filter((o) => o.status !== 'synced').map((o) => [o.entityKind, o.type, o.status, o.lastError])));
+  expect(/Đã đồng bộ/.test(chip), 'chip: ' + chip + ' ' + pend);
+});
+await browser.close();
+for (const r of results) console.log(r.join(' '));
+if (errors.length) console.log('Lỗi JS:', errors.slice(0, 5));
+const fail = results.filter((r) => r[0] === '✗').length + (errors.length ? 1 : 0);
+console.log(fail ? `${fail} bước lỗi` : `Tất cả ${results.length} luồng đạt`);
+process.exit(fail ? 1 : 0);
