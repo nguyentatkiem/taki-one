@@ -19,7 +19,7 @@ Nguồn: `design/screen_manifest.csv` (bộ 86 ảnh trong `design/`). Mỗi ID 
 | D13 | Bình luận theo đoạn | F02 F11 | [TAKI_ONE_NOTE_D13.png](../design/desktop/TAKI_ONE_NOTE_D13.png) | Trang → Bình luận | CommentsPanel: theo đoạn, thread, mention, đề xuất, mất mốc | Đạt |
 | D14 | Lịch sử phiên bản | F02 F14 | [TAKI_ONE_NOTE_D14.png](../design/desktop/TAKI_ONE_NOTE_D14.png) | Trang → Lịch sử | HistoryPanel: phiên bản, diff, phục hồi tạo bản mới | Đạt |
 | D15 | Wiki và backlink | F03 F09 | [TAKI_ONE_NOTE_D15.png](../design/desktop/TAKI_ONE_NOTE_D15.png) | Trang → Backlink | LinksPanel: wiki [[ ]], backlink, trang tương tự, thẻ, hạn rà soát | Đạt |
-| D16 | Trình xem tệp | F05 | [TAKI_ONE_NOTE_D16.png](../design/desktop/TAKI_ONE_NOTE_D16.png) | #/files → chọn tệp | Trình xem tệp, PDF/audio/video nhúng | Đạt |
+| D16 | Trình xem tệp | F05 | [TAKI_ONE_NOTE_D16.png](../design/desktop/TAKI_ONE_NOTE_D16.png) | #/files → chọn tệp | Trình xem tệp, PDF/audio/video nhúng, phiên bản tệp | Đạt |
 | D17 | Lớp phủ chọn vùng | F04 | [TAKI_ONE_NOTE_D17_CAPTURE.png](../design/desktop/TAKI_ONE_NOTE_D17_CAPTURE.png) | Nút Chụp / Ctrl+Shift+4 | CaptureOverlay chọn vùng/cửa sổ/toàn màn hình/hẹn giờ | Đạt (web: getDisplayMedia; desktop: phím toàn cục + chụp qua hệ điều hành) |
 | D18 | Cài đặt chụp và quyền | F04 F17 | [TAKI_ONE_NOTE_D18.png](../design/desktop/TAKI_ONE_NOTE_D18.png) | #/settings | Cài đặt phím tắt chụp + báo xung đột + ma trận quyền | Đạt |
 | D19 | Xem trước chuỗi ảnh | F04 | [TAKI_ONE_NOTE_D19.png](../design/desktop/TAKI_ONE_NOTE_D19.png) | #/capture | CapturePreview: chuỗi ảnh, đổi thứ tự, chụp thêm/lại | Đạt |
@@ -66,7 +66,7 @@ Nguồn: `design/screen_manifest.csv` (bộ 86 ảnh trong `design/`). Mỗi ID 
 | D60 | Quản trị workspace | F13 F18 | [TAKI_ONE_NOTE_D60.png](../design/desktop/TAKI_ONE_NOTE_D60.png) | #/admin | AdminView | Đạt |
 | M01 | Trang chủ mobile | F01 F17 | [TAKI_ONE_NOTE_M01.png](../design/mobile/TAKI_ONE_NOTE_M01.png) | #/home ở màn hình < 850 px | Bố cục mobile + thanh điều hướng dưới | Đạt (web responsive) |
 | M02 | Inbox và ghi nhanh | F04 F09 | [TAKI_ONE_NOTE_M02.png](../design/mobile/TAKI_ONE_NOTE_M02.png) | #/inbox (mobile) | Inbox + ghi nhanh | Đạt |
-| M03 | Camera scan | F04 | [TAKI_ONE_NOTE_M03_SCAN.png](../design/mobile/TAKI_ONE_NOTE_M03_SCAN.png) | #/scan | ScanView mở camera | Đạt (phát hiện mép tự động: chưa) |
+| M03 | Camera scan | F04 | [TAKI_ONE_NOTE_M03_SCAN.png](../design/mobile/TAKI_ONE_NOTE_M03_SCAN.png) | #/scan | ScanView mở camera, tự phát hiện mép giấy + nắn phối cảnh | Đạt |
 | M04 | Chỉnh scan nhiều trang | F04 F05 | [TAKI_ONE_NOTE_M04.png](../design/mobile/TAKI_ONE_NOTE_M04.png) | #/scan sau khi chụp | Nhiều trang, xoay, cắt lề, tương phản, sắp thứ tự, PDF | Đạt |
 | M05 | Editor mobile | F02 F04 | [TAKI_ONE_NOTE_M05.png](../design/mobile/TAKI_ONE_NOTE_M05.png) | #/item/<page> (mobile) | Editor gọn | Đạt |
 | M06 | Xem Freeform và Mind Map | F06 F07 | [TAKI_ONE_NOTE_M06.png](../design/mobile/TAKI_ONE_NOTE_M06.png) | #/item/<board|map> (mobile) | Xem board/map, kéo bằng chạm | Đạt |

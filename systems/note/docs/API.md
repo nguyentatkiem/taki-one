@@ -32,6 +32,7 @@ Bật khi có `TAKI_ONE_SECRET` (≥ 32 ký tự); không có thì mọi `/api/t
 - `GET /api/taki/v1/summary` — Bearer `hex(HMAC(secret, "summary:note"))`, header `X-Taki-One-Email` chọn workspace. 7 chỉ số đếm thật, `links`, `nav`, `access`.
 - `GET /api/taki/v1/approvals` — Bearer `"approvals:note"`; yêu cầu duyệt đang chờ mà người dùng là người duyệt.
 - `GET /api/taki/v1/me` — web NOTE đọc người dùng của phiên SSO (CORS có credentials, chỉ origin trong `TAKI_NOTE_WEB_ORIGIN`).
+- Phiên đăng nhập (cookie phiên, cùng quy tắc CORS): `GET /api/taki/v1/sessions` (thiết bị đang đăng nhập của chính mình), `DELETE /api/taki/v1/sessions/<id>` (thu hồi một phiên), `DELETE /api/taki/v1/sessions` (đăng xuất mọi thiết bị khác), `POST /api/taki/v1/logout`. Phiên bị thu hồi bị từ chối ngay; thành viên bị vô hiệu (nghỉ việc) qua đồng bộ → mọi phiên của email đó bị thu hồi.
 
 ## Kết nối Knowledge OS
 
@@ -44,12 +45,21 @@ Bật khi có `TAKI_ONE_SECRET` (≥ 32 ký tự); không có thì mọi `/api/t
 ## Hiện diện và xuất bản
 
 - `POST /api/presence`, `GET /api/presence/stream?workspaceId=&token=` (SSE): chỉ chuyển tiếp trường hiện diện (người, mục, khối, con trỏ, trình chiếu).
+- Cùng sửa từng ký tự: `POST /api/presence` với `coedit: { blockId, epoch, from, kind: ops|want|state|bye, ops?, base? }` — chuyển tiếp ngay tới các thiết bị cùng workspace, không lưu trên máy chủ (cùng ranh giới tin cậy với `/api/sync`). Thao tác là CRDT dạng RGA (`src/core/coedit.ts`): mỗi ký tự có ID Lamport, chèn “sau ký tự X”, xóa là bia mộ; mọi thứ tự nhận đều hội tụ.
 - `POST /api/publish` `{ itemId, workspaceId, html }` → `{ slug, path }`; `GET /p/<slug>` phục vụ HTML với CSP `default-src 'none'`; `DELETE /api/publish/<slug>` ngừng xuất bản (link trả 410).
+
+## Thông báo ngoài ứng dụng
+
+- `GET /api/push/key` → `{ publicKey, email }` (khóa công khai VAPID; `email` = dịch vụ có SMTP).
+- `POST /api/push/subscribe` `{ userId, subscription }` (phạm vi `sync`) — đăng ký thông báo đẩy của trình duyệt (endpoint phải https); `DELETE` cùng đường dẫn để hủy.
+- `GET /api/notify/deliveries` (phạm vi `admin`) — nhật ký gửi theo thông báo × kênh.
+- Nguồn: thực thể `notification` đã đồng bộ (nhắc việc, giao việc, nhắc tên, duyệt). Mỗi thông báo gửi tối đa một lần cho mỗi kênh/thiết bị (theo `dedupeKey`), thử lại 1m/5m/30m/2h; endpoint trả 404/410 → gỡ đăng ký. Người dùng chọn kênh và loại trong Cài đặt → Thông báo (`Member.notify`). Thông báo đã đọc trong ứng dụng hoặc quá 7 ngày không gửi ra ngoài.
 
 ## Tệp theo đoạn
 
 - `GET /api/blobs/:id/status` → `{ complete, uploaded }`.
 - `PUT /api/blobs/:id?offset=N` với header `x-total`, `x-checksum`: offset sai trả 409 kèm số byte đã nhận; đủ byte thì kiểm SHA-256 rồi hoàn tất.
+- Phiên bản cũ của tệp dùng khóa `<assetId>-v<n>` và đồng bộ như tệp thường.
 
 ## Webhook
 
