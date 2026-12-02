@@ -1,6 +1,7 @@
 import { NoteApp, ValidationError, PermissionError } from './app';
 import type { Asset, Block, BlockType, Comment, ID, InboxItem, Item, Version } from './types';
 import { between, fold, uid } from './util';
+import { stripInline } from './inline';
 import { blocksOf } from './workspace';
 import { canRead, canEdit } from './permissions';
 
@@ -139,7 +140,7 @@ export function toc(app: NoteApp, pageId: ID) {
 }
 
 export function wordCount(app: NoteApp, pageId: ID) {
-  const text = blocksOf(app, pageId).map((b) => b.text).join(' ');
+  const text = blocksOf(app, pageId).map((b) => stripInline(b.text)).join(' ');
   return { words: text.split(/\s+/).filter(Boolean).length, chars: text.length };
 }
 

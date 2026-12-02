@@ -53,7 +53,7 @@ function Sidebar({ current, route }: { current?: string; route: string }) {
   );
   return (
     <aside className="side" aria-label="Điều hướng">
-      <div className="brand"><span className="logo" /><span>TAKI ONE NOTE</span></div>
+      <div className="brand"><span className="logo" role="button" tabIndex={0} aria-label="Mở thanh bên" onClick={() => document.querySelector('.compact') && window.dispatchEvent(new CustomEvent('taki:sidebar'))} /><span>TAKI ONE NOTE</span><button className="btn ghost square tinybtn right collapsebtn" aria-label="Thu gọn / mở thanh bên" title="Thu gọn thanh bên (Ctrl+\\)" onClick={() => window.dispatchEvent(new CustomEvent('taki:sidebar'))}>⇤</button></div>
       <div style={{ position: 'relative' }}>
         <button className="workspace row btn-reset" onClick={() => setWsMenu(!wsMenu)} aria-haspopup="menu" aria-expanded={wsMenu}>
           <span className="symbol"><Icon c="▱" /></span>
@@ -116,9 +116,39 @@ function SyncChip() {
   return <a href="#/sync" className={'chip ' + cls} title="Trạng thái lưu và đồng bộ">{label}</a>;
 }
 
+// ---------- Tab tài liệu (nhớ theo thiết bị) ----------
+const TABS_KEY = 'taki:tabs';
+export function readTabs(): string[] { try { return JSON.parse(localStorage.getItem(TABS_KEY) ?? '[]'); } catch { return []; } }
+function writeTabs(t: string[]) { try { localStorage.setItem(TABS_KEY, JSON.stringify(t.slice(-8))); } catch { /* */ } window.dispatchEvent(new CustomEvent('taki:tabs')); }
+export function openTab(id: string) { const t = readTabs(); if (!t.includes(id)) writeTabs([...t, id]); }
+export function closeTab(id: string, current?: string) {
+  const t = readTabs(); const i = t.indexOf(id); const n = t.filter((x) => x !== id); writeTabs(n);
+  if (id === current) go(n.length ? itemHref(n[Math.min(i, n.length - 1)]) : '#/home');
+}
+function TabStrip() {
+  const { rt } = useRt();
+  const [tabs, setTabs] = useState(readTabs);
+  const { parts } = useRoute();
+  useEffect(() => { const f = () => setTabs(readTabs()); window.addEventListener('taki:tabs', f); return () => window.removeEventListener('taki:tabs', f); }, []);
+  const cur = parts[0] === 'item' ? parts[1] : undefined;
+  const shown = tabs.map((id) => rt.store.get(id, 'item')).filter(Boolean) as Item[];
+  if (shown.length < 2) return null;
+  return (
+    <div className="tabstrip" role="tablist" aria-label="Tài liệu đang mở">
+      {shown.map((it) => (
+        <div key={it.id} role="tab" aria-selected={it.id === cur} className={'doctab ' + (it.id === cur ? 'on' : '')} onAuxClick={(e) => { if (e.button === 1) closeTab(it.id, cur); }}>
+          <a href={itemHref(it.id)} title={it.title}><Icon c={ICON[it.itemType]} /><span className="ellipsis">{it.title}</span></a>
+          <button className="btn-reset" aria-label={'Đóng ' + it.title} onClick={() => closeTab(it.id, cur)}>×</button>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function Topbar({ crumbs, extra }: { crumbs: { label: string; href?: string }[]; extra?: React.ReactNode }) {
   return (
     <header className="topbar">
+      <TabStrip />
       <nav className="crumb" aria-label="Breadcrumb">
         <button className="btn ghost square" aria-label="Quay lại" onClick={() => history.back()}>‹</button>
         <button className="btn ghost square" aria-label="Tiến" onClick={() => history.forward()}>›</button>
@@ -165,7 +195,14 @@ export function App() {
   const { rt } = useRt();
   const { parts } = useRoute();
   const [r0, r1, r2] = parts;
-  const [compact, setCompact] = useState(() => matchMedia('(max-width: 1180px)').matches);
+  const [compact, setCompact] = useState(() => { try { const v = localStorage.getItem('taki:sidebar'); if (v) return v === 'compact'; } catch { /* */ } return matchMedia('(max-width: 1180px)').matches; });
+  useEffect(() => {
+    const toggle = () => setCompact((c) => { try { localStorage.setItem('taki:sidebar', c ? 'open' : 'compact'); } catch { /* */ } return !c; });
+    const key = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key === '\\') { e.preventDefault(); toggle(); } };
+    window.addEventListener('taki:sidebar', toggle); window.addEventListener('keydown', key);
+    return () => { window.removeEventListener('taki:sidebar', toggle); window.removeEventListener('keydown', key); };
+  }, []);
+  useEffect(() => { if (r0 === 'item' && r1 && (rt.store.getRaw(r1) as any)?.kind === 'item') openTab(r1); }, [r0, r1]);
   useCaptureHotkey();
   useEffect(() => {
     const prefs: any = rt.store.meta['prefs:' + rt.userId] ?? {};
@@ -176,7 +213,7 @@ export function App() {
     document.body.classList.toggle('reduce-motion', !!prefs.reduceMotion);
     document.body.classList.toggle('dense', prefs.density === 'compact');
   });
-  useEffect(() => { const f = () => setCompact(matchMedia('(max-width: 1180px)').matches); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f); }, []);
+  useEffect(() => { const f = () => { try { if (localStorage.getItem('taki:sidebar')) return; } catch { /* */ } setCompact(matchMedia('(max-width: 1180px)').matches); }; window.addEventListener('resize', f); return () => window.removeEventListener('resize', f); }, []);
   const route = r0 ?? 'home';
   let content: JSX.Element;
   switch (route) {

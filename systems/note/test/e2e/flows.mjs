@@ -34,6 +34,24 @@ await step('Menu lệnh "/" đổi loại khối thành Checklist', async () => 
   await page.waitForTimeout(400);
   expect(await page.locator('.check:has-text("Việc từ checklist")').count() === 1, 'không có checklist');
 });
+await step('F02: Ctrl+B định dạng đậm, hiển thị khi rời khối, lưu dạng **', async () => {
+  await page.click('button.addblock'); await page.waitForTimeout(150);
+  await page.keyboard.type('chữ đậm ở đây');
+  for (let i = 0; i < 7; i++) await page.keyboard.press('Shift+ArrowLeft');
+  await page.keyboard.press('Control+b');
+  await page.waitForTimeout(400);
+  await page.locator('h1, .titleinput').first().click();
+  await page.waitForTimeout(300);
+  expect(await page.locator('.fmtview strong:has-text("ở đây")').count() === 1, 'không thấy chữ đậm');
+});
+await step('F01: thanh tab nhớ các tài liệu đã mở, đóng tab', async () => {
+  await page.evaluate(() => { location.hash = '#/item/it_map_agent'; });
+  await page.waitForSelector('.tabstrip');
+  expect(await page.locator('.doctab').count() >= 2, 'thiếu tab');
+  await page.locator('.doctab:has-text("Hệ thống AI Agent") button').click();
+  await page.waitForTimeout(300);
+  expect(await page.locator('.doctab:has-text("Hệ thống AI Agent")').count() === 0, 'tab chưa đóng');
+});
 await step('Dán ảnh vào trình soạn thảo → khối ảnh đúng vị trí', async () => {
   const before = await page.locator('.imgblock').count();
   await page.locator('.blk .editable').first().click();

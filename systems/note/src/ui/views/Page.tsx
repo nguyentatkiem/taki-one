@@ -15,6 +15,7 @@ import { canEdit } from '../../core/permissions';
 import { fmtDate } from '../../core/util';
 import { TASK_STATUS_LABEL, type Block, type BlockType, type Item, type TaskStatus } from '../../core/types';
 import { AnnotateModal } from './Capture';
+import { parseInline, hasInline, toggleWrap, type Inline } from '../../core/inline';
 import { MeetingTools } from './Work';
 
 export const SLASH: { type: BlockType; label: string; icon: string; keys: string }[] = [
@@ -222,18 +223,59 @@ async function imageSize(f: Blob): Promise<{ w: number; h: number } | undefined>
   try { const b = await createImageBitmap(f); return { w: b.width, h: b.height }; } catch { return undefined; }
 }
 
+export function InlineView({ nodes }: { nodes: Inline[] }): JSX.Element {
+  return <>{nodes.map((n, i) => {
+    switch (n.t) {
+      case 'text': return <React.Fragment key={i}>{n.v}</React.Fragment>;
+      case 'bold': return <strong key={i}><InlineView nodes={n.c} /></strong>;
+      case 'italic': return <em key={i}><InlineView nodes={n.c} /></em>;
+      case 'strike': return <s key={i}><InlineView nodes={n.c} /></s>;
+      case 'code': return <code key={i} className="icode">{n.v}</code>;
+      case 'link': return <a key={i} href={n.href} target="_blank" rel="noopener noreferrer" onMouseDown={(e) => e.stopPropagation()}><InlineView nodes={n.c} /></a>;
+      case 'wiki': return <span key={i} className="wikiref">{n.title}</span>;
+    }
+  })}</>;
+}
+
+/** Bọc vùng chọn bằng ký hiệu định dạng (Ctrl+B/I/E, Ctrl+Shift+X, Ctrl+K). */
+function wrapSelection(el: HTMLElement, mark: string, onChange: (t: string) => void, link?: string) {
+  const sel = getSelection(); if (!sel || !sel.rangeCount) return;
+  const r = sel.getRangeAt(0);
+  const pre = document.createRange(); pre.selectNodeContents(el); pre.setEnd(r.startContainer, r.startOffset);
+  const start = pre.toString().length, end = start + r.toString().length;
+  const text = el.textContent ?? '';
+  let res: { text: string; start: number; end: number };
+  if (link) { const label = text.slice(start, end) || 'liên kết'; const ins = `[${label}](${link})`; res = { text: text.slice(0, start) + ins + text.slice(end), start: start + 1, end: start + 1 + label.length }; }
+  else res = toggleWrap(text, start, end, mark);
+  el.textContent = res.text;
+  const node = el.firstChild; if (node) { const nr = document.createRange(); nr.setStart(node, Math.min(res.start, res.text.length)); nr.setEnd(node, Math.min(res.end, res.text.length)); sel.removeAllRanges(); sel.addRange(nr); }
+  onChange(res.text);
+}
+
 function Editable({ text, onChange, onKey, onPaste, className, placeholder, readOnly, onFocus, label }: { text: string; onChange(t: string): void; onKey?(e: React.KeyboardEvent<HTMLDivElement>): void; onPaste?(e: React.ClipboardEvent): void; className?: string; placeholder?: string; readOnly?: boolean; onFocus?(): void; label: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const composing = useRef(false);
+  const [focused, setFocused] = useState(false);
   useLayoutEffect(() => { if (ref.current && document.activeElement !== ref.current && ref.current.textContent !== text) ref.current.textContent = text; }, [text]);
+  const showFmt = !focused && hasInline(text);
   return (
-    <div ref={ref} className={'editable ' + (className ?? '')} contentEditable={!readOnly} suppressContentEditableWarning role="textbox" aria-label={label} aria-multiline="true" data-placeholder={placeholder} spellCheck
-      onFocus={onFocus}
+    <div className="editwrap">
+      {showFmt && <div className={'editable fmtview ' + (className ?? '')} aria-hidden="true" onMouseDown={(e) => { if ((e.target as HTMLElement).tagName === 'A') return; e.preventDefault(); ref.current?.focus(); }}><InlineView nodes={parseInline(text)} /></div>}
+    <div ref={ref} className={'editable ' + (showFmt ? 'fmthidden ' : '') + (className ?? '')} contentEditable={!readOnly} suppressContentEditableWarning role="textbox" aria-label={label} aria-multiline="true" data-placeholder={placeholder} spellCheck
+      onFocus={() => { setFocused(true); onFocus?.(); }}
+      onBlur={() => setFocused(false)}
       onCompositionStart={() => { composing.current = true; }}
       onCompositionEnd={(e) => { composing.current = false; onChange((e.target as HTMLElement).textContent ?? ''); }}
       onInput={(e) => { if (!composing.current) onChange((e.target as HTMLElement).textContent ?? ''); }}
-      onKeyDown={(e) => { if (!composing.current && !(e.nativeEvent as any).isComposing) onKey?.(e); }}
+      onKeyDown={(e) => {
+        if (composing.current || (e.nativeEvent as any).isComposing) return;
+        const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
+        if (mod && !readOnly && (k === 'b' || k === 'i' || k === 'e' || (k === 'x' && e.shiftKey))) { e.preventDefault(); wrapSelection(e.currentTarget, k === 'b' ? '**' : k === 'i' ? '*' : k === 'e' ? '`' : '~~', onChange); return; }
+        if (mod && k === 'k' && !readOnly) { e.preventDefault(); e.stopPropagation(); const el = e.currentTarget; const u = prompt('Địa chỉ liên kết (https://…)'); if (u && /^(https?:\/\/|mailto:)/.test(u)) wrapSelection(el, '', onChange, u); return; }
+        onKey?.(e);
+      }}
       onPaste={onPaste} />
+    </div>
   );
 }
 

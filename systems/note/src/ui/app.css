@@ -192,3 +192,20 @@ body.dark .bobj.t-frame{background:#162238e0!important;border-color:#2c3d5c}
 
 .navitem{overflow:hidden}.navitem a{overflow:hidden}
 .inspector .field{max-width:100%;min-width:0}.inspector .grid input.field{width:100%}
+
+.editwrap{position:relative;flex:1;min-width:0}
+.editable.fmthidden{position:absolute;inset:0;opacity:0}
+.fmtview{cursor:text}
+.icode{font:0.9em ui-monospace,monospace;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:0 4px}
+.wikiref{color:var(--blue);text-decoration:underline dotted}
+.fmtview a{color:var(--blue);text-decoration:underline}
+
+.tabstrip{display:flex;gap:4px;max-width:42%;overflow-x:auto;flex-shrink:1;scrollbar-width:none}
+.doctab{display:flex;align-items:center;gap:2px;border:1px solid var(--line);border-radius:8px;padding:2px 4px 2px 8px;font-size:12px;max-width:180px;background:var(--bg)}
+.doctab.on{background:var(--soft);border-color:#c7d8fb;color:var(--blue);font-weight:700}
+.doctab a{display:flex;align-items:center;gap:4px;min-width:0}
+.doctab .icon{width:14px;flex-basis:14px;font-size:12px}
+.doctab button{padding:0 4px;color:var(--muted);font-size:14px}
+.collapsebtn{margin-left:auto}
+.compact .collapsebtn{display:none}
+.compact .side .brand .logo{cursor:pointer}

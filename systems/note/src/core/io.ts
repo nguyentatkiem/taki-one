@@ -3,6 +3,7 @@ import type { Block, ID, Item } from './types';
 import { blocksOf, createItem, children } from './workspace';
 import { insertBlock, parseMarkdownToBlocks, sanitizeHtmlToText } from './pages';
 import { escapeHtml, csvStringify } from './util';
+import { parseInline, inlineToHtml } from './inline';
 import { properties, records, cellValue, addProperty, importCsv } from './database';
 import { exportMarkdown, exportOpml, importOutline, parseMarkdownOutline, parseOpml, rootOf } from './mindmap';
 import { canRead } from './permissions';
@@ -52,7 +53,7 @@ function blockToMd(app: NoteApp, b: Block, n: number): string {
 export function pageToHtml(app: NoteApp, pageId: ID, assetUrl: (assetId: ID) => string = (id) => `assets/${id}`): string {
   const page = app.require(pageId, 'view', 'xuất');
   const body = blocksOf(app, pageId).map((b) => {
-    const t = escapeHtml(b.text);
+    const t = b.type === 'code' ? escapeHtml(b.text) : inlineToHtml(parseInline(b.text));
     switch (b.type) {
       case 'heading1': return `<h1>${t}</h1>`; case 'heading2': return `<h2>${t}</h2>`; case 'heading3': return `<h3>${t}</h3>`;
       case 'bullet': return `<ul><li>${t}</li></ul>`; case 'numbered': return `<ol><li>${t}</li></ol>`;
