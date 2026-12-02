@@ -1,3 +1,4 @@
+import { scrollOffset, stitchScroll, type Rgba } from '../../core/imaging';
 import React, { useEffect, useRef, useState } from 'react';
 import { useRt, useCmd, go, itemHref, useAssetUrl } from '../runtime';
 import { Topbar, Icon } from '../App';
@@ -47,7 +48,7 @@ declare global {
 }
 const pngBitmap = (png: Uint8Array) => createImageBitmap(new Blob([png as any], { type: 'image/png' }));
 
-type Phase = { k: 'idle' } | { k: 'menu' } | { k: 'pick'; options: { id: string; name: string; png: Uint8Array }[]; mode: 'region' | 'window' | 'screen' } | { k: 'select'; frame: ImageBitmap; url: string } | { k: 'denied'; reason: string } | { k: 'countdown'; n: number };
+type Phase = { k: 'idle' } | { k: 'menu' } | { k: 'pick'; options: { id: string; name: string; png: Uint8Array }[]; mode: 'region' | 'window' | 'screen' } | { k: 'select'; frame: ImageBitmap; url: string; scroll?: { stream: MediaStream; video: HTMLVideoElement } } | { k: 'scrolling'; frames: number; height: number; note?: string } | { k: 'denied'; reason: string } | { k: 'countdown'; n: number };
 
 export function CaptureOverlay() {
   const { rt, toast } = useRt();
@@ -123,6 +124,54 @@ export function CaptureOverlay() {
     } else await save(frame, { x: 0, y: 0, w: frame.width, h: frame.height }, mode);
   };
 
+  /** Chụp cuộn: mở nguồn chụp, chọn vùng nội dung cuộn, rồi lấy khung liên tục khi người dùng cuộn và ghép lại. */
+  const scrollRun = useRef<{ stop: () => void } | null>(null);
+  const grabScroll = async () => {
+    if (!navigator.mediaDevices?.getDisplayMedia) { setPh({ k: 'denied', reason: 'Trình duyệt hoặc hệ điều hành này không cho phép chụp màn hình từ web.' }); return; }
+    let stream: MediaStream;
+    try { stream = await navigator.mediaDevices.getDisplayMedia({ video: { displaySurface: 'window' } as any, audio: false } as any); }
+    catch (e: any) { setPh({ k: 'denied', reason: e?.name === 'NotAllowedError' ? 'Bạn hoặc hệ điều hành đã từ chối quyền chụp màn hình.' : 'Không mở được nguồn chụp: ' + (e?.message ?? e) }); return; }
+    const video = document.createElement('video'); video.srcObject = stream; video.muted = true; await video.play();
+    await new Promise((r) => setTimeout(r, 200));
+    const frame = await createImageBitmap(video);
+    const c = document.createElement('canvas'); c.width = frame.width; c.height = frame.height; c.getContext('2d')!.drawImage(frame, 0, 0);
+    setPh({ k: 'select', frame, url: c.toDataURL(), scroll: { stream, video } });
+  };
+  const startScrolling = (sc: { stream: MediaStream; video: HTMLVideoElement }, r: { x: number; y: number; w: number; h: number }) => {
+    const W = Math.max(1, Math.round(r.w)), H = Math.max(1, Math.round(r.h));
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const ctx = cv.getContext('2d', { willReadFrequently: true })!;
+    const frames: Rgba[] = [];
+    let height = H, stopped = false;
+    const MAX_H = 30000; // giới hạn canvas của trình duyệt
+    const grabOne = () => {
+      ctx.drawImage(sc.video, r.x, r.y, r.w, r.h, 0, 0, W, H);
+      const d = ctx.getImageData(0, 0, W, H);
+      const f: Rgba = { data: d.data, width: W, height: H };
+      const last = frames[frames.length - 1];
+      if (!last) { frames.push(f); return; }
+      const o = scrollOffset(last, f);
+      if (o.dy > 0) { frames.push(f); height += o.dy; setPh({ k: 'scrolling', frames: frames.length, height }); }
+      else if (o.dy < 0) setPh({ k: 'scrolling', frames: frames.length, height, note: 'Cuộn quá nhanh — cuộn chậm lại một chút' });
+      if (height > MAX_H) finish('Đã đạt chiều cao tối đa');
+    };
+    const timer = setInterval(grabOne, 250);
+    grabOne();
+    setPh({ k: 'scrolling', frames: 1, height });
+    const finish = async (note?: string) => {
+      if (stopped) return; stopped = true;
+      clearInterval(timer); sc.stream.getTracks().forEach((t) => t.stop()); scrollRun.current = null;
+      const { image, skipped } = stitchScroll(frames);
+      const out = document.createElement('canvas'); out.width = image.width; out.height = image.height;
+      out.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(image.data), image.width, image.height), 0, 0);
+      const bm = await createImageBitmap(out);
+      if (note || skipped) toast({ text: [note, skipped ? `Bỏ ${skipped} khung không khớp` : ''].filter(Boolean).join(' · '), kind: 'warn' });
+      await save(bm, { x: 0, y: 0, w: bm.width, h: bm.height }, 'scroll');
+    };
+    scrollRun.current = { stop: () => finish() };
+    sc.stream.getVideoTracks()[0].addEventListener('ended', () => finish());
+  };
+
   const save = async (frame: ImageBitmap, r: { x: number; y: number; w: number; h: number }, mode: string) => {
     const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(r.w)); c.height = Math.max(1, Math.round(r.h));
     c.getContext('2d')!.drawImage(frame, r.x, r.y, r.w, r.h, 0, 0, c.width, c.height);
@@ -147,10 +196,11 @@ export function CaptureOverlay() {
             <button className="card tile" onClick={() => grab('region')}><span className="symbol"><Icon c="⊡" /></span><strong>Chọn vùng</strong><small>Kéo để chọn</small></button>
             <button className="card tile" onClick={() => grab('window')}><span className="symbol"><Icon c="▭" /></span><strong>Cửa sổ</strong><small>Chọn trong hộp thoại hệ thống</small></button>
             <button className="card tile" onClick={() => grab('screen')}><span className="symbol"><Icon c="▣" /></span><strong>Toàn màn hình</strong><small>Hỗ trợ nhiều màn hình</small></button>
+            <button className="card tile" data-testid="scroll-capture" onClick={grabScroll}><span className="symbol"><Icon c="⇣" /></span><strong>Chụp cuộn</strong><small>Chọn vùng rồi cuộn trang</small></button>
           </div>
           <label className="row">Hẹn giờ <select className="field" value={delay} onChange={(e) => setDelay(+e.target.value)}><option value={0}>Không</option><option value={3}>3 giây</option><option value={5}>5 giây</option><option value={10}>10 giây</option></select></label>
           <PasteDrop onFiles={async (files) => { for (const f of files) { const bytes = new Uint8Array(await f.arrayBuffer()); const bm = await createImageBitmap(f).catch(() => undefined); const a = await createAsset(rt.app, rt.blobs, { bytes, mime: f.type, name: f.name || 'dan.png', width: bm?.width, height: bm?.height, capture: { mode: 'paste', at: Date.now(), seq: session.ids.length, batchId: session.batch } }).catch((e) => { toast({ text: e.message, kind: 'error' }); return undefined; }); if (a) session.ids.push(a.id); } persist(); setPh({ k: 'idle' }); go('#/capture'); }} />
-          <small className="muted">{window.takiDesktop ? 'Bản desktop: phím tắt hoạt động cả khi ứng dụng ở nền.' : 'Bản web: phím tắt chỉ hoạt động khi tab đang mở.'} Chụp cuộn: chưa hỗ trợ (cờ năng lực tắt). Phím tắt: {hotkeyOf(rt.store.meta['prefs:' + rt.userId])} · Esc để hủy.</small>
+          <small className="muted">{window.takiDesktop ? 'Bản desktop: phím tắt hoạt động cả khi ứng dụng ở nền.' : 'Bản web: phím tắt chỉ hoạt động khi tab đang mở.'} Phím tắt: {hotkeyOf(rt.store.meta['prefs:' + rt.userId])} · Esc để hủy.</small>
         </div>
       </div>
     </div>
@@ -163,6 +213,13 @@ export function CaptureOverlay() {
           {ph.options.map((o) => <button key={o.id} className="card tile" onClick={() => fromPng(o.png, ph.mode)}><img alt="" src={URL.createObjectURL(new Blob([o.png as any], { type: 'image/png' }))} style={{ width: '100%', maxHeight: 140, objectFit: 'contain' }} /><small className="ellipsis">{o.name}</small></button>)}
         </div>
       </div>
+    </div>
+  );
+  if (ph.k === 'scrolling') return (
+    <div className="scrollcap" role="status" aria-live="polite">
+      <strong>Đang chụp cuộn</strong><span>{ph.frames} khung · cao {ph.height}px</span>{ph.note && <small>{ph.note}</small>}
+      <small>Cuộn trang trong cửa sổ đã chọn, rồi bấm Xong.</small>
+      <div className="row"><button className="btn" onClick={() => { scrollRun.current?.stop(); }}>Xong</button></div>
     </div>
   );
   if (ph.k === 'countdown') return <div className="shade fixed"><div className="countdown" aria-live="assertive">{ph.n}</div></div>;
@@ -193,9 +250,14 @@ export function CaptureOverlay() {
         </div>
       )}
       <div className="capturebar" onMouseDown={(e) => e.stopPropagation()}>
-        <button className="btn" onClick={() => { setPh({ k: 'idle' }); setRect(null); }}>Hủy</button>
-        <button className="btn" onClick={() => save(img, { x: 0, y: 0, w: img.width, h: img.height }, 'screen')}>Toàn khung</button>
-        <button className="btn primary" disabled={!rect || rect.w < 5} onClick={() => { const sx = img.width / innerWidth, sy = img.height / innerHeight; save(img, { x: rect!.x * sx, y: rect!.y * sy, w: rect!.w * sx, h: rect!.h * sy }, 'region'); }}>Lưu vùng</button>
+        <button className="btn" onClick={() => { ph.scroll?.stream.getTracks().forEach((t) => t.stop()); setPh({ k: 'idle' }); setRect(null); }}>Hủy</button>
+        {ph.scroll ? <>
+          <button className="btn" onClick={() => { startScrolling(ph.scroll!, { x: 0, y: 0, w: img.width, h: img.height }); setRect(null); }}>Cả khung</button>
+          <button className="btn primary" data-testid="scroll-start" disabled={!rect || rect.w < 5} onClick={() => { const sx = img.width / innerWidth, sy = img.height / innerHeight; startScrolling(ph.scroll!, { x: rect!.x * sx, y: rect!.y * sy, w: rect!.w * sx, h: rect!.h * sy }); setRect(null); }}>Bắt đầu chụp cuộn vùng này</button>
+        </> : <>
+          <button className="btn" onClick={() => save(img, { x: 0, y: 0, w: img.width, h: img.height }, 'screen')}>Toàn khung</button>
+          <button className="btn primary" disabled={!rect || rect.w < 5} onClick={() => { const sx = img.width / innerWidth, sy = img.height / innerHeight; save(img, { x: rect!.x * sx, y: rect!.y * sy, w: rect!.w * sx, h: rect!.h * sy }, 'region'); }}>Lưu vùng</button>
+        </>}
       </div>
     </div>
   );

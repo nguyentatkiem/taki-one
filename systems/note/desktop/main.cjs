@@ -89,6 +89,14 @@ app.whenReady().then(() => {
     return { ok: true, restart: true, dataDir: r.filePaths[0] };
   });
   ipcMain.handle('taki:relaunch', () => { app.relaunch(); app.exit(0); });
+  // getDisplayMedia trong ứng dụng (dùng cho chụp cuộn): cấp màn hình chính; trên macOS dùng hộp chọn của hệ thống
+  require('electron').session.defaultSession.setDisplayMediaRequestHandler(async (_req, cb) => {
+    try {
+      const sources = await desktopCapturer.getSources({ types: ['screen'] });
+      const primary = String(screen.getPrimaryDisplay().id);
+      cb({ video: sources.find((s) => s.display_id === primary) ?? sources[0] });
+    } catch { cb({}); }
+  }, { useSystemPicker: true });
   createWindow();
   const r = registerHotkey(hotkey);
   if (!r.ok) win.webContents.once('did-finish-load', () => win.webContents.send('taki:hotkey-conflict', r));

@@ -278,6 +278,53 @@ await step('F05: thay tệp ảnh → bản cũ vào lịch sử, khôi phục �
   await page.waitForSelector('[data-testid=asset-versions] >> text=/Bản 2 ·/');
   expect(await page.locator('[data-testid=asset-versions] h3:has-text("bản 3")').count() === 1, 'chưa lên bản 3');
 });
+await step('F04: quét tài liệu — tự phát hiện mép giấy nghiêng, nắn phẳng, tạo PDF', async () => {
+  await page.evaluate(() => { location.hash = '#/scan'; });
+  await page.waitForSelector('text=Quét tài liệu');
+  const photo = await page.evaluate(async () => {
+    const c = document.createElement('canvas'); c.width = 900; c.height = 700; const x = c.getContext('2d');
+    x.fillStyle = '#2a2a2a'; x.fillRect(0, 0, 900, 700);
+    x.fillStyle = '#f4f4f0'; x.beginPath(); x.moveTo(150, 80); x.lineTo(760, 130); x.lineTo(720, 620); x.lineTo(110, 570); x.closePath(); x.fill();
+    x.fillStyle = '#333'; x.font = '24px sans-serif'; for (let i = 0; i < 8; i++) x.fillText('Dòng tài liệu ' + (i + 1), 220, 200 + i * 45);
+    const b = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.9)); return [...new Uint8Array(await b.arrayBuffer())];
+  });
+  await page.locator('label:has-text("Chọn ảnh từ thư viện") input[type=file]').setInputFiles({ name: 'giay.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(photo) });
+  await page.waitForSelector('text=Đã phát hiện mép giấy');
+  expect(await page.locator('svg.scanquad circle').count() === 4, 'thiếu 4 góc');
+  const before = await page.evaluate(() => window.__taki.store.list('asset', (a) => a.mime === 'application/pdf').length);
+  await page.click('button:has-text("Tạo PDF 1 trang")');
+  await page.waitForFunction((n) => window.__taki.store.list('asset', (a) => a.mime === 'application/pdf').length > n, before, { timeout: 15000 });
+});
+await step('F04: chụp cuộn — chọn vùng, cuộn nội dung, ghép thành một ảnh dài', async () => {
+  await page.evaluate(() => { location.hash = '#/item/it_page_sop_onboarding'; });
+  await page.waitForSelector('.blk');
+  await page.evaluate(() => {
+    // Nguồn chụp giả lập: một "cửa sổ" có thanh tiêu đề cố định và nội dung cuộn
+    const c = document.createElement('canvas'); c.width = 800; c.height = 500; const x = c.getContext('2d');
+    window.__scrollY = 0;
+    const draw = () => {
+      x.fillStyle = '#fff'; x.fillRect(0, 0, 800, 500);
+      for (let i = 0; i < 80; i++) { const y = 60 + i * 34 - window.__scrollY; if (y < 40 || y > 520) continue; x.fillStyle = `hsl(${(i * 47) % 360} 60% 45%)`; x.fillRect(30, y, 60 + (i * 53) % 600, 20); x.fillStyle = '#000'; x.font = '16px sans-serif'; x.fillText('Mục ' + i, 700, y + 16); }
+      x.fillStyle = '#123'; x.fillRect(0, 0, 800, 40); x.fillStyle = '#fff'; x.fillText('Thanh tiêu đề cố định', 20, 26);
+    };
+    draw(); setInterval(draw, 40);
+    const stream = c.captureStream(25);
+    navigator.mediaDevices.getDisplayMedia = async () => stream;
+    window.dispatchEvent(new Event('taki:capture'));
+  });
+  await page.click('[data-testid=scroll-capture]');
+  await page.waitForSelector('[data-testid=scroll-start]');
+  // Chọn vùng nội dung bên dưới thanh tiêu đề: 0–100% ngang, 10%–100% dọc
+  await page.mouse.move(2, 900 * 0.1); await page.mouse.down(); await page.mouse.move(1430, 895, { steps: 5 }); await page.mouse.up();
+  await page.click('[data-testid=scroll-start]');
+  await page.waitForSelector('.scrollcap');
+  for (let i = 1; i <= 8; i++) { await page.evaluate((v) => { window.__scrollY = v; }, i * 120); await page.waitForTimeout(450); }
+  await page.waitForFunction(() => /\d+ khung/.test(document.querySelector('.scrollcap')?.textContent ?? '') && parseInt(document.querySelector('.scrollcap').textContent.match(/(\d+) khung/)[1]) >= 5, null, { timeout: 8000 });
+  await page.click('.scrollcap button:has-text("Xong")');
+  await page.waitForFunction(() => location.hash === '#/capture', null, { timeout: 15000 });
+  const a = await page.evaluate(() => window.__taki.store.list('asset', (a) => a.capture?.mode === 'scroll').map((a) => [a.width, a.height])[0]);
+  expect(a && a[1] > 1300, 'ảnh cuộn chưa đủ dài: ' + JSON.stringify(a));
+});
 await step('Đổi người dùng sang khách: không thấy tiêu đề việc riêng tư trên board', async () => {
   await page.evaluate(() => { localStorage.setItem('taki:user', 'u_khach'); location.hash = '#/item/it_board_landing'; location.reload(); });
   await page.waitForSelector('.bobj');

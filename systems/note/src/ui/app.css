@@ -227,3 +227,6 @@ html[data-taki-embed="1"] .side,html[data-taki-embed="1"] .mobilenav,html[data-t
 html[data-taki-embed="1"] .app{grid-template-columns:minmax(0,1fr)!important}
 html[data-taki-embed="1"] .topbar,html[data-taki-embed="1"] .main{grid-column:1}
 html[data-taki-embed="1"] .topbar .crumb>.btn.square{display:none}
+.scrollcap{position:fixed;right:20px;bottom:20px;z-index:80;display:flex;flex-direction:column;gap:6px;min-width:260px;padding:14px 16px;border-radius:12px;background:var(--surface,#fff);border:1px solid var(--line,#ddd);box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.scanquad{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.scanquad circle{cursor:grab;fill:#fff;stroke:#2155d9;stroke-width:3}

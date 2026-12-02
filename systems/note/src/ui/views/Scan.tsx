@@ -1,13 +1,37 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
+import { detectDocumentQuad, warpPerspective, quadSize, type Quad } from '../../core/imaging';
 import { useRt, useCmd, go, itemHref } from '../runtime';
 import { Topbar, Icon } from '../App';
 import { createAsset } from '../../core/assets';
 import { jpegsToPdf } from '../../core/pdf';
 import { insertBlock, quickCapture } from '../../core/pages';
 
-type ScanPage = { id: string; url: string; bmp: ImageBitmap; rotate: number; enhance: boolean; crop?: { x: number; y: number; w: number; h: number } };
+type ScanPage = { id: string; url: string; bmp: ImageBitmap; rotate: number; enhance: boolean; crop?: { x: number; y: number; w: number; h: number }; quad?: Quad; detected?: boolean };
+
+function pixels(bmp: ImageBitmap, maxSide = Infinity) {
+  const k = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  const ctx = c.getContext('2d', { willReadFrequently: true })!; ctx.drawImage(bmp, 0, 0, c.width, c.height);
+  const d = ctx.getImageData(0, 0, c.width, c.height);
+  return { img: { data: d.data, width: c.width, height: c.height }, k };
+}
+/** Phát hiện mép giấy trên bản thu nhỏ, quy về tọa độ ảnh gốc. */
+function detect(bmp: ImageBitmap): Quad | undefined {
+  const { img, k } = pixels(bmp, 900);
+  const r = detectDocumentQuad(img);
+  return r ? (r.quad.map((p) => ({ x: p.x / k, y: p.y / k })) as Quad) : undefined;
+}
 
 async function render(p: ScanPage): Promise<HTMLCanvasElement> {
+  if (p.quad) {
+    // Nắn phối cảnh theo 4 góc, giới hạn cạnh dài 2400px
+    const sz = quadSize(p.quad); const k = Math.min(1, 2400 / Math.max(sz.width, sz.height));
+    const { img } = pixels(p.bmp);
+    const flat = warpPerspective(img, p.quad, { width: Math.round(sz.width * k), height: Math.round(sz.height * k) });
+    const fc = document.createElement('canvas'); fc.width = flat.width; fc.height = flat.height;
+    fc.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(flat.data), flat.width, flat.height), 0, 0);
+    return render({ ...p, quad: undefined, crop: undefined, bmp: await createImageBitmap(fc) });
+  }
   const src = p.crop ?? { x: 0, y: 0, w: p.bmp.width, h: p.bmp.height };
   const rot = p.rotate % 180 !== 0;
   const c = document.createElement('canvas'); c.width = rot ? src.h : src.w; c.height = rot ? src.w : src.h;
@@ -28,7 +52,7 @@ export function ScanView() {
   const [busy, setBusy] = useState(false);
   const add = async (files: File[]) => {
     const next: ScanPage[] = [];
-    for (const f of files) { try { const bmp = await createImageBitmap(f); next.push({ id: Math.random().toString(36).slice(2), url: URL.createObjectURL(f), bmp, rotate: 0, enhance: true, crop: { x: bmp.width * 0.03, y: bmp.height * 0.03, w: bmp.width * 0.94, h: bmp.height * 0.94 } }); } catch { toast({ text: 'Không đọc được ảnh ' + f.name, kind: 'error' }); } }
+    for (const f of files) { try { const bmp = await createImageBitmap(f); const quad = detect(bmp); next.push({ id: Math.random().toString(36).slice(2), url: URL.createObjectURL(f), bmp, rotate: 0, enhance: true, quad, detected: !!quad, crop: quad ? undefined : { x: bmp.width * 0.03, y: bmp.height * 0.03, w: bmp.width * 0.94, h: bmp.height * 0.94 } }); } catch { toast({ text: 'Không đọc được ảnh ' + f.name, kind: 'error' }); } }
     setPages((p) => [...p, ...next]);
   };
   const upd = (id: string, p: Partial<ScanPage>) => setPages((x) => x.map((y) => (y.id === id ? { ...y, ...p } : y)));
@@ -65,21 +89,46 @@ export function ScanView() {
           {pages.map((p, i) => (
             <div key={p.id} className="card stack">
               <div style={{ position: 'relative', overflow: 'hidden', borderRadius: 8, background: '#111' }}>
-                <img src={p.url} alt={`Trang ${i + 1}`} style={{ width: '100%', transform: `rotate(${p.rotate}deg)`, filter: p.enhance ? 'grayscale(1) contrast(1.6) brightness(1.08)' : undefined }} />
+                <div style={{ position: 'relative', transform: `rotate(${p.rotate}deg)` }}>
+                  <img src={p.url} alt={`Trang ${i + 1}`} style={{ width: '100%', display: 'block', filter: p.enhance ? 'grayscale(1) contrast(1.6) brightness(1.08)' : undefined }} />
+                  {p.quad && <QuadEditor w={p.bmp.width} h={p.bmp.height} quad={p.quad} onChange={(q) => upd(p.id, { quad: q })} />}
+                </div>
+              </div>
+              <div className="row wrap" data-testid="scan-edge">
+                {p.quad ? <small className={p.detected ? 'ok' : ''}>{p.detected ? '✓ Đã phát hiện mép giấy — kéo 4 góc để chỉnh' : 'Kéo 4 góc để chỉnh'}</small> : <small className="muted">Không chắc mép giấy — dùng Cắt lề hoặc đặt góc thủ công</small>}
+                {p.quad ? <button className="btn ghost" onClick={() => upd(p.id, { quad: undefined, crop: { x: 0, y: 0, w: p.bmp.width, h: p.bmp.height } })}>Bỏ nắn mép</button>
+                  : <button className="btn ghost" onClick={() => { const w = p.bmp.width, h = p.bmp.height; upd(p.id, { quad: [{ x: w * 0.08, y: h * 0.08 }, { x: w * 0.92, y: h * 0.08 }, { x: w * 0.92, y: h * 0.92 }, { x: w * 0.08, y: h * 0.92 }], detected: false }); }}>Đặt 4 góc</button>}
               </div>
               <div className="row spread"><strong>Trang {i + 1}</strong>
                 <div className="row"><button className="btn ghost square" aria-label="Lên" disabled={i === 0} onClick={() => move(i, -1)}>←</button><button className="btn ghost square" aria-label="Xuống" disabled={i === pages.length - 1} onClick={() => move(i, 1)}>→</button><button className="btn ghost square" aria-label="Xoay" onClick={() => upd(p.id, { rotate: (p.rotate + 90) % 360 })}>⟳</button><button className="btn ghost square" aria-label="Xóa trang" onClick={() => setPages(pages.filter((x) => x.id !== p.id))}>✕</button></div></div>
               <label className="row"><input type="checkbox" checked={p.enhance} onChange={(e) => upd(p.id, { enhance: e.target.checked })} />Tăng tương phản tài liệu</label>
-              <label className="row">Cắt lề <input type="range" min={0} max={20} value={Math.round(((p.crop?.x ?? 0) / p.bmp.width) * 100)} onChange={(e) => { const k = +e.target.value / 100; upd(p.id, { crop: { x: p.bmp.width * k, y: p.bmp.height * k, w: p.bmp.width * (1 - 2 * k), h: p.bmp.height * (1 - 2 * k) } }); }} /></label>
+              {!p.quad && <label className="row">Cắt lề <input type="range" min={0} max={20} value={Math.round(((p.crop?.x ?? 0) / p.bmp.width) * 100)} onChange={(e) => { const k = +e.target.value / 100; upd(p.id, { crop: { x: p.bmp.width * k, y: p.bmp.height * k, w: p.bmp.width * (1 - 2 * k), h: p.bmp.height * (1 - 2 * k) } }); }} /></label>}
             </div>
           ))}
         </div>
         {pages.length > 0 && <div className="card stack" style={{ marginTop: 16 }}>
           <label><span className="label">Tên tệp PDF</span><input className="field" style={{ width: '100%' }} value={name} onChange={(e) => setName(e.target.value)} /></label>
           <div className="row"><button className="btn primary" disabled={busy} onClick={() => makePdf('inbox')}>Tạo PDF {pages.length} trang → Inbox</button><button className="btn" disabled={busy} onClick={() => makePdf('page')}>Chèn vào trang đang mở</button></div>
-          <small className="muted">Phát hiện mép tự động: chưa có (dùng thanh Cắt lề). Ảnh xử lý ngay trên máy.</small>
+          <small className="muted">Mép giấy được phát hiện tự động và nắn phẳng phối cảnh. Ảnh xử lý ngay trên máy, không gửi đi.</small>
         </div>}
       </div></main>
     </>
+  );
+}
+
+/** Bốn góc kéo được trên ảnh (tọa độ ảnh gốc). */
+function QuadEditor({ w, h, quad, onChange }: { w: number; h: number; quad: Quad; onChange(q: Quad): void }) {
+  const ref = useRef<SVGSVGElement>(null);
+  const drag = useRef<number | null>(null);
+  const toImg = (e: React.PointerEvent) => { const r = ref.current!.getBoundingClientRect(); return { x: Math.max(0, Math.min(w, ((e.clientX - r.left) / r.width) * w)), y: Math.max(0, Math.min(h, ((e.clientY - r.top) / r.height) * h)) }; };
+  const rad = Math.max(w, h) / 45;
+  return (
+    <svg ref={ref} className="scanquad" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none"
+      onPointerMove={(e) => { if (drag.current === null) return; const q = [...quad] as Quad; q[drag.current] = toImg(e); onChange(q); }}
+      onPointerUp={() => { drag.current = null; }} onPointerLeave={() => { drag.current = null; }}>
+      <polygon points={quad.map((p) => `${p.x},${p.y}`).join(' ')} fill="rgba(33,85,217,.12)" stroke="#2155d9" strokeWidth={rad / 3} />
+      {quad.map((p, i) => <circle key={i} cx={p.x} cy={p.y} r={rad} aria-label={['Góc trên trái', 'Góc trên phải', 'Góc dưới phải', 'Góc dưới trái'][i]}
+        onPointerDown={(e) => { (e.target as Element).setPointerCapture?.(e.pointerId); drag.current = i; }} />)}
+    </svg>
   );
 }
