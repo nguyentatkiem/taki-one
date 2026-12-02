@@ -68,14 +68,7 @@ for (const m of targets) {
     if (await portBusy(port)) busy.push(`${kind} :${port}`);
   }
   if (busy.length) { console.warn(`  ${m.id}: BỎ QUA, cổng đang bị tiến trình khác giữ (${busy.join(", ")}). Tắt bản cũ của app rồi chạy lại.`); continue; }
-  if (m.kind === "note") {
-    // TAKI ONE NOTE: dịch vụ đồng bộ (cầu nối TAKI ONE) + web Vite tĩnh
-    if (!existsSync(join(cwd, "node_modules"))) spawnSync("npm", ["ci"], { cwd, stdio: "inherit" });
-    const built = existsSync(join(cwd, "dist/index.html")) && existsSync(join(cwd, "dist-server/main.js"));
-    if (rebuild || !built) { console.log("  note: build web + dịch vụ…"); spawnSync("npm", ["run", "build"], { cwd, env, stdio: "ignore" }); spawnSync("npm", ["run", "build:server"], { cwd, env, stdio: "ignore" }); }
-    start(`${m.id}-api`, cwd, process.execPath, ["dist-server/main.js"]);
-    start(`${m.id}-web`, cwd, "npx", ["vite", "preview", "--port", String(m.webPort), "--strictPort", "--host", "127.0.0.1"]);
-  } else if (m.kind === "next") {
+  if (m.kind === "next") {
     if (!existsSync(join(cwd, "node_modules"))) spawnSync("pnpm", ["install", "--frozen-lockfile", "--prefer-offline"], { cwd, stdio: "inherit" });
     start(`${m.id}-api`, cwd, "pnpm", ["--filter", "@taki/api", "start"]);
     if (buildNext(m)) start(`${m.id}-web`, cwd, "pnpm", ["--filter", "@taki/web", "start"]);

@@ -9,8 +9,7 @@
     "knowledge": "trung@taki.demo",
     "ads": "minhanh@example.com",
     "seo": "lan@example.com",
-    "video": "owner@taki-video-agent.local",
-    "note": "minhanh@demo.taki"
+    "video": "owner@taki-video-agent.local"
   },
   "integration": {
     "_note": "Tài khoản hệ đích dùng khi TAKI ONE chuyển sự kiện liên thông (mục 10). Đơn hàng cần quyền tạo đơn (Sales).",

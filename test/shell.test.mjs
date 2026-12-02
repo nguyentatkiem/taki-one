@@ -40,7 +40,7 @@ before(async () => {
     }
     if (req.url === "/api/taki/v1/summary") {
       const auth = req.headers.authorization ?? "";
-      const id = ["crm", "orders", "partners", "people", "workspace", "knowledge", "ads", "seo", "video", "note"].find((i) => auth === `Bearer ${createHmac("sha256", SECRET).update(`summary:${i}`).digest("hex")}`);
+      const id = ["crm", "orders", "partners", "people", "workspace", "knowledge", "ads", "seo", "video"].find((i) => auth === `Bearer ${createHmac("sha256", SECRET).update(`summary:${i}`).digest("hex")}`);
       if (!id) return json(401, { error: "UNAUTHORIZED" });
       if (id === "seo") return json(200, { schemaVersion: "1.0", moduleId: "seo", tenantId: "t", metrics: [{ key: "a", label: "A", value: "nhiều", unit: "count" }] });
       return json(200, { schemaVersion: "1.0", moduleId: id, tenantId: "tn_taki", tenantName: "TAKI", updatedAt: new Date().toISOString(), metrics: [{ key: "x", label: `Chỉ số ${id}`, value: 1500000, unit: "VND" }], links: [{ label: "Trang", path: "/dashboard" }, { label: "Xấu", path: "//evil.example" }] });
@@ -79,17 +79,17 @@ test("chưa đăng nhập thì API trả 401", async () => {
   assert.equal((await fetch(base + "/api/one/summary")).status, 401);
 });
 
-test("đăng nhập một lần: cấp phiên vỏ + cookie phiên của đủ 10 app, chỉ chuyển cookie phiên đúng tên", async () => {
+test("đăng nhập một lần: cấp phiên vỏ + cookie phiên của đủ 9 app, chỉ chuyển cookie phiên đúng tên", async () => {
   fakeBroken = new Set(["video"]);
   const r = await post("/api/one/login", { email: "ADMIN@test.one", password: "dung-mat-khau-123" });
   assert.equal(r.status, 200);
   const body = await r.json();
-  assert.equal(body.data.sso.length, 10);
-  assert.equal(body.data.sso.filter((s) => s.ok).length, 9);
+  assert.equal(body.data.sso.length, 9);
+  assert.equal(body.data.sso.filter((s) => s.ok).length, 8);
   assert.equal(body.data.sso.find((s) => s.id === "video").error, "SSO_USER_NOT_FOUND");
   const names = cookiesOf(r).map((c) => c.split("=")[0]);
   assert.ok(names.includes("taki_one_sid"));
-  for (const n of ["taki_crm_sid", "taki_ocp_sid", "taki_pos_sid", "taki_people_sid", "taki_ws_sid", "taki_kos_sid", "taki_sid", "taki_seo_sid", "taki_note_sid"]) assert.ok(names.includes(n), n);
+  for (const n of ["taki_crm_sid", "taki_ocp_sid", "taki_pos_sid", "taki_people_sid", "taki_ws_sid", "taki_kos_sid", "taki_sid", "taki_seo_sid"]) assert.ok(names.includes(n), n);
   assert.ok(!names.includes("other_cookie"));
   assert.ok(!names.includes("tva_session"));
   fakeBroken = new Set();
