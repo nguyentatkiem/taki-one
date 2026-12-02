@@ -25,7 +25,7 @@ for (const m of MODULES) {
     console.log("⊘ video bỏ qua: cần Postgres — chạy `docker compose up -d` trong systems/video rồi đặt TEST_DATABASE_URL");
     continue;
   }
-  run(m.id, join(ROOT, "systems", m.dir), m.kind === "note" ? "npm" : "pnpm", ["test"]);
+  run(m.id, join(ROOT, "systems", m.dir), "pnpm", ["test"]);
 }
 
 const bad = rows.filter((r) => !r.ok);
