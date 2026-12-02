@@ -1,0 +1,171 @@
+// Dịch vụ đồng bộ TAKI ONE NOTE (self-host). Node thuần, không phụ thuộc thư viện ngoài.
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { SyncServer } from '../src/core/sync';
+import type { Entity, Op } from '../src/core/types';
+
+export interface ServerConfig {
+  dataDir: string;
+  /** token -> phạm vi ('read' | 'write' | 'sync'); rỗng = chế độ dev mở (chỉ nên chạy trên máy cá nhân). */
+  tokens: Record<string, string[]>;
+  webhooks: { url: string; secret: string }[];
+  corsOrigin?: string;
+  fetchImpl?: typeof fetch;
+  now?: () => number;
+}
+
+export const RETRY_SCHEDULE_MS = [60_000, 5 * 60_000, 30 * 60_000, 2 * 3600_000];
+
+interface Delivery { id: string; eventId: string; url: string; type: string; body: string; attempts: { at: number; status: number | string }[]; nextAt: number | null; done: boolean }
+
+export function sign(secret: string, body: string) { return 'sha256=' + crypto.createHmac('sha256', secret).update(body).digest('hex'); }
+
+export function createApp(cfg: ServerConfig) {
+  const now = cfg.now ?? (() => Date.now());
+  fs.mkdirSync(path.join(cfg.dataDir, 'blobs'), { recursive: true });
+  const stateFile = path.join(cfg.dataDir, 'sync.json');
+  const deliveriesFile = path.join(cfg.dataDir, 'webhooks.json');
+  const sync = fs.existsSync(stateFile) ? SyncServer.fromJSON(JSON.parse(fs.readFileSync(stateFile, 'utf8'))) : new SyncServer();
+  let deliveries: Delivery[] = fs.existsSync(deliveriesFile) ? JSON.parse(fs.readFileSync(deliveriesFile, 'utf8')) : [];
+  let saveTimer: NodeJS.Timeout | null = null;
+  const atomicWrite = (file: string, data: string) => { const tmp = file + '.tmp'; fs.writeFileSync(tmp, data); fs.renameSync(tmp, file); };
+  const persist = () => { if (saveTimer) return; saveTimer = setTimeout(() => { saveTimer = null; atomicWrite(stateFile, JSON.stringify(sync.toJSON())); atomicWrite(deliveriesFile, JSON.stringify(deliveries)); }, 50); };
+  const flushNow = () => { if (saveTimer) clearTimeout(saveTimer); saveTimer = null; atomicWrite(stateFile, JSON.stringify(sync.toJSON())); atomicWrite(deliveriesFile, JSON.stringify(deliveries)); };
+
+  const auth = (req: http.IncomingMessage, scope: string) => {
+    if (!Object.keys(cfg.tokens).length) return true;
+    const t = (req.headers.authorization ?? '').replace(/^Bearer\s+/i, '');
+    const scopes = cfg.tokens[t];
+    return !!scopes && (scopes.includes(scope) || scopes.includes('admin'));
+  };
+
+  const enqueue = (type: string, data: unknown, eventId: string) => {
+    for (const h of cfg.webhooks) {
+      if (deliveries.some((d) => d.eventId === eventId && d.url === h.url)) continue; // idempotent theo event ID
+      const body = JSON.stringify({ id: eventId, type, createdAt: new Date(now()).toISOString(), data });
+      deliveries.push({ id: crypto.randomUUID(), eventId, url: h.url, type, body, attempts: [], nextAt: now(), done: false });
+    }
+  };
+  const deliver = async () => {
+    const f = cfg.fetchImpl ?? fetch;
+    for (const d of deliveries.filter((x) => !x.done && x.nextAt !== null && x.nextAt <= now())) {
+      const h = cfg.webhooks.find((w) => w.url === d.url);
+      if (!h) { d.done = true; continue; }
+      let status: number | string;
+      try {
+        const r = await f(d.url, { method: 'POST', headers: { 'content-type': 'application/json', 'x-taki-event-id': d.eventId, 'x-taki-event': d.type, 'x-taki-signature': sign(h.secret, d.body) }, body: d.body });
+        status = r.status;
+      } catch (e: any) { status = 'network:' + (e?.code ?? e?.message ?? 'error'); }
+      d.attempts.push({ at: now(), status });
+      if (typeof status === 'number' && status >= 200 && status < 300) { d.done = true; d.nextAt = null; }
+      else { const wait = RETRY_SCHEDULE_MS[d.attempts.length - 1]; d.nextAt = wait === undefined ? null : now() + wait; if (wait === undefined) d.done = true; }
+    }
+    persist();
+  };
+
+  /** Phát sự kiện nghiệp vụ từ thay đổi đã áp. */
+  const emitFromOps = (ops: Op[], results: { opId: string; status: string }[]) => {
+    for (const op of ops) {
+      const r = results.find((x) => x.opId === op.opId);
+      if (!r || (r.status !== 'applied' && r.status !== 'merged')) continue;
+      if (op.entityKind === 'task' && 'status' in op.patch) enqueue('task.status_changed', { taskId: op.entityId, status: op.patch.status, workspaceId: op.workspaceId }, 'evt_' + op.opId);
+      if (op.entityKind === 'item' && op.patch.docStatus === 'published') enqueue('doc.published', { itemId: op.entityId, workspaceId: op.workspaceId }, 'evt_' + op.opId);
+    }
+  };
+
+  const readBody = (req: http.IncomingMessage, limit = 50 * 1024 * 1024) => new Promise<Buffer>((res, rej) => {
+    const chunks: Buffer[] = []; let n = 0;
+    req.on('data', (c: Buffer) => { n += c.length; if (n > limit) { rej(new Error('too large')); req.destroy(); } else chunks.push(c); });
+    req.on('end', () => res(Buffer.concat(chunks))); req.on('error', rej);
+  });
+  const send = (res: http.ServerResponse, code: number, body: unknown) => { res.writeHead(code, { 'content-type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(body)); };
+  const visible = (e: Entity | undefined) => e && !e.deletedAt;
+
+  const server = http.createServer(async (req, res) => {
+    res.setHeader('access-control-allow-origin', cfg.corsOrigin ?? '*');
+    res.setHeader('access-control-allow-headers', 'authorization, content-type, x-checksum');
+    res.setHeader('access-control-allow-methods', 'GET, POST, PUT, OPTIONS');
+    if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
+    const url = new URL(req.url ?? '/', 'http://x');
+    const p = url.pathname;
+    try {
+      if (p === '/health') return send(res, 200, { ok: true, seq: sync.seq, entities: sync.entities.size, pendingWebhooks: deliveries.filter((d) => !d.done).length });
+      if (p === '/api/sync/push' && req.method === 'POST') {
+        if (!auth(req, 'sync')) return send(res, 401, { error: 'unauthorized' });
+        const { ops } = JSON.parse((await readBody(req)).toString('utf8')) as { ops: Op[] };
+        if (!Array.isArray(ops)) return send(res, 400, { error: 'ops phải là mảng' });
+        const results = sync.push(ops);
+        emitFromOps(ops, results);
+        persist();
+        void deliver();
+        return send(res, 200, results);
+      }
+      if (p === '/api/sync/pull' && req.method === 'POST') {
+        if (!auth(req, 'sync')) return send(res, 401, { error: 'unauthorized' });
+        const { since, workspaceId } = JSON.parse((await readBody(req)).toString('utf8'));
+        return send(res, 200, sync.pull(Number(since) || 0, workspaceId));
+      }
+      // Kho tệp: tải lên có kiểm checksum, tải về theo ID.
+      const blob = p.match(/^\/api\/blobs\/([\w-]+)$/);
+      if (blob) {
+        const file = path.join(cfg.dataDir, 'blobs', blob[1]);
+        if (req.method === 'PUT') {
+          if (!auth(req, 'sync')) return send(res, 401, { error: 'unauthorized' });
+          const buf = await readBody(req);
+          const sum = crypto.createHash('sha256').update(buf).digest('hex');
+          if (req.headers['x-checksum'] && req.headers['x-checksum'] !== sum) return send(res, 422, { error: 'checksum không khớp', expected: req.headers['x-checksum'], got: sum });
+          atomicWrite(file, buf as any);
+          return send(res, 200, { ok: true, checksum: sum, size: buf.length });
+        }
+        if (req.method === 'GET') {
+          if (!auth(req, 'read') && !auth(req, 'sync')) return send(res, 401, { error: 'unauthorized' });
+          if (!fs.existsSync(file)) return send(res, 404, { error: 'không có tệp' });
+          res.writeHead(200, { 'content-type': 'application/octet-stream' }); fs.createReadStream(file).pipe(res); return;
+        }
+      }
+      // API v1 (đọc): phân trang bằng cursor.
+      const v1 = p.match(/^\/api\/v1\/(items|tasks|blocks|boards|maps|records)(?:\/([\w-]+))?(?:\/(blocks))?$/);
+      if (v1 && req.method === 'GET') {
+        if (!auth(req, 'read')) return send(res, 401, { error: 'unauthorized' });
+        const ws = url.searchParams.get('workspaceId');
+        if (!ws) return send(res, 400, { error: 'thiếu workspaceId' });
+        const [, coll, id, sub] = v1;
+        if (id && !sub) { const e = sync.entities.get(id); return visible(e) && e!.workspaceId === ws ? send(res, 200, e) : send(res, 404, { error: 'không tìm thấy' }); }
+        let list = [...sync.entities.values()].filter((e) => visible(e) && e.workspaceId === ws);
+        if (id && sub === 'blocks') list = list.filter((e: any) => e.kind === 'block' && e.pageId === id).sort((a: any, b: any) => a.order - b.order);
+        else list = list.filter((e: any) => ({ items: e.kind === 'item', tasks: e.kind === 'task', blocks: e.kind === 'block', boards: e.kind === 'item' && e.itemType === 'board', maps: e.kind === 'item' && e.itemType === 'map', records: e.kind === 'item' && e.itemType === 'record' } as any)[coll]);
+        list.sort((a, b) => (a.id < b.id ? -1 : 1));
+        const limit = Math.min(200, Number(url.searchParams.get('limit') ?? 50));
+        const cursor = url.searchParams.get('cursor');
+        const start = cursor ? list.findIndex((e) => e.id > cursor) : 0;
+        const page = start < 0 ? [] : list.slice(start, start + limit);
+        return send(res, 200, { version: 'v1', data: page, nextCursor: page.length === limit ? page[page.length - 1].id : null });
+      }
+      // API v1 (ghi): tạo việc bằng op idempotent.
+      if (p === '/api/v1/tasks' && req.method === 'POST') {
+        if (!auth(req, 'write')) return send(res, 403, { error: 'thiếu phạm vi write' });
+        const body = JSON.parse((await readBody(req)).toString('utf8'));
+        const key = String(req.headers['idempotency-key'] ?? body.idempotencyKey ?? crypto.randomUUID());
+        if (!body.workspaceId || !body.title) return send(res, 400, { error: 'cần workspaceId và title' });
+        const id = 'tsk_api_' + crypto.createHash('sha1').update(key).digest('hex').slice(0, 16);
+        const t = now();
+        const entity = { id, kind: 'task', workspaceId: body.workspaceId, rev: 1, createdAt: t, updatedAt: t, createdBy: 'api', title: body.title, status: 'todo', priority: body.priority ?? 'normal', dependsOn: [], reminders: [], due: body.due };
+        const [r] = sync.push([{ opId: 'api:' + key, entityId: id, entityKind: 'task', workspaceId: body.workspaceId, type: 'create', baseRev: 0, patch: entity, before: {}, at: t, actorId: 'api', deviceId: 'api', txId: key, attempts: 0, status: 'pending' }]);
+        persist();
+        return send(res, r.status === 'applied' ? 201 : 200, { id, status: r.status });
+      }
+      if (p === '/api/webhooks/deliveries' && req.method === 'GET') {
+        if (!auth(req, 'admin')) return send(res, 401, { error: 'unauthorized' });
+        return send(res, 200, deliveries.map(({ body, ...d }) => d));
+      }
+      send(res, 404, { error: 'không có đường dẫn' });
+    } catch (e: any) {
+      send(res, e?.message === 'too large' ? 413 : 400, { error: 'yêu cầu không hợp lệ' });
+    }
+  });
+  const timer = setInterval(() => void deliver(), 15_000);
+  server.on('close', () => { clearInterval(timer); flushNow(); });
+  return { server, sync, deliver, deliveries: () => deliveries, flushNow };
+}

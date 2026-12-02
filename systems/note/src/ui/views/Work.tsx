@@ -110,6 +110,8 @@ export function SearchView() {
   const { rt } = useRt();
   const { query } = useRoute();
   const [q, setQ] = useState(query.get('q') ?? '');
+  const qParam = query.get('q') ?? '';
+  useEffect(() => { setQ((cur) => (cur === qParam ? cur : qParam)); }, [qParam]);
   const [type, setType] = useState('');
   const [source, setSource] = useState('');
   const [editedBy, setEditedBy] = useState('');

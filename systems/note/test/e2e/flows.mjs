@@ -94,6 +94,23 @@ await step('CSDL: chuyển sang Kanban, kéo thẻ sang cột Hoàn thành, bả
   await page.waitForTimeout(300);
   expect(await page.locator(`.lane:has-text("Hoàn thành") .kanCard:has-text("${title}")`).count() === 1, 'thẻ không sang cột');
 });
+await step('AC13: OCR tiếng Việt chạy offline trong trình duyệt, tìm bằng truy vấn không dấu', async () => {
+  await page.evaluate(() => { location.hash = '#/item/it_page_hop_tuan'; });
+  await page.waitForSelector('.blk .editable');
+  await page.locator('.blk .editable').first().click();
+  await page.evaluate(async () => {
+    const c = document.createElement('canvas'); c.width = 700; c.height = 160; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 700, 160); x.fillStyle = '#000'; x.font = '44px sans-serif'; x.fillText('Lịch khai giảng tháng sau', 20, 95);
+    const b = await new Promise((r) => c.toBlob(r, 'image/png'));
+    const dt = new DataTransfer(); dt.items.add(new File([b], 'lich.png', { type: 'image/png' }));
+    document.activeElement.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+  });
+  await page.waitForFunction(() => window.__taki.store.list('asset').some((a) => a.name === 'lich.png' && (a.ocrStatus === 'done' || a.ocrStatus === 'failed')), null, { timeout: 90000 });
+  const words = await page.evaluate(() => window.__taki.store.list('asset').find((a) => a.name === 'lich.png').ocrWords.map((w) => w.text).join(' '));
+  expect(/khai/i.test(words), 'OCR: ' + words);
+  await page.evaluate(() => { location.hash = '#/search?q=' + encodeURIComponent('khai giang'); });
+  await page.waitForTimeout(700);
+  expect(await page.locator('.listrow:has-text("OCR trong ảnh")').count() > 0, 'không tìm thấy qua OCR');
+});
 await step('Tìm kiếm không dấu tìm thấy nội dung có dấu', async () => {
   await page.evaluate(() => { location.hash = '#/search?q=' + encodeURIComponent('email chao mung'); });
   await page.waitForTimeout(700);

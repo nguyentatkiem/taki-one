@@ -81,8 +81,10 @@ export function previewMove(app: NoteApp, id: ID, newParentId: ID | null) {
   // mô phỏng
   const fake = { ...item, parentId: newParentId };
   app.store.entities.set(id, fake as Item);
+  app.store.touch();
   const after = members.filter((m) => canRead(app.store, m.userId, id)).map((m) => m.userId);
   app.store.entities.set(id, item);
+  app.store.touch();
   return {
     ok: true as const,
     lose: members.filter((m) => before.includes(m.userId) && !after.includes(m.userId)).map((m) => m.name),

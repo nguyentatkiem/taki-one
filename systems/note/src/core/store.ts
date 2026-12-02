@@ -55,6 +55,9 @@ export class Store {
   private dirtyOps: Op[] = [];
   private savePromise: Promise<void> = Promise.resolve();
   version = 0;
+  /** Tăng ở MỌI lần ghi (kể cả giữa giao dịch) để bộ đệm quyền/chỉ mục hết hạn đúng lúc. */
+  mutations = 0;
+  touch() { this.mutations++; }
   replaying = false;
   persistence: Persistence;
   now: () => number = () => Date.now();
@@ -76,7 +79,7 @@ export class Store {
   }
 
   subscribe(fn: () => void) { this.listeners.add(fn); return () => this.listeners.delete(fn); }
-  emit() { this.version++; for (const l of this.listeners) l(); }
+  emit() { this.mutations++; this.version++; for (const l of this.listeners) l(); }
 
   get<K extends EntityKind>(id: ID | undefined | null, kind?: K): EntityOf<K> | undefined {
     if (!id) return undefined;
@@ -173,6 +176,7 @@ export class Store {
   }
 
   private record(e: Entity, type: Op['type'], baseRev: number, patch: Record<string, unknown>, before: Record<string, unknown>) {
+    this.mutations++;
     this.dirty.push(e);
     if (this.replaying) return;
     const op: Op = {
@@ -189,11 +193,11 @@ export class Store {
     const cur = this.entities.get(op.entityId);
     if (!cur) return;
     if (op.type === 'create') {
-      if (silent) { this.entities.delete(op.entityId); return; }
+      if (silent) { this.mutations++; this.entities.delete(op.entityId); return; }
       this.destroy(op.entityId);
       return;
     }
-    if (silent) { this.entities.set(op.entityId, { ...cur, ...op.before } as Entity); return; }
+    if (silent) { this.mutations++; this.entities.set(op.entityId, { ...cur, ...op.before } as Entity); return; }
     // Chỉ hoàn tác trường chưa bị thao tác khác ghi đè sau op này.
     const p: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(op.patch)) {
@@ -236,6 +240,7 @@ export class Store {
 
   /** Áp thay đổi từ máy chủ (không tạo op mới). */
   applyRemote(e: Entity) {
+    this.mutations++;
     const n = { ...e, srev: e.rev } as Entity;
     this.entities.set(e.id, n);
     this.dirty.push(n);

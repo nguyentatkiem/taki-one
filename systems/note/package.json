@@ -11,13 +11,14 @@
     "dev": "vite --port 3960",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --port 3960",
-    "sync-server": "node server/sync-server.mjs",
+    "sync-server": "npm run build:server && node dist-server/main.js",
     "test": "vitest run",
     "test:e2e": "node test/e2e/smoke.mjs",
     "typecheck": "tsc --noEmit",
     "postinstall": "node scripts/copy-ocr-assets.mjs",
     "predev": "node scripts/copy-ocr-assets.mjs",
-    "prebuild": "node scripts/copy-ocr-assets.mjs"
+    "prebuild": "node scripts/copy-ocr-assets.mjs",
+    "build:server": "vite build --ssr server/main.ts --outDir dist-server --emptyOutDir"
   },
   "dependencies": {
     "react": "18.3.1",

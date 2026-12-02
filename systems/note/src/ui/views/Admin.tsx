@@ -210,11 +210,12 @@ export function SyncView() {
   const pending = rt.store.ops.filter((o) => o.workspaceId === rt.workspaceId && o.status !== 'synced');
   const conflicts = rt.store.list('conflict', (c) => c.workspaceId === rt.workspaceId && c.status === 'open');
   const [url, setUrl] = useState(localStorage.getItem('taki:syncUrl') ?? '');
+  const [token, setToken] = useState(localStorage.getItem('taki:syncToken') ?? '');
   const [busy, setBusy] = useState(false);
   const local = rt.store.list('asset', (a) => a.workspaceId === rt.workspaceId);
   const sync = async () => {
     setBusy(true);
-    const tr = url ? new HttpTransport(url) : new LocalTransport(demoServer);
+    const tr = url ? new HttpTransport(url, token || undefined) : new LocalTransport(demoServer);
     const r = await applySyncBatch(rt.store, tr, rt.workspaceId);
     setBusy(false);
     toast({ text: r.ok ? `Đã đồng bộ: gửi ${r.pushed}, nhận ${r.pulled}${r.conflicts ? `, ${r.conflicts} xung đột` : ''}` : 'Đồng bộ lỗi: ' + r.error + '. Dữ liệu vẫn an toàn trên máy, sẽ thử lại.', kind: r.ok ? (r.conflicts ? 'warn' : 'ok') : 'error' });
@@ -250,7 +251,7 @@ export function SyncView() {
       <h2 className="section">Tệp trên máy</h2>
       <p>{local.length} tệp ({fmtSize(local.reduce((s, a) => s + a.size, 0))}) đã có trên máy. Tệp tải riêng với nội dung, có kiểm checksum.</p>
       <h2 className="section">Dịch vụ đồng bộ</h2>
-      <div className="card row wrap"><input className="field fill" placeholder="URL dịch vụ (vd http://127.0.0.1:3961). Để trống = máy chủ demo trong tab" value={url} onChange={(e) => setUrl(e.target.value)} /><button className="btn" onClick={() => { localStorage.setItem('taki:syncUrl', url); toast({ text: 'Đã lưu. Tải lại trang để áp dụng.' }); }}>Lưu</button></div>
+      <div className="card row wrap"><input className="field fill" placeholder="URL dịch vụ (vd http://127.0.0.1:3961). Để trống = máy chủ demo trong tab" value={url} onChange={(e) => setUrl(e.target.value)} /><input className="field" type="password" placeholder="Token" value={token} onChange={(e) => setToken(e.target.value)} aria-label="Token dịch vụ" /><button className="btn" onClick={() => { localStorage.setItem('taki:syncUrl', url); localStorage.setItem('taki:syncToken', token); toast({ text: 'Đã lưu. Tải lại trang để áp dụng.' }); }}>Lưu</button></div>
     </Page>
   );
 }

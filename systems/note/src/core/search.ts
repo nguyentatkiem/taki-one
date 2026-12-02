@@ -24,12 +24,12 @@ interface Doc { id: ID; itemId: ID | null; source: HitSource; text: string; fold
 /** Chỉ mục local: phân biệt chữ OCR với chữ người soạn. Lọc quyền trước khi tạo snippet. */
 export class SearchIndex {
   private docs = new Map<string, Doc>();
-  private builtAt = -1;
+  private builtAt = '';
   constructor(private app: NoteApp) {}
 
   private build() {
     const s = this.app.store;
-    if (this.builtAt === s.version) return;
+    if (this.builtAt === s.version + ':' + s.mutations) return;
     this.docs.clear();
     const add = (key: string, d: Omit<Doc, 'folded'>) => { if (d.text.trim()) this.docs.set(key, { ...d, folded: fold(d.text) }); };
     const ws = this.app.workspaceId;
@@ -48,15 +48,24 @@ export class SearchIndex {
           // Từng từ OCR có vùng riêng để mở đúng chỗ. Vùng đã che không vào chỉ mục.
           const redacts = e.annotations.filter((a) => a.t === 'redact') as { x: number; y: number; w: number; h: number }[];
           const words = e.ocrTextEdited ? [{ text: e.ocrTextEdited, x: 0, y: 0, w: e.width ?? 0, h: e.height ?? 0 }] : e.ocrWords;
-          words.forEach((w, i) => {
-            const covered = redacts.some((r) => w.x < r.x + r.w && w.x + w.w > r.x && w.y < r.y + r.h && w.y + w.h > r.y);
-            if (!covered) add('ocr:' + e.id + ':' + i, { id: e.id, itemId: e.ownerItemId, source: 'ocr', text: w.text, entity: e, anchor: { assetId: e.id, region: { x: w.x, y: w.y, w: w.w, h: w.h } } });
+          // Gộp từ thành dòng (cùng hàng) để truy vấn nhiều từ khớp được; vùng = khung bao của dòng.
+          const kept = words.filter((w) => !redacts.some((r) => w.x < r.x + r.w && w.x + w.w > r.x && w.y < r.y + r.h && w.y + w.h > r.y));
+          const lines: typeof kept[] = [];
+          for (const w of [...kept].sort((a, b) => a.y - b.y || a.x - b.x)) {
+            const line = lines.find((l) => Math.abs((l[0].y + l[0].h / 2) - (w.y + w.h / 2)) < Math.max(l[0].h, w.h) * 0.6);
+            if (line) line.push(w); else lines.push([w]);
+          }
+          lines.forEach((l, i) => {
+            l.sort((a, b) => a.x - b.x);
+            const x = Math.min(...l.map((w) => w.x)), y = Math.min(...l.map((w) => w.y));
+            const region = { x, y, w: Math.max(...l.map((w) => w.x + w.w)) - x, h: Math.max(...l.map((w) => w.y + w.h)) - y };
+            add('ocr:' + e.id + ':' + i, { id: e.id, itemId: e.ownerItemId, source: 'ocr', text: l.map((w) => w.text).join(' '), entity: e, anchor: { assetId: e.id, region } });
           });
           break;
         }
       }
     }
-    this.builtAt = s.version;
+    this.builtAt = s.version + ':' + s.mutations;
   }
 
   search(q: string, filters: SearchFilters = {}, limit = 50): { total: number; hits: SearchHit[] } {

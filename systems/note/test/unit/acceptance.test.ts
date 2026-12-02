@@ -367,7 +367,8 @@ describe('AC13 — OCR tiếng Việt, truy vấn không dấu, mở đúng vùn
     await assets.processOcrQueue(owner, blobs, engine);
     expect(store.get(a.id, 'asset')!.ocrStatus).toBe('done');
     const hit = new SearchIndex(owner).search('chao mung', { source: 'ocr' }).hits[0];
-    expect(hit.anchor?.region).toEqual({ x: 100, y: 20, w: 90, h: 16 });
+    expect(hit.anchor?.region).toEqual({ x: 10, y: 20, w: 180, h: 16 });
+    expect(hit.snippet).toContain('Học viên chào mừng');
     expect(hit.itemId).toBe(DEMO.privatePage);
     expect(new SearchIndex(member).search('chao mung', { source: 'ocr' }).total).toBe(0);
   });

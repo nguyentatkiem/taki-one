@@ -37,7 +37,7 @@ export async function bootRuntime(): Promise<Runtime> {
   const workspaceId = LS('taki:ws') ?? DEMO.ws;
   const app = new NoteApp(store, userId, store.get(workspaceId, 'workspace') ? workspaceId : DEMO.ws);
   const url = LS('taki:syncUrl');
-  return { store, blobs, userId, workspaceId: app.workspaceId, app, index: new SearchIndex(app), transport: url ? new HttpTransport(url) : undefined, online: navigator.onLine };
+  return { store, blobs, userId, workspaceId: app.workspaceId, app, index: new SearchIndex(app), transport: url ? new HttpTransport(url, LS('taki:syncToken') ?? undefined) : undefined, online: navigator.onLine };
 }
 
 /** Máy chủ đồng bộ chạy cùng tab (chế độ demo đội nhóm khi chưa cấu hình dịch vụ). */

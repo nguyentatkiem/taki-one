@@ -3,3 +3,5 @@ dist
 .data
 *.log
 public/ocr
+dist-server
+test/e2e/shots

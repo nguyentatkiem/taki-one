@@ -5,8 +5,25 @@ import { ROLE_ORDER } from './types';
 export const roleAtLeast = (r: Role, min: Role) => ROLE_ORDER.indexOf(r) >= ROLE_ORDER.indexOf(min);
 const maxRole = (a: Role, b: Role) => (ROLE_ORDER.indexOf(a) >= ROLE_ORDER.indexOf(b) ? a : b);
 
+/** Bộ nhớ đệm theo phiên bản kho: mọi ghi đều tăng version nên cache tự hết hạn. */
+interface PermCache { version: string; members: Map<string, Member | undefined>; grants: Map<ID, import('./types').Grant[]>; roles: Map<string, Role> }
+const caches = new WeakMap<Store, PermCache>();
+function cacheOf(store: Store): PermCache {
+  let c = caches.get(store);
+  const v = store.version + ':' + store.mutations;
+  if (!c || c.version !== v) {
+    const grants = new Map<ID, import('./types').Grant[]>();
+    for (const g of store.list('grant')) grants.set(g.itemId, [...(grants.get(g.itemId) ?? []), g]);
+    c = { version: v, members: new Map(), grants, roles: new Map() };
+    caches.set(store, c);
+  }
+  return c;
+}
+
 export function memberOf(store: Store, workspaceId: ID, userId: ID): Member | undefined {
-  return store.list('member', (m) => m.workspaceId === workspaceId && m.userId === userId && m.active)[0];
+  const c = cacheOf(store); const k = workspaceId + '|' + userId;
+  if (!c.members.has(k)) c.members.set(k, store.list('member', (m) => m.workspaceId === workspaceId && m.userId === userId && m.active)[0]);
+  return c.members.get(k);
 }
 
 export function ancestors(store: Store, item: Item): Item[] {
@@ -30,6 +47,15 @@ export function ancestors(store: Store, item: Item): Item[] {
  */
 export function effectiveRole(store: Store, userId: ID, itemId: ID | undefined | null): Role {
   if (!itemId) return 'none';
+  const c = cacheOf(store); const k = userId + '|' + itemId;
+  const hit = c.roles.get(k);
+  if (hit) return hit;
+  const r = computeRole(store, userId, itemId, c);
+  c.roles.set(k, r);
+  return r;
+}
+
+function computeRole(store: Store, userId: ID, itemId: ID, c: PermCache): Role {
   const item = store.get(itemId, 'item') ?? (store.getRaw(itemId) as Item | undefined);
   if (!item || item.kind !== 'item' || item.deletedAt) return 'none';
   const m = memberOf(store, item.workspaceId, userId);
@@ -44,7 +70,7 @@ export function effectiveRole(store: Store, userId: ID, itemId: ID | undefined |
       privateChain = true;
       if (a.ownerId === userId || a.createdBy === userId) role = maxRole(role, 'manage');
     }
-    for (const g of store.list('grant', (g) => g.itemId === a.id && principals.has(g.principalId))) role = maxRole(role, g.role);
+    for (const g of c.grants.get(a.id) ?? []) if (principals.has(g.principalId)) role = maxRole(role, g.role);
   }
   if (!privateChain && m.role === 'member') role = maxRole(role, item.ownerId === userId ? 'manage' : 'edit');
   return role;
